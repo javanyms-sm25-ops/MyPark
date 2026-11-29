@@ -6,8 +6,8 @@ $amount = $item['amount_cents'] ?? (int)round($booking['fee'] * 100);
 $status = $booking['status'] ?? '';
 $expiry = $status === 'active' ? booking_expiry($booking) : null;
 $bayType = $booking ? parking_booking_bay_type($booking) : null;
-$duration = $item['details']['Duration'] ?? ($booking
-    ? $booking['hours'] . ($booking['hours'] === 1 ? ' hour' : ' hours') : '—');
+$duration = isset($item['details']['Duration']) ? t($item['details']['Duration'])
+    : ($booking ? parking_duration_label($booking['hours']) : '—');
 ?>
 <li class="card receipt-row"<?php if ($booking): ?> data-parking-session data-status="<?= e($status) ?>" data-plate="<?= e($summary) ?>"<?php endif; ?>>
   <div>

@@ -34,7 +34,7 @@ head('Parking e-ticket');
   <p><b>Location:</b> <?= e($booking['lot']) ?>, <?= e($booking['city']) ?></p>
   <p><b>Vehicle:</b> <?= e($booking['plate']) ?></p>
   <p><b>Member:</b> <?= e($booking['user']) ?></p>
-  <p><b>Duration:</b> <?= e($booking['hours']) ?> hour(s) · <?= e($booking['created_at']) ?></p>
+  <p><b><?= te('Duration') ?>:</b> <?= e(parking_duration_label($booking['hours'])) ?> · <?= e($booking['created_at']) ?></p>
   <p><b>Fee:</b> RM <?= number_format($booking['fee'], 2) ?> · <?= e($booking['status']) ?></p>
   <div class="ticket-actions">
     <?php if ($receipt): ?>

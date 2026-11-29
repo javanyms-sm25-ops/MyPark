@@ -153,7 +153,7 @@ function receipt_sync(): void {
             'Location' => $booking['lot'] . (!empty($booking['city']) ? ', ' . $booking['city'] : ''),
             'Parking starts' => receipt_time($start->getTimestamp()),
             'Parking ends' => receipt_time(booking_expiry($booking) ?? $start->getTimestamp() + $booking['hours'] * 3600),
-            'Duration' => $booking['hours'] . ($booking['hours'] === 1 ? ' hour' : ' hours'),
+            'Duration' => (float)$booking['hours'] === 0.5 ? '30 minutes' : $booking['hours'] . ($booking['hours'] === 1 ? ' hour' : ' hours'),
         ];
         if (($booking['paid_amount_cents'] ?? 0) > 0) $details['Payment method'] = 'MyPark wallet';
         receipt_add($booking, $booking['user_id'], 'parking', (int) round($booking['fee'] * 100), $details, $oldest);

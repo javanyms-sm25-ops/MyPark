@@ -1,8 +1,8 @@
 <?php
 $selectedLot = array_column($lots, null, 'id')[$draft['lot_id']] ?? null;
-$draftHours = filter_var($draft['hours'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 24]]);
-$durations = ['1' => '1 hour', '2' => '2 hours', '3' => '3 hours', '4' => '4 hours', '24' => '1 day', 'custom' => 'Custom'];
-$durationChoice = $draftHours !== false && isset($durations[$draftHours]) ? (string)$draftHours : 'custom';
+$draftHours = parking_duration_hours($draft['hours']);
+$durations = ['0.5' => '30 minutes', '1' => '1 hour', '2' => '2 hours', '3' => '3 hours', '4' => '4 hours', '24' => '1 day', 'custom' => 'Custom'];
+$durationChoice = isset($durations[(string)$draftHours]) ? (string)$draftHours : 'custom';
 $manualVehicle = !$customer;
 $bookingContext = parking_resume_fields($draft);
 $manageVehiclesUrl = 'profile.php?' . http_build_query(['from' => 'booking'] + $bookingContext) . '#my-vehicles';
@@ -105,8 +105,8 @@ $okuProfileUrl = 'oku-verification.php?' . http_build_query(['from' => 'booking'
     </fieldset>
     <div class="duration-custom" id="customDuration">
       <label for="hours"><?= te('Duration (hours)') ?></label>
-      <input type="number" name="hours" id="hours" min="1" max="24" step="1" value="<?= e($draft['hours']) ?>" aria-describedby="durationHint bookingHoursError" <?= isset($errors['hours']) ? 'aria-invalid="true"' : '' ?> required>
-      <small id="durationHint"><?= te('Choose a whole number from 1 to 24 hours.') ?></small>
+      <input type="number" name="hours" id="hours" min="0.5" max="24" step="any" value="<?= e($draft['hours']) ?>" aria-describedby="durationHint bookingHoursError" <?= isset($errors['hours']) ? 'aria-invalid="true"' : '' ?> required>
+      <small id="durationHint"><?= te(PARKING_DURATION_HINT) ?></small>
     </div>
     <p class="booking-error" id="bookingHoursError" <?= !isset($errors['hours']) ? 'hidden' : '' ?>><?= te($errors['hours'] ?? '') ?></p>
     <p class="hint"><?= e(parking_price_label()) ?></p>
@@ -205,9 +205,9 @@ $okuProfileUrl = 'oku-verification.php?' . http_build_query(['from' => 'booking'
       <div><dt><?= te('Location') ?></dt><dd><?= e($review['lot']['name']) ?> · <?= e($review['lot']['city']) ?></dd></div>
       <div><dt><?= te('Parking bay type') ?></dt><dd><?= te(PARKING_BAY_TYPES[$review['bay_type']]) ?></dd></div>
       <div><dt><?= te('Vehicle plate') ?></dt><dd><?= e($review['plate']) ?></dd></div>
-      <div><dt><?= te('Duration') ?></dt><dd><?= te($review['hours'] === 1 ? '{count} hour' : '{count} hours', ['count' => $review['hours']]) ?></dd></div>
+      <div><dt><?= te('Duration') ?></dt><dd><?= e(parking_duration_label($review['hours'])) ?></dd></div>
       <div><dt><?= te('Estimated start') ?></dt><dd><?= e(date('d M Y, H:i', $review['reviewed_at'])) ?> MYT</dd></div>
-      <div><dt><?= te('Estimated end') ?></dt><dd><?= e(date('d M Y, H:i', $review['reviewed_at'] + $review['hours'] * 3600)) ?> MYT</dd></div>
+      <div><dt><?= te('Estimated end') ?></dt><dd><?= e(date('d M Y, H:i', $review['reviewed_at'] + (int)($review['hours'] * 3600))) ?> MYT</dd></div>
       <div><dt><?= te('Fee') ?></dt><dd><strong>RM <?= e(number_format($review['fee'], 2)) ?></strong></dd></div>
       <div><dt><?= te('Wallet balance') ?></dt><dd>RM <?= e(number_format($walletBalance, 2)) ?></dd></div>
     </dl>

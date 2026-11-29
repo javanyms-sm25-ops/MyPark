@@ -63,7 +63,7 @@ function ops_snapshot(array $actor): array {
             'id' => (int)$booking['id'], 'user' => (string)$booking['user'], 'lot' => (string)$booking['lot'],
             'lot_id' => (int)$booking['lot_id'], 'city' => (string)($booking['city'] ?? ''),
             'plate' => (string)$booking['plate'], 'slot' => (string)($booking['slot'] ?? ''),
-            'hours' => (int)$booking['hours'], 'fee' => (float)$booking['fee'], 'status' => $booking['status'],
+            'hours' => (float)$booking['hours'], 'fee' => (float)$booking['fee'], 'status' => $booking['status'],
             'created_at' => $booking['created_at'] ?? '', 'created_ts' => $created ? $created->getTimestamp() : null,
             'created_day' => $created ? $created->format('Y-m-d') : '',
         ];

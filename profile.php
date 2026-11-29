@@ -208,9 +208,6 @@ head($editingProfile ? 'Edit profile' : 'Profile');
       <h2 id="my-vehicles-title"><?= te('My vehicles') ?></h2>
       <a class="btn" href="<?= e('profile.php?' . http_build_query($bookingContext + ['vehicle_edit' => 'new']) . '#vehicle-editor') ?>"><?= te('Add vehicle') ?></a>
     </div>
-    <?php if ($bookingContext): ?>
-      <p><a class="vehicle-secondary-link" href="<?= e($fromParking ? 'dashboard.php#selected-vehicle' : 'parking-details.php?' . http_build_query(parking_resume_fields($bookingContext))) ?>"><?= te('Back to parking') ?></a></p>
-    <?php endif; ?>
     <?php if ($vehicleError): ?><p class="booking-error" role="alert"><?= te($vehicleError) ?></p><?php endif; ?>
     <?php if ($editing): ?>
       <form class="vehicle-editor" method="post" action="<?= e($editorUrl) ?>" id="vehicle-editor" aria-labelledby="vehicle-editor-title">

@@ -74,14 +74,14 @@
 
   function validHours() {
     const value = hours.valueAsNumber;
-    return Number.isInteger(value) && value >= 1 && value <= 24;
+    return value === 0.5 || (Number.isInteger(value) && value >= 1 && value <= 24);
   }
 
   function updateParkingContext() {
     let estimate = translate('Select a location to calculate the fee');
     if (location.value) {
       if (validHours()) {
-        const feeCents = bayType?.value === 'oku' ? 0 : Math.min(hours.valueAsNumber * hourlyCents, dailyCents);
+        const feeCents = bayType?.value === 'oku' ? 0 : Math.min(Math.round(hours.valueAsNumber * hourlyCents), dailyCents);
         estimate = 'RM ' + (feeCents / 100).toFixed(2);
       } else {
         estimate = translate('Enter a valid duration to calculate the fee');
@@ -171,7 +171,7 @@
     const vehicleMessage = vehicle && !vehicle.value ? translate('Choose a saved vehicle from your account before reviewing parking.') : '';
     const plateMessage = !manual.disabled && !/^[A-Z]{1,3}\d{1,4}[A-Z]?$/.test(plate.value.toUpperCase().replace(/\s+/g, ''))
       ? translate('Enter a valid plate number, for example SAB 1234.') : '';
-    const hoursMessage = validHours() ? '' : translate('Choose a whole number from 1 to 24 hours.');
+    const hoursMessage = validHours() ? '' : document.getElementById('durationHint').textContent;
     setError('location', location, locationMessage);
     setError('vehicle', vehicleControl, vehicleMessage);
     setError('plate', plate, plateMessage);

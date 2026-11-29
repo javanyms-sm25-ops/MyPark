@@ -57,7 +57,7 @@ head('Wallet');
     <?php if ($parkingReview): ?>
       <div class="booking-wallet-notice<?= $shortfall > 0 ? ' booking-wallet-notice--shortfall' : '' ?>">
         <strong><?= e($parkingReview['lot']['name']) ?></strong>
-        <p><?= e($parkingReview['plate']) ?> · <?= te($parkingReview['hours'] === 1 ? '{count} hour' : '{count} hours', ['count' => $parkingReview['hours']]) ?></p>
+        <p><?= e($parkingReview['plate']) ?> · <?= e(parking_duration_label($parkingReview['hours'])) ?></p>
         <p><?= $shortfall > 0
           ? te('You need RM {amount} more', ['amount' => number_format($shortfall / 100, 2)])
           : te('Your wallet has enough for this booking.') ?></p>

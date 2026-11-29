@@ -10,7 +10,7 @@ const PARKING_WALLET_INSUFFICIENT = 'Your wallet balance is too low. Top up your
 function parking_resume_fields(array $query): array {
     $fields = [];
     $lotId = filter_var($query['lot_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    $hours = filter_var($query['hours'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 24]]);
+    $hours = parking_duration_hours($query['hours'] ?? null);
     if ($lotId !== false) $fields['lot_id'] = $lotId;
     if ($hours !== false) $fields['hours'] = $hours;
     $bayType = $query['bay_type'] ?? null;
@@ -60,8 +60,8 @@ function validate_parking_draft(array $actor, array $draft): array {
     $bayError = parking_bay_error($actor, $lot, $bayType);
     if ($bayError !== null) $errors['bay_type'] = $bayError;
 
-    $hours = filter_var($draft['hours'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 24]]);
-    if ($hours === false) $errors['hours'] = 'Choose a whole number from 1 to 24 hours.';
+    $hours = parking_duration_hours($draft['hours']);
+    if ($hours === false) $errors['hours'] = PARKING_DURATION_HINT;
 
     $manual = $actor['role'] !== 'user' && $draft['vehicle_id'] === 'manual';
     $vehicles = $actor['role'] === 'user' ? saved_vehicles($actor['id']) : [];
@@ -137,7 +137,7 @@ function start_parking(array $actor, array $details): int {
         'paid_amount_cents' => $feeCents,
         'status' => 'active',
         'created_at' => date('Y-m-d H:i', $start),
-        'expires_at' => $start + $details['hours'] * 3600,
+        'expires_at' => $start + (int)($details['hours'] * 3600),
     ];
     if ($feeCents > 0) {
         $wallet['balance'] = ($balanceCents - $feeCents) / 100;

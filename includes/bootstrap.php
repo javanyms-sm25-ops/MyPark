@@ -116,9 +116,9 @@ const PARKING_CANCELLATION_CLOSED = 'The 3-minute cancellation window has closed
 
 function booking_cancellation_deadline(array $booking): ?int {
     $expiry = booking_expiry($booking);
-    $hours = filter_var($booking['hours'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 24]]);
+    $hours = parking_duration_hours($booking['hours'] ?? null);
     if ($expiry === null || $hours === false) return null;
-    $startedAt = $expiry - $hours * 3600;
+    $startedAt = $expiry - (int)($hours * 3600);
     return $startedAt + PARKING_CANCELLATION_SECONDS;
 }
 

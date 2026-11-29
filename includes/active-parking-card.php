@@ -5,8 +5,8 @@ foreach ($bookings as $booking) {
     if ($booking['status'] !== 'active') continue;
     $end = booking_expiry($booking);
     if ($end !== null && $end <= $parkingNow) continue;
-    $hours = filter_var($booking['hours'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 24]]);
-    $parkingSessions[] = ['booking' => $booking, 'end' => $end, 'duration' => $hours ? $hours * 3600 : null];
+    $hours = parking_duration_hours($booking['hours'] ?? null);
+    $parkingSessions[] = ['booking' => $booking, 'end' => $end, 'duration' => $hours === false ? null : (int)($hours * 3600)];
 }
 usort($parkingSessions, static fn($first, $second) => ($first['end'] ?? PHP_INT_MAX) <=> ($second['end'] ?? PHP_INT_MAX));
 $parkingCount = count($parkingSessions);

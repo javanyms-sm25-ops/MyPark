@@ -38,6 +38,8 @@
   let refreshController, refreshSequence = 0;
   let parkingMap, availabilityPending = false;
   const money = v => 'RM ' + Number(v).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const duration = hours => hours === 0.5 ? translate('30 minutes')
+    : translate(hours === 1 ? '{count} hour' : '{count} hours', { count: hours });
   const title = v => translate(v.charAt(0).toUpperCase() + v.slice(1));
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const btn = (text, fn, cls = 'ops-button') => { const n = el('button', cls, text); n.type = 'button'; n.addEventListener('click', fn); return n; };
@@ -330,7 +332,7 @@
           const td = el('td', c.number ? 'ops-number' : ''); td.dataset.column = c.key;
           if (c.key === 'actions') td.append(this.actions(record));
           else if (c.key === 'status') td.append(el('span', 'ops-badge ops-badge--' + record.status, title(record.status)));
-          else { const value = c.key === 'fee' ? money(record.fee) : c.key === 'hours' ? translate('{count} hours', { count: record.hours }) : c.key === 'created_ts' ? record.created_at || '—' : c.key === 'role_label' ? translate(record[c.key]) : record[c.key]; const text = el('span', 'ops-cell-text', value); text.title = String(value); td.append(text); }
+          else { const value = c.key === 'fee' ? money(record.fee) : c.key === 'hours' ? duration(record.hours) : c.key === 'created_ts' ? record.created_at || '—' : c.key === 'role_label' ? translate(record[c.key]) : record[c.key]; const text = el('span', 'ops-cell-text', value); text.title = String(value); td.append(text); }
           tr.append(td);
         }); body.append(tr);
       });
@@ -366,7 +368,7 @@
     details(record, origin) {
       const dl = el('dl', 'ops-details'), fields = this.columns.filter(c => c.key !== 'actions');
       if (this.kind === 'reservations') fields.push({ key: 'city', label: 'City' }, { key: 'slot', label: 'Space' });
-      fields.forEach(c => { const value = c.key === 'fee' ? money(record.fee) : c.key === 'created_ts' ? record.created_at : record[c.key]; dl.append(el('dt', '', c.label), el('dd', '', value == null || value === '' ? '—' : value)); });
+      fields.forEach(c => { const value = c.key === 'fee' ? money(record.fee) : c.key === 'hours' ? duration(record.hours) : c.key === 'created_ts' ? record.created_at : record[c.key]; dl.append(el('dt', '', c.label), el('dd', '', value == null || value === '' ? '—' : value)); });
       openDialog(this.kind === 'accounts' ? translate('Account details') : 'Reservation #' + record.id, dl, null, origin);
     }
     loadingState(value) { this.pageBusy = value; this.updateLoading(); }

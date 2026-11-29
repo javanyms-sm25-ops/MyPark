@@ -7,10 +7,11 @@
       'values' => static function (array $row): array {
           $booking = $row['booking'];
           $item = $row['receipt'];
+          $receiptDuration = $item['details']['Duration'] ?? '';
           return [
               'location' => $booking['lot'] ?? $item['details']['Location'] ?? '',
               'plate' => $booking['plate'] ?? $item['details']['Vehicle plate'] ?? '',
-              'duration' => (float)($booking['hours'] ?? $item['details']['Duration'] ?? 0),
+              'duration' => (float)($booking['hours'] ?? ($receiptDuration === '30 minutes' ? 0.5 : $receiptDuration)),
               'fee' => $item['amount_cents'] ?? (int)round($booking['fee'] * 100),
               'status' => $booking['status'] ?? '',
               'created_at' => $row['at'],
