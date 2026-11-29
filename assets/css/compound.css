@@ -16,6 +16,57 @@
 .compound-overview-stats { margin-block: 20px; }
 .compound-overview-stats .card { display: grid; gap: .35rem; }
 .compound-overview-stats .card span { color: var(--muted-text); }
+
+.compound-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 14px;
+  margin-block: 20px;
+}
+
+.compound-summary > .card,
+.compound-summary > .stats { margin: 0; }
+.compound-summary > .stats { grid-template-columns: minmax(0, 1fr); }
+.compound-status-chart h2 { margin: 0 0 14px; }
+.compound-status-chart ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compound-chart-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  font-weight: 600;
+}
+
+.compound-chart-row strong { font-variant-numeric: tabular-nums; }
+.compound-chart-track {
+  grid-column: 1 / -1;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--glass-control);
+}
+
+.compound-chart-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--muted-text);
+}
+
+.compound-chart-row[data-status="unpaid"] .compound-chart-track span { background: var(--glass-warning-text); }
+.compound-chart-row[data-status="paid"] .compound-chart-track span { background: var(--green); }
+
+@media (max-width: 640px) {
+  .compound-summary { grid-template-columns: minmax(0, 1fr); }
+}
+
 .compound-overview .ajax-table-tools { align-items: end; }
 .compound-filter {
   display: grid;

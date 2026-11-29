@@ -1,5 +1,6 @@
 <?php
 header('Cache-Control: private, no-store');
+$isSuperAdmin = $actor['role'] === 'superadmin';
 $fines = MyParkData::$records['staff_fines'];
 $totals = ['unpaid' => 0, 'paid' => 0, 'void' => 0];
 $outstanding = 0;
@@ -20,8 +21,8 @@ $fromField = $tableId . '_issued_from';
 $throughField = $tableId . '_issued_through';
 $query = ajax_table_query();
 $location = $query[$locationField] ?? '';
-$fromInput = $query[$fromField] ?? '';
-$throughInput = $query[$throughField] ?? '';
+$fromInput = $isSuperAdmin ? '' : ($query[$fromField] ?? '');
+$throughInput = $isSuperAdmin ? '' : ($query[$throughField] ?? '');
 $from = receipt_date($fromInput);
 $through = receipt_date($throughInput);
 $locationNames = array_column(MyParkData::$records['demo_lots'], 'name', 'id');
@@ -61,7 +62,10 @@ $view = ajax_table_view($tableId, $matchingFines, [
     'empty' => !$fines ? 'No compounds have been issued yet.' : 'No compounds match these filters.',
     'numeric' => ['amount_cents', 'payment'],
 ]) + ['submit_label' => 'Apply filters', 'clear_url' => $_SERVER['SCRIPT_NAME'] ?? '/compound.php'];
-$renderFilters = static function () use ($locationField, $fromField, $throughField, $locations, $location, $fromInput, $throughInput): void {
+if ($isSuperAdmin) {
+    unset($view['query'][$fromField], $view['query'][$throughField]);
+}
+$renderFilters = static function () use ($isSuperAdmin, $locationField, $fromField, $throughField, $locations, $location, $fromInput, $throughInput): void {
     ?>
     <label class="compound-filter compound-filter-location">
       <?= te('Parking location') ?>
@@ -72,14 +76,16 @@ $renderFilters = static function () use ($locationField, $fromField, $throughFie
         <?php endforeach; ?>
       </select>
     </label>
-    <label class="compound-filter">
-      <?= te('Issued from') ?>
-      <input type="date" name="<?= e($fromField) ?>" value="<?= e($fromInput) ?>">
-    </label>
-    <label class="compound-filter">
-      <?= te('Issued through') ?>
-      <input type="date" name="<?= e($throughField) ?>" value="<?= e($throughInput) ?>">
-    </label>
+    <?php if (!$isSuperAdmin): ?>
+      <label class="compound-filter">
+        <?= te('Issued from') ?>
+        <input type="date" name="<?= e($fromField) ?>" value="<?= e($fromInput) ?>">
+      </label>
+      <label class="compound-filter">
+        <?= te('Issued through') ?>
+        <input type="date" name="<?= e($throughField) ?>" value="<?= e($throughInput) ?>">
+      </label>
+    <?php endif; ?>
     <?php
 };
 head('Compound overview');
@@ -90,11 +96,34 @@ head('Compound overview');
     <h1><?= te('Compound overview') ?></h1>
     <p><?= te('Review issued compounds, unpaid balances and recorded payments.') ?></p>
   </div>
-  <div class="stats compound-overview-stats">
-    <div class="card"><small><?= te('Unpaid compounds') ?></small><b><?= e($totals['unpaid']) ?></b><span><?= e(staff_money($outstanding)) ?></span></div>
-    <div class="card"><small><?= te('Paid compounds') ?></small><b><?= e($totals['paid']) ?></b></div>
-    <div class="card"><small><?= te('Void compounds') ?></small><b><?= e($totals['void']) ?></b></div>
-    <div class="card"><small><?= te('Payments recorded') ?></small><b><?= e(staff_money($collected)) ?></b><span><?= te('Includes {amount} retained on voided compounds.', ['amount' => staff_money($retained)]) ?></span></div>
+  <div class="<?= $isSuperAdmin ? 'compound-summary' : '' ?>">
+    <?php if ($isSuperAdmin): ?>
+      <?php $totalCount = max(1, array_sum($totals)); ?>
+      <section class="card compound-status-chart" aria-labelledby="compound-status-heading">
+        <h2 id="compound-status-heading"><?= te('All-time compound status') ?></h2>
+        <ul>
+          <?php foreach (STAFF_FINE_STATUSES as $status => $label): ?>
+            <li class="compound-chart-row" data-status="<?= e($status) ?>">
+              <span><?= te($label) ?></span>
+              <strong><?= e($totals[$status]) ?></strong>
+              <div class="compound-chart-track" aria-hidden="true">
+                <span style="width: <?= e(round($totals[$status] / $totalCount * 100, 3)) ?>%"></span>
+              </div>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      </section>
+    <?php endif; ?>
+    <div class="stats compound-overview-stats">
+      <?php if ($isSuperAdmin): ?>
+        <div class="card"><small><?= te('Outstanding amount') ?></small><b><?= e(staff_money($outstanding)) ?></b></div>
+      <?php else: ?>
+        <div class="card"><small><?= te('Unpaid compounds') ?></small><b><?= e($totals['unpaid']) ?></b><span><?= e(staff_money($outstanding)) ?></span></div>
+        <div class="card"><small><?= te('Paid compounds') ?></small><b><?= e($totals['paid']) ?></b></div>
+        <div class="card"><small><?= te('Void compounds') ?></small><b><?= e($totals['void']) ?></b></div>
+      <?php endif; ?>
+      <div class="card"><small><?= te('Payments recorded') ?></small><b><?= e(staff_money($collected)) ?></b><span><?= te('Includes {amount} retained on voided compounds.', ['amount' => staff_money($retained)]) ?></span></div>
+    </div>
   </div>
 
   <section class="card" aria-labelledby="admin-compounds-heading">

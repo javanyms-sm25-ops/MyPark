@@ -1,4 +1,5 @@
 {
+  "All-time compound status": {"zh-Hans":"全部罚单状态","ms":"Status keseluruhan kompaun"},
   "Payments recorded": {"zh-Hans":"已记录付款","ms":"Bayaran direkodkan"},
   "Includes {amount} retained on voided compounds.": {"zh-Hans":"其中 {amount} 是已作废罚单保留的付款。","ms":"Termasuk {amount} bayaran yang dikekalkan bagi kompaun yang dibatalkan."},
   "Void · payment retained": {"zh-Hans":"已作废 · 保留付款","ms":"Dibatalkan · bayaran kekal"},
