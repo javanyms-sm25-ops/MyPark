@@ -68,6 +68,17 @@ CREATE TABLE IF NOT EXISTS staff_maintenance_photo_parts (
     FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
 ) ENGINE=InnoDB;
 
+-- Staff fine photos remain attached for evidence, including after a fine is voided.
+CREATE TABLE IF NOT EXISTS staff_fine_photo_parts (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    record_id BIGINT UNSIGNED NOT NULL,
+    part_number INT UNSIGNED NOT NULL,
+    mime VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    bytes MEDIUMBLOB NOT NULL,
+    PRIMARY KEY (workspace_id, record_id, part_number),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB;
+
 -- Employee attendance uses this schema along with the rest of MyPark.
 CREATE TABLE IF NOT EXISTS attendance_settings (
     scope VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,

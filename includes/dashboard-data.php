@@ -91,6 +91,9 @@ function ops_snapshot(array $actor): array {
             'refreshed_at' => date(DATE_ATOM),
         ];
     }
+    if ($actor['role'] === 'superadmin') {
+        $snapshot['summary']['pending_oku_reviews'] = count(oku_review_rows($actor, 'pending'));
+    }
     return $snapshot;
 }
 

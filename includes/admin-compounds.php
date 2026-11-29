@@ -14,7 +14,43 @@ foreach ($fines as $fine) {
     $collected += $payments[$fine['id']];
     if ($fine['status'] === 'void') $retained += $payments[$fine['id']];
 }
-$view = ajax_table_view('admin-compounds', $fines, [
+$tableId = 'admin-compounds';
+$locationField = $tableId . '_location';
+$fromField = $tableId . '_issued_from';
+$throughField = $tableId . '_issued_through';
+$query = ajax_table_query();
+$location = $query[$locationField] ?? '';
+$fromInput = $query[$fromField] ?? '';
+$throughInput = $query[$throughField] ?? '';
+$from = receipt_date($fromInput);
+$through = receipt_date($throughInput);
+$locationNames = array_column(MyParkData::$records['demo_lots'], 'name', 'id');
+$locations = [];
+$locationKeys = [];
+foreach ($fines as $fine) {
+    $lotId = $fine['lot_id'] ?? null;
+    $name = trim($fine['location'] ?? '');
+    $key = $lotId ? 'lot:' . $lotId : ($name !== '' ? 'name:' . $name : 'unrecorded');
+    $locations[$key] = $locationNames[$lotId] ?? ($name !== '' ? $name : 'Location not recorded');
+    $locationKeys[$fine['id']] = $key;
+}
+natcasesort($locations);
+
+$filterError = match (true) {
+    ($fromInput !== '' && $from === null) || ($throughInput !== '' && $through === null) => 'Choose valid issue dates.',
+    $from !== null && $through !== null && $from > $through => 'Issued through must be on or after Issued from.',
+    $location !== '' && !isset($locations[$location]) => 'Choose a location from the list.',
+    default => '',
+};
+$start = $from?->getTimestamp();
+$end = $through?->modify('+1 day')->getTimestamp();
+$matchingFines = $filterError !== '' ? [] : array_filter($fines, static function (array $fine) use ($location, $locationKeys, $start, $end): bool {
+    return ($location === '' || $locationKeys[$fine['id']] === $location)
+        && ($start === null || $fine['occurred_ts'] >= $start)
+        && ($end === null || $fine['occurred_ts'] < $end);
+});
+
+$view = ajax_table_view($tableId, $matchingFines, [
     'code' => 'Compound number', 'violation' => 'Violation type', 'location' => 'Parking location',
     'occurred_ts' => 'Issued', 'amount_cents' => 'Amount', 'payment' => 'Payment recorded', 'status' => 'Status', 'actions' => 'Details',
 ], [
@@ -22,9 +58,30 @@ $view = ajax_table_view('admin-compounds', $fines, [
     'values' => static fn(array $fine): array => $fine + ['payment' => $payments[$fine['id']]],
     'filter' => ['label' => 'Compound status', 'field' => 'status', 'choices' => ['' => 'All statuses'] + STAFF_FINE_STATUSES],
     'search_label' => 'Search by compound number, reason or location',
-    'empty' => 'No compounds have been issued yet.',
+    'empty' => !$fines ? 'No compounds have been issued yet.' : 'No compounds match these filters.',
     'numeric' => ['amount_cents', 'payment'],
-]);
+]) + ['submit_label' => 'Apply filters', 'clear_url' => $_SERVER['SCRIPT_NAME'] ?? '/compound.php'];
+$renderFilters = static function () use ($locationField, $fromField, $throughField, $locations, $location, $fromInput, $throughInput): void {
+    ?>
+    <label class="compound-filter compound-filter-location">
+      <?= te('Parking location') ?>
+      <select name="<?= e($locationField) ?>">
+        <option value=""><?= te('All locations') ?></option>
+        <?php foreach ($locations as $key => $name): ?>
+          <option value="<?= e($key) ?>" <?= $location === $key ? 'selected' : '' ?>><?= $key === 'unrecorded' ? te($name) : e($name) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+    <label class="compound-filter">
+      <?= te('Issued from') ?>
+      <input type="date" name="<?= e($fromField) ?>" value="<?= e($fromInput) ?>">
+    </label>
+    <label class="compound-filter">
+      <?= te('Issued through') ?>
+      <input type="date" name="<?= e($throughField) ?>" value="<?= e($throughInput) ?>">
+    </label>
+    <?php
+};
 head('Compound overview');
 ?>
 <link rel="stylesheet" href="assets/css/compound.css">
@@ -42,7 +99,13 @@ head('Compound overview');
 
   <section class="card" aria-labelledby="admin-compounds-heading">
     <h2 id="admin-compounds-heading"><?= te('Compound records') ?></h2>
-    <?php ajax_table_begin($view); ?>
+    <?php ajax_table_begin($view, $renderFilters, [$locationField, $fromField, $throughField]); ?>
+      <?php if ($filterError !== ''): ?>
+        <p class="compound-filter-feedback error" role="alert"><?= te($filterError) ?></p>
+      <?php else: ?>
+        <p class="compound-filter-feedback" role="status"><?= te($view['total'] === 1 ? '1 matching compound' : '{count} matching compounds',
+            ['count' => $view['total']]) ?></p>
+      <?php endif; ?>
       <div class="table-wrap" role="region" aria-labelledby="admin-compounds-heading" tabindex="0">
         <table class="compound-overview-table">
           <?php ajax_table_head($view); ?>
@@ -77,7 +140,12 @@ head('Compound overview');
                       <?php if ($session = $check['session']): ?>
                         <div><dt><?= te('Related parking session') ?></dt><dd>#<?= e($session['id']) ?> · <?= te($session['status']) ?><br><?= e(date('d M Y, H:i', $session['start'])) ?> – <?= e(date('d M Y, H:i', $session['end'])) ?> MYT</dd></div>
                       <?php endif; ?>
-                      <div><dt><?= te('On-site observation') ?></dt><dd><?= e($fine['observation']) ?></dd></div>
+                      <?php if (!empty($fine['observation'])): ?>
+                        <div><dt><?= te('On-site observation') ?></dt><dd><?= e($fine['observation']) ?></dd></div>
+                      <?php endif; ?>
+                      <?php if (!empty($fine['photo_version'])): ?>
+                        <div><dt><?= te('Fine evidence photo') ?></dt><dd><a href="api/fine-photo.php?id=<?= e($fine['id']) ?>" target="_blank" rel="noopener noreferrer"><?= te('Open fine photo in a new tab') ?></a></dd></div>
+                      <?php endif; ?>
                     <?php else: ?>
                       <div><dt><?= te('MyPark check at issuance') ?></dt><dd><?= te('No parking check was recorded.') ?></dd></div>
                     <?php endif; ?>
@@ -88,7 +156,12 @@ head('Compound overview');
                 </details>
               </td>
             </tr>
-          <?php endforeach; ajax_table_empty($view); ?>
+          <?php endforeach; ?>
+          <?php if ($filterError !== ''): ?>
+            <tr><td class="ajax-table-empty" colspan="<?= count($view['columns']) ?>"><?= te('Correct the filters to see matching compounds.') ?></td></tr>
+          <?php else: ?>
+            <?php ajax_table_empty($view); ?>
+          <?php endif; ?>
           </tbody>
         </table>
       </div>

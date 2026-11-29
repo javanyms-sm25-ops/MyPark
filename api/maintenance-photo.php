@@ -20,7 +20,7 @@ try {
     if (!$record || !empty($record['deleted_at']) || empty($record['photo_version'])) {
         throw new RuntimeException('Maintenance photo not found.', 404);
     }
-    $photo = maintenance_photo_read($id);
+    $photo = staff_record_photo_read('maintenance', $id);
     if (!$photo) throw new RuntimeException('Maintenance photo not found.', 404);
 
     header('Content-Type: ' . $photo['mime']);

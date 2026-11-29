@@ -290,30 +290,39 @@
     const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(p => [p.type, p.value]));
     return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
   }
-  function maintenancePhotoUrl(record) {
-    return 'api/maintenance-photo.php?' + new URLSearchParams({ id: record.id, v: record.photo_version });
+  function staffPhotoUrl(record, kind) {
+    const path = kind === 'fine' ? 'api/fine-photo.php' : 'api/maintenance-photo.php';
+    return path + '?' + new URLSearchParams({ id: record.id, v: record.photo_version });
   }
-  function maintenancePhotoError(file) {
+  function staffPhotoError(file) {
     const limit = Number(document.getElementById('staff-app').dataset.photoMaxBytes);
-    return file.size > limit ? translate('Choose a maintenance photo up to 5 MB.') : '';
+    return file.size > limit ? translate('Choose a photo up to 5 MB.') : '';
   }
-  function maintenancePhotoField(form, fields, record) {
-    const input = field(fields, 'photo', translate('Attach photo (optional)'), { type: 'file', required: false });
+  function staffPhotoField(form, fields, kind, record = null) {
+    const required = kind === 'fine';
+    const input = field(fields, 'photo', translate(required ? 'Fine evidence photo (required)' : 'Attach photo (optional)'),
+      { type: 'file', required });
     input.accept = 'image/jpeg,image/png,image/webp';
     const group = input.parentElement;
     group.classList.add('staff-maintenance-photo');
     const hint = el('p', 'staff-help', translate('JPG, PNG or WebP, up to 5 MB.'));
     hint.id = 'staff-photo-formats';
     input.setAttribute('aria-describedby', input.getAttribute('aria-describedby') + ' ' + hint.id);
+    if (required) {
+      const reminder = el('p', 'staff-help', translate('Place the fine notice on the vehicle. Take a clear photo showing the vehicle plate and the notice in the same picture.'));
+      reminder.id = 'staff-fine-photo-reminder';
+      group.insertBefore(reminder, input);
+      input.setAttribute('aria-describedby', input.getAttribute('aria-describedby') + ' ' + reminder.id);
+    }
     const preview = el('img', 'staff-maintenance-preview');
-    preview.alt = translate('Maintenance photo preview');
+    preview.alt = translate(required ? 'Fine evidence photo preview' : 'Maintenance photo preview');
     const video = el('video', 'staff-maintenance-preview');
     video.muted = true; video.playsInline = true; video.hidden = true;
     video.setAttribute('aria-label', translate('Live camera preview'));
     const status = el('p', 'staff-help');
     status.setAttribute('role', 'status');
     status.hidden = true;
-    const savedPhoto = record?.photo_version ? maintenancePhotoUrl(record) : '';
+    const savedPhoto = record?.photo_version ? staffPhotoUrl(record, kind) : '';
     let camera, captured, objectUrl, attempt = 0;
 
     function message(text) {
@@ -327,6 +336,7 @@
       if (src) preview.src = src;
       else preview.removeAttribute('src');
       preview.hidden = !src;
+      input.required = required && !captured;
       clear.hidden = !file && !input.files.length;
     }
     function stopCamera() {
@@ -416,13 +426,13 @@
       stopCamera();
       captured = null;
       const file = input.files[0];
-      const error = file ? maintenancePhotoError(file) : '';
+      const error = file ? staffPhotoError(file) : '';
       renderPreview(error ? null : file);
       setFieldError(input, error);
       message(file && !error ? 'Photo ready to attach.' : '');
     });
     form.addEventListener('formdata', event => {
-      if (captured) event.formData.set('photo', captured, 'maintenance.jpg');
+      if (captured) event.formData.set('photo', captured, 'evidence.jpg');
     });
     form.addEventListener('submit', event => {
       if (!cancel.hidden) {
@@ -436,6 +446,7 @@
       window.removeEventListener('pagehide', stopCamera);
     }, { once: true });
     window.addEventListener('pagehide', stopCamera);
+    return stopCamera;
   }
 
   function parkingEvidencePanel(evidence) {
@@ -450,7 +461,7 @@
       if (session.paid_cents != null) panel.append(el('p', '', translate('Parking payment recorded') + ' · ' + money(session.paid_cents)));
     }
     if (evidence.status === 'no_active_session') {
-      panel.append(el('p', 'staff-muted', translate('Verify the plate, location and any other parking proof before issuing a compound.')));
+      panel.append(el('p', 'staff-muted', translate('Verify the plate, location and any other parking proof before issuing a fine.')));
     }
     return panel;
   }
@@ -471,13 +482,14 @@
       tag: 'select', options: [['', 'Choose a parking violation reason.'], ...Object.entries(data.fine_reasons)]
     });
     field(issue, 'amount', translate('Amount (RM)'), { type: 'number', min: '0.01', max: '99999.99', step: '0.01' });
-    field(issue, 'observation', translate('On-site observation'), { tag: 'textarea', maxLength: 500,
-      placeholder: translate('Describe what you saw and what you checked on site.') });
-    issue.append(el('p', 'staff-help', translate('MyPark saves the parking check with this compound.')));
+    const stopCamera = staffPhotoField(form, issue, 'fine');
+    field(issue, 'observation', translate('On-site observation (optional)'), { tag: 'textarea', maxLength: 500, required: false,
+      placeholder: translate('Add any details that help explain the fine.') });
     form.dataset.parkingReviewed = 'no';
     let request;
 
     function requireCheck() {
+      stopCamera();
       request?.abort();
       check.disabled = false;
       form.dataset.parkingReviewed = 'no';
@@ -509,7 +521,7 @@
         const evidence = responseData.check;
         const unpaid = responseData.unpaid;
         const panel = parkingEvidencePanel(evidence);
-        panel.append(el('p', 'staff-unpaid-count', translate('Unpaid compounds for this plate: {count}', { count: unpaid.count })));
+        panel.append(el('p', 'staff-unpaid-count', translate('Unpaid fines for this plate: {count}', { count: unpaid.count })));
         if (unpaid.items.length) {
           const list = el('ul', 'staff-unpaid-list');
           unpaid.items.forEach(fine => list.append(el('li', '', fine.code + ' · ' + translate(fine.violation)
@@ -573,7 +585,7 @@
       field(fields, 'lot_id', translate('Parking location'), { tag: 'select', options: [['', 'Select a location'], ...locations.map(l => [l.id, l.name])], value: record?.lot_id });
       field(fields, 'description', translate('Description'), { tag: 'textarea', maxLength: 2000, value: record?.description });
       field(fields, 'status', translate('Status'), { tag: 'select', options: Object.entries(data.maintenance_statuses), value: record?.status || 'open' });
-      maintenancePhotoField(form, fields, record);
+      staffPhotoField(form, fields, 'maintenance', record);
     }
     formFooter(form, record ? translate('Save changes') : kind === 'fine' ? translate('Create fine record') : translate('Create record'));
     if (form.dataset.parkingReviewed === 'no') form.querySelector('button[type="submit"]').hidden = true;
@@ -603,10 +615,15 @@
     }
     const inputs = [...form.querySelectorAll('input:not([type="hidden"]),select,textarea')];
     let invalid;
-    inputs.forEach(input => { setFieldError(input, input.validity.valid ? '' : input.validationMessage); if (!input.validity.valid && !invalid) invalid = input; });
+    inputs.forEach(input => {
+      const missingPhoto = input.name === 'photo' && input.validity.valueMissing;
+      const message = missingPhoto ? translate('Attach a photo showing the vehicle plate and the fine notice.') : input.validationMessage;
+      setFieldError(input, input.validity.valid ? '' : message);
+      if (!input.validity.valid && !invalid) invalid = input;
+    });
     if (invalid) { invalid.focus(); return; }
     const photoInput = form.elements.namedItem('photo');
-    const photoError = photoInput?.files[0] ? maintenancePhotoError(photoInput.files[0]) : '';
+    const photoError = photoInput?.files[0] ? staffPhotoError(photoInput.files[0]) : '';
     if (photoError) { setFieldError(photoInput, photoError); photoInput.focus(); return; }
     const payload = new FormData(form); payload.set('csrf', data.csrf);
     const message = form.querySelector('.staff-form-error'); message.hidden = true;
@@ -639,17 +656,17 @@
     dialogBody.append(details);
     if (kind === 'fine' && record.parking_evidence) {
       const evidence = parkingEvidencePanel(record.parking_evidence);
-      evidence.append(el('h4', '', translate('On-site observation')), el('p', '', record.observation));
+      if (record.observation) evidence.append(el('h4', '', translate('On-site observation')), el('p', '', record.observation));
       dialogBody.append(evidence);
     }
-    if (kind === 'maintenance' && record.photo_version) {
+    if (record.photo_version) {
       const photo = el('section', 'staff-maintenance-photo');
       const link = el('a', 'staff-maintenance-photo-link');
-      link.href = maintenancePhotoUrl(record); link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.href = staffPhotoUrl(record, kind); link.target = '_blank'; link.rel = 'noopener noreferrer';
       const image = el('img', 'staff-maintenance-preview');
-      image.src = link.href; image.alt = translate('Open maintenance photo in a new tab');
+      image.src = link.href; image.alt = translate(kind === 'fine' ? 'Open fine photo in a new tab' : 'Open maintenance photo in a new tab');
       link.append(image);
-      photo.append(el('h3', '', translate('Issue photo')), link);
+      photo.append(el('h3', '', translate(kind === 'fine' ? 'Fine evidence photo' : 'Issue photo')), link);
       dialogBody.append(photo);
     }
     dialogBody.append(el('h3', '', 'Audit history'));

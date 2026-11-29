@@ -104,7 +104,10 @@ function staff_change(array $actor, array $input, ?array $photoFile = null): str
         $requestId = $input['request_id'] ?? '';
         if (!preg_match('/^[a-f0-9]{32}$/', $requestId)) throw new RuntimeException('Invalid submission token. Reopen the form and try again.', 400);
         $requestKey = $actor['id'] . ':' . $requestId;
-        $photo = $kind === 'maintenance' ? maintenance_photo_upload($photoFile) : null;
+        $photo = staff_record_photo_upload($photoFile);
+        if ($kind === 'fine' && $photo === null) {
+            throw new StaffValidationException(['photo' => 'Attach a photo showing the vehicle plate and the fine notice.']);
+        }
         $fingerprintInput = $input;
         unset($fingerprintInput['csrf'], $fingerprintInput['photo_sha256']);
         if ($photo !== null) $fingerprintInput['photo_sha256'] = hash('sha256', $photo['bytes']);
@@ -122,7 +125,7 @@ function staff_change(array $actor, array $input, ?array $photoFile = null): str
         if ($kind === 'fine') $record += ['status' => 'unpaid', 'paid_at' => null, 'payment_reference' => '', 'paid_amount_cents' => 0, 'voided_at' => null, 'void_reason' => ''];
         else $record['deleted_at'] = null;
         if ($photo !== null) {
-            maintenance_photo_write($id, $photo);
+            staff_record_photo_write($kind, $id, $photo);
             $record['photo_version'] = $record['version'];
         }
         MyParkData::$records[$store][$id] = $record;
@@ -164,15 +167,15 @@ function staff_change(array $actor, array $input, ?array $photoFile = null): str
         $record = array_replace($record, ['status' => 'void', 'voided_at' => staff_now(), 'void_reason' => $reason]);
     } elseif ($action === 'maintenance_update') {
         $record = array_replace($record, staff_maintenance_fields($input, (int)$record['lot_id']));
-        $photo = maintenance_photo_upload($photoFile);
+        $photo = staff_record_photo_upload($photoFile);
         if ($photo !== null) {
-            maintenance_photo_write($id, $photo);
+            staff_record_photo_write($kind, $id, $photo);
             $record['photo_version'] = $record['version'] + 1;
         }
     } elseif ($action === 'maintenance_delete') {
         $errors = []; $reason = staff_text($input, 'reason', 'Reason for removal', 500, $errors);
         if ($errors) throw new StaffValidationException($errors);
-        if (!empty($before['photo_version'])) maintenance_photo_write($id, null);
+        if (!empty($before['photo_version'])) staff_record_photo_write($kind, $id, null);
         $record['deleted_at'] = staff_now();
     }
     $record['version']++; $record['updated_at'] = staff_now();

@@ -86,7 +86,7 @@ function ajax_table_url(array $view, array $changes): string {
     return ($_SERVER['SCRIPT_NAME'] ?? '') . '?' . http_build_query(array_replace(ajax_table_search_params($view), $changes));
 }
 
-function ajax_table_begin(array $view): void {
+function ajax_table_begin(array $view, ?callable $renderFilters = null, array $visibleFilters = []): void {
     if (ajax_table_fragment() === $view['id']) {
         // The database request buffer holds any preceding page chrome.
         ob_clean();
@@ -103,7 +103,7 @@ function ajax_table_begin(array $view): void {
         <summary><?= te($view['tools_label']) ?></summary>
       <?php endif; ?>
       <form method="get" action="<?= e($_SERVER['SCRIPT_NAME'] ?? '') ?>" id="filter-<?= e($id) ?>" class="ajax-table-tools" data-table-form>
-        <?php foreach ($view['query'] as $key => $value): ?>
+        <?php foreach (array_diff_key($view['query'], array_flip($visibleFilters)) as $key => $value): ?>
           <input type="hidden" name="<?= e($key) ?>" value="<?= e($value) ?>">
         <?php endforeach; ?>
         <?php if (empty($view['order_options'])): ?>
@@ -130,7 +130,11 @@ function ajax_table_begin(array $view): void {
             </select>
           </label>
         <?php endif; ?>
-        <button type="submit" class="btn btn-secondary"><?= te('Search') ?></button>
+        <?php if ($renderFilters !== null) $renderFilters(); ?>
+        <button type="submit" class="btn<?= isset($view['submit_label']) ? '' : ' btn-secondary' ?>"><?= te($view['submit_label'] ?? 'Search') ?></button>
+        <?php if (isset($view['clear_url'])): ?>
+          <a class="btn btn-secondary" href="<?= e($view['clear_url']) ?>"><?= te('Clear filters') ?></a>
+        <?php endif; ?>
       </form>
       <?php if (isset($view['tools_label'])): ?></details><?php endif; ?>
       <p class="validation-sr-only" aria-live="polite" data-table-loading></p>

@@ -16,6 +16,31 @@
 .compound-overview-stats { margin-block: 20px; }
 .compound-overview-stats .card { display: grid; gap: .35rem; }
 .compound-overview-stats .card span { color: var(--muted-text); }
+.compound-overview .ajax-table-tools { align-items: end; }
+.compound-filter {
+  display: grid;
+  flex: 1 1 8.5rem;
+  min-width: 0;
+  gap: 4px;
+  color: var(--text);
+  font-size: .875rem;
+  font-weight: 600;
+}
+.compound-filter-location { flex-basis: 12rem; }
+.compound-overview .ajax-table-tools .compound-filter :is(select, input) {
+  width: 100%;
+  min-height: 44px;
+}
+.compound-overview .ajax-table-tools :is(button, a.btn) { min-height: 44px; }
+.compound-overview .compound-filter-feedback {
+  margin: 0;
+  padding: 4px 16px 12px;
+  font-weight: 600;
+}
+@media (max-width: 540px) {
+  .compound-overview .ajax-table-tools .ajax-table-search,
+  .compound-filter-location { flex-basis: 100%; max-width: none; }
+}
 .compound-overview-table { min-width: 52rem; }
 .compound-overview-details { min-width: 7.5rem; }
 .compound-overview-details[open] { min-width: min(16rem, 58vw); }

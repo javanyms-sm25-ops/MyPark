@@ -79,7 +79,7 @@ function staff_new_fine_fields(array $input): array {
     } elseif ($reason === 'no_active_session' && $evidence['status'] !== 'no_active_session') {
         $errors['violation_reason'] = 'A missing parking session cannot be confirmed. Check parking again.';
     }
-    $observation = staff_text($input, 'observation', 'On-site observation', 500, $errors);
+    $observation = staff_text($input, 'observation', 'On-site observation', 500, $errors, false);
     if ($errors) throw new StaffValidationException($errors);
 
     $input['violation'] = STAFF_FINE_REASONS[$reason];

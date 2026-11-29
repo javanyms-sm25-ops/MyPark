@@ -42,6 +42,81 @@
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const btn = (text, fn, cls = 'ops-button') => { const n = el('button', cls, text); n.type = 'button'; n.addEventListener('click', fn); return n; };
   const toast = (text, type) => window.MyParkToast?.show(text, type);
+  const jumpMenu = document.querySelector('[data-ops-jump]');
+  jumpMenu?.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('[data-ops-jump-target]');
+    const section = document.getElementById(link?.dataset.opsJumpTarget ?? '');
+    if (!section) return;
+    jumpMenu.open = false;
+    section.tabIndex = -1;
+    section.focus({ preventScroll: true });
+  });
+
+  const attention = document.getElementById('needs-attention');
+  const attentionList = attention?.querySelector('[data-attention-list]');
+  let lastAttention = '';
+  function renderAttention() {
+    if (!attention) return;
+    const rows = [];
+    const pendingReviews = data.summary.pending_oku_reviews ?? 0;
+    if (pendingReviews > 0) {
+      rows.push({
+        title: translate('OKU Verification'),
+        detail: translate(pendingReviews === 1 ? '1 submission awaiting review' : '{count} submissions awaiting review',
+          { count: pendingReviews }),
+        action: translate('Review pending submissions'),
+        href: 'admin/dashboard.php?oku_status=pending#oku-verification'
+      });
+    }
+    for (const lot of parkingAvailability?.locations ?? []) {
+      if (lot.capacity === null) {
+        rows.push({
+          title: lot.name, detail: translate('Capacity unavailable'), action: translate('Edit parking location'),
+          href: 'admin/add-parking-location.php?edit=' + encodeURIComponent(lot.id)
+        });
+        continue;
+      }
+      const full = lot.capacity > 0 && lot.available === 0;
+      const labels = [['regular', 'Regular bays full'], ['oku', 'OKU bays full']]
+        .filter(([kind]) => lot.bays[kind].capacity > 0 && lot.bays[kind].available === 0)
+        .map(([, label]) => translate(label));
+      if (!full && !labels.length) continue;
+      rows.push({
+        title: lot.name, detail: full ? translate('Location full') : labels.join(' · '),
+        action: translate('View active reservations'),
+        href: 'admin/dashboard.php?reservation_location=' + encodeURIComponent(lot.id) + '#reservation-management'
+      });
+    }
+
+    const fingerprint = JSON.stringify(rows);
+    if (fingerprint === lastAttention) return;
+    lastAttention = fingerprint;
+    const focused = attentionList.contains(document.activeElement) ? document.activeElement.getAttribute('href') : null;
+    let restoreFocus;
+    attentionList.replaceChildren(...rows.map(row => {
+      const item = el('li', 'ops-attention-item');
+      const text = el('div');
+      text.append(el('strong', '', row.title), el('span', 'ops-attention-detail', row.detail));
+      const link = el('a', 'ops-button', row.action);
+      link.href = row.href;
+      link.setAttribute('aria-label', row.action + ' · ' + row.title);
+      if (row.href === focused) restoreFocus = link;
+      item.append(text, link);
+      return item;
+    }));
+    attentionList.hidden = !rows.length;
+    attention.querySelector('[data-attention-empty]').hidden = Boolean(rows.length);
+    attention.hidden = false;
+    jumpMenu.querySelector('[data-attention-jump]').hidden = false;
+    if (focused) {
+      const heading = attention.querySelector('h2');
+      heading.tabIndex = -1;
+      (restoreFocus ?? heading).focus({ preventScroll: true });
+    }
+  }
+  renderAttention();
+
   function icon(search = false) {
     const n = el('span', 'ops-icon'); n.setAttribute('aria-hidden', 'true');
     // Only static markup; all record values are inserted with textContent.
@@ -88,7 +163,8 @@
       this.storageKey = 'MyPark:operations:preferences:' + data.actor_id + ':' + kind;
       let prefs = {}; try { prefs = JSON.parse(localStorage.getItem(this.storageKey) || '{}') || {}; } catch (_) { /* Optional storage. */ }
       const dated = kind === 'reservations' && data.reservations.some(r => r.created_ts != null);
-      this.state = { q: '', status: '', role: '', location: '', from: '', to: '', sort: dated ? 'created_ts' : 'id', dir: kind === 'accounts' ? 'asc' : 'desc', page: 1, size: [10, 25, 50].includes(prefs.size) ? prefs.size : 10 };
+      const location = host.dataset.initialLocation || '';
+      this.state = { q: '', status: location ? 'active' : '', role: '', location, from: '', to: '', sort: dated ? 'created_ts' : 'id', dir: kind === 'accounts' ? 'asc' : 'desc', page: 1, size: [10, 25, 50].includes(prefs.size) ? prefs.size : 10 };
       this.request = tableRequest();
       this.build(); this.updateOptions(); this.load();
     }
@@ -319,6 +395,7 @@
     if (next.revision < data.revision) return;
     data = next;
     if (!parkingMap) parkingAvailability = next.parking_availability;
+    renderAttention();
     tables.forEach(t => { t.updateOptions(); t.load(undefined, background); });
     document.querySelectorAll('[data-ops-stat]').forEach(n => { const key = n.dataset.opsStat; n.textContent = key === 'revenue' ? money(data.summary[key]) : data.summary[key]; });
   }
@@ -374,6 +451,7 @@
       const options = locations => JSON.stringify(locations.map(lot => [lot.id, lot.name]));
       const locationsChanged = options(snapshot.locations) !== options(parkingAvailability.locations);
       parkingAvailability = snapshot;
+      renderAttention();
       if (locationsChanged) reservations.updateOptions();
       parkingMap.update(snapshot);
     } catch (_) {
@@ -411,6 +489,7 @@
       }
     });
     parkingMap.update(parkingAvailability);
+    parkingMap.setSelection(reservations.state.location);
     const refreshMap = () => refreshAvailability(reservations);
     refreshMap();
     window.setInterval(refreshMap, fastAvailability ? 20000 : 60000);

@@ -20,6 +20,67 @@
 .ops-page-heading .ops-page-intro .btn:hover { background: var(--glass-hero-accent); }
 .ops-page-heading + .stats { margin-top: 18px; }
 
+.operations-page > .ops-panel[id] { scroll-margin-top: 7.5rem; }
+.ops-jump { margin-top: 18px; }
+.ops-jump details {
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--glass-rim);
+  border-radius: 12px;
+  background: var(--card);
+}
+.ops-jump summary {
+  min-height: 44px;
+  padding: 10px 16px;
+  color: var(--navy);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ops-jump ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 0 8px 8px;
+  list-style: none;
+}
+.ops-jump a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--navy);
+  text-decoration: none;
+}
+.ops-jump a:hover { background: var(--glass-control-hover); text-decoration: underline; }
+.ops-jump :focus-visible, .ops-attention a:focus-visible {
+  outline: 2px solid var(--glass-focus);
+  outline-offset: -2px;
+}
+.operations-page > .ops-attention { margin-top: 16px; }
+.ops-attention-list { display: grid; gap: 8px; margin: 0; padding: 0 20px 20px; list-style: none; }
+.ops-attention-empty { margin: 0; padding: 0 20px 20px; color: var(--muted-text); }
+.ops-attention-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px;
+  border: 1px solid var(--glass-rim);
+  border-radius: 10px;
+  background: var(--card);
+}
+.ops-attention-item > div { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.ops-attention-detail { display: block; color: var(--muted-text); font-size: .875rem; }
+.ops-attention .ops-attention-item .ops-button { min-height: 44px; white-space: normal; text-align: center; }
+@media (max-width: 600px) {
+  .ops-jump details { width: 100%; }
+  .ops-jump ul { display: grid; }
+  .ops-attention-list, .ops-attention-empty { padding-inline: 16px; }
+}
+
 .ops-page-intro {
   flex: 1 1 24rem;
   min-width: 0;

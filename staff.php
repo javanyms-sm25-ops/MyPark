@@ -40,10 +40,10 @@ try {
     http_response_code($status); echo e($error->getMessage()); exit;
 }
 if ($page === 'dashboard' || $page === 'maintenance') header('Cache-Control: private, no-store');
-if ($page === 'maintenance') header('Permissions-Policy: camera=(self), microphone=()');
+if (in_array($page, ['maintenance', 'fines', 'vehicles'], true)) header('Permissions-Policy: camera=(self), microphone=()');
 head($pages[$page]);
 ?>
-<div id="staff-app" data-page="<?= e($page) ?>"<?= $page === 'maintenance' ? ' data-photo-max-bytes="' . MAINTENANCE_PHOTO_LIMIT . '"' : '' ?>>
+<div id="staff-app" data-page="<?= e($page) ?>" data-photo-max-bytes="<?= STAFF_RECORD_PHOTO_LIMIT ?>">
   <div class="staff-page-heading"><div><p class="staff-eyebrow">MY PARK · SABAH</p><h1 id="staff-page-title" tabindex="-1"><?= te($page === 'dashboard' ? 'Staff dashboard' : $pages[$page]) ?></h1>
     <p class="staff-muted"><?= e(['dashboard' => 'An overview of your parking records and outstanding work.', 'fines' => 'Create and manage private parking fine records.', 'vehicles' => 'Find fine and parking records for a vehicle plate.', 'maintenance' => 'Track parking location issues from report to completion.'][$page]) ?></p></div>
   </div>
