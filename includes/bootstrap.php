@@ -199,7 +199,7 @@ function profile_nav(array $account): void {
     <?php
 }
 
-function head(string $title): void {
+function head(string $title, string $bodyClass = ''): void {
     if (ajax_table_fragment() !== null) return;
     if ((me()['role'] ?? '') === 'staff') {
         require_once __DIR__ . '/staff-layout.php';
@@ -247,7 +247,7 @@ function head(string $title): void {
         <link rel="stylesheet" href="assets/css/customer.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/customer.css') ?>">
       <?php endif; ?>
     </head>
-    <body>
+    <body<?= $bodyClass !== '' ? ' class="' . e($bodyClass) . '"' : '' ?>>
       <header class="site-header">
         <a class="logo" href="index.php" aria-label="MyPark Sabah"></a>
         <nav class="site-nav" id="site-navigation" aria-label="<?= te('Main menu') ?>">

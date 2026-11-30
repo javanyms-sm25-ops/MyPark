@@ -96,22 +96,40 @@ if (me()['role'] === 'user') {
     }
 }
 
-head('MyPark');
+$parkingNow = time();
+$parkingSessions = [];
+foreach ($bookings as $booking) {
+    if ($booking['status'] !== 'active') continue;
+    $end = booking_expiry($booking);
+    if ($end !== null && $end <= $parkingNow) continue;
+    $hours = parking_duration_hours($booking['hours'] ?? null);
+    $parkingSessions[] = ['booking' => $booking, 'end' => $end, 'duration' => $hours === false ? null : (int)($hours * 3600)];
+}
+usort($parkingSessions, static fn($first, $second) => ($first['end'] ?? PHP_INT_MAX) <=> ($second['end'] ?? PHP_INT_MAX));
+$parkingCount = count($parkingSessions);
+$focusSession = array_search($openSessionId ?? false, array_column(array_column($parkingSessions, 'booking'), 'id'), true);
+if ($focusSession !== false && $focusSession > 0) {
+    // Keep the action's error next to the session it applies to.
+    array_unshift($parkingSessions, ...array_splice($parkingSessions, $focusSession, 1));
+}
+
+head('MyPark', 'member-home');
 ?>
 
-<?php require __DIR__ . '/includes/active-parking-card.php'; ?>
+<?php if ($parkingCount || !empty($managementError)): ?>
+  <?php require __DIR__ . '/includes/active-parking-card.php'; ?>
+<?php endif; ?>
 
-<section class="hero fade-in dashboard-hero">
+<section class="hero dashboard-hero" aria-labelledby="dashboard-heading">
+  <img class="dashboard-hero__photo" src="assets/images/kota-kinabalu-waterfront.webp" alt=""
+    width="960" height="480" fetchpriority="high">
   <div class="dashboard-hero__content">
-  <p class="eyebrow"><?= te('WELCOME BACK, {name}', ['name' => me()['name']]) ?></p>
-  <h1><?= te('Find your space.') ?><br><span><?= te('Enjoy the journey.') ?></span></h1>
-  <p><?= te('Discover convenient parking in Kota Kinabalu, Sandakan, Tawau and beyond.') ?></p>
-  <div class="row">
-    <a class="btn" href="#locations"><?= te('Explore locations') ?></a>
-    <?php if (in_array(me()['role'], ['user', 'admin'], true)): ?>
-      <a class="btn" href="find_parking.php"><?= te('Find parking') ?></a>
-    <?php endif; ?>
-  </div>
+    <p class="eyebrow"><?= te('WELCOME BACK, {name}', ['name' => me()['name']]) ?></p>
+    <h1 id="dashboard-heading"><?= te('Find your space.') ?><br><span><?= te('Enjoy the journey.') ?></span></h1>
+    <p><?= te('Discover convenient parking in Kota Kinabalu, Sandakan, Tawau and beyond.') ?></p>
+    <div class="row">
+      <a class="btn" href="#locations"><?= te('Find parking') ?> <span aria-hidden="true">→</span></a>
+    </div>
   </div>
   <aside class="dashboard-wallet" aria-labelledby="dashboard-wallet-title"
     data-wallet-user="<?= e($userId) ?>"
@@ -130,18 +148,21 @@ head('MyPark');
     </div>
     <a class="dashboard-wallet__link" href="wallet.php"><?= te('Manage wallet') ?> <span aria-hidden="true">→</span></a>
   </aside>
+  <p class="dashboard-hero__caption"><?= e('Kota Kinabalu Waterfront') ?></p>
 </section>
 
-<section class="stats">
-  <div class="card"><small><?= te('Completed visits') ?></small><b><?= count($completedBookings) ?></b></div>
-  <div class="card"><small><?= te('Reward points') ?></small><b><?= count($bookings) * 25 ?></b></div>
-</section>
+<?php if (!$parkingCount && empty($managementError)): ?>
+  <?php require __DIR__ . '/includes/active-parking-card.php'; ?>
+<?php endif; ?>
 
-<?php if (me()['role'] === 'user') require __DIR__ . '/includes/vehicle-selector.php'; ?>
+<div class="dashboard-location-heading">
+  <h2 id="locations" tabindex="-1"><?= te('Popular parking locations') ?></h2>
+  <a class="btn btn-secondary" href="find_parking.php?favourites=1" data-view-favourites hidden><?= te('View favourites') ?></a>
+</div>
 
 <section class="row card filters" aria-label="Search parking locations">
-  <input id="lotSearch" placeholder="<?= te('Search city or parking lot') ?>">
-  <select id="cityFilter">
+  <input id="lotSearch" type="search" aria-label="<?= te('Search city or parking lot') ?>" placeholder="<?= te('Search city or parking lot') ?>">
+  <select id="cityFilter" aria-label="<?= te('City') ?>">
     <option value=""><?= te('All Sabah locations') ?></option>
     <?php foreach (array_unique(array_column($lots, 'city')) as $city): ?>
       <option><?= e($city) ?></option>
@@ -149,10 +170,6 @@ head('MyPark');
   </select>
 </section>
 
-<div class="dashboard-location-heading">
-  <h2 id="locations"><?= te('Popular parking locations') ?></h2>
-  <a class="btn btn-secondary" href="find_parking.php?favourites=1" data-view-favourites hidden><?= te('View favourites') ?></a>
-</div>
 <section class="lot-grid dashboard-location-grid" aria-labelledby="locations">
   <?php foreach ($lots as $lot): ?>
     <?php
@@ -188,7 +205,10 @@ head('MyPark');
         <ul class="lot-bay-rates">
           <?php foreach ([$zone, 'oku'] as $type): ?>
             <?php if ($type === $zone || $bays[$type]['capacity'] > 0): ?>
-              <li><?= te(PARKING_BAY_TYPES[$type]) ?> · <?= e(parking_hourly_label($type)) ?> · <?= te('{count} available', ['count' => $bays[$type]['available']]) ?></li>
+              <li>
+                <span><?= te(PARKING_BAY_TYPES[$type]) ?> · <?= e(parking_hourly_label($type)) ?></span>
+                <strong class="dashboard-bay-status" data-full="<?= $bays[$type]['available'] === 0 ? 'true' : 'false' ?>"><?= $bays[$type]['available'] === 0 ? te('Full') : te('{count} available', ['count' => $bays[$type]['available']]) ?></strong>
+              </li>
             <?php endif; ?>
           <?php endforeach; ?>
         </ul>
@@ -200,6 +220,13 @@ head('MyPark');
       </div>
     </article>
   <?php endforeach; ?>
+</section>
+
+<?php if (me()['role'] === 'user') require __DIR__ . '/includes/vehicle-selector.php'; ?>
+
+<section class="stats">
+  <div class="card"><small><?= te('Completed visits') ?></small><b><?= count($completedBookings) ?></b></div>
+  <div class="card"><small><?= te('Reward points') ?></small><b><?= count($bookings) * 25 ?></b></div>
 </section>
 
 <p class="section-link"><a class="btn" href="receipts.php?type=parking#parking-sessions"><?= te('View parking sessions') ?></a></p>

@@ -1,22 +1,6 @@
-<?php
-$parkingNow = time();
-$parkingSessions = [];
-foreach ($bookings as $booking) {
-    if ($booking['status'] !== 'active') continue;
-    $end = booking_expiry($booking);
-    if ($end !== null && $end <= $parkingNow) continue;
-    $hours = parking_duration_hours($booking['hours'] ?? null);
-    $parkingSessions[] = ['booking' => $booking, 'end' => $end, 'duration' => $hours === false ? null : (int)($hours * 3600)];
-}
-usort($parkingSessions, static fn($first, $second) => ($first['end'] ?? PHP_INT_MAX) <=> ($second['end'] ?? PHP_INT_MAX));
-$parkingCount = count($parkingSessions);
-$focusSession = array_search($openSessionId ?? false, array_column(array_column($parkingSessions, 'booking'), 'id'), true);
-if ($focusSession !== false && $focusSession > 0) {
-    // Keep the action's error next to the session it applies to.
-    array_unshift($parkingSessions, ...array_splice($parkingSessions, $focusSession, 1));
-}
-?>
+
 <section class="card active-parking" aria-labelledby="active-parking-title" data-active-parking
+    <?= !$parkingCount && empty($managementError) ? 'data-parking-idle' : '' ?>
     data-server-time="<?= e($parkingNow) ?>" data-reminder-seconds="<?= e(PARKING_REMINDER_SECONDS) ?>">
   <div class="active-parking__heading">
     <span class="active-parking__icon" aria-hidden="true">
@@ -121,11 +105,7 @@ if ($focusSession !== false && $focusSession > 0) {
     </div>
   <?php endforeach; ?>
   <div class="active-parking__empty" data-parking-empty <?= $parkingCount ? 'hidden' : '' ?>>
-    <div>
-      <h3><?= te('No active parking') ?></h3>
-      <p class="muted"><?= te('Choose a location to start parking.') ?></p>
-    </div>
-    <a class="btn" href="find_parking.php"><?= te('Find parking') ?> <span aria-hidden="true">→</span></a>
+    <p><?= te('No active parking') ?></p>
   </div>
   <div class="active-parking__more" data-parking-session-list <?= $parkingCount < 2 ? 'hidden' : '' ?>>
     <p class="muted" data-parking-session-count><?= te('{count} active sessions', ['count' => $parkingCount]) ?></p>

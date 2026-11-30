@@ -233,12 +233,13 @@
       if (next) next.hidden = false;
       shownSession = next;
       dashboardEmpty.hidden = Boolean(next);
+      activeParking.toggleAttribute('data-parking-idle', !next && !activeParking.querySelector('[data-parking-action-error]:not([hidden])'));
       dashboardAnnouncement.textContent = translate('Parking time expired');
-      if (moveFocus) (next ?? dashboardEmpty).querySelector('.btn').focus();
+      if (moveFocus) (next?.querySelector('.btn') ?? activeParking.querySelector('h2')).focus();
     }
 
     if (available.length < 2 && dashboardMore.contains(document.activeElement)) {
-      (next ?? dashboardEmpty).querySelector('.btn').focus();
+      (next?.querySelector('.btn') ?? activeParking.querySelector('h2')).focus();
     }
     dashboardMore.hidden = available.length < 2;
     if (!dashboardMore.hidden) {

@@ -438,3 +438,184 @@
   .wallet-balance { background: #fff; color: #14263d; box-shadow: none; }
   .wallet-balance :is(small, span) { color: #546980; }
 }
+
+/* Member homepage photo treatment. Shared controls keep their normal theme. */
+.member-home {
+  --member-hero-scrim: linear-gradient(92deg, rgb(6 24 48 / 98%) 0%, rgb(9 41 69 / 92%) 31%, rgb(11 43 72 / 52%) 63%, rgb(11 35 57 / 10%) 100%);
+  --member-mobile-scrim: linear-gradient(90deg, rgb(6 25 51 / 95%), rgb(10 37 64 / 81%) 78%, rgb(10 37 64 / 62%));
+  --member-nav-opacity: 80%;
+  --member-wallet-opacity: 77%;
+}
+
+[data-theme="dark"] .member-home {
+  --member-hero-scrim: linear-gradient(92deg, rgb(4 13 31 / 99%) 0%, rgb(6 22 47 / 95%) 33%, rgb(8 26 51 / 56%) 65%, rgb(7 21 42 / 25%) 100%);
+  --member-mobile-scrim: linear-gradient(90deg, rgb(4 14 33 / 97%), rgb(8 26 52 / 86%) 78%, rgb(8 26 52 / 69%));
+  --member-nav-opacity: 84%;
+  --member-wallet-opacity: 81%;
+}
+
+.member-home > .site-header {
+  max-width: min(1120px, calc(100% - 24px));
+}
+
+.member-home .dashboard-hero {
+  position: relative;
+  isolation: isolate;
+  align-items: end;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
+  padding-block: clamp(38px, 6vw, 75px) clamp(47px, 7vw, 85px);
+  overflow: hidden;
+}
+
+.member-home .dashboard-hero::before,
+.member-home .dashboard-hero__photo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.member-home .dashboard-hero__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% 53%;
+  z-index: -2;
+}
+
+.member-home .dashboard-hero::before {
+  content: "";
+  background: var(--member-hero-scrim), linear-gradient(0deg, rgb(5 19 37 / 80%), transparent 27%);
+  z-index: -1;
+}
+
+.member-home .dashboard-hero__content h1 {
+  color: var(--glass-on-hero);
+  font-size: clamp(2.1rem, 4.65vw, 3.75rem);
+  letter-spacing: -.047em;
+  line-height: 1.06;
+}
+
+.member-home .dashboard-hero__content p:not(.eyebrow) {
+  max-width: 31ch;
+  margin: 15px 0 22px;
+  text-shadow: 0 1px 8px rgb(5 18 36 / 80%);
+}
+
+.member-home .dashboard-hero__content .btn {
+  display: inline-flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 46px;
+  font-weight: 600;
+}
+
+.member-home .dashboard-wallet {
+  background: linear-gradient(150deg, rgb(213 245 255 / 12%), transparent 66%), var(--glass-hero-detail);
+}
+
+.member-home .dashboard-wallet :is(.dashboard-wallet__amount, .dashboard-wallet__toggle) {
+  color: var(--glass-on-hero);
+}
+
+.member-home .dashboard-hero__caption {
+  position: absolute;
+  inset-inline-end: clamp(16px, 5vw, 52px);
+  bottom: 12px;
+  margin: 0;
+  color: var(--glass-on-hero);
+  font-size: .78rem;
+  text-shadow: 0 1px 6px #061934;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and
+          (background: color-mix(in srgb, white 90%, transparent)) {
+  .member-home > .site-header {
+    background: color-mix(in srgb, var(--glass-header) var(--member-nav-opacity), transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
+    backdrop-filter: blur(22px) saturate(145%);
+  }
+
+  .member-home .dashboard-wallet {
+    background: linear-gradient(150deg, rgb(213 245 255 / 14%), transparent 66%),
+      color-mix(in srgb, var(--glass-hero-detail) var(--member-wallet-opacity), transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(125%);
+    backdrop-filter: blur(16px) saturate(125%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .member-home > .site-header,
+  .member-home .dashboard-wallet {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .member-home > .site-header { background: var(--glass-header); }
+  .member-home .dashboard-wallet { background: var(--glass-hero-detail); }
+}
+
+.member-home .active-parking__empty { color: var(--muted-text); }
+
+.member-home .active-parking[data-parking-idle] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 10px 16px;
+  border-radius: 14px;
+}
+
+.member-home [data-parking-idle] .active-parking__heading { margin: 0; }
+.member-home [data-parking-idle] .active-parking__icon { width: 32px; height: 32px; }
+.member-home [data-parking-idle] .active-parking__heading h2,
+.member-home [data-parking-idle] .active-parking__empty { font-size: .9rem; }
+.member-home #locations { scroll-margin-top: 7rem; }
+
+.member-home .dashboard-location-grid .lot-card {
+  padding: 14px;
+}
+
+.member-home .dashboard-location-grid .lot-card h3 { margin: 0 0 5px; }
+.member-home .dashboard-location-grid .lot-card > p { margin: 0 0 9px; }
+.member-home .dashboard-location-grid .lot-card h3 + p { color: var(--muted-text); }
+.member-home .dashboard-location-grid .lot-cover { aspect-ratio: 2 / 1; }
+.member-home .lot-bay-rates { gap: 7px; margin-block: 4px 10px; }
+
+.member-home .lot-bay-rates li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 7px;
+}
+
+.member-home .dashboard-bay-status {
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: var(--glass-success-bg);
+  color: var(--green);
+  font-size: .8rem;
+  white-space: nowrap;
+}
+
+.member-home .dashboard-bay-status[data-full="true"] {
+  background: var(--glass-warning-bg);
+  color: var(--glass-warning-text);
+}
+
+.member-home .lot-actions .btn { min-height: 44px; }
+
+@media (max-width: 760px) {
+  .member-home .dashboard-hero { grid-template-columns: minmax(0, 1fr); }
+  .member-home .dashboard-hero::before {
+    background: var(--member-mobile-scrim), linear-gradient(0deg, rgb(5 19 37 / 78%), transparent 31%);
+  }
+  .member-home .dashboard-wallet { max-width: 16rem; }
+}
+
+@media (max-width: 480px) {
+  .member-home > main { margin-top: 20px; }
+  .member-home .dashboard-hero { gap: 17px; }
+  .member-home .dashboard-hero__photo { object-position: 63% center; }
+  .member-home .dashboard-location-grid .lot-cover { aspect-ratio: 16 / 8; }
+  .member-home .filters > :is(input, select) { width: 100%; min-width: 0; }
+}
