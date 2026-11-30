@@ -38,6 +38,25 @@ function parking_fee(float $hours, string $bayType): float {
     return min(round($hours * parking_hourly_cents($bayType)), parking_daily_cents($bayType)) / 100;
 }
 
+function parking_upcoming_holidays(int $start): array {
+    return operational_holidays(mypark_database(), date('Y-m-d', $start), date('Y-m-d', $start + 86400 - 1));
+}
+
+/** Only minutes outside configured holidays contribute to the existing capped price. */
+function parking_quote(float $hours, string $bayType, int $start, array $holidays): array {
+    $end = $start + (int)($hours * 3600);
+    $freeSeconds = 0;
+    foreach (array_keys($holidays) as $day) {
+        $midnight = strtotime($day);
+        $nextMidnight = strtotime('+1 day', $midnight);
+        $freeSeconds += max(0, min($end, $nextMidnight) - max($start, $midnight));
+    }
+    return [
+        'fee' => parking_fee($hours - $freeSeconds / 3600, $bayType),
+        'public_holiday' => $freeSeconds > 0 && $bayType !== 'oku',
+    ];
+}
+
 function parking_hourly_label(string $bayType): string {
     return $bayType === 'oku' ? t('Free') : t('RM {amount}/hour', [
         'amount' => number_format(parking_hourly_cents($bayType) / 100, 2),

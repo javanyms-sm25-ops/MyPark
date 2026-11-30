@@ -112,6 +112,10 @@ CREATE TABLE IF NOT EXISTS attendance_shifts (
     FOREIGN KEY (scope) REFERENCES mypark_workspaces (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+ALTER TABLE attendance_shifts
+    ADD COLUMN IF NOT EXISTS break_starts_at BIGINT NULL,
+    ADD COLUMN IF NOT EXISTS break_ends_at BIGINT NULL;
+
 CREATE TABLE IF NOT EXISTS attendance_records (
     shift_id BIGINT UNSIGNED PRIMARY KEY,
     checked_in BIGINT, checked_out BIGINT, corrected_in BIGINT, corrected_out BIGINT,
@@ -205,6 +209,9 @@ CREATE TABLE IF NOT EXISTS attendance_report_holidays (
     PRIMARY KEY (scope, holiday_date),
     FOREIGN KEY (scope) REFERENCES mypark_workspaces (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE attendance_report_holidays
+    ADD COLUMN IF NOT EXISTS is_operational TINYINT UNSIGNED NOT NULL DEFAULT 0;
 
 -- Use the same workspace lock as PHP when installing the parking location.
 START TRANSACTION;

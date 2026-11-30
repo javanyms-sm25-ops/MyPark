@@ -2,7 +2,35 @@
 
 require_once __DIR__ . '/employee-attendance.php';
 
-function attendance_save_shift(PDO $db, array $actor, array $fields): string {
+function attendance_shift_times(array $fields): array {
+    $day = $fields['shift_date'] ?? '';
+    $start = $fields['start_time'] ?? '';
+    $end = $fields['end_time'] ?? '';
+    if (!attendance_date($day) || !attendance_time($start) || !attendance_time($end) || $start === $end) {
+        throw new RuntimeException('Enter a shift date and different start and end times.', 422);
+    }
+    $from = strtotime("$day $start");
+    $to = strtotime("$day $end");
+    if ($to < $from) $to = strtotime('+1 day', $to);
+
+    $breakStart = $fields['break_start'] ?? '';
+    $breakEnd = $fields['break_end'] ?? '';
+    if ($breakStart === '' && $breakEnd === '') return [$from, $to, null, null];
+
+    if (!attendance_time($breakStart) || !attendance_time($breakEnd)) {
+        throw new RuntimeException('Enter both lunch break times.', 422);
+    }
+    $breakFrom = strtotime("$day $breakStart");
+    $breakTo = strtotime("$day $breakEnd");
+    if ($breakFrom < $from) $breakFrom = strtotime('+1 day', $breakFrom);
+    if ($breakTo < $from) $breakTo = strtotime('+1 day', $breakTo);
+    if ($breakFrom <= $from || $breakTo >= $to || $breakTo <= $breakFrom) {
+        throw new RuntimeException('Lunch break must start and end within the shift.', 422);
+    }
+    return [$from, $to, $breakFrom, $breakTo];
+}
+
+function attendance_save_shift(PDO $db, array $actor, array $fields, bool $createOnly = false): string {
     $staffId = attendance_int($fields['staff_id'] ?? null);
     $employee = attendance_accounts()[$staffId] ?? null;
     $lot = attendance_locations($db, $actor)[attendance_int($fields['lot_id'] ?? null)] ?? null;
@@ -13,22 +41,30 @@ function attendance_save_shift(PDO $db, array $actor, array $fields): string {
     $lng = attendance_number($lot['lng'] ?? null, -180, 180);
     if ($lat === null || $lng === null) throw new RuntimeException('This workplace needs valid map coordinates.', 422);
     $day = $fields['shift_date'] ?? '';
-    $start = $fields['start_time'] ?? '';
-    $end = $fields['end_time'] ?? '';
-    if (!attendance_date($day) || !attendance_time($start) || !attendance_time($end) || $start === $end) {
-        throw new RuntimeException('Enter a shift date and different start and end times.', 422);
-    }
-    $from = strtotime("$day $start");
-    $to = strtotime("$day $end");
-    if ($to < $from) $to = strtotime('+1 day', $to);
+    [$from, $to, $breakFrom, $breakTo] = attendance_shift_times($fields);
     $scope = vehicle_account_scope();
-    return mypark_database_action($db, function () use ($db, $scope, $actor, $staffId, $lot, $lat, $lng, $day, $from, $to) {
+    return mypark_database_action($db, function () use ($db, $scope, $actor, $staffId, $lot, $lat, $lng, $day, $from, $to, $breakFrom, $breakTo, $fields, $createOnly) {
         if (!isset(attendance_locations($db, $actor)[$lot['id']])) {
             throw new RuntimeException('You do not have access to that parking location.', 403);
         }
-        $previous = attendance_query($db, 'SELECT id, lot_id, starts_at, ends_at FROM attendance_shifts
+        $previous = attendance_query($db, 'SELECT id, lot_id, starts_at, ends_at, break_starts_at, break_ends_at FROM attendance_shifts
             WHERE scope = ? AND staff_id = ? AND shift_date = ?', [$scope, $staffId, $day])->fetch();
+        if ($createOnly && $previous) throw new RuntimeException('Already scheduled that day', 409);
+        $holidays = operational_holidays($db, $day, date('Y-m-d', $to - 1));
+        if (shift_operational_holiday($holidays, $from, $to) !== null) {
+            throw new RuntimeException('Staff are off on public holidays.', 409);
+        }
+        if ($createOnly && attendance_leave(['staff_id' => $staffId, 'starts_at' => $from, 'ends_at' => $to])) {
+            throw new RuntimeException('Approved leave', 409);
+        }
         if ($previous) {
+            if (!array_key_exists('break_start', $fields) && !array_key_exists('break_end', $fields)) {
+                $breakFrom = $previous['break_starts_at'];
+                $breakTo = $previous['break_ends_at'];
+                if ($breakFrom !== null && ($breakFrom <= $from || $breakTo >= $to)) {
+                    throw new RuntimeException('Lunch break must start and end within the shift.', 422);
+                }
+            }
             attendance_row($db, $actor, $previous['id']);
             if (attendance_query($db, 'SELECT 1 FROM attendance_records WHERE shift_id = ?', [$previous['id']])->fetchColumn()) {
                 throw new RuntimeException('Attendance is already recorded for this shift.', 409);
@@ -40,18 +76,19 @@ function attendance_save_shift(PDO $db, array $actor, array $fields): string {
             throw new RuntimeException('This employee already has an overlapping shift.', 409);
         }
 
-        $values = [$lot['id'], $lot['name'], $lat, $lng, $from, $to];
+        $values = [$lot['id'], $lot['name'], $lat, $lng, $from, $to, $breakFrom, $breakTo];
         if ($previous) {
             attendance_query($db, 'UPDATE attendance_shifts SET lot_id = ?, lot_name = ?, lot_lat = ?, lot_lng = ?,
-                starts_at = ?, ends_at = ? WHERE id = ?', [...$values, $previous['id']]);
+                starts_at = ?, ends_at = ?, break_starts_at = ?, break_ends_at = ? WHERE id = ?', [...$values, $previous['id']]);
             $shiftId = $previous['id'];
         } else {
-            attendance_query($db, 'INSERT INTO attendance_shifts (lot_id, lot_name, lot_lat, lot_lng, starts_at, ends_at, scope, staff_id, shift_date)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$values, $scope, $staffId, $day]);
+            attendance_query($db, 'INSERT INTO attendance_shifts (lot_id, lot_name, lot_lat, lot_lng, starts_at, ends_at, break_starts_at, break_ends_at, scope, staff_id, shift_date)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$values, $scope, $staffId, $day]);
             $shiftId = (int)$db->lastInsertId();
         }
         attendance_audit($db, $actor, $shiftId, 'Shift scheduled', $previous ?: [],
-            ['lot_id' => $lot['id'], 'starts_at' => $from, 'ends_at' => $to], 'Work schedule updated.');
+            ['lot_id' => $lot['id'], 'starts_at' => $from, 'ends_at' => $to,
+                'break_starts_at' => $breakFrom, 'break_ends_at' => $breakTo], 'Work schedule updated.');
         return 'Work shift saved.';
     });
 }
@@ -112,7 +149,7 @@ function attendance_request(PDO $db, int $id, string $kind, string $reason, int 
 }
 
 function attendance_can_check_in(array $row, int $now): bool {
-    return attendance_times($row)[0] === null && !attendance_leave($row)
+    return attendance_times($row)[0] === null && empty($row['operational_holiday']) && !attendance_leave($row)
         && $row['review_status'] !== 'pending'
         && $now >= $row['starts_at'] - 1800 && $now < $row['ends_at'];
 }
@@ -131,6 +168,7 @@ function attendance_capture(PDO $db, array $actor, int $id, string $action, arra
         [$in, $out] = attendance_times($row);
         if ($checkOut && $out !== null) throw new RuntimeException('This shift is already checked out.', 409);
         if (!$checkOut && $in !== null) throw new RuntimeException('This shift is already checked in.', 409);
+        if (!$checkOut && !empty($row['operational_holiday'])) throw new RuntimeException('Staff are off on public holidays.', 409);
         if ($checkOut ? !attendance_can_check_out($row, $now) : !attendance_can_check_in($row, $now)) {
             throw new RuntimeException('This shift is outside its attendance window. You can request a correction.', 409);
         }
@@ -183,7 +221,8 @@ function attendance_correct(PDO $db, array $actor, int $id, array $fields, int $
     if ($actor['role'] !== 'staff') throw new RuntimeException('Only employees can request a correction.', 403);
     return mypark_database_action($db, function () use ($db, $actor, $id, $fields, $now) {
         $row = attendance_row($db, $actor, $id);
-        if ($now < $row['starts_at'] - 1800 || attendance_leave($row)) {
+        if ($now < $row['starts_at'] - 1800 || attendance_leave($row)
+            || (!empty($row['operational_holiday']) && attendance_times($row)[0] === null)) {
             throw new RuntimeException('This shift does not need an attendance correction.', 409);
         }
         $in = attendance_proposed_time($fields['proposed_in'] ?? null, $row, $now);

@@ -48,6 +48,7 @@ try {
         }
     }
     if (!$monthlyRequest) {
+        $todayHoliday = operational_holidays($db, $today, $today)[$today] ?? null;
         $history = attendance_rows($db, $actor, 's.shift_date BETWEEN ? AND ?', [date('Y-m-d', strtotime('-30 days', $now)), $today]);
         if (isset($shiftId) || isset($_GET['shift'])) {
             $selected = attendance_row($db, $actor, $shiftId ?? attendance_int($_GET['shift']));
@@ -124,10 +125,15 @@ head('My Attendance');
       <dl class="attendance-facts">
         <div><dt><?= te('Assigned Location') ?></dt><dd><?= e($row['lot_name']) ?></dd></div>
         <div><dt><?= te('Scheduled shift') ?></dt><dd><?= e(attendance_clock($row['starts_at'])) ?> – <?= e(attendance_clock($row['ends_at'])) ?> MYT</dd></div>
+        <?php if ($row['break_starts_at'] !== null): ?>
+          <div><dt><?= te('Lunch break') ?></dt><dd><?= e(attendance_break_label($row['break_starts_at'], $row['break_ends_at'], $row['starts_at'])) ?></dd></div>
+        <?php endif; ?>
         <?php if ($clockIn !== null): ?><div><dt><?= te('Check In') ?></dt><dd><?= e(attendance_clock($clockIn)) ?> MYT</dd></div><?php endif; ?>
         <?php if ($clockOut !== null): ?><div><dt><?= te('Check Out') ?></dt><dd><?= e(attendance_clock($clockOut)) ?> MYT</dd></div><?php endif; ?>
       </dl>
-      <?php if ($shiftStatus === 'pending'): ?>
+      <?php if ($shiftStatus === 'holiday'): ?>
+        <p class="attendance-workflow-feedback"><?= e($row['operational_holiday']) ?> · <?= te('Staff are off on public holidays.') ?></p>
+      <?php elseif ($shiftStatus === 'pending'): ?>
         <p class="attendance-workflow-feedback" role="status"><?= te('This attendance record is awaiting supervisor review.') ?></p>
       <?php elseif (!$canCheckIn && $shiftStatus === 'scheduled' && $now < $row['starts_at'] - 1800): ?>
         <p class="attendance-workflow-feedback"><?= te('Check-in opens at {time} MYT.', ['time' => attendance_clock($row['starts_at'] - 1800)]) ?></p>
@@ -191,7 +197,7 @@ head('My Attendance');
         $staffAttendanceSummaryShown = true;
         require __DIR__ . '/includes/attendance-detail.php';
       ?>
-      <?php if ($row['review_status'] !== 'pending' && $now >= $row['starts_at'] - 1800 && !attendance_leave($row)): ?>
+      <?php if ($row['review_status'] !== 'pending' && $now >= $row['starts_at'] - 1800 && !attendance_leave($row) && ($shiftStatus !== 'holiday')): ?>
         <details class="attendance-details">
           <summary><?= te('Request Attendance Correction') ?></summary>
           <p><?= te('Enter the time you want reviewed, using Malaysia time. Leave the other field blank if it is correct.') ?></p>
@@ -207,7 +213,7 @@ head('My Attendance');
         </details>
       <?php endif; ?>
     <?php elseif ($error === ''): ?>
-      <p><?= e(date('d M Y', $now)) ?> · <?= attendance_badge('rest') ?></p><p><?= te('You have no scheduled shift today.') ?></p>
+      <p><?= e(date('d M Y', $now)) ?> · <?= attendance_badge(!empty($todayHoliday) ? 'holiday' : 'rest') ?></p><p><?= !empty($todayHoliday) ? e($todayHoliday) . ' · ' . te('Staff are off on public holidays.') : te('You have no scheduled shift today.') ?></p>
     <?php endif; ?>
   </section>
 

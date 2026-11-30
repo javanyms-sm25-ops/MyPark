@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/public-holidays.php';
+
 const STAFF_FINE_REASONS = [
     'no_active_session' => 'No active parking session',
     'wrong_bay' => 'Parked in the wrong bay',
@@ -9,6 +11,7 @@ const STAFF_FINE_REASONS = [
 
 const STAFF_PARKING_CHECK_LABELS = [
     'paid' => 'Active paid session found',
+    'holiday' => 'Public holiday · Free parking',
     'oku' => 'Active free OKU session found',
     'active_unconfirmed' => 'Active session found. Payment could not be confirmed.',
     'unverifiable' => 'A parking record could not be verified.',
@@ -46,7 +49,10 @@ function staff_parking_check(mixed $plate, mixed $lotId, int $now): array {
         }
     }
 
+    $today = date('Y-m-d', $now);
+    $holiday = operational_holidays(mypark_database(), $today, $today)[$today] ?? null;
     $status = match (true) {
+        $holiday !== null => 'holiday',
         ($match['paid_cents'] ?? 0) > 0 => 'paid',
         $match !== null && $match['bay_type'] === 'oku' && $match['paid_cents'] === 0 => 'oku',
         $match !== null => 'active_unconfirmed',
@@ -55,7 +61,7 @@ function staff_parking_check(mixed $plate, mixed $lotId, int $now): array {
     };
 
     return ['plate' => $plate, 'lot_id' => $lotId, 'location' => $lot['name'], 'checked_at' => $now,
-        'status' => $status, 'session' => $match ?? $latest];
+        'status' => $status, 'session' => $match ?? $latest, 'holiday' => $holiday];
 }
 
 function staff_unpaid_fines(string $plate): array {

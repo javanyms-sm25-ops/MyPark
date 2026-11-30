@@ -1,6 +1,9 @@
 <?php
 $selectedLot = array_column($lots, null, 'id')[$draft['lot_id']] ?? null;
 $draftHours = parking_duration_hours($draft['hours']);
+$quoteStart = time();
+$quoteHolidays = parking_upcoming_holidays($quoteStart);
+$holidayDays = array_map(static fn($day) => strtotime($day), array_keys($quoteHolidays));
 $durations = ['0.5' => '30 minutes', '1' => '1 hour', '2' => '2 hours', '3' => '3 hours', '4' => '4 hours', '24' => '1 day', 'custom' => 'Custom'];
 $durationChoice = isset($durations[(string)$draftHours]) ? (string)$draftHours : 'custom';
 $manualVehicle = !$customer;
@@ -12,6 +15,7 @@ $paidZone = $selectedLot === null ? 'regular' : parking_lot_zone($selectedLot);
 $okuSelected = $customer && ($draft['bay_type'] ?? '') === 'oku';
 $canChooseOku = $customer && ($okuSelected || oku_is_approved($userId));
 $selectedBayType = $okuSelected ? 'oku' : $paidZone;
+$draftQuote = $draftHours === false ? null : parking_quote($draftHours, $selectedBayType, $quoteStart, $quoteHolidays);
 $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['demo_bookings']);
 ?>
 <section class="card" id="bookingPanel" aria-labelledby="parking-heading">
@@ -35,7 +39,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['demo_bookings'])
     <?= te($bookingError ?: ($errors ? 'Check the highlighted booking details.' : '')) ?>
     <?php if ($bookingError === PARKING_WALLET_INSUFFICIENT): ?><a href="wallet.php"><?= te('Top up wallet') ?></a><?php endif; ?>
   </p>
-  <form method="post" action="parking-details.php" id="bookForm" novalidate<?= $review ? ' inert' : '' ?>>
+  <form method="post" action="parking-details.php" id="bookForm" data-quote-start="<?= e($quoteStart) ?>" data-holiday-days="<?= e(json_encode($holidayDays)) ?>" novalidate<?= $review ? ' inert' : '' ?>>
     <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
     <input type="hidden" name="action" value="review_parking">
     <label for="lot_id"><?= te('Location') ?></label>
@@ -136,9 +140,11 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['demo_bookings'])
       } elseif ($draftHours === false) {
           echo te('Enter a valid duration to calculate the fee');
       } else {
-          echo 'RM ' . e(number_format(parking_fee($draftHours, $selectedBayType), 2));
+          echo 'RM ' . e(number_format($draftQuote['fee'], 2));
       }
     ?></b></p>
+    <p class="hint" id="bookingHolidayHint" <?= $selectedLot && !empty($draftQuote['public_holiday']) ? '' : 'hidden' ?>>
+      <?= te('Parking is free during public holiday hours.') ?></p>
     <button type="submit"<?= $review ? ' disabled' : '' ?>><?= te('Submit') ?></button>
   </form>
 
@@ -216,7 +222,11 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['demo_bookings'])
     <h2 id="parking-review-heading" tabindex="-1"><?= te('Review your parking session') ?></h2>
     <p><?= te($review['fee'] > 0
       ? 'The parking fee is deducted from your MyPark wallet when you confirm. The times below are estimates in Malaysia time.'
-      : 'OKU parking is free. The times below are estimates in Malaysia time.') ?></p>
+      : (!empty($review['public_holiday']) ? 'Public holiday parking is free. Start a session to get your e-ticket.'
+        : 'OKU parking is free. The times below are estimates in Malaysia time.')) ?></p>
+    <?php if (!empty($review['public_holiday']) && $review['fee'] > 0): ?>
+      <p><?= te('Parking is free during public holiday hours.') ?></p>
+    <?php endif; ?>
     <p class="hint"><?= te(PARKING_CANCELLATION_POLICY) ?></p>
     <?php if ($topupCredited): ?>
       <div class="booking-wallet-notice">
@@ -279,4 +289,4 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['demo_bookings'])
     </div>
   </dialog>
 <?php endif; ?>
-<script src="assets/js/parking-booking.js" defer></script>
+<script src="assets/js/parking-booking.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-booking.js') ?>" defer></script>

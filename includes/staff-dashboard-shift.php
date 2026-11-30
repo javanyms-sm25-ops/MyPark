@@ -6,7 +6,9 @@ $today = date('Y-m-d', $now);
 $shift = null;
 $shiftUnavailable = false;
 try {
-    $shifts = attendance_rows(mypark_database(), $actor,
+    $db = mypark_database();
+    $todayHoliday = operational_holidays($db, $today, $today)[$today] ?? null;
+    $shifts = attendance_rows($db, $actor,
         's.shift_date = ? OR (s.shift_date < ? AND (s.ends_at > ? OR COALESCE(r.corrected_in, r.checked_in) >= ?))',
         [$today, $today, $now, $now - 86400], evidence: false);
     foreach ($shifts as $candidate) {
@@ -53,6 +55,9 @@ $attendanceAnchor = '#shift-attendance';
       <dl class="staff-shift-facts">
         <div><dt><?= te('Assigned Location') ?></dt><dd><?= e($shift['lot_name']) ?></dd></div>
         <div><dt><?= te('Scheduled shift') ?></dt><dd><?= e(date($startFormat, $shift['starts_at'])) ?> – <?= e(date($startFormat, $shift['ends_at'])) ?> MYT</dd></div>
+        <?php if ($shift['break_starts_at'] !== null): ?>
+          <div><dt><?= te('Lunch break') ?></dt><dd><?= e(attendance_break_label($shift['break_starts_at'], $shift['break_ends_at'], $shift['starts_at'])) ?></dd></div>
+        <?php endif; ?>
         <?php if ($checkedIn !== null): ?>
           <div><dt><?= te('Check In') ?></dt><dd><?= e(date('d M, H:i', $checkedIn)) ?> MYT</dd></div>
         <?php endif; ?>
@@ -63,6 +68,8 @@ $attendanceAnchor = '#shift-attendance';
       <?php if ($status === 'scheduled' && $now < $shift['starts_at'] - 1800): ?>
         <p><?= te('Check-in opens at {time} MYT.', ['time' => date('d M, H:i', $shift['starts_at'] - 1800)]) ?></p>
       <?php endif; ?>
+    <?php elseif (!empty($todayHoliday)): ?>
+      <p><?= e($todayHoliday) ?> · <?= te('Staff are off on public holidays.') ?></p>
     <?php else: ?>
       <p><?= te($shiftUnavailable ? 'Attendance is temporarily unavailable. Please try again.' : 'You have no scheduled shift today.') ?></p>
     <?php endif; ?>

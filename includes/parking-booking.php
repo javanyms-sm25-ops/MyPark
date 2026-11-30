@@ -4,6 +4,7 @@ require_once __DIR__ . '/vehicles.php';
 require_once __DIR__ . '/parking-capacity.php';
 require_once __DIR__ . '/oku-verification.php';
 require_once __DIR__ . '/wallet-pin.php';
+require_once __DIR__ . '/public-holidays.php';
 
 const PARKING_WALLET_INSUFFICIENT = 'Your wallet balance is too low. Top up your wallet and try again.';
 const PARKING_REVIEW_CHANGED = 'The parking zone, fee or vehicle details changed. Review the updated details before starting.';
@@ -51,7 +52,8 @@ function parking_bay_error(array $actor, ?array $lot, string $bayType): ?string 
 }
 
 /** Rebuild the details from server-side records for both review and confirmation. */
-function validate_parking_draft(array $actor, array $draft): array {
+function validate_parking_draft(array $actor, array $draft, ?int $start = null): array {
+    $start ??= time();
     complete_expired_bookings();
     $errors = [];
     $lotId = filter_var($draft['lot_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -90,6 +92,7 @@ function validate_parking_draft(array $actor, array $draft): array {
         }
     }
 
+    $quote = $errors ? null : parking_quote($hours, $bayType, $start, parking_upcoming_holidays($start));
     return [
         'errors' => $errors,
         'details' => $errors ? null : [
@@ -98,20 +101,21 @@ function validate_parking_draft(array $actor, array $draft): array {
             'plate' => $plate,
             'vehicle_id' => $manual ? null : $draft['vehicle_id'],
             'hours' => $hours,
-            'fee' => parking_fee($hours, $bayType),
             'save_vehicle' => false,
-        ],
+        ] + $quote,
     ];
 }
 
 function parking_review_matches(array $details, array $review): bool {
     return $details['bay_type'] === ($review['bay_type'] ?? 'regular')
-        && $details['fee'] === $review['fee'] && $details['plate'] === $review['plate'];
+        && $details['fee'] === $review['fee'] && $details['plate'] === $review['plate']
+        && $details['public_holiday'] === ($review['public_holiday'] ?? false);
 }
 
 function start_parking(array $actor, array $details, string $walletPin = ''): int {
     if (!can_use_customer_wallet($actor)) throw new RuntimeException(CUSTOMER_WALLET_REQUIRED, 403);
 
+    $start = time();
     // Check again at the write boundary, including callers that bypass the review page.
     $checked = validate_parking_draft($actor, [
         'lot_id' => (string)$details['lot']['id'],
@@ -120,7 +124,7 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
         'plate' => $details['plate'],
         'hours' => (string)$details['hours'],
         'save_vehicle' => false,
-    ]);
+    ], $start);
     if ($checked['errors']) throw new RuntimeException(reset($checked['errors']), 409);
     if (!parking_review_matches($checked['details'], $details)) {
         throw new RuntimeException(PARKING_REVIEW_CHANGED, 409);
@@ -131,7 +135,6 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
     if ($feeCents > $balanceCents) throw new RuntimeException(PARKING_WALLET_INSUFFICIENT, 409);
     if ($feeCents > 0) wallet_pin_verify($wallet, $walletPin);
 
-    $start = time();
     $bookingId = max(MyParkData::$records['last_booking_id'] ?? 0, max(array_column(MyParkData::$records['demo_bookings'], 'id') ?: [0])) + 1;
     MyParkData::$records['demo_bookings'][] = [
         'id' => $bookingId,

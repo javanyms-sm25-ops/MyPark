@@ -6,6 +6,9 @@
   <div><dt><?= te('Assigned Location') ?></dt><dd><?= e($row['lot_name']) ?></dd></div>
   <div><dt><?= te('Attendance date') ?></dt><dd><?= e($row['shift_date']) ?> · MYT</dd></div>
   <div><dt><?= te('Scheduled shift') ?></dt><dd><?= e(attendance_clock($row['starts_at'])) ?> – <?= e(attendance_clock($row['ends_at'])) ?></dd></div>
+  <?php if (($row['break_starts_at'] ?? null) !== null): ?>
+    <div><dt><?= te('Lunch break') ?></dt><dd><?= e(attendance_break_label($row['break_starts_at'], $row['break_ends_at'], $row['starts_at'])) ?></dd></div>
+  <?php endif; ?>
   <div><dt><?= te('Check In') ?></dt><dd><?= e(attendance_clock($in)) ?> <?= attendance_badge(attendance_punctuality($row)) ?></dd></div>
   <div><dt><?= te('Check Out') ?></dt><dd><?= e(attendance_clock($out)) ?></dd></div>
   <div><dt><?= te('Working duration') ?></dt><dd><?= e(attendance_duration($row)) ?></dd></div>

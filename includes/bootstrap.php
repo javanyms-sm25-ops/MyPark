@@ -68,14 +68,18 @@ function csrf(): string {
     $_SESSION['csrf'] ??= bin2hex(random_bytes(16));
     return $_SESSION['csrf'];
 }
-function check_csrf(){
+function check_csrf(array $listFields = []): void {
     $token = $_POST['csrf'] ?? null;
     if (!is_string($token) || empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $token)) {
         http_response_code(403); exit('Session expired. Refresh the page and try again.');
     }
-    // These forms accept scalar fields only. Reject crafted arrays before string/number operations.
-    foreach ($_POST as $value) if (!is_string($value) || str_contains($value, "\0")) {
-        http_response_code(400); exit('Invalid request fields.');
+    foreach ($_POST as $field => $value) {
+        $values = is_array($value) && array_is_list($value) && in_array($field, $listFields, true) ? $value : [$value];
+        foreach ($values as $item) {
+            if (!is_string($item) || str_contains($item, "\0")) {
+                http_response_code(400); exit('Invalid request fields.');
+            }
+        }
     }
 }
 function me(){return $_SESSION['user']??null;}

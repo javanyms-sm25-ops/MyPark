@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/vehicles.php';
 require_once __DIR__ . '/staff-leave.php';
+require_once __DIR__ . '/public-holidays.php';
 
 const ATTENDANCE_SETTINGS = ['radius_m' => 150, 'accuracy_m' => 100, 'grace_minutes' => 10];
 const ATTENDANCE_PHOTO_LIMIT = 2000000;
@@ -188,7 +189,7 @@ function attendance_rows(PDO $db, array $actor, string $where, array $params, bo
     $private = $evidence ? 's.lot_lat, s.lot_lng, r.in_lat, r.in_lng, r.out_lat, r.out_lng,
         r.in_accuracy, r.out_accuracy, r.in_distance, r.out_distance,
         EXISTS (SELECT 1 FROM attendance_photos p WHERE p.shift_id = s.id) AS photo_available,' : '';
-    return attendance_query($db, "SELECT s.id, s.staff_id, s.lot_id, s.lot_name, s.shift_date, s.starts_at, s.ends_at, $private
+    $rows = attendance_query($db, "SELECT s.id, s.staff_id, s.lot_id, s.lot_name, s.shift_date, s.starts_at, s.ends_at, s.break_starts_at, s.break_ends_at, $private
         r.checked_in, r.checked_out, r.corrected_in, r.corrected_out, r.in_zone, r.out_zone, r.in_capture, r.out_capture,
         r.radius_m, r.accuracy_m, r.grace_minutes, q.status AS review_status, q.kind AS review_kind,
         CASE WHEN q.status = 'pending' AND q.clarified_at IS NOT NULL AND q.replied_at IS NULL THEN 1 ELSE 0 END AS awaiting_reply,
@@ -200,6 +201,11 @@ function attendance_rows(PDO $db, array $actor, string $where, array $params, bo
         FROM attendance_shifts s LEFT JOIN attendance_records r ON r.shift_id = s.id
         LEFT JOIN attendance_requests q ON q.id = (SELECT id FROM attendance_requests WHERE shift_id = s.id ORDER BY id DESC LIMIT 1)
         WHERE $access AND ($where) ORDER BY s.starts_at DESC, s.staff_id, s.id$rowLimit", [...$owner, ...$params])->fetchAll();
+    if (!$rows) return [];
+    $holidays = operational_holidays($db, min(array_column($rows, 'shift_date')), date('Y-m-d', max(array_column($rows, 'ends_at'))));
+    foreach ($rows as &$row) $row['operational_holiday'] = shift_operational_holiday($holidays, $row['starts_at'], $row['ends_at']);
+    unset($row);
+    return $rows;
 }
 
 function attendance_row(PDO $db, array $actor, int $id, bool $evidence = true, bool $allLocations = false): array {
@@ -219,6 +225,7 @@ function attendance_punctuality(array $row): ?string {
 function attendance_status(array $row, int $now): string {
     [$in, $out] = attendance_times($row);
     return match (true) {
+        $in === null && !empty($row['operational_holiday']) => 'holiday',
         $row['review_status'] === 'pending' => 'pending',
         $row['review_status'] === 'rejected' => 'rejected',
         $out !== null => 'checked_out',
@@ -234,6 +241,13 @@ function attendance_duration(array $row): string {
     if ($in === null || $out === null) return '—';
     $minutes = intdiv(max(0, $out - $in), 60);
     return sprintf('%dh %02dm', intdiv($minutes, 60), $minutes % 60);
+}
+
+function attendance_break_label(int $start, int $end, int $shiftStart): string {
+    $nextDay = date('Y-m-d', $shiftStart) !== date('Y-m-d', $start);
+    $crossesMidnight = date('Y-m-d', $start) !== date('Y-m-d', $end);
+    $format = $nextDay || $crossesMidnight ? 'j M, H:i' : 'H:i';
+    return date($format, $start) . ' – ' . date($format, $end) . ' MYT';
 }
 
 function attendance_clock(?int $time): string {

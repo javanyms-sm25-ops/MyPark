@@ -59,6 +59,9 @@
   const durationPicker = document.getElementById('durationPicker');
   const customDuration = document.getElementById('customDuration');
   const fee = document.getElementById('fee');
+  const holidayHint = document.getElementById('bookingHolidayHint');
+  const quoteStart = Number(form.dataset.quoteStart);
+  const holidayDays = JSON.parse(form.dataset.holidayDays || '[]');
   const summaryError = document.getElementById('bookingError');
   const manage = document.getElementById('manageBookingVehicles');
   const profileLink = document.getElementById('manageVehiclesInProfile');
@@ -88,10 +91,15 @@
     bayAvailability.hidden = !status;
     if (bayAvailability.textContent !== status) bayAvailability.textContent = status;
     let estimate = translate('Select a location to calculate the fee');
+    holidayHint.hidden = true;
     if (location.value) {
       if (validHours()) {
         const hourlyCents = useOku ? 0 : Number(selected.hourlyCents);
-        const feeCents = Math.min(Math.round(hours.valueAsNumber * hourlyCents), Number(selected.dailyCents));
+        const seconds = hours.valueAsNumber * 3600;
+        const freeSeconds = holidayDays.reduce((total, start) => total + Math.max(0,
+          Math.min(quoteStart + seconds, start + 86400) - Math.max(quoteStart, start)), 0);
+        const feeCents = Math.min(Math.round((seconds - freeSeconds) * hourlyCents / 3600), Number(selected.dailyCents));
+        holidayHint.hidden = useOku || freeSeconds === 0;
         estimate = 'RM ' + (feeCents / 100).toFixed(2);
       } else {
         estimate = translate('Enter a valid duration to calculate the fee');

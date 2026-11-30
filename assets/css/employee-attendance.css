@@ -145,6 +145,64 @@
   color: var(--navy);
   font-weight: 600;
 }
+.shift-planner-days,
+.shift-planner-employees {
+  min-inline-size: 0;
+  margin: 0;
+  padding: .8rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .85rem;
+  background: var(--card);
+}
+
+.shift-planner-days legend,
+.shift-planner-employees legend { padding-inline: .25rem; font-weight: 600; }
+.attendance-controls :is(.shift-planner-days,.shift-planner-staff-list) label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: .5rem;
+  padding: .4rem .6rem;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  overflow-wrap: anywhere;
+}
+
+.employee-attendance .attendance-controls :is(.shift-planner-days,.shift-planner-staff-list) label input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--navy);
+}
+
+.shift-planner-staff-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  max-height: 17rem;
+  overflow: auto;
+  gap: .45rem;
+  margin-top: .6rem;
+  padding: .2rem;
+}
+
+.shift-planner-staff-list small { color: var(--muted-text); white-space: nowrap; }
+.shift-planner-selection { align-self: end; }
+.shift-planner-employees [data-shift-selected] { margin-block: .55rem; }
+.shift-plan-preview, #attendance-form-error { scroll-margin-top: 6rem; }
+.employee-attendance .shift-invalid { outline: 2px solid var(--red); outline-offset: 2px; }
+.shift-field-error {
+  margin: .25rem 0;
+  padding: .55rem .75rem;
+  border-inline-start: 3px solid var(--red);
+  border-radius: .35rem;
+  background: var(--card);
+  color: var(--text);
+  font-size: .9rem;
+}
+
 .attendance-workflow-feedback {
   padding: .75rem 1rem;
   border-radius: .65rem;

@@ -555,6 +555,7 @@
     panel.append(el('h3', '', translate(data.parking_check_labels[evidence.status])));
     const checkedAt = dateText(evidence.checked_at * 1000) + ' MYT';
     panel.append(el('p', 'staff-muted', evidence.plate + ' · ' + evidence.location + ' · ' + checkedAt));
+    if (evidence.holiday) panel.append(el('p', '', evidence.holiday));
     if (evidence.session) {
       const session = evidence.session;
       panel.append(el('p', '', translate('Related parking session') + ' #' + session.id + ' · '
@@ -962,6 +963,7 @@
     }
     fields.forEach(([label, value]) => facts.append(el('dt', '', translate(label)), el('dd', '', value)));
     card.append(facts);
+    if (check.holiday) card.append(el('p', 'staff-help', check.holiday));
     if (check.status === 'no_active_session') {
       card.append(el('p', 'staff-help', translate('Verify the plate, location and any other parking proof before issuing a fine.')));
     }

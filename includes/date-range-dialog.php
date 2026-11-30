@@ -40,4 +40,4 @@
     </div>
   </div>
 </dialog>
-<script src="assets/js/date-range.js" defer></script>
+<script src="assets/js/date-range.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/date-range.js') ?>" defer></script>

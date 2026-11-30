@@ -12,7 +12,10 @@ XAMPP server (127.0.0.1:3306, mypark_sabah, root with a blank password).
 MYPARK_DB_HOST, MYPARK_DB_PORT, MYPARK_DB_NAME, MYPARK_DB_USER and
 MYPARK_DB_PASSWORD can override those settings in the PHP environment.
 Reimport sql/database.sql when updating an existing MyPark database. This file
-includes the attendance tables. Uploads work with XAMPP's default packet size.
+includes the attendance tables, optional shift lunch-break columns and public
+holiday settings. Super Admin can set dates under Attendance > Public holidays.
+Existing report-only holiday entries keep their original reporting behavior.
+Uploads work with XAMPP's default packet size.
 When sharing the project, keep each machine's config/*.local.php files,
 repository metadata, and the legacy SQLite archive outside the shared website.
 

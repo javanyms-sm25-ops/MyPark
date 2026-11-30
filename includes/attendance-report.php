@@ -198,14 +198,14 @@ function attendance_audit_values(string $json): string {
         'radius_m' => 'Allowed distance (m)', 'accuracy_m' => 'Maximum GPS error (m)', 'grace_minutes' => 'Late grace period (minutes)',
         'admin_id' => 'Admin ID', 'granted' => 'Access granted',
         'require_checkout' => 'Check-out required', 'excuse_holidays' => 'Excuse public holidays',
-        'holiday_date' => 'Holiday date', 'holiday_name' => 'Holiday name',
+        'holiday_date' => 'Holiday date', 'holiday_name' => 'Holiday name', 'is_operational' => 'Applies to parking and staff schedules',
     ];
     $parts = [];
     foreach (json_decode($json, true, 512, JSON_THROW_ON_ERROR) as $key => $value) {
         if (!isset($labels[$key])) continue;
         $formatted = match ($key) {
             'check_in', 'check_out', 'starts_at', 'ends_at' => e(attendance_clock($value)),
-            'granted', 'require_checkout', 'excuse_holidays' => te($value ? 'Yes' : 'No'),
+            'granted', 'require_checkout', 'excuse_holidays', 'is_operational' => te($value ? 'Yes' : 'No'),
             'status' => attendance_badge($value),
             default => e($value),
         };

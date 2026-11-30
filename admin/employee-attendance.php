@@ -1,7 +1,7 @@
 <?php
 const MYPARK_ADMIN_PAGE = true;
 require dirname(__DIR__) . '/includes/bootstrap.php';
-require_once dirname(__DIR__) . '/includes/attendance-actions.php';
+require_once dirname(__DIR__) . '/includes/attendance-shift-planner.php';
 require_once dirname(__DIR__) . '/includes/attendance-report.php';
 require_once dirname(__DIR__) . '/includes/attendance-report-view.php';
 
@@ -19,9 +19,11 @@ $today = date('Y-m-d', $now);
 $page = 'admin/employee-attendance.php';
 $tabs = ['overview' => 'Overview', 'records' => 'Records', 'calendar' => 'Monthly Attendance',
     'exceptions' => 'Exceptions', 'reports' => 'Reports'];
-if ($super) $tabs['settings'] = 'Settings';
+if ($super) $tabs += ['holidays' => 'Public holidays', 'settings' => 'Settings'];
 $sections = $tabs + ['schedule' => 'Schedule shift'];
 $error = '';
+$shiftPlan = null;
+$shiftPreviewToken = '';
 $ready = false;
 $detail = $report = $calendar = $week = null;
 $month = date('Y-m', $now);
@@ -40,33 +42,57 @@ $returnQuery = array_filter(array_intersect_key($_GET, $contextFields), 'is_stri
 try {
     $db = attendance_db();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        check_csrf();
+        check_csrf(($_POST['action'] ?? '') === 'preview_shifts' ? ['staff_ids', 'days'] : []);
         try {
             $action = $_POST['action'] ?? '';
-            $message = match ($action) {
-                'save_shift' => attendance_save_shift($db, $actor, $_POST),
-                'save_settings' => attendance_save_settings($db, $actor, $_POST),
-                'grant_scope', 'revoke_scope' => attendance_set_scope($db, $actor, $_POST),
-                'review' => attendance_decide($db, $actor, attendance_int($_POST['shift_id'] ?? null), $_POST),
-                'leave_review' => staff_leave_review($actor, $_POST),
-                'save_report_policy' => attendance_save_report_policy($db, $actor, $_POST),
-                'save_holiday', 'remove_holiday' => attendance_save_holiday($db, $actor, $_POST),
-                default => throw new RuntimeException('Invalid attendance action.', 400),
-            };
-            flash($message);
-            $target = match ($action) {
-                'review' => attendance_report_links($returnQuery + ['tab' => 'records'], 'employee-attendance.php',
-                    ['shift' => (int)$_POST['shift_id']]) . '#record',
-                'leave_review' => attendance_report_links($returnQuery, 'employee-attendance.php',
-                    ['tab' => 'overview']) . '#attendance-leave-preview',
-                'save_settings' => 'employee-attendance.php?tab=settings#settings',
-                'grant_scope', 'revoke_scope' => 'employee-attendance.php?tab=settings#access',
-                'save_report_policy', 'save_holiday', 'remove_holiday' => 'employee-attendance.php?tab=settings#reporting-policy',
-                default => 'employee-attendance.php?tab=schedule',
-            };
-            header('Location: ' . $target, true, 303);
-            exit;
+            if ($action === 'preview_shifts') {
+                unset($_SESSION['attendance_shift_preview']);
+                $shiftPlan = attendance_plan_shifts($db, $actor, $_POST, $today);
+                $shiftPreviewToken = bin2hex(random_bytes(24));
+                $_SESSION['attendance_shift_preview'] = ['token' => $shiftPreviewToken, 'actor_id' => $actor['id'],
+                    'scope' => vehicle_account_scope(), 'fields' => $_POST, 'hash' => attendance_shift_plan_hash($shiftPlan)];
+            } else {
+                $shiftFields = $_POST;
+                if ($action === 'save_shift' && (!$super || (($_POST['break_start'] ?? '') === '' && ($_POST['break_end'] ?? '') === ''
+                    && ($_POST['remove_break'] ?? '') !== '1'))) {
+                    unset($shiftFields['break_start'], $shiftFields['break_end']);
+                }
+                $message = match ($action) {
+                    'save_shift' => attendance_save_shift($db, $actor, $shiftFields),
+                    'confirm_shifts' => t('{count} shifts scheduled.', ['count' => attendance_confirm_shift_plan($db, $actor, $_POST, $today)]),
+                    'save_settings' => attendance_save_settings($db, $actor, $_POST),
+                    'grant_scope', 'revoke_scope' => attendance_set_scope($db, $actor, $_POST),
+                    'review' => attendance_decide($db, $actor, attendance_int($_POST['shift_id'] ?? null), $_POST),
+                    'leave_review' => staff_leave_review($actor, $_POST),
+                    'save_report_policy' => attendance_save_report_policy($db, $actor, $_POST),
+                    'save_public_holiday', 'remove_public_holiday' => attendance_save_holiday($db, $actor,
+                        ['action' => $action === 'save_public_holiday' ? 'save_holiday' : 'remove_holiday', 'operational' => '1'] + $_POST),
+                    'save_holiday', 'remove_holiday' => attendance_save_holiday($db, $actor, ['operational' => '0'] + $_POST),
+                    default => throw new RuntimeException('Invalid attendance action.', 400),
+                };
+                flash($message);
+                $target = match ($action) {
+                    'review' => attendance_report_links($returnQuery + ['tab' => 'records'], 'employee-attendance.php',
+                        ['shift' => (int)$_POST['shift_id']]) . '#record',
+                    'leave_review' => attendance_report_links($returnQuery, 'employee-attendance.php',
+                        ['tab' => 'overview']) . '#attendance-leave-preview',
+                    'save_settings' => 'employee-attendance.php?tab=settings#settings',
+                    'grant_scope', 'revoke_scope' => 'employee-attendance.php?tab=settings#access',
+                    'save_public_holiday', 'remove_public_holiday' => 'employee-attendance.php?tab=holidays',
+                    'save_report_policy', 'save_holiday', 'remove_holiday' => 'employee-attendance.php?tab=settings#reporting-policy',
+                    default => 'employee-attendance.php?tab=schedule',
+                };
+                header('Location: ' . $target, true, 303);
+                exit;
+            }
         } catch (RuntimeException $failure) {
+            if (($_POST['action'] ?? '') === 'confirm_shifts') {
+                $savedPreview = $_SESSION['attendance_shift_preview'] ?? [];
+                if (($savedPreview['actor_id'] ?? null) === $actor['id']
+                    && ($savedPreview['scope'] ?? null) === vehicle_account_scope()) {
+                    $shiftPlannerRetry = $savedPreview['fields'];
+                }
+            }
             $error = attendance_error($failure);
         }
     }
@@ -77,7 +103,7 @@ try {
     $employees = array_filter($accounts, static fn($account) => $account['role'] === 'staff');
     $staff = $employees;
     uasort($staff, static fn($a, $b) => strnatcasecmp($a['name'], $b['name']));
-    $activeEmployees = array_filter($employees, static fn($account) => !$account['blocked']);
+    $activeEmployees = array_filter($staff, static fn($account) => !$account['blocked']);
     $activeLocations = array_filter($managedLocations, static fn($lot) => !isset($lot['deleted_at']));
     $canSchedule = $activeEmployees && $activeLocations;
     $ready = true;
@@ -185,7 +211,7 @@ head('Attendance');
         <?php if (!$super && (!$ready || $tab !== 'overview')): ?><a class="btn btn-secondary" href="admin/attendance.php"><?= te('Leave requests') ?></a><?php endif; ?>
         <?php if ($ready && $canSchedule): ?>
           <a class="btn<?= $tab === 'schedule' ? ' btn-secondary' : '' ?>" href="<?= e($page) ?>?tab=schedule"
-            <?= $tab === 'schedule' ? 'aria-current="page"' : '' ?>><?= te('Schedule shift') ?></a>
+            <?= $tab === 'schedule' ? 'aria-current="page"' : '' ?>><?= te($super ? 'Schedule shifts' : 'Schedule shift') ?></a>
         <?php endif; ?>
       </div>
     </div>
@@ -198,7 +224,7 @@ head('Attendance');
       </nav>
     <?php endif; ?>
   </div>
-  <?php if ($error !== ''): ?><p class="attendance-notice" role="alert"><?= te($error) ?></p><?php endif; ?>
+  <?php if ($error !== ''): ?><p class="attendance-notice" role="alert" id="attendance-form-error" tabindex="-1"><?= te($error) ?></p><?php endif; ?>
   <?php if ($ready): ?>
     <?php if ($detail): ?>
       <section class="ops-panel attendance-panel" id="record" aria-labelledby="record-heading">
@@ -218,7 +244,13 @@ head('Attendance');
 
     <?php require dirname(__DIR__) . '/includes/attendance-admin-panels.php'; ?>
 
+    <?php if ($tab === 'schedule' && $canSchedule && $super): ?>
+      <?php require dirname(__DIR__) . '/includes/attendance-shift-planner-view.php'; ?>
+    <?php endif; ?>
     <?php if ($tab === 'schedule' && $canSchedule): ?>
+      <?php if ($super): ?><details class="ops-panel attendance-panel" <?= ($_POST['action'] ?? '') === 'save_shift' ? 'open' : '' ?>>
+        <summary><?= te('Schedule an employee shift') ?></summary>
+      <?php endif; ?>
       <section class="ops-panel attendance-panel" id="schedule" aria-labelledby="schedule-heading">
         <h2 id="schedule-heading"><?= te('Schedule an employee shift') ?></h2>
         <p><?= te('Times are in MYT. If the end time is earlier than the start time, the shift ends the next day.') ?></p>
@@ -236,20 +268,37 @@ head('Attendance');
             <label><?= te('Date') ?><input type="date" name="shift_date" value="<?= e($_POST['shift_date'] ?? $today) ?>" required></label>
             <label><?= te('Start time') ?><input type="time" name="start_time" value="<?= e($_POST['start_time'] ?? '') ?>" required></label>
             <label><?= te('End time') ?><input type="time" name="end_time" value="<?= e($_POST['end_time'] ?? '') ?>" required></label>
+            <?php if ($super): ?>
+              <label><?= te('Lunch starts') ?><input type="time" name="break_start" value="<?= e($_POST['break_start'] ?? '') ?>"></label>
+              <label><?= te('Lunch ends') ?><input type="time" name="break_end" value="<?= e($_POST['break_end'] ?? '') ?>"></label>
+            <?php endif; ?>
           </div>
+          <?php if ($super): ?>
+            <fieldset class="shift-planner-days">
+              <legend><?= te('Lunch break') ?></legend>
+              <p><?= te('Leave both lunch fields empty to keep an existing break.') ?></p>
+              <label><input type="checkbox" name="remove_break" value="1" <?= ($_POST['remove_break'] ?? '') === '1' ? 'checked' : '' ?>>
+                <?= te('Remove the existing break when both lunch fields are empty') ?></label>
+            </fieldset>
+          <?php endif; ?>
           <button class="btn"><?= te('Save shift') ?></button>
         </form>
       </section>
+      <?php if ($super): ?></details><?php endif; ?>
     <?php elseif ($tab === 'schedule'): ?>
       <p class="attendance-empty"><?= te('An active employee and parking location are required to schedule a shift.') ?></p>
     <?php endif; ?>
+    <?php if ($tab === 'holidays' && $super) require dirname(__DIR__) . '/includes/public-holidays-view.php'; ?>
     <?php if ($tab === 'settings' && isset($audit)):
       require dirname(__DIR__) . '/includes/attendance-settings.php';
       require dirname(__DIR__) . '/includes/attendance-report-policy-view.php';
     endif; ?>
   <?php endif; ?>
 </div>
-<?php if ($ready && in_array($tab, ['overview', 'records', 'exceptions'], true)) require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>
+<?php if ($ready && in_array($tab, ['overview', 'records', 'exceptions', 'schedule'], true)) require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>
+<?php if ($ready && $tab === 'schedule' && $super && $canSchedule): ?>
+<script src="assets/js/attendance-shift-planner.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/attendance-shift-planner.js') ?>" defer></script>
+<?php endif; ?>
 <?php if ($ready && $tab === 'calendar') require dirname(__DIR__) . '/includes/month-picker-dialog.php'; ?>
 <?php if ($ready && !$super && $tab === 'overview') require dirname(__DIR__) . '/includes/attendance-leave-dialog.php'; ?>
 <?php if ($ready && !$super && $tab === 'overview'): ?><script src="assets/js/attendance.js" defer></script><?php endif; ?>

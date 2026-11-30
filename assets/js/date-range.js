@@ -193,7 +193,9 @@
     selection.hidden = dates.length === 0;
     selection.textContent = dates.map(day => dateLabel.format(day)).join(' – ');
     instruction.textContent = translate(message);
-    apply.disabled = (view.requireStart && start === null) || (view.requireEnd && end === null);
+    const tooLong = start !== null && end !== null && (end - start) / dayLength >= view.maxDays;
+    if (tooLong) instruction.textContent = translate('Choose a date range of no more than 31 days.');
+    apply.disabled = tooLong || (view.requireStart && start === null) || (view.requireEnd && end === null);
   }
 
   function openCalendar(config, trigger, field) {
@@ -209,11 +211,12 @@
     renderMonth(Math.max(config.earliest, Math.min(preferred, config.latest)), true);
   }
 
-  function enhance(startInput, endInput, onApply, { requireBoth = false } = {}) {
+  function enhance(startInput, endInput, onApply, { requireBoth = false, maxDays = Infinity } = {}) {
     const config = {
       startInput,
       endInput,
       onApply,
+      maxDays,
       requireStart: startInput.required || requireBoth,
       requireEnd: endInput.required || requireBoth,
       earliest: parseDay(startInput.min) ?? parseDay('0001-01-01'),
@@ -306,6 +309,8 @@
     view.startInput.value = isoDay(start);
     view.endInput.value = isoDay(end);
     view.sync();
+    view.startInput.dispatchEvent(new Event('change', { bubbles: true }));
+    view.endInput.dispatchEvent(new Event('change', { bubbles: true }));
     closeCalendar();
     view.onApply?.();
   });
@@ -317,7 +322,7 @@
       form.querySelector('[data-date-range-start]'),
       form.querySelector('[data-date-range-end]'),
       submit ? () => form.requestSubmit(submit) : undefined,
-      { requireBoth: form.hasAttribute('data-date-range-require-both') }
+      { requireBoth: form.hasAttribute('data-date-range-require-both'), maxDays: Number(form.dataset.dateRangeMaxDays) || Infinity }
     );
     form.addEventListener('reset', () => queueMicrotask(sync));
     if (submit && submit.dataset.dateRangeSubmit !== 'visible') submit.hidden = true;
