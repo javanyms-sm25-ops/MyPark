@@ -22,31 +22,51 @@
       <p class="find-parking-address"><?= e(implode(' · ', array_filter([$lot['address'] ?? '', $lot['city'] ?? '']))) ?></p>
       <?php if ($hasPosition): ?><p class="find-parking-distance" data-parking-distance hidden></p><?php endif; ?>
       <dl class="find-parking-availability">
-        <div data-parking-capacity-unknown <?= $bays[$zone]['capacity'] === null ? '' : 'hidden' ?>>
-          <dt><?= te('Parking availability') ?></dt>
-          <dd class="find-parking-status"><?= te('Capacity unavailable') ?></dd>
-        </div>
         <?php foreach ([$zone, 'oku'] as $type):
-            $label = PARKING_BAY_TYPES[$type];
+            $isOku = $type === 'oku';
             $bay = $bays[$type];
             $state = match (true) {
-                !$bay['capacity'] => 'none',
+                $bay['capacity'] === null => 'unknown',
+                $bay['capacity'] === 0 => 'none',
                 $bay['available'] === 0 => 'full',
                 default => 'available',
             };
             $status = match ($state) {
-                'none' => t('Not offered'),
-                'full' => t('Full'),
-                default => t('{count} available', ['count' => $bay['available']]),
+                'unknown' => 'Availability unknown',
+                'none' => $isOku ? 'No OKU bays at this location' : 'No regular bays at this location',
+                'full' => $isOku ? 'OKU bays full' : 'Regular bays full',
+                default => $isOku
+                    ? ($bay['available'] === 1 ? '1 OKU bay available' : '{count} OKU bays available')
+                    : ($bay['available'] === 1 ? '1 regular bay available' : '{count} regular bays available'),
             };
+            $showRate = $state !== 'none' && (!$isOku || $state !== 'unknown');
         ?>
-          <div data-parking-bay="<?= e($type) ?>" <?= $type === 'oku' && $bay['capacity'] === null ? 'hidden' : '' ?>>
-            <dt><?= te($label) ?><span data-parking-bay-rate <?= $type === 'oku' && !$bay['capacity'] ? 'hidden' : '' ?>> · <?= e(parking_hourly_label($type)) ?></span></dt>
-            <dd class="find-parking-status" data-bay-status="<?= e($state) ?>" <?= $bay['capacity'] === null ? 'hidden' : '' ?>><?= e($status) ?></dd>
+          <div class="find-parking-bay" data-parking-bay="<?= e($type) ?>">
+            <dt>
+              <?php if ($isOku): ?>
+                <img class="find-parking-oku-symbol" src="assets/images/oku-parking.png" width="22" height="22" alt="">
+              <?php endif; ?>
+              <?= te($isOku ? 'OKU parking' : 'Regular parking') ?>
+              <?php if (!$isOku): ?><span class="find-parking-zone"><?= te(PARKING_BAY_TYPES[$type]) ?></span><?php endif; ?>
+            </dt>
+            <dd>
+              <span class="find-parking-status" data-bay-status="<?= e($state) ?>"><?= te($status, ['count' => $bay['available']]) ?></span>
+              <div class="find-parking-bay-rate" data-parking-bay-rate <?= $showRate ? '' : 'hidden' ?>>
+                <strong><?= e(parking_hourly_label($type)) ?></strong>
+                <?php if (!$isOku): ?><span><?= e(parking_maximum_label($zone)) ?></span><?php endif; ?>
+              </div>
+              <?php if ($isOku): ?>
+                <div class="find-parking-eligibility" data-parking-eligibility <?= $bay['capacity'] > 0 ? '' : 'hidden' ?>>
+                  <p><?= te('Reserved for drivers with approved OKU verification.') ?></p>
+                  <?php if ($showOkuHelp): ?>
+                    <a href="oku-verification.php" data-verify-oku><?= te('Verify OKU eligibility') ?></a>
+                  <?php endif; ?>
+                </div>
+              <?php endif; ?>
+            </dd>
           </div>
         <?php endforeach; ?>
       </dl>
-      <p class="find-parking-rate"><?= e(parking_maximum_label($zone)) ?></p>
       <div class="find-parking-actions">
         <?php if ($canBook): ?>
           <a class="btn" href="<?= e('parking-details.php?' . http_build_query(['lot_id' => $lot['id']] + ($okuOnly ? ['bay_type' => 'oku'] : []))) ?>"

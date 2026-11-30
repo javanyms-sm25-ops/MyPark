@@ -11,7 +11,6 @@
   const okuOnly = filters.elements.namedItem('oku');
   const favourites = window.MyParkFavourites;
   const favouritesOnly = favourites ? filters.elements.namedItem('favourites') : null;
-  const okuHelp = finder.querySelector('[data-parking-oku-help]');
   const countLabel = finder.querySelector('[data-parking-result-count]');
   const clear = finder.querySelector('[data-parking-clear]');
   const list = finder.querySelector('.find-parking-list-wrap');
@@ -146,9 +145,8 @@
     const title = document.createElement('strong');
     title.textContent = location.title;
     const availability = location.availability.cloneNode(true);
-    const rate = location.card.querySelector('.find-parking-rate').cloneNode(true);
     const link = location.bookingLink?.cloneNode(true);
-    content.append(title, availability, rate);
+    content.append(title, availability);
     if (link) {
       link.removeAttribute('class');
       content.append(link);
@@ -215,7 +213,6 @@
       favouritesEmpty.hidden = !showingFavourites || hasSavedLocations;
       favouritesNoMatch.hidden = !hasSavedLocations;
     }
-    if (okuHelp) okuHelp.hidden = !okuOnly.checked;
   }
 
   function applyFilters() {
@@ -250,19 +247,25 @@
   }
 
   function updateAvailabilityRows(root, bays) {
-    root.querySelector('[data-parking-capacity-unknown]').hidden = bays.regular.capacity !== null && bays.zone_b.capacity !== null;
     for (const row of root.querySelectorAll('[data-parking-bay]')) {
       const type = row.dataset.parkingBay;
+      const isOku = type === 'oku';
       const { capacity, available } = bays[type];
-      row.hidden = type === 'oku' && capacity === null;
       const status = row.querySelector('[data-bay-status]');
-      status.hidden = capacity === null;
-      const state = !capacity ? 'none' : available === 0 ? 'full' : 'available';
-      const label = state === 'none' ? translate('Not offered')
-        : state === 'full' ? translate('Full') : translate('{count} available', { count: available });
+      const state = capacity === null ? 'unknown' : capacity === 0 ? 'none' : available === 0 ? 'full' : 'available';
+      const label = {
+        unknown: 'Availability unknown',
+        none: isOku ? 'No OKU bays at this location' : 'No regular bays at this location',
+        full: isOku ? 'OKU bays full' : 'Regular bays full',
+        available: isOku
+          ? (available === 1 ? '1 OKU bay available' : '{count} OKU bays available')
+          : (available === 1 ? '1 regular bay available' : '{count} regular bays available'),
+      }[state];
       status.dataset.bayStatus = state;
-      if (status.textContent !== label) status.textContent = label;
-      row.querySelector('[data-parking-bay-rate]').hidden = type === 'oku' && !(capacity > 0);
+      const text = translate(label, { count: available });
+      if (status.textContent !== text) status.textContent = text;
+      row.querySelector('[data-parking-bay-rate]').hidden = state === 'none' || (isOku && state === 'unknown');
+      if (isOku) row.querySelector('[data-parking-eligibility]').hidden = !(capacity > 0);
     }
   }
 
@@ -290,7 +293,7 @@
     const scrollTop = list.scrollTop;
     const active = document.activeElement;
     const focusId = active?.closest('[data-parking-location]')?.dataset.parkingLocation;
-    const focusControl = ['[data-wish]', '[data-select-parking]', '[data-show-on-map]']
+    const focusControl = ['[data-wish]', '[data-select-parking]', '[data-show-on-map]', '[data-verify-oku]']
       .find(selector => active?.matches(selector));
     const selectedId = selected?.id;
     if (selected) selectLocation(null);
@@ -322,7 +325,7 @@
     if (focusId) {
       const card = locations.find(location => location.id === focusId && !location.card.hidden)?.card;
       const target = focusControl && card?.querySelector(focusControl);
-      (target && !target.hidden ? target : locationsHeading).focus({ preventScroll: true });
+      (target && !target.closest('[hidden]') ? target : locationsHeading).focus({ preventScroll: true });
     }
   }
 

@@ -12,6 +12,7 @@ require_once __DIR__ . '/includes/parking-availability.php';
 require_once __DIR__ . '/includes/oku-verification.php';
 
 $canBook = can_use_customer_wallet(me());
+$showOkuHelp = $canBook && !oku_is_approved(me()['id']);
 $query = $_GET['q'] ?? '';
 $query = is_string($query) && mb_check_encoding($query, 'UTF-8') ? mb_substr(trim($query), 0, 120, 'UTF-8') : '';
 $availableOnly = ($_GET['available'] ?? '') === '1';
@@ -42,13 +43,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && ($_GET['_locations'] ?? '') 
     exit;
 }
 
-$showOkuHelp = $canBook && !oku_is_approved(me()['id']);
 $mapsConfigPath = __DIR__ . '/config/maps.local.php';
 $mapsConfig = is_file($mapsConfigPath) ? require $mapsConfigPath : [];
 
 head('Find parking');
 ?>
-<link rel="stylesheet" href="assets/css/find-parking.css">
+<link rel="stylesheet" href="assets/css/find-parking.css?v=<?= filemtime(__DIR__ . '/assets/css/find-parking.css') ?>">
 <h1><?= te('Find parking') ?></h1>
 <div class="find-parking<?= $okuOnly ? ' is-oku-search' : '' ?>" data-find-parking
      data-catalog-version="<?= e($catalogVersion) ?>"
@@ -85,12 +85,6 @@ head('Find parking');
         </fieldset>
       </div>
       <p class="find-parking-note" id="find-parking-filter-help"><?= te('Available now checks paid bays, or OKU bays when the OKU filter is on.') ?></p>
-      <?php if ($showOkuHelp): ?>
-        <p class="find-parking-note find-parking-oku-help" data-parking-oku-help <?= $okuOnly ? '' : 'hidden' ?>>
-          <?= te('Approval is required to book OKU parking.') ?>
-          <a href="oku-verification.php"><?= te('OKU Parking Verification') ?></a>
-        </p>
-      <?php endif; ?>
     </form>
     <div class="find-parking-tools">
       <div class="find-parking-tool-actions">
@@ -146,5 +140,5 @@ head('Find parking');
   </section>
 </div>
 <?php if ($canBook): ?><script src="assets/js/parking-favourites.js" defer></script><?php endif; ?>
-<script src="assets/js/find-parking.js" defer></script>
+<script src="assets/js/find-parking.js?v=<?= filemtime(__DIR__ . '/assets/js/find-parking.js') ?>" defer></script>
 <?php foot(); ?>
