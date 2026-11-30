@@ -18,9 +18,9 @@ $locationCount = count($lots);
 $previewLots = array_slice($lots, 0, 3);
 $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['demo_bookings']);
 $rates = [
-    'Regular parking' => t('RM {amount}/hour', ['amount' => number_format(PARKING_HOURLY_CENTS / 100, 2)]),
-    'Maximum per session' => 'RM ' . number_format(PARKING_DAILY_CENTS / 100, 2),
-    'OKU parking' => t('Free'),
+    PARKING_BAY_TYPES['regular'] => parking_rate_label('regular'),
+    PARKING_BAY_TYPES['zone_b'] => parking_rate_label('zone_b'),
+    'OKU parking' => parking_rate_label('oku'),
 ];
 
 header('Cache-Control: private, no-store');
@@ -51,18 +51,18 @@ head('Home');
       <?php if ($previewLots): ?>
         <ul class="home-hero__locations">
           <?php foreach ($previewLots as $lot):
-              $available = parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? [])['regular']['available'];
+              $available = parking_paid_bays_available(parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []));
               $availability = match ($available) {
                   null => t('Capacity unavailable'),
-                  0 => t('No regular bays available'),
-                  default => t('Regular bays available: {count}', ['count' => $available]),
+                  0 => t('No paid bays available'),
+                  default => t('Paid bays available: {count}', ['count' => $available]),
               };
           ?>
             <li class="home-hero__location">
               <span class="home-hero__pin" aria-hidden="true">📍</span>
               <div>
                 <strong><?= e($lot['name']) ?></strong>
-                <small><?= e($availability) ?></small>
+                <small><?= te(PARKING_BAY_TYPES[parking_lot_zone($lot)]) ?> · <?= e($availability) ?></small>
               </div>
             </li>
           <?php endforeach; ?>

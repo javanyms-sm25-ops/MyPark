@@ -80,6 +80,9 @@ function staff_new_fine_fields(array $input): array {
         $errors['violation_reason'] = 'A missing parking session cannot be confirmed. Check parking again.';
     }
     $observation = staff_text($input, 'observation', 'On-site observation', 500, $errors, false);
+    if ($reason === 'other' && preg_match('/[^\s\p{Z}\x{FEFF}]/u', $observation) !== 1) {
+        $errors['observation'] = t('Enter a reason for the other parking issue.');
+    }
     if ($errors) throw new StaffValidationException($errors);
 
     $input['violation'] = STAFF_FINE_REASONS[$reason];

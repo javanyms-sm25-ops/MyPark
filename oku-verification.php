@@ -56,11 +56,21 @@ head('OKU Parking Verification');
         <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
         <input type="hidden" name="oku_action" value="submit">
         <input type="hidden" name="MAX_FILE_SIZE" value="<?= OKU_MAX_PROOF_BYTES ?>">
-        <label for="oku-proof"><?= te('OKU parking proof') ?></label>
-        <input type="file" id="oku-proof" name="oku_proof" accept="<?= e(implode(',', array_keys(OKU_PROOF_TYPES))) ?>" aria-describedby="oku-proof-help" required>
-        <p class="hint" id="oku-proof-help"><?= te('For testing, upload a sample JPG, PNG or WebP image up to 2 MB.') ?></p>
+        <div class="oku-proof-drop" data-oku-proof-drop
+          data-max-bytes="<?= OKU_MAX_PROOF_BYTES ?>"
+          data-single-file="<?= te('Choose one proof image at a time.') ?>"
+          data-too-large="<?= te('OKU parking proof must be 2 MB or smaller.') ?>"
+          data-invalid-type="<?= te('Upload a valid JPG, PNG or WebP image for your proof.') ?>"
+          data-drop-failed="<?= te('Proof upload failed. Choose the file again.') ?>">
+          <label for="oku-proof"><?= te('OKU parking proof') ?></label>
+          <p class="hint" id="oku-proof-drag" hidden><?= te('Drag and drop a proof image here.') ?></p>
+          <input type="file" id="oku-proof" name="oku_proof" accept="<?= e(implode(',', array_keys(OKU_PROOF_TYPES))) ?>" aria-describedby="oku-proof-help oku-proof-error" required>
+          <p class="hint" id="oku-proof-help"><?= te('For testing, upload a sample JPG, PNG or WebP image up to 2 MB.') ?></p>
+          <p class="field-feedback" id="oku-proof-error" role="status"></p>
+        </div>
         <button type="submit"><?= te($okuStatus === 'rejected' ? 'Resubmit proof for review' : 'Submit proof for review') ?></button>
       </form>
+      <script src="assets/js/oku-proof-upload.js" defer></script>
     <?php endif; ?>
     <?php if ($bookingContext || $okuStatus === 'approved'): ?>
       <p><a class="vehicle-secondary-link" href="<?= e($parkingUrl) ?>"><?= te('Back to parking') ?></a></p>

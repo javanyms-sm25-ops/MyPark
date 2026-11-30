@@ -96,7 +96,7 @@ if (me()['role'] === 'user') {
     }
 }
 
-head('Sabah Parking');
+head('MyPark');
 ?>
 
 <?php require __DIR__ . '/includes/active-parking-card.php'; ?>
@@ -118,7 +118,7 @@ head('Sabah Parking');
     data-wallet-balance="RM <?= e(number_format($wallet['balance'], 2)) ?>">
     <p id="dashboard-wallet-title" class="dashboard-wallet__label"><?= te('Wallet balance') ?></p>
     <div class="dashboard-wallet__row">
-      <strong id="dashboard-wallet-amount" class="dashboard-wallet__amount" aria-live="polite" aria-atomic="true">RM ••••</strong>
+      <strong id="dashboard-wallet-amount" class="dashboard-wallet__amount" data-wallet-amount aria-live="polite" aria-atomic="true">RM ••••</strong>
       <button type="button" class="dashboard-wallet__toggle" aria-label="<?= te('Show wallet balance') ?>"
         aria-controls="dashboard-wallet-amount" hidden>
         <svg class="dashboard-wallet__eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -157,6 +157,7 @@ head('Sabah Parking');
   <?php foreach ($lots as $lot): ?>
     <?php
     $photo = parking_location_photo_src($lot);
+    $detailsUrl = 'parking-details.php?' . http_build_query(['lot_id' => $lot['id']]);
     $mapParams = [
         'api' => 1,
         'query' => implode(', ', array_filter([$lot['name'], $lot['address'] ?? '', $lot['city'] ?? '', 'Sabah, Malaysia'])),
@@ -166,27 +167,36 @@ head('Sabah Parking');
     ?>
     <article class="card lot-card" data-city="<?= e($lot['city']) ?>" data-name="<?= e(strtolower($lot['name'] . ' ' . $lot['city'])) ?>">
       <div class="lot-cover">
-        <?php if ($photo !== null): ?>
-          <img class="lot-photo" src="<?= e($photo) ?>" alt="" loading="lazy" decoding="async">
-        <?php endif; ?>
-        <span class="lot-region"><?= te('Sabah, Malaysia') ?></span>
+        <a class="lot-cover-link" href="<?= e($detailsUrl) ?>"
+           aria-label="<?= te('View parking details for {location}', ['location' => $lot['name']]) ?>">
+          <?php if ($photo !== null): ?>
+            <img class="lot-photo" src="<?= e($photo) ?>" alt="" loading="lazy" decoding="async">
+          <?php endif; ?>
+          <span class="lot-region"><?= te('Sabah, Malaysia') ?></span>
+        </a>
         <button type="button" class="heart" data-wish="<?= e($lot['id']) ?>" aria-pressed="false" hidden
                 aria-label="<?= te('Favourite {location}', ['location' => $lot['name']]) ?>">♡</button>
       </div>
       <h3><?= e($lot['name']) ?></h3>
       <p><?= e($lot['address']) ?> · <?= e($lot['city']) ?></p>
-      <p class="rate"><?= e(parking_price_label()) ?></p>
       <?php $bays = parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []); ?>
-      <?php if ($bays['regular']['capacity'] === null): ?>
+      <?php $zone = parking_lot_zone($lot); ?>
+      <?php if ($bays[$zone]['capacity'] === null): ?>
+        <p><?= te(PARKING_BAY_TYPES[$zone]) ?> · <?= e(parking_rate_label($zone)) ?></p>
         <p><?= te('Capacity unavailable') ?></p>
       <?php else: ?>
-        <p><?= te('Regular bays available: {count}', ['count' => $bays['regular']['available']]) ?>
-          <?php if ($bays['oku']['capacity'] > 0): ?> · <?= te('OKU bays available: {count}', ['count' => $bays['oku']['available']]) ?> (<?= te('Free') ?>)<?php endif; ?>
-        </p>
+        <ul class="lot-bay-rates">
+          <?php foreach ([$zone, 'oku'] as $type): ?>
+            <?php if ($type === $zone || $bays[$type]['capacity'] > 0): ?>
+              <li><?= te(PARKING_BAY_TYPES[$type]) ?> · <?= e(parking_hourly_label($type)) ?> · <?= te('{count} available', ['count' => $bays[$type]['available']]) ?></li>
+            <?php endif; ?>
+          <?php endforeach; ?>
+        </ul>
+        <p class="hint"><?= e(parking_maximum_label($zone)) ?></p>
       <?php endif; ?>
       <div class="lot-actions">
         <a class="btn btn-secondary" href="<?= e($mapUrl) ?>" target="_blank" rel="noopener"><?= te('View map') ?></a>
-        <a class="btn" href="parking-details.php?lot_id=<?= e($lot['id']) ?>"><?= te('Select location') ?></a>
+        <a class="btn" href="<?= e($detailsUrl) ?>"><?= te('Select location') ?></a>
       </div>
     </article>
   <?php endforeach; ?>

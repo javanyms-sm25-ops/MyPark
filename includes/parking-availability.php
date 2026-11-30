@@ -7,6 +7,7 @@ function parking_availability_catalog_version(array $lots): string {
     $catalog = array_map(static fn(array $lot): array => [
         $lot['id'], $lot['name'], $lot['city'] ?? '', $lot['address'] ?? '',
         $lot['lat'] ?? null, $lot['lng'] ?? null,
+        parking_lot_zone($lot),
     ], $lots);
     return hash('sha256', json_encode($catalog, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
 }
@@ -29,6 +30,7 @@ function parking_availability_catalog(array $lots, array $bookings): array {
             'name' => (string)$lot['name'],
             'city' => (string)($lot['city'] ?? ''),
             'position' => $position,
+            'zone' => parking_lot_zone($lot),
             'capacity' => $capacity,
             'occupied' => $occupied,
             'available' => $capacity === null ? null : array_sum(array_column($bays, 'available')),

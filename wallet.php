@@ -4,13 +4,47 @@ require_customer_wallet();
 require_once __DIR__ . '/includes/parking-topup.php';
 require_once __DIR__ . '/includes/paypal-checkout.php';
 require_once __DIR__ . '/includes/receipt-data.php';
+require_once __DIR__ . '/includes/wallet-pin.php';
 header('Cache-Control: private, no-store');
 
 $wallet =& demo_wallet();
+$pinError = '';
+$pinContext = [];
+$pinReturnUrl = null;
+if (($_GET['return'] ?? '') === 'parking') {
+    $pinContext = ['return' => 'parking'];
+    $pinReturnUrl = 'parking-details.php?step=review#parkingReview';
+} elseif (($_GET['return'] ?? '') === 'compound') {
+    $query = $_GET['q'] ?? '';
+    if (is_string($query) && preg_match('/\A[A-Z0-9][A-Z0-9 -]{0,23}\z/i', $query)) {
+        $pinContext = ['return' => 'compound', 'q' => $query];
+        $pinReturnUrl = 'compound.php?' . http_build_query(['q' => $query]);
+    }
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    check_csrf();
+    if (($_POST['action'] ?? '') !== 'save_wallet_pin') {
+        http_response_code(400);
+        exit(te('Invalid request fields.'));
+    }
+    $account = MyParkData::$records['demo_users'][$_SESSION['mypark_account_key']];
+    try {
+        wallet_pin_save($wallet, $_POST['wallet_pin'] ?? '', $_POST['confirm_pin'] ?? '', $_POST['current_password'] ?? '', $account['password']);
+        flash(['message' => 'Wallet PIN saved.', 'type' => 'success']);
+        header('Location: ' . ($pinReturnUrl ?? 'wallet.php#wallet-pin'), true, 303);
+        exit;
+    } catch (WalletPinException $error) {
+        http_response_code($error->getCode());
+        $pinError = $error->getMessage();
+    }
+}
+$hasWalletPin = wallet_pin_is_set($wallet);
 $transactions = array_reverse($wallet['transactions']);
 $userId = me()['id'];
-$topupReceiptUrl = ($_GET['topup'] ?? null) === 'complete'
-    ? receipt_checkout_url($userId, $_SESSION['paypal_checkout'] ?? null)
+$topupResult = $_GET['topup'] ?? null;
+$latestCheckout = $_SESSION['paypal_checkout'] ?? null;
+$topupReceiptUrl = $topupResult === 'complete'
+    ? receipt_checkout_url($userId, $latestCheckout)
     : null;
 $bookings = array_column(MyParkData::$records['demo_bookings'], null, 'id');
 $invalidAmount = $_SESSION['wallet_topup_invalid_amount'][$userId] ?? null;
@@ -34,13 +68,16 @@ head('Wallet');
 </div>
 <?php if ($topupReceiptUrl): ?>
   <div class="payment-confirmation" id="topup-result">
-    <p role="status"><?= te('Your top-up is in your wallet.') ?></p>
+    <p role="status"><?= !empty($latestCheckout['demo_card_reference'])
+        ? te('{amount} was added to your wallet as test credit.', ['amount' => receipt_money($latestCheckout['cents'])])
+        : te('Your top-up is in your wallet.') ?></p>
     <a class="btn" href="<?= e($topupReceiptUrl) ?>"><?= te('View receipt') ?></a>
   </div>
 <?php endif; ?>
 
 <div class="wallet-layout">
-  <section class="wallet-balance fade-in" aria-labelledby="wallet-balance-title">
+  <section class="wallet-balance fade-in" aria-labelledby="wallet-balance-title"
+    data-wallet-user="<?= e($userId) ?>" data-wallet-balance="RM <?= e(number_format($wallet['balance'], 2)) ?>">
     <div class="wallet-balance__topline">
       <span class="wallet-balance__icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 9h18M16 14h2"/><path d="M6 6V4h12"/></svg>
@@ -48,7 +85,16 @@ head('Wallet');
       <span class="wallet-balance__account"><?= te('MyPark wallet') ?></span>
     </div>
     <small id="wallet-balance-title"><?= te('Available balance') ?></small>
-    <b>RM <?= number_format($wallet['balance'], 2) ?></b>
+    <div class="wallet-balance__row">
+      <b id="wallet-balance-amount" data-wallet-amount aria-live="polite" aria-atomic="true">RM ••••</b>
+      <button type="button" class="dashboard-wallet__toggle" aria-label="<?= te('Show wallet balance') ?>" aria-controls="wallet-balance-amount" hidden>
+        <svg class="dashboard-wallet__eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+          <circle cx="12" cy="12" r="3" />
+          <path class="dashboard-wallet__slash" d="M3 3 21 21" />
+        </svg>
+      </button>
+    </div>
     <span><?= te('Use your wallet balance to') ?> <a href="compound.php"><?= te('pay compounds') ?></a>.</span>
   </section>
 
@@ -71,7 +117,6 @@ head('Wallet');
       <a class="btn btn-secondary" href="find_parking.php"><?= te('Find parking') ?></a>
     <?php endif; ?>
     <?php if (!$parkingReview || $shortfall > 0): ?>
-    <p class="muted wallet-topup__intro"><?= te('Choose an amount to continue to PayPal Sandbox checkout.') ?></p>
     <form method="post" action="checkout.php">
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <?php if ($parking): ?><input type="hidden" name="parking" value="<?= e($parking['topup']) ?>"><?php endif; ?>
@@ -94,6 +139,41 @@ head('Wallet');
   </section>
 </div>
 
+<details class="card wallet-pin-settings" id="wallet-pin" <?= $pinError !== '' || ($_GET['pin'] ?? '') === '1' ? 'open' : '' ?>>
+  <summary class="wallet-pin-settings__summary">
+    <span class="wallet-pin-settings__icon" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
+      </svg>
+    </span>
+    <span class="wallet-pin-settings__title"><?= te($hasWalletPin ? 'Manage wallet PIN' : 'Set up wallet PIN') ?></span>
+    <svg class="wallet-pin-settings__chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m6 9 6 6 6-6"/>
+    </svg>
+  </summary>
+  <form class="wallet-pin-settings__form" method="post" action="<?= e(wallet_pin_settings_url($pinContext)) ?>">
+    <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+    <input type="hidden" name="action" value="save_wallet_pin">
+    <p class="wallet-pin-settings__description"><?= te('Use a 6-digit PIN for wallet payments.') ?></p>
+    <?php if ($pinError !== ''): ?><p class="field-feedback" role="alert"><?= te($pinError) ?></p><?php endif; ?>
+    <div class="wallet-pin-fields">
+      <label><?= te('Current password') ?>
+        <input id="wallet-pin-password" name="current_password" type="password" autocomplete="current-password" required>
+      </label>
+      <label class="wallet-pin-field"><?= te($hasWalletPin ? 'New wallet PIN' : '6-digit wallet PIN') ?>
+        <input name="wallet_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
+      </label>
+      <label class="wallet-pin-field"><?= te('Confirm wallet PIN') ?>
+        <input name="confirm_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
+      </label>
+    </div>
+    <div class="wallet-pin-settings__actions">
+      <?php if ($pinReturnUrl !== null): ?><a class="btn btn-secondary" href="<?= e($pinReturnUrl) ?>"><?= te('Back to payment') ?></a><?php endif; ?>
+      <button type="submit"><?= te('Save wallet PIN') ?></button>
+    </div>
+  </form>
+</details>
+
 <section class="wallet-activity" aria-labelledby="wallet-activity-title">
   <div class="wallet-activity__heading">
     <div>
@@ -108,13 +188,14 @@ $view = ajax_table_view('wallet-activity', $transactions, [
 ], [
     'values' => static function (array $transaction) use ($transactionTypes): array {
         $type = $transaction['type'] ?? 'topup';
+        $simulated = ($transaction['method'] ?? null) === 'demo_card';
         return [
             'created_at' => $transaction['created_at'],
-            'transaction' => t($transactionTypes[$type] ?? 'Top up') . ' ' . ($transaction['location'] ?? '')
+            'transaction' => t($simulated ? 'Simulated card top-up' : ($transactionTypes[$type] ?? 'Top up')) . ' ' . ($transaction['location'] ?? '')
                 . ' ' . ($transaction['compound'] ?? '') . ' ' . ($transaction['reference'] ?? '') . ' ' . ($transaction['booking_id'] ?? ''),
             'type' => $type,
             'amount' => in_array($type, ['parking', 'compound'], true) ? -(float)$transaction['amount'] : (float)$transaction['amount'],
-            'status' => t('Paid'),
+            'status' => t($simulated ? 'Simulated' : 'Paid'),
         ];
     },
     'filter' => ['label' => 'Transaction', 'field' => 'type', 'choices' => ['' => 'All transactions'] + $transactionTypes],
@@ -127,7 +208,7 @@ ajax_table_begin($view);
     <?php ajax_table_head($view); ?>
     <tbody>
       <?php foreach ($view['rows'] as $transaction): ?>
-        <?php $type = $transaction['type'] ?? 'topup'; ?>
+        <?php $type = $transaction['type'] ?? 'topup'; $simulated = ($transaction['method'] ?? null) === 'demo_card'; ?>
         <tr>
           <td><?= e($transaction['created_at']) ?></td>
           <td>
@@ -135,15 +216,15 @@ ajax_table_begin($view);
               Compound <?= e($transaction['compound']) ?><br><small>Receipt <?= e($transaction['reference']) ?></small>
             <?php elseif ($type === 'parking'): ?>
               <?php if (($bookings[$transaction['booking_id']]['user_id'] ?? null) === $userId): ?>
-                <a class="btn btn-secondary" href="ticket.php?id=<?= e($transaction['booking_id']) ?>"><?= te('Parking booking') ?> #<?= e($transaction['booking_id']) ?></a>
+                <a href="ticket.php?id=<?= e($transaction['booking_id']) ?>"><?= te('Parking booking') ?> #<?= e($transaction['booking_id']) ?></a>
               <?php else: ?>
                 <?= te('Parking booking') ?> #<?= e($transaction['booking_id']) ?>
               <?php endif; ?>
               <br><small><?= e($transaction['location']) ?></small>
-            <?php else: ?><?= te('Top up') ?><?php endif; ?>
+            <?php else: ?><?= te($simulated ? 'Simulated card top-up' : 'Top up') ?><?php endif; ?>
           </td>
           <td class="ajax-table-number"><?= in_array($type, ['compound', 'parking'], true) ? '−' : '+' ?> RM <?= number_format($transaction['amount'], 2) ?></td>
-          <td><span class="tag paid"><?= te('Paid') ?></span></td>
+          <td><span class="tag<?= $simulated ? '' : ' paid' ?>"><?= te($simulated ? 'Simulated' : 'Paid') ?></span></td>
         </tr>
       <?php endforeach; ?>
       <?php ajax_table_empty($view); ?>

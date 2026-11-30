@@ -32,6 +32,7 @@ head('Parking e-ticket');
   <h1>Parking e-ticket #<?= e($booking['id']) ?></h1>
   <div id="qr" data-text="<?= e('MyPark-SABAH|' . $booking['id'] . '|' . $booking['plate'] . '|' . $booking['lot']) ?>"></div>
   <p><b>Location:</b> <?= e($booking['lot']) ?>, <?= e($booking['city']) ?></p>
+  <p><b><?= te('Parking bay type') ?></b> <?= te(PARKING_BAY_TYPES[parking_booking_bay_type($booking)]) ?></p>
   <p><b>Vehicle:</b> <?= e($booking['plate']) ?></p>
   <p><b>Member:</b> <?= e($booking['user']) ?></p>
   <p><b><?= te('Duration') ?>:</b> <?= e(parking_duration_label($booking['hours'])) ?> · <?= e($booking['created_at']) ?></p>

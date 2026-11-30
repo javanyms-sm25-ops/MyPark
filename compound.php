@@ -2,6 +2,7 @@
 require __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/receipt-data.php';
 require_once __DIR__ . '/includes/staff-data.php';
+require_once __DIR__ . '/includes/wallet-pin.php';
 require_login();
 
 $actor = me();
@@ -25,6 +26,7 @@ if (!$canPay) {
 if ($canPay) {
     $wallet =& demo_wallet();
     $balanceCents = (int) round($wallet['balance'] * 100);
+    $hasWalletPin = wallet_pin_is_set($wallet);
 }
 $query = $_GET['q'] ?? '';
 $validQuery = is_string($query) && preg_match('/^[A-Z0-9][A-Z0-9 -]{0,23}$/iD', trim($query));
@@ -37,6 +39,7 @@ function compound_matches(array $fine, string $lookupKey): bool {
 }
 
 if ($isPaymentRequest) {
+    $paymentStatus = 409;
     $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $version = filter_var($_POST['version'] ?? null, FILTER_VALIDATE_INT);
     $fine = MyParkData::$records['staff_fines'][$id] ?? null;
@@ -50,6 +53,14 @@ if ($isPaymentRequest) {
     } elseif ($fine['amount_cents'] > $balanceCents) {
         $error = 'Your wallet balance is too low. Top up your wallet and try again.';
     } else {
+        try {
+            wallet_pin_verify($wallet, $_POST['wallet_pin'] ?? '');
+        } catch (WalletPinException $failure) {
+            $paymentStatus = $failure->getCode();
+            $error = $failure->getMessage();
+        }
+    }
+    if ($error === '') {
         $paid = $fine;
         $paid['status'] = 'paid';
         $paid['paid_at'] = $paid['updated_at'] = staff_now();
@@ -87,7 +98,7 @@ if ($isPaymentRequest) {
         header('Location: compound.php?q=' . rawurlencode($query), true, 303);
         exit;
     }
-    http_response_code(409);
+    http_response_code($paymentStatus);
 }
 
 $results = array_filter(MyParkData::$records['staff_fines'], fn($fine) => compound_matches($fine, $lookupKey));
@@ -112,6 +123,7 @@ if (!$isPaymentRequest && $canPay && ($payment['user_id'] ?? null) === $actor['i
 }
 
 $lookupUrl = 'compound.php?q=' . rawurlencode($query);
+$walletPinUrl = wallet_pin_settings_url(['return' => 'compound', 'q' => $query]);
 head($title);
 ?>
 <link rel="stylesheet" href="assets/css/compound.css">
@@ -170,12 +182,20 @@ head($title);
               <div><dt><?= te('Amount') ?></dt><dd><strong><?= staff_money($fine['amount_cents']) ?></strong></dd></div>
             </dl>
 
-            <?php if ($canPay && $fine['status'] === 'unpaid'): ?>
+            <?php if ($canPay && $fine['status'] === 'unpaid' && !$hasWalletPin): ?>
+              <a class="btn" href="<?= e($walletPinUrl) ?>"><?= te('Set up wallet PIN') ?></a>
+            <?php elseif ($canPay && $fine['status'] === 'unpaid'): ?>
               <form method="post" action="<?= e($lookupUrl) ?>"
                 data-compound-payment="<?= te('Pay {amount} for {compound} from your wallet?', ['amount' => staff_money($fine['amount_cents']), 'compound' => $fine['code']]) ?>">
                 <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
                 <input type="hidden" name="id" value="<?= $fine['id'] ?>">
                 <input type="hidden" name="version" value="<?= $fine['version'] ?>">
+                <div data-compound-pin class="wallet-pin-field">
+                  <label><?= te('6-digit wallet PIN') ?>
+                    <input name="wallet_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
+                  </label>
+                  <p class="hint"><a href="<?= e($walletPinUrl) ?>"><?= te('Forgot wallet PIN?') ?></a></p>
+                </div>
                 <button type="submit" aria-haspopup="dialog"><?= te('Pay {amount} with wallet', ['amount' => staff_money($fine['amount_cents'])]) ?></button>
               </form>
             <?php elseif ($fine['status'] === 'paid' && $receiptId !== null): ?>
@@ -188,13 +208,19 @@ head($title);
   <?php endif; ?>
 </div>
 
-<?php if ($canPay): ?>
+<?php if ($canPay && $hasWalletPin): ?>
   <dialog id="compound-payment" class="compound-payment-dialog" aria-labelledby="compound-payment-title" aria-describedby="compound-payment-message">
     <h2 id="compound-payment-title"><?= te('Confirm compound payment') ?></h2>
     <p id="compound-payment-message"></p>
-    <form method="dialog" class="compound-payment-actions">
-      <button type="submit" class="ghost" value="cancel" autofocus><?= te('Cancel') ?></button>
-      <button type="submit" value="pay"><?= te('Pay with wallet') ?></button>
+    <form method="dialog">
+      <label class="wallet-pin-field" for="compound-dialog-pin"><?= te('6-digit wallet PIN') ?>
+        <input id="compound-dialog-pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required autofocus>
+      </label>
+      <p class="hint"><a href="<?= e($walletPinUrl) ?>"><?= te('Forgot wallet PIN?') ?></a></p>
+      <div class="compound-payment-actions">
+        <button type="button" class="ghost" data-cancel-payment><?= te('Cancel') ?></button>
+        <button type="submit"><?= te('Pay with wallet') ?></button>
+      </div>
     </form>
   </dialog>
 <?php endif; ?>

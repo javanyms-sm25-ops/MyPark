@@ -12,15 +12,15 @@
       <?php if ($canCancel): ?>title="<?= te(PARKING_CANCELLATION_POLICY) ?>"<?php else: ?>disabled<?php endif; ?>><?= te('Cancel') ?></button>
   </form>
   <?php if (me()['role'] === 'user' && $expiry !== null): ?>
-    <?php $destinationBay = $bayType === 'regular' ? 'oku' : 'regular'; ?>
+    <?php $destinationBay = parking_switch_destination($booking); ?>
     <?php if (parking_requires_new_booking($booking, $destinationBay)): ?>
-      <p class="hint"><?= te(PARKING_REGULAR_NEW_BOOKING) ?></p>
+      <p class="hint"><?= te(PARKING_PAID_NEW_BOOKING) ?></p>
     <?php else: ?>
       <form method="post" action="<?= e($parkingUrl) ?>" data-active-parking-action>
         <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
         <input type="hidden" name="id" value="<?= e($booking['id']) ?>">
         <input type="hidden" name="bay_type" value="<?= e($destinationBay) ?>">
-        <button name="action" value="change_parking_bay" class="ghost"><?= te($destinationBay === 'oku' ? 'Switch to OKU parking' : 'Switch to regular parking') ?></button>
+        <button name="action" value="change_parking_bay" class="ghost"><?= te('Switch to {bay}', ['bay' => t(PARKING_BAY_TYPES[$destinationBay])]) ?></button>
       </form>
     <?php endif; ?>
   <?php endif; ?>

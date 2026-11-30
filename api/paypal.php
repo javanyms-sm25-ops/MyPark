@@ -28,6 +28,7 @@ try {
     $action = $_POST['action'] ?? '';
     if ($action === 'create') {
         if (!empty($checkout['order_id'])) paypal_reply(['orderId' => $checkout['order_id']]);
+        if (!empty($checkout['credited'])) paypal_reply(['error' => t('This top-up is already complete.')], 409);
         $amount = number_format($checkout['cents'] / 100, 2, '.', '');
         $order = paypal_request('POST', '/v2/checkout/orders', [
             'intent' => 'CAPTURE',

@@ -118,13 +118,27 @@
 .staff-form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 22px; }
 .staff-maintenance-photo {
   display: grid;
-  gap: .65rem;
+  gap: .5rem;
   min-width: 0;
   margin-block: .75rem;
 }
+.staff-maintenance-photo > :is(label, p, .staff-field-error) { margin: 0; }
 .staff-maintenance-photo :is(input[type="file"], .staff-maintenance-preview) {
   max-width: 100%;
 }
+.staff-photo-drop {
+  min-width: 0;
+  padding: 12px;
+  border: 1px dashed var(--glass-field-border);
+  border-radius: 10px;
+  background: var(--glass-control);
+}
+.staff-photo-drop.is-dragover {
+  border-color: var(--blue);
+  background: var(--glass-tab-surface);
+}
+.staff-photo-drop__hint { margin: 0 0 6px; color: var(--navy); font-size: .85rem; font-weight: 600; }
+.staff-dialog .staff-photo-drop input[type="file"] { width: 100%; min-width: 0; margin: 0; }
 .staff-maintenance-photo-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .staff-maintenance-preview {
   display: block;
@@ -155,7 +169,22 @@
 .staff-lookup-controls button { flex-shrink: 0; }
 .staff-lookup-summary { margin: 20px 0; font-size: 14px; color: var(--muted-text); overflow-wrap: anywhere; }
 #staff-lookup-results > .staff-card > h2 { padding: 18px 20px; }
-.staff-storage-note { max-width: 1440px; margin: 0 auto; padding: 0 28px 24px; color: var(--muted-text); font-size: 11px; line-height: 18px; }
+.staff-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 28px 24px;
+  border: 0;
+  background: none;
+  color: var(--muted-text);
+}
+.staff-footer p { margin: 0; color: inherit; font-size: 11px; line-height: 18px; }
+.staff-footer a { color: var(--navy); font-size: .85rem; }
+.staff-footer a:hover { color: var(--navy-hover); }
 .staff-portal .staff-menu-toggle, .staff-portal .staff-sidebar-close { display: none; }
 .staff-skip { position: fixed; left: 16px; top: -80px; z-index: 70; padding: 10px 14px; background: var(--card); color: var(--navy); border-radius: 6px; }
 .staff-skip:focus { top: 10px; }
@@ -202,7 +231,7 @@
   .staff-dialog :is(input,select,textarea) { font-size: 16px; }
   .staff-lookup-controls { flex-wrap: wrap; }
   .staff-lookup-controls input { flex-basis: 100%; font-size: 16px; }
-  .staff-storage-note { padding: 0 16px 20px; }
+  .staff-footer { padding: 0 16px 20px; }
   .staff-error-banner { flex-wrap: wrap; }
 }
 

@@ -61,7 +61,11 @@ $view = ajax_table_view($tableId, $matchingFines, [
     'search_label' => 'Search by compound number, reason or location',
     'empty' => !$fines ? 'No compounds have been issued yet.' : 'No compounds match these filters.',
     'numeric' => ['amount_cents', 'payment'],
-]) + ['submit_label' => 'Apply filters', 'clear_url' => $_SERVER['SCRIPT_NAME'] ?? '/compound.php'];
+]) + [
+    'submit_label' => 'Apply filters',
+    'clear_url' => $_SERVER['SCRIPT_NAME'] ?? '/compound.php',
+    'date_range' => !$isSuperAdmin,
+];
 if ($isSuperAdmin) {
     unset($view['query'][$fromField], $view['query'][$throughField]);
 }
@@ -77,21 +81,21 @@ $renderFilters = static function () use ($isSuperAdmin, $locationField, $fromFie
       </select>
     </label>
     <?php if (!$isSuperAdmin): ?>
-      <label class="compound-filter">
-        <?= te('Issued from') ?>
-        <input type="date" name="<?= e($fromField) ?>" value="<?= e($fromInput) ?>">
-      </label>
-      <label class="compound-filter">
-        <?= te('Issued through') ?>
-        <input type="date" name="<?= e($throughField) ?>" value="<?= e($throughInput) ?>">
-      </label>
+      <div class="compound-filter">
+        <label for="compound-issued-from"><?= te('Issued from') ?></label>
+        <input type="date" id="compound-issued-from" name="<?= e($fromField) ?>" value="<?= e($fromInput) ?>" data-date-range-start>
+      </div>
+      <div class="compound-filter">
+        <label for="compound-issued-through"><?= te('Issued through') ?></label>
+        <input type="date" id="compound-issued-through" name="<?= e($throughField) ?>" value="<?= e($throughInput) ?>" data-date-range-end>
+      </div>
     <?php endif; ?>
     <?php
 };
 head('Compound overview');
 ?>
-<link rel="stylesheet" href="assets/css/compound.css">
-<div class="compound-page compound-overview">
+<link rel="stylesheet" href="assets/css/compound.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/compound.css') ?>">
+<div class="compound-page compound-overview<?= $isSuperAdmin ? '' : ' compound-overview--dated' ?>">
   <div class="compound-hero">
     <h1><?= te('Compound overview') ?></h1>
     <p><?= te('Review issued compounds, unpaid balances and recorded payments.') ?></p>
@@ -197,4 +201,5 @@ head('Compound overview');
     <?php ajax_table_end($view); ?>
   </section>
 </div>
+<?php if (!$isSuperAdmin) require __DIR__ . '/date-range-dialog.php'; ?>
 <?php foot(false); ?>

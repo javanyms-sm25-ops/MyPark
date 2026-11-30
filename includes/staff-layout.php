@@ -6,6 +6,7 @@ function staff_head(string $title): void {
     catch (RuntimeException $error) { http_response_code($error->getCode()); exit(e($error->getMessage())); }
     $page = match (basename($_SERVER['SCRIPT_NAME'] ?? '')) {
         'profile.php', 'change-email.php', 'change-password.php' => 'profile', 'receipts.php' => 'receipts', 'staff-attendance.php' => 'attendance',
+        'support.php' => 'support',
         default => is_string($_GET['page'] ?? null) ? $_GET['page'] : 'dashboard',
     };
     $profile = $page === 'profile';
@@ -23,10 +24,10 @@ function staff_head(string $title): void {
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="assets/js/theme.js"></script>
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/style.css') ?>">
     <link rel="stylesheet" href="assets/css/glass.css">
     <link rel="stylesheet" href="assets/css/ajax-tables.css">
-    <link rel="stylesheet" href="assets/css/staff.css"></head>
+    <link rel="stylesheet" href="assets/css/staff.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/staff.css') ?>"></head>
     <body class="staff-portal<?= $profile ? ' staff-profile-page' : '' ?>">
     <a class="staff-skip" href="#staff-main"><?= te('Skip to content') ?></a>
     <div class="staff-backdrop" id="staff-backdrop" hidden></div>
@@ -58,15 +59,18 @@ function staff_head(string $title): void {
 function staff_foot(bool $showChatbot = true): void {
     ?>
       </main>
-      <p class="staff-storage-note"><?= te('Private parking prototype. Compounds and digital receipts are saved in this browser across sign-outs.') ?></p>
+      <footer class="staff-footer">
+        <p><?= te('Private parking prototype. Compounds and digital receipts are saved in this browser across sign-outs.') ?></p>
+        <a href="support.php?view=faq"><?= te('FAQ') ?></a>
+      </footer>
     </div>
     <div id="toast-stack" class="pe-toast-stack" role="region" aria-label="<?= te('Notifications') ?>"></div>
     <div id="toast-status" class="pe-toast-announcer" role="status" aria-live="polite" aria-atomic="true"></div>
     <div id="toast-alert" class="pe-toast-announcer" role="alert" aria-live="assertive" aria-atomic="true"></div>
     <?php locale_client_scripts(); ?>
     <script src="assets/js/ajax-tables.js"></script>
-    <script src="assets/js/toasts.js"></script><script src="assets/js/app.js"></script>
-    <script src="assets/js/dashboard-table.js"></script><script src="assets/js/staff.js"></script>
+    <script src="assets/js/toasts.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/toasts.js') ?>"></script><script src="assets/js/app.js"></script>
+    <script src="assets/js/dashboard-table.js"></script><script src="assets/js/staff.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/staff.js') ?>"></script>
     <?php if ($showChatbot): ?>
       <script src="https://cdn.botpress.cloud/webchat/v5.0/inject.js"></script>
       <script src="https://files.bpcontent.cloud/2026/11/13/14/20261113143638-NZ5LEIAP.js" defer></script>

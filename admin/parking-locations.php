@@ -53,14 +53,19 @@ head('Parking locations');
     natcasesort($cities);
     $view = ajax_table_view('parking-locations', $lots, [
         'name' => 'Name', 'city' => 'City', 'address' => 'Address', 'capacity' => 'Total spaces',
-        'oku_capacity' => 'OKU bays', 'actions' => 'Actions',
+        'zone' => 'Location zone', 'oku_capacity' => 'OKU bays', 'actions' => 'Actions',
     ], [
         'filter' => ['label' => 'City', 'field' => 'city', 'choices' => ['' => 'All cities'] + array_combine($cities, $cities)],
-        'values' => static fn(array $lot) => array_replace($lot, [
-            'capacity' => parking_lot_capacity($lot),
-            'oku_capacity' => parking_bay_counts($lot, [])['oku']['capacity'],
-        ]),
-        'search_label' => 'Search parking locations', 'empty' => 'No parking locations yet.', 'numeric' => ['capacity', 'oku_capacity'],
+        'values' => static function (array $lot): array {
+            $bays = parking_bay_counts($lot, []);
+            return array_replace($lot, [
+                'capacity' => parking_lot_capacity($lot),
+                'zone' => t(PARKING_BAY_TYPES[parking_lot_zone($lot)]),
+                'oku_capacity' => $bays['oku']['capacity'],
+            ]);
+        },
+        'search_label' => 'Search parking locations', 'empty' => 'No parking locations yet.',
+        'numeric' => ['capacity', 'oku_capacity'],
     ]);
     ajax_table_begin($view);
     ?>
@@ -70,6 +75,7 @@ head('Parking locations');
         <tbody>
           <?php foreach ($view['rows'] as $lot):
               $photo = parking_location_photo_src($lot);
+              $bays = parking_bay_counts($lot, []);
           ?>
             <tr>
               <td>
@@ -89,7 +95,8 @@ head('Parking locations');
               <td><?= e($lot['city'] ?? '') ?></td>
               <td><?= e($lot['address'] ?? '') ?></td>
               <td class="ajax-table-number"><?= e(parking_lot_capacity($lot) ?? '—') ?></td>
-              <td class="ajax-table-number"><?= e(parking_bay_counts($lot, [])['oku']['capacity'] ?? '—') ?></td>
+              <td><?= te(PARKING_BAY_TYPES[parking_lot_zone($lot)]) ?></td>
+              <td class="ajax-table-number"><?= e($bays['oku']['capacity'] ?? '—') ?></td>
               <td data-column="actions">
                 <div class="ops-row-actions">
                   <a class="ops-button" href="admin/add-parking-location.php?edit=<?= e($lot['id']) ?>"><?= te('Edit') ?></a>

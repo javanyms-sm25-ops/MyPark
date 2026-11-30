@@ -9,7 +9,7 @@ $bayType = $booking ? parking_booking_bay_type($booking) : null;
 $duration = isset($item['details']['Duration']) ? t($item['details']['Duration'])
     : ($booking ? parking_duration_label($booking['hours']) : '—');
 ?>
-<li class="card receipt-row"<?php if ($booking): ?> data-parking-session data-status="<?= e($status) ?>" data-plate="<?= e($summary) ?>"<?php endif; ?>>
+<li class="card receipt-row<?= $isParking ? ' receipt-row--parking' : '' ?>"<?php if ($booking): ?> data-parking-session data-status="<?= e($status) ?>" data-plate="<?= e($summary) ?>"<?php endif; ?>>
   <div>
     <h3><?= te($title) ?><?= $summary !== '' ? ' · ' . e($summary) : '' ?></h3>
     <p><?php if ($at): ?><time datetime="<?= e(date(DATE_ATOM, $at)) ?>"><?= e(receipt_time($at)) ?></time><?php else: ?>—<?php endif; ?></p>

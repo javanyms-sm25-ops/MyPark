@@ -3,8 +3,10 @@
 require_once __DIR__ . '/vehicles.php';
 require_once __DIR__ . '/parking-capacity.php';
 require_once __DIR__ . '/oku-verification.php';
+require_once __DIR__ . '/wallet-pin.php';
 
 const PARKING_WALLET_INSUFFICIENT = 'Your wallet balance is too low. Top up your wallet and try again.';
+const PARKING_REVIEW_CHANGED = 'The parking zone, fee or vehicle details changed. Review the updated details before starting.';
 
 /** Carry the booking choices that can be shared in links. */
 function parking_resume_fields(array $query): array {
@@ -13,8 +15,7 @@ function parking_resume_fields(array $query): array {
     $hours = parking_duration_hours($query['hours'] ?? null);
     if ($lotId !== false) $fields['lot_id'] = $lotId;
     if ($hours !== false) $fields['hours'] = $hours;
-    $bayType = $query['bay_type'] ?? null;
-    if (is_string($bayType) && isset(PARKING_BAY_TYPES[$bayType])) $fields['bay_type'] = $bayType;
+    if (($query['bay_type'] ?? null) === 'oku') $fields['bay_type'] = 'oku';
     return $fields;
 }
 
@@ -35,6 +36,9 @@ function parking_bay_error(array $actor, ?array $lot, string $bayType): ?string 
         return OKU_APPROVAL_REQUIRED;
     }
     if ($lot === null) return null;
+    if ($bayType !== 'oku' && $bayType !== parking_lot_zone($lot)) {
+        return 'This location no longer offers your original parking zone.';
+    }
 
     // Every stay begins immediately, so every active stay overlaps the requested start.
     $occupied = parking_occupancy_by_lot(MyParkData::$records['demo_bookings']);
@@ -43,7 +47,7 @@ function parking_bay_error(array $actor, ?array $lot, string $bayType): ?string 
     if ($bay['available'] > 0) return null;
     return $bayType === 'oku'
         ? 'No OKU bays are available at this location. Choose another location.'
-        : 'No regular bays are available at this location. Choose another location.';
+        : 'No paid bays are available at this location. Choose another location.';
 }
 
 /** Rebuild the details from server-side records for both review and confirmation. */
@@ -53,7 +57,9 @@ function validate_parking_draft(array $actor, array $draft): array {
     $lotId = filter_var($draft['lot_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $lots = array_column(active_parking_locations(), null, 'id');
     $lot = $lots[$lotId] ?? null;
-    $bayType = $draft['bay_type'] ?? 'regular';
+    $requestedType = $draft['bay_type'] ?? 'regular';
+    $bayType = $lot && in_array($requestedType, ['regular', 'zone_b'], true)
+        ? parking_lot_zone($lot) : $requestedType;
     if ($lot === null) {
         $errors['location'] = 'Select a parking location.';
     }
@@ -98,7 +104,12 @@ function validate_parking_draft(array $actor, array $draft): array {
     ];
 }
 
-function start_parking(array $actor, array $details): int {
+function parking_review_matches(array $details, array $review): bool {
+    return $details['bay_type'] === ($review['bay_type'] ?? 'regular')
+        && $details['fee'] === $review['fee'] && $details['plate'] === $review['plate'];
+}
+
+function start_parking(array $actor, array $details, string $walletPin = ''): int {
     if (!can_use_customer_wallet($actor)) throw new RuntimeException(CUSTOMER_WALLET_REQUIRED, 403);
 
     // Check again at the write boundary, including callers that bypass the review page.
@@ -111,13 +122,14 @@ function start_parking(array $actor, array $details): int {
         'save_vehicle' => false,
     ]);
     if ($checked['errors']) throw new RuntimeException(reset($checked['errors']), 409);
-    if ($checked['details']['plate'] !== $details['plate'] || $checked['details']['fee'] !== $details['fee']) {
-        throw new RuntimeException('The fee or vehicle details changed. Review the updated details before starting.', 409);
+    if (!parking_review_matches($checked['details'], $details)) {
+        throw new RuntimeException(PARKING_REVIEW_CHANGED, 409);
     }
     $wallet =& demo_wallet();
     $balanceCents = (int) round($wallet['balance'] * 100);
     $feeCents = (int) round($checked['details']['fee'] * 100);
     if ($feeCents > $balanceCents) throw new RuntimeException(PARKING_WALLET_INSUFFICIENT, 409);
+    if ($feeCents > 0) wallet_pin_verify($wallet, $walletPin);
 
     $start = time();
     $bookingId = max(MyParkData::$records['last_booking_id'] ?? 0, max(array_column(MyParkData::$records['demo_bookings'], 'id') ?: [0])) + 1;
@@ -127,6 +139,7 @@ function start_parking(array $actor, array $details): int {
         'user' => $actor['name'],
         'lot_id' => $details['lot']['id'],
         'bay_type' => $details['bay_type'],
+        'booked_bay_type' => $details['bay_type'],
         'lot' => $details['lot']['name'],
         'city' => $details['lot']['city'],
         'slot' => 'P' . str_pad((string)$bookingId, 2, '0', STR_PAD_LEFT),
@@ -152,11 +165,21 @@ function start_parking(array $actor, array $details): int {
     return $bookingId;
 }
 
-const PARKING_REGULAR_NEW_BOOKING = 'To use a regular bay, book a new paid session.';
+const PARKING_PAID_NEW_BOOKING = 'To use a paid bay other than your original zone, start a new parking session.';
+
+function parking_booked_bay_type(array $booking): string {
+    // Historical paid bookings used Zone A, even if the driver later switched to OKU.
+    return $booking['booked_bay_type'] ?? (parking_booking_bay_type($booking) === 'zone_b' ? 'zone_b' : 'regular');
+}
+
+function parking_switch_destination(array $booking): string {
+    if (parking_booking_bay_type($booking) !== 'oku') return 'oku';
+    return parking_booked_bay_type($booking) === 'zone_b' ? 'zone_b' : 'regular';
+}
 
 function parking_requires_new_booking(array $booking, string $bayType): bool {
     $paidCents = $booking['paid_amount_cents'] ?? round((float)($booking['fee'] ?? 0) * 100);
-    return $bayType === 'regular' && (int)$paidCents === 0;
+    return $bayType !== 'oku' && ((int)$paidCents === 0 || $bayType !== parking_booked_bay_type($booking));
 }
 
 function change_parking_bay(array $member, int $id, string $bayType): void {
@@ -173,8 +196,11 @@ function change_parking_bay(array $member, int $id, string $bayType): void {
         if (parking_booking_bay_type($booking) === $bayType) {
             throw new RuntimeException('This stay already uses that bay type.', 409);
         }
+        if (!isset(PARKING_BAY_TYPES[$bayType])) {
+            throw new RuntimeException('Choose a valid parking bay type.', 422);
+        }
         if (parking_requires_new_booking($booking, $bayType)) {
-            throw new RuntimeException(PARKING_REGULAR_NEW_BOOKING, 409);
+            throw new RuntimeException(PARKING_PAID_NEW_BOOKING, 409);
         }
         $lot = $lots[$booking['lot_id']] ?? null;
         if ($lot === null) throw new RuntimeException('Parking location unavailable.', 409);
@@ -182,6 +208,7 @@ function change_parking_bay(array $member, int $id, string $bayType): void {
         if ($error !== null) throw new RuntimeException($error, $error === OKU_APPROVAL_REQUIRED ? 403 : 422);
 
         // The location, original start, remaining time and fee stay the same.
+        $booking['booked_bay_type'] ??= parking_booked_bay_type($booking);
         $booking['bay_type'] = $bayType;
         MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
         return;

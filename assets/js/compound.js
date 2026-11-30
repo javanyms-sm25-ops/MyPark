@@ -3,28 +3,50 @@
   const translate = window.MyParkLocale?.text ?? (message => message);
 
   const paymentDialog = document.getElementById('compound-payment');
-  if (paymentDialog) {
+  if (typeof paymentDialog?.showModal === 'function') {
     const message = document.getElementById('compound-payment-message');
+    const pinInput = document.getElementById('compound-dialog-pin');
+    const pay = paymentDialog.querySelector('button[type="submit"]');
+    const cancel = paymentDialog.querySelector('[data-cancel-payment]');
     let paymentForm;
 
     document.querySelectorAll('[data-compound-payment]').forEach((form) => {
+      form.querySelector('[data-compound-pin]').hidden = true;
+      form.elements.wallet_pin.disabled = true;
       form.addEventListener('submit', (event) => {
-        const prompt = form.dataset.compoundPayment;
-        if (typeof paymentDialog.showModal !== 'function') {
-          if (!window.confirm(prompt)) event.preventDefault();
-          return;
-        }
-
         event.preventDefault();
         if (paymentDialog.open) return;
         paymentForm = form;
-        message.textContent = prompt;
+        message.textContent = form.dataset.compoundPayment;
         paymentDialog.showModal();
       });
     });
 
+    cancel.addEventListener('click', () => paymentDialog.close());
+    paymentDialog.addEventListener('cancel', event => {
+      if (pay.disabled) event.preventDefault();
+    });
     paymentDialog.addEventListener('submit', (event) => {
-      if (paymentDialog.open && event.submitter?.value === 'pay') paymentForm.submit();
+      event.preventDefault();
+      if (!paymentForm || pay.disabled) return;
+      const pin = paymentForm.elements.wallet_pin;
+      pin.value = pinInput.value;
+      pin.disabled = false;
+      pay.disabled = cancel.disabled = true;
+      paymentForm.submit();
+      pinInput.value = '';
+    });
+    paymentDialog.addEventListener('close', () => {
+      if (paymentForm) {
+        paymentForm.elements.wallet_pin.value = '';
+        paymentForm.elements.wallet_pin.disabled = true;
+      }
+      pinInput.value = '';
+      pay.disabled = cancel.disabled = false;
+      paymentForm = null;
+    });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted && paymentDialog.open) paymentDialog.close();
     });
   }
 

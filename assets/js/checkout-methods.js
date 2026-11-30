@@ -10,11 +10,46 @@
   const qr = document.getElementById('checkout-demo-qr');
   const cardForm = document.getElementById('checkout-demo-card');
   const cardSubmit = document.getElementById('checkout-card-submit');
-  const cardFields = Array.from(cardForm.querySelectorAll('textarea'), field => ({
+  const cardNumber = document.getElementById('checkout-card-number');
+  const cardExpiry = document.getElementById('checkout-card-expiry');
+  const expiryClock = new Intl.DateTimeFormat('en-MY', {
+    timeZone: 'Asia/Kuala_Lumpur', year: 'numeric', month: 'numeric',
+  });
+  const cardFields = Array.from(cardForm?.querySelectorAll('textarea') ?? [], field => ({
     field,
     format: field.dataset.format ? new RegExp(`^(?:${field.dataset.format})$`) : null,
   }));
   const fpxButton = document.querySelector('[data-payment-panel="fpx"] [data-simulate-payment]');
+
+  function formatCardField(field, inputType) {
+    const isNumber = field === cardNumber;
+    const raw = field.value;
+    const digits = raw.replace(isNumber ? /[ -]/g : /\//g, '');
+    if (/[^0-9]/.test(digits) || digits.length > (isNumber ? 16 : 4)) return;
+
+    const formatted = isNumber
+      ? digits.replace(/([0-9]{4})(?=[0-9])/g, '$1 ')
+      : digits.replace(/^([0-9]{2})(?=[0-9])/, '$1/');
+    if (formatted === raw) return;
+
+    // Preserve the caret's position relative to the digits when separators move.
+    let remaining = raw.slice(0, field.selectionStart).replace(/[^0-9]/g, '').length;
+    let caret = 0;
+    while (remaining > 0 && caret < formatted.length) {
+      if (/[0-9]/.test(formatted[caret])) remaining--;
+      caret++;
+    }
+    if (inputType === 'deleteContentForward' && (formatted[caret] === ' ' || formatted[caret] === '/')) caret++;
+    field.value = formatted;
+    field.setSelectionRange(caret, caret);
+  }
+
+  function cardHasExpired(value) {
+    const today = Object.fromEntries(expiryClock.formatToParts(new Date()).map(({ type, value }) => [type, Number(value)]));
+    const month = Number(value.slice(0, 2));
+    const year = 2000 + Number(value.slice(-2));
+    return year * 12 + month < today.year * 12 + today.month;
+  }
 
   function selectMethod() {
     const selected = methods.querySelector('input:checked').value;
@@ -38,27 +73,46 @@
 
   methods.addEventListener('change', selectMethod);
   bank.addEventListener('change', updateBank);
-  cardForm.addEventListener('submit', event => {
-    event.preventDefault();
+  cardForm?.addEventListener('submit', event => {
+    if (cardSubmit.disabled) {
+      event.preventDefault();
+      return;
+    }
     for (const { field, format } of cardFields) {
       field.value = field.value.trim();
-      field.setCustomValidity(field.value && format && !format.test(field.value) ? field.dataset.invalid : '');
+      let message = '';
+      if (field.value && format && !format.test(field.value)) {
+        message = field.dataset.invalid;
+      } else if (field === cardExpiry && field.value && cardHasExpired(field.value)) {
+        message = field.dataset.expired;
+      }
+      field.setCustomValidity(message);
     }
-    if (!cardForm.reportValidity()) return;
+    if (!cardForm.reportValidity()) {
+      event.preventDefault();
+      return;
+    }
+    cardSubmit.disabled = true;
     cardForm.reset();
-    status.textContent = status.dataset.complete;
   });
-  cardForm.addEventListener('input', ({ target: field }) => {
+  cardForm?.addEventListener('input', ({ target: field, inputType, isComposing }) => {
+    if (isComposing) return;
     if (field.value.includes('\n')) field.value = field.value.replace(/\n/g, ' ');
+    if (field === cardNumber || field === cardExpiry) formatCardField(field, inputType);
     field.setCustomValidity('');
     status.textContent = '';
   });
-  cardForm.addEventListener('keydown', event => {
+  cardForm?.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.isComposing || !event.target.matches('textarea')) return;
     event.preventDefault();
     cardForm.requestSubmit(cardSubmit);
   });
-  cardSubmit.disabled = false;
+  if (cardSubmit) {
+    cardSubmit.disabled = false;
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) cardSubmit.disabled = false;
+    });
+  }
   for (const button of document.querySelectorAll('[data-simulate-payment]')) {
     button.addEventListener('click', () => {
       status.textContent = status.dataset.complete;

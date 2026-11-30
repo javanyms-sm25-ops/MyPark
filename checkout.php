@@ -4,10 +4,29 @@ require __DIR__ . '/includes/paypal-checkout.php';
 require_customer_wallet();
 require_once __DIR__ . '/includes/parking-topup.php';
 require_once __DIR__ . '/includes/receipt-data.php';
+require_once __DIR__ . '/includes/wallet-demo-topup.php';
 header('Cache-Control: private, no-store');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
+    if (($_POST['action'] ?? '') === 'demo_card_topup') {
+        $checkout =& $_SESSION['paypal_checkout'];
+        try {
+            wallet_credit_demo_card($checkout, me()['id'], $_POST['checkout_nonce'] ?? '');
+        } catch (RuntimeException $error) {
+            if ($error->getCode() === 403) {
+                http_response_code(403);
+                exit(te($error->getMessage()));
+            }
+            flash(['message' => $error->getMessage(), 'type' => 'error']);
+            header('Location: checkout.php', true, 303);
+            exit;
+        }
+        $parking = parking_topup_context(me()['id'], $checkout['parking'] ?? null);
+        $resultQuery = ['topup' => 'complete'] + ($parking ? ['parking' => $parking['topup']] : []);
+        header('Location: wallet.php?' . http_build_query($resultQuery), true, 303);
+        exit;
+    }
     $amount = $_POST['amount'] ?? '';
     $cents = paypal_amount_cents($amount);
     $parking = parking_topup_context(me()['id'], $_POST['parking'] ?? null);
@@ -39,6 +58,7 @@ $checkout = $_SESSION['paypal_checkout'] ?? null;
 if (!is_array($checkout) || ($checkout['user_id'] ?? null) !== me()['id']) $checkout = null;
 $parking = parking_topup_context(me()['id'], $checkout['parking'] ?? null);
 $walletUrl = $parking ? parking_topup_wallet_url($parking['topup']) : 'wallet.php';
+$showDemoCard = wallet_demo_card_available($_SERVER) && empty($checkout['order_id']);
 $successUrl = $parking ? parking_topup_review_url($parking['topup']) : 'wallet.php?topup=complete';
 $topupReceiptUrl = receipt_checkout_url(me()['id'], $checkout);
 $config = paypal_config();
@@ -63,14 +83,14 @@ head('Checkout');
           <dd><?= e(receipt_money($checkout['cents'])) ?></dd>
         </dl>
         <?php if ($parking && !$credited): ?>
-          <p class="muted"><?= te('After this top-up, you’ll return to your booking review.') ?></p>
+          <p class="muted"><?= te('You can continue your booking after this top-up.') ?></p>
           <a href="<?= e($successUrl) ?>"><?= te('Back to booking review') ?></a>
         <?php endif; ?>
       </section>
       <section class="checkout-card checkout-payment" aria-labelledby="checkout-payment-title">
         <h2 id="checkout-payment-title"><?= te($credited ? 'Top-up complete' : 'Payment method') ?></h2>
         <?php if ($credited): ?>
-          <p class="checkout-environment">PayPal Sandbox</p>
+          <p class="checkout-environment"><?= te(!empty($checkout['demo_card_reference']) ? 'Simulated card top-up' : 'PayPal Sandbox') ?></p>
           <div class="payment-confirmation">
             <p role="status"><?= te('Your top-up is in your wallet.') ?></p>
             <?php if ($topupReceiptUrl): ?>
@@ -81,7 +101,9 @@ head('Checkout');
         <?php else: ?>
           <fieldset class="checkout-methods" id="checkout-methods">
             <legend class="validation-sr-only"><?= te('Payment method') ?></legend>
-            <?php foreach (['paypal' => 'PayPal', 'card' => 'Demo credit or debit card', 'fpx' => 'Demo FPX', 'qr' => 'Demo DuitNow QR'] as $method => $label): ?>
+            <?php $paymentMethods = ['paypal' => 'PayPal'] + ($showDemoCard ? ['card' => 'Demo credit or debit card'] : [])
+                + ['fpx' => 'Demo FPX', 'qr' => 'Demo DuitNow QR']; ?>
+            <?php foreach ($paymentMethods as $method => $label): ?>
               <label><input type="radio" name="checkout-method" value="<?= e($method) ?>" <?= $method === 'paypal' ? 'checked' : '' ?>> <?= te($label) ?></label>
             <?php endforeach; ?>
           </fieldset>
@@ -106,19 +128,24 @@ head('Checkout');
               <p class="checkout-error" role="alert"><?= te('PayPal Sandbox is unavailable. Please try again later.') ?></p>
             <?php endif; ?>
           </div>
+          <?php if ($showDemoCard): ?>
           <div data-payment-panel="card" hidden>
             <?php // These sample fields are local only. Single-row text areas avoid payment and password autofill. ?>
-            <form class="checkout-card-fields" id="checkout-demo-card" autocomplete="off" novalidate>
+            <form class="checkout-card-fields" id="checkout-demo-card" method="post" action="checkout.php" autocomplete="off" novalidate>
+              <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+              <input type="hidden" name="action" value="demo_card_topup">
+              <input type="hidden" name="checkout_nonce" value="<?= e($checkout['nonce']) ?>">
               <label class="checkout-card-field checkout-card-field--wide"><?= te('Name on card') ?>
                 <textarea rows="1" autocomplete="off" spellcheck="false" placeholder="<?= te('e.g. Alex Tan') ?>" maxlength="80" required></textarea>
               </label>
               <label class="checkout-card-field checkout-card-field--wide"><?= te('Card number') ?>
-                <textarea rows="1" autocomplete="off" spellcheck="false" inputmode="numeric" placeholder="1234 1234 1234 1234" maxlength="19" required
-                  data-format="1234 ?1234 ?1234 ?1234" data-invalid="<?= te('Use the test card number 1234 1234 1234 1234.') ?>"></textarea>
+                <textarea id="checkout-card-number" rows="1" autocomplete="off" spellcheck="false" inputmode="numeric" placeholder="1234 1234 1234 1234" maxlength="19" required
+                  data-format="[0-9](?:[ -]?[0-9]){15}" data-invalid="<?= te('Enter exactly 16 digits for the card number.') ?>"></textarea>
               </label>
               <label class="checkout-card-field"><?= te('Expiry date') ?>
-                <textarea rows="1" autocomplete="off" spellcheck="false" inputmode="numeric" placeholder="MM/YY" maxlength="5" required
-                  data-format="(?:0[1-9]|1[0-2])/?[0-9]{2}" data-invalid="<?= te('Enter the expiry date as MM/YY.') ?>"></textarea>
+                <textarea id="checkout-card-expiry" rows="1" autocomplete="off" spellcheck="false" inputmode="numeric" placeholder="MM/YY" maxlength="5" required
+                  data-format="(?:0[1-9]|1[0-2])/?[0-9]{2}" data-invalid="<?= te('Enter the expiry date as MM/YY.') ?>"
+                  data-expired="<?= te('This card has expired. Enter a current or future expiry month.') ?>"></textarea>
               </label>
               <label class="checkout-card-field"><?= te('Security code (CVV/CVC)') ?>
                 <textarea rows="1" autocomplete="off" spellcheck="false" inputmode="numeric" placeholder="<?= te('3 or 4 digits') ?>" maxlength="4" required
@@ -127,6 +154,7 @@ head('Checkout');
               <button type="submit" id="checkout-card-submit" disabled><?= te('Pay {amount}', ['amount' => receipt_money($checkout['cents'])]) ?></button>
             </form>
           </div>
+          <?php endif; ?>
           <div data-payment-panel="fpx" hidden>
             <p class="muted"><?= te('Simulation only. No money is charged or added to your wallet.') ?></p>
             <label for="checkout-fpx-bank"><?= te('Select a test bank') ?></label>
@@ -152,7 +180,7 @@ head('Checkout');
           <p id="checkout-simulation-status" role="status" data-complete="<?= te('Simulation complete. Your wallet balance is unchanged.') ?>"></p>
           <noscript><?= te('Enable JavaScript to choose a payment method.') ?></noscript>
           <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-          <script src="assets/js/checkout-methods.js" defer></script>
+          <script src="assets/js/checkout-methods.js?v=<?= filemtime(__DIR__ . '/assets/js/checkout-methods.js') ?>" defer></script>
         <?php endif; ?>
       </section>
     </div>

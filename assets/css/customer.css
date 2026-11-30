@@ -12,6 +12,14 @@
 
 .dashboard-hero__content :is(.eyebrow, h1 span) { color: var(--glass-hero-accent); }
 
+.lot-bay-rates {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+  font-size: .875rem;
+}
+
 .dashboard-hero__content p:not(.eyebrow),
 .wallet-balance :is(small, span) { color: var(--glass-hero-muted); }
 .wallet-balance a { color: var(--glass-hero-accent); }
@@ -310,6 +318,12 @@
   color: var(--navy);
 }
 
+.lot-cover-link {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
 .lot-photo {
   position: absolute;
   inset: 0;
@@ -339,6 +353,7 @@
 }
 
 .lot-cover .heart {
+  z-index: 1;
   inset-inline-end: 10px;
   top: 10px;
   display: grid;

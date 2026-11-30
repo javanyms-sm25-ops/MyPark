@@ -2,7 +2,12 @@
 
 require_once __DIR__ . '/parking-pricing.php';
 
-const PARKING_BAY_TYPES = ['regular' => 'Regular parking', 'oku' => 'OKU parking'];
+// Keep the existing regular key so older records and booking links work as Zone A.
+const PARKING_BAY_TYPES = [
+    'regular' => 'Zone A (uncovered)',
+    'zone_b' => 'Zone B (covered)',
+    'oku' => 'OKU parking',
+];
 
 function booking_expiry(array $booking): ?int {
     $expiry = filter_var($booking['expires_at'] ?? null, FILTER_VALIDATE_INT);
@@ -25,8 +30,16 @@ function parking_lot_capacity(array $lot): ?int {
     return $capacity === false ? null : $capacity;
 }
 
+function parking_lot_zone(array $lot): string {
+    if (isset($lot['zone'])) return $lot['zone'] === 'zone_b' ? 'zone_b' : 'regular';
+    // A legacy location that was already entirely covered can keep its Zone B rate.
+    $paidCapacity = (parking_lot_capacity($lot) ?? 0) - (int)($lot['oku_capacity'] ?? 0);
+    return $paidCapacity > 0 && (int)($lot['zone_b_capacity'] ?? 0) === $paidCapacity ? 'zone_b' : 'regular';
+}
+
 function parking_booking_bay_type(array $booking): string {
-    return ($booking['bay_type'] ?? '') === 'oku' ? 'oku' : 'regular';
+    $type = $booking['bay_type'] ?? 'regular';
+    return isset(PARKING_BAY_TYPES[$type]) ? $type : 'regular';
 }
 
 function parking_occupancy_by_lot(array $bookings): array {
@@ -44,10 +57,17 @@ function parking_bay_counts(array $lot, array $occupied): array {
     $total = parking_lot_capacity($lot);
     $configuredOku = filter_var($lot['oku_capacity'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
     $reserved = $total === null ? null : min($total, $configuredOku === false ? 0 : $configuredOku);
-    $capacity = ['regular' => $total === null ? null : $total - $reserved, 'oku' => $reserved];
+    $zone = parking_lot_zone($lot);
+    $paidCapacity = $total === null ? null : $total - $reserved;
+    $paidOccupied = ($occupied['regular'] ?? 0) + ($occupied['zone_b'] ?? 0);
+    $capacity = [
+        'regular' => $zone === 'regular' ? $paidCapacity : 0,
+        'zone_b' => $zone === 'zone_b' ? $paidCapacity : 0,
+        'oku' => $reserved,
+    ];
     $bays = [];
     foreach ($capacity as $type => $count) {
-        $used = $occupied[$type] ?? 0;
+        $used = $type === 'oku' ? ($occupied['oku'] ?? 0) : ($type === $zone ? $paidOccupied : 0);
         $bays[$type] = [
             'capacity' => $count,
             'occupied' => $used,
@@ -55,4 +75,10 @@ function parking_bay_counts(array $lot, array $occupied): array {
         ];
     }
     return $bays;
+}
+
+function parking_paid_bays_available(array $bays): ?int {
+    $zoneA = $bays['regular']['available'];
+    $zoneB = $bays['zone_b']['available'];
+    return $zoneA === null || $zoneB === null ? null : $zoneA + $zoneB;
 }

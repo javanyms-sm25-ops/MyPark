@@ -39,7 +39,7 @@ try {
             'id' => $lot['id'],
             'name' => $lot['name'],
             'city' => $lot['city'],
-            'rate' => PARKING_HOURLY_CENTS / 100,
+            'rate' => parking_hourly_cents($lot['zone']) / 100,
             'capacity' => $lot['capacity'],
             'busy' => $lot['occupied'],
         ], $locations),

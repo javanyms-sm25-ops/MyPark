@@ -54,7 +54,8 @@
 }
 
 .receipts-page .parking-session-actions button[data-cancel-deadline]:disabled {
-  background: var(--light-blue);
+  border-color: var(--border);
+  background: var(--glass-control);
   color: var(--muted-text);
   cursor: not-allowed;
   transform: none;
@@ -208,22 +209,37 @@
   overflow-wrap: anywhere;
 }
 
+.receipt-row--parking {
+  container: parking-receipt / inline-size;
+  gap: 10px 14px;
+  padding: clamp(14px, 2vw, 18px);
+}
+
+.receipt-row--parking > div:first-child > p {
+  color: var(--muted-text);
+  font-size: .875rem;
+}
+
+.receipts-page .receipt-row--parking > .btn {
+  justify-self: end;
+  padding: 6px 12px;
+  font-size: .875rem;
+  text-align: center;
+}
+
 .receipt-parking-info {
   grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px 20px;
-  padding-top: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px 16px;
+  padding-top: 10px;
   border-top: 1px solid var(--border);
 }
 
 .receipt-parking-details {
   display: grid;
-  flex: 1 1 340px;
-  grid-template-columns: minmax(0, 1fr) repeat(2, auto);
-  gap: 8px 16px;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, .65fr) minmax(0, 1fr);
+  gap: 8px 12px;
   min-width: 0;
   margin: 0;
   font-size: 0.85rem;
@@ -243,6 +259,22 @@
 .receipt-parking-details dd > small {
   display: block;
   color: var(--muted-text);
+}
+
+.receipt-parking-details .parking-timer { margin-top: 3px; }
+
+@container parking-receipt (min-width: 700px) {
+  .receipt-parking-info:has(.parking-session-actions) {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .parking-session-actions { justify-content: flex-end; }
+  .parking-session-actions :is(.parking-cancellation-rule, .hint) { text-align: end; }
+}
+
+@container parking-receipt (max-width: 400px) {
+  .receipt-parking-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .receipt-parking-details > div:first-child { grid-column: 1 / -1; }
 }
 
 .receipt-row-amount,

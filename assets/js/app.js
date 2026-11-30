@@ -43,16 +43,16 @@
   });
 }());
 
-// Dashboard wallet presentation only; no balance values are written to storage.
+// Remember the member's display preference for both wallet cards.
 (function () {
   'use strict';
   const translate = window.MyParkLocale?.text ?? (message => message);
 
 
-  const wallet = document.querySelector('.dashboard-wallet');
+  const wallet = document.querySelector('[data-wallet-balance]');
   if (!wallet) return;
 
-  const amount = wallet.querySelector('.dashboard-wallet__amount');
+  const amount = wallet.querySelector('[data-wallet-amount]');
   const toggle = wallet.querySelector('.dashboard-wallet__toggle');
   const storageKey = 'MyPark:wallet-visibility:user:' + wallet.dataset.walletUser;
   let hidden = false;

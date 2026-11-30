@@ -47,7 +47,9 @@
   const form = document.getElementById('bookForm');
   if (!form) return;
   const location = document.getElementById('lot_id');
-  const bayType = document.getElementById('bay_type');
+  const okuChoice = document.getElementById('bay_type');
+  const locationZone = document.getElementById('bookingLocationZone');
+  const bayAvailability = document.getElementById('bookingBayAvailability');
   const vehicle = document.getElementById('savedVehicle');
   let vehicleControl = vehicle;
   const manual = document.getElementById('manualVehicle');
@@ -57,8 +59,6 @@
   const durationPicker = document.getElementById('durationPicker');
   const customDuration = document.getElementById('customDuration');
   const fee = document.getElementById('fee');
-  const hourlyCents = Number(form.dataset.hourlyCents);
-  const dailyCents = Number(form.dataset.dailyCents);
   const summaryError = document.getElementById('bookingError');
   const manage = document.getElementById('manageBookingVehicles');
   const profileLink = document.getElementById('manageVehiclesInProfile');
@@ -78,10 +78,20 @@
   }
 
   function updateParkingContext() {
+    const selected = location.selectedOptions[0]?.dataset;
+    const useOku = okuChoice?.checked === true;
+    const zoneRate = selected?.zoneRate ?? '';
+    const statuses = JSON.parse(selected?.bayStatus ?? '{}');
+    const status = statuses[useOku ? 'oku' : selected?.zone] ?? '';
+    locationZone.hidden = !zoneRate;
+    if (locationZone.textContent.trim() !== zoneRate) locationZone.textContent = zoneRate;
+    bayAvailability.hidden = !status;
+    if (bayAvailability.textContent !== status) bayAvailability.textContent = status;
     let estimate = translate('Select a location to calculate the fee');
     if (location.value) {
       if (validHours()) {
-        const feeCents = bayType?.value === 'oku' ? 0 : Math.min(Math.round(hours.valueAsNumber * hourlyCents), dailyCents);
+        const hourlyCents = useOku ? 0 : Number(selected.hourlyCents);
+        const feeCents = Math.min(Math.round(hours.valueAsNumber * hourlyCents), Number(selected.dailyCents));
         estimate = 'RM ' + (feeCents / 100).toFixed(2);
       } else {
         estimate = translate('Enter a valid duration to calculate the fee');
@@ -96,11 +106,11 @@
     url.searchParams.delete('bay_type');
     if (location.value) url.searchParams.set('lot_id', location.value);
     if (validHours()) url.searchParams.set('hours', hours.value);
-    if (bayType) url.searchParams.set('bay_type', bayType.value);
+    if (useOku) url.searchParams.set('bay_type', 'oku');
     manage.href = profileLink.href = url.href;
     addForm.elements.namedItem('lot_id').value = location.value;
     addForm.elements.namedItem('hours').value = validHours() ? hours.value : '';
-    addForm.elements.namedItem('bay_type').value = bayType?.value ?? '';
+    addForm.elements.namedItem('bay_type').value = useOku ? 'oku' : '';
   }
 
   function setError(name, input, message = '') {
@@ -121,10 +131,11 @@
 
   location.addEventListener('change', () => {
     setError('location', location);
+    setError('bay', okuChoice);
     updateParkingContext();
   });
-  bayType?.addEventListener('change', () => {
-    setError('bay', bayType);
+  okuChoice?.addEventListener('change', () => {
+    setError('bay', okuChoice);
     updateParkingContext();
   });
 

@@ -40,7 +40,7 @@
     button: card.querySelector('[data-show-on-map]'),
     bookingLink: card.querySelector('[data-select-parking]'),
     hasOku: Number(card.dataset.okuCapacity) > 0,
-    regularAvailable: Number(card.dataset.regularAvailable) > 0,
+    paidAvailable: Number(card.dataset.paidAvailable) > 0,
     okuAvailable: Number(card.dataset.okuAvailable) > 0,
     distanceLabel: card.querySelector('[data-parking-distance]'),
     position: card.hasAttribute('data-lat')
@@ -187,7 +187,7 @@
   function renderResults(query, refreshingCounts = false) {
     let count = 0;
     for (const location of locations) {
-      const baysAvailable = okuOnly.checked ? location.okuAvailable : location.regularAvailable;
+      const baysAvailable = okuOnly.checked ? location.okuAvailable : location.paidAvailable;
       const matches = location.searchText.includes(query) && (!okuOnly.checked || location.hasOku)
         && (!availableOnly.checked || baysAvailable)
         && (!favouritesOnly?.checked || favourites.has(location.id));
@@ -250,18 +250,19 @@
   }
 
   function updateAvailabilityRows(root, bays) {
-    root.querySelector('[data-parking-capacity-unknown]').hidden = bays.regular.capacity !== null;
-    for (const type of ['regular', 'oku']) {
+    root.querySelector('[data-parking-capacity-unknown]').hidden = bays.regular.capacity !== null && bays.zone_b.capacity !== null;
+    for (const row of root.querySelectorAll('[data-parking-bay]')) {
+      const type = row.dataset.parkingBay;
       const { capacity, available } = bays[type];
-      const row = root.querySelector('[data-parking-bay="' + type + '"]');
-      row.hidden = capacity === null;
+      row.hidden = type === 'oku' && capacity === null;
       const status = row.querySelector('[data-bay-status]');
+      status.hidden = capacity === null;
       const state = !capacity ? 'none' : available === 0 ? 'full' : 'available';
       const label = state === 'none' ? translate('Not offered')
         : state === 'full' ? translate('Full') : translate('{count} available', { count: available });
       status.dataset.bayStatus = state;
       if (status.textContent !== label) status.textContent = label;
-      if (type === 'oku') row.querySelector('[data-parking-oku-rate]').hidden = !(capacity > 0);
+      row.querySelector('[data-parking-bay-rate]').hidden = type === 'oku' && !(capacity > 0);
     }
   }
 
@@ -352,13 +353,13 @@
       const validBay = bay => bay && (bay.capacity === null ? bay.available === null
         : Number.isSafeInteger(bay.capacity) && bay.capacity >= 0
           && Number.isSafeInteger(bay.available) && bay.available >= 0 && bay.available <= bay.capacity);
-      if (Array.from(byId.values()).some(bays => !validBay(bays?.regular) || !validBay(bays?.oku))) {
+      if (Array.from(byId.values()).some(bays => !['regular', 'zone_b', 'oku'].every(type => validBay(bays?.[type])))) {
         throw new Error('Bay counts are invalid');
       }
       for (const location of locations) {
         const bays = byId.get(location.id);
         location.hasOku = bays.oku.capacity > 0;
-        location.regularAvailable = bays.regular.available > 0;
+        location.paidAvailable = bays.regular.available > 0 || bays.zone_b.available > 0;
         location.okuAvailable = bays.oku.available > 0;
         updateAvailabilityRows(location.availability, bays);
       }

@@ -10,6 +10,7 @@ const OPS_RESERVATION_STATUSES = ['active', 'completed', 'cancelled'];
 const OPS_MAX_PARKING_SPACES = 2500;
 const OPS_PARKING_SPACES_ERROR = 'Enter a whole number from 1 to {max}.';
 const OPS_OKU_CAPACITY_ERROR = 'Enter an OKU bay count between zero and total capacity.';
+const OPS_LOCATION_ZONE_ERROR = 'Select Zone A or Zone B for this location.';
 
 function ops_actor(): array {
     if (!me()) throw new RuntimeException('Please sign in again.', 401);
@@ -63,6 +64,7 @@ function ops_snapshot(array $actor): array {
             'id' => (int)$booking['id'], 'user' => (string)$booking['user'], 'lot' => (string)$booking['lot'],
             'lot_id' => (int)$booking['lot_id'], 'city' => (string)($booking['city'] ?? ''),
             'plate' => (string)$booking['plate'], 'slot' => (string)($booking['slot'] ?? ''),
+            'bay_label' => t(PARKING_BAY_TYPES[parking_booking_bay_type($booking)]),
             'hours' => (float)$booking['hours'], 'fee' => (float)$booking['fee'], 'status' => $booking['status'],
             'created_at' => $booking['created_at'] ?? '', 'created_ts' => $created ? $created->getTimestamp() : null,
             'created_day' => $created ? $created->format('Y-m-d') : '',
@@ -105,6 +107,16 @@ function ops_parking_oku_capacity(mixed $input, ?int $total): int {
     return $reserved;
 }
 
+function ops_validate_parking_allocations(array $lot, array $occupied = []): void {
+    $total = parking_lot_capacity($lot);
+    ops_parking_oku_capacity($lot['oku_capacity'] ?? 0, $total);
+    foreach (parking_bay_counts($lot, $occupied) as $bay) {
+        if ($bay['occupied'] > $bay['capacity']) {
+            throw new RuntimeException('There are too few spaces for current parking sessions.', 409);
+        }
+    }
+}
+
 function ops_parking_location_fields(array $input, ?array $photoFile = null): array {
     $name = trim($input['name'] ?? '');
     $city = trim($input['city'] ?? '');
@@ -127,6 +139,12 @@ function ops_parking_location_fields(array $input, ?array $photoFile = null): ar
     if (array_key_exists('oku_capacity', $input)) {
         $fields['oku_capacity'] = ops_parking_oku_capacity($input['oku_capacity'], $capacity);
     }
+    if (array_key_exists('zone', $input)) {
+        if (!in_array($input['zone'], ['regular', 'zone_b'], true)) {
+            throw new RuntimeException(OPS_LOCATION_ZONE_ERROR, 422);
+        }
+        $fields['zone'] = $input['zone'];
+    }
     $photo = parking_location_photo_upload($photoFile);
     if ($photo !== null) $fields['photo'] = $photo;
     return $fields;
@@ -142,10 +160,12 @@ function ops_change_parking_location(array $actor, string $action, int|false $id
 
     $lots =& MyParkData::$records['demo_lots'];
     if ($action === 'add_lot') {
+        $fields = ops_parking_location_fields($input, $photoFile) + ['zone' => 'regular'];
+        ops_validate_parking_allocations($fields);
         $lots[] = [
             'id' => max(array_column($lots, 'id') ?: [0]) + 1,
-            'rate' => PARKING_HOURLY_CENTS / 100,
-        ] + ops_parking_location_fields($input, $photoFile);
+            'rate' => parking_hourly_cents($fields['zone']) / 100,
+        ] + $fields;
         $message = 'Parking location added.';
     } else {
         $index = null;
@@ -167,15 +187,14 @@ function ops_change_parking_location(array $actor, string $action, int|false $id
             unset($lots[$index]['photo']);
             $message = 'Parking location deleted.';
         } else {
-            $fields = ops_parking_location_fields($input, $photoFile);
-            $reserved = $fields['oku_capacity'] ?? max(0, (int)($lots[$index]['oku_capacity'] ?? 0));
-            if ($fields['capacity'] < $reserved) {
-                throw new RuntimeException('Total spaces must cover the existing OKU bay allocation.', 422);
+            $currentZone = parking_lot_zone($lots[$index]);
+            $fields = ops_parking_location_fields($input, $photoFile) + ['zone' => $currentZone];
+            if ($fields['zone'] !== $currentZone && $occupied) {
+                throw new RuntimeException('Wait until active parking sessions end before changing the location zone.', 409);
             }
-            if ($fields['capacity'] - $reserved < ($occupied['regular'] ?? 0) || $reserved < ($occupied['oku'] ?? 0)) {
-                throw new RuntimeException('There are too few spaces for current parking sessions.', 409);
-            }
-            $lots[$index] = array_replace($lots[$index], $fields);
+            $updated = array_replace($lots[$index], $fields, ['rate' => parking_hourly_cents($fields['zone']) / 100]);
+            ops_validate_parking_allocations($updated, $occupied);
+            $lots[$index] = $updated;
             $message = 'Parking location updated.';
         }
     }
@@ -212,11 +231,9 @@ function ops_mutate(array $actor, array $input, ?array $photoFile = null): strin
             if ($lot['id'] !== $id || isset($lot['deleted_at'])) continue;
             $total = parking_lot_capacity($lot);
             $reserved = ops_parking_oku_capacity($input['oku_capacity'] ?? null, $total);
-            $used = $occupied[$id] ?? [];
-            if (($used['oku'] ?? 0) > $reserved || ($used['regular'] ?? 0) > $total - $reserved) {
-                throw new RuntimeException('This allocation is too small for current stays. Wait until bays are free.', 409);
-            }
-            $lot['oku_capacity'] = $reserved;
+            $updated = array_replace($lot, ['zone' => parking_lot_zone($lot), 'oku_capacity' => $reserved]);
+            ops_validate_parking_allocations($updated, $occupied[$id] ?? []);
+            $lot = $updated;
             MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
             return 'OKU bay allocation updated.';
         }

@@ -93,6 +93,43 @@
   .compound-filter-location { flex-basis: 100%; max-width: none; }
 }
 .compound-overview-table { min-width: 52rem; }
+
+.compound-overview--dated .ajax-table { container: compound-records / inline-size; }
+.compound-overview--dated .ajax-table-tools {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+  padding-inline: 0;
+}
+.compound-overview--dated .ajax-table-tools > label,
+.compound-overview--dated .ajax-table-tools > .compound-filter { grid-column: span 4; min-width: 0; }
+.compound-overview--dated .ajax-table-tools > .ajax-table-search { grid-column: span 5; max-width: none; }
+.compound-overview--dated .ajax-table-tools > label:has([data-table-change]) { grid-column: span 3; }
+.compound-overview--dated .ajax-table-tools > .btn { grid-column: span 2; margin: 0; text-align: center; }
+.compound-overview--dated .ajax-table-tools :is(input, select, .date-range-trigger[type="button"]) {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 0;
+  font-size: .875rem;
+  font-weight: 400;
+}
+
+@container compound-records (max-width: 820px) {
+  .compound-overview--dated .ajax-table-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compound-overview--dated .ajax-table-tools > :is(label, .compound-filter, .btn),
+  .compound-overview--dated .ajax-table-tools > label:has([data-table-change]) { grid-column: span 1; }
+  .compound-overview--dated .ajax-table-tools > .ajax-table-search { grid-column: 1 / -1; }
+}
+
+.compound-overview--dated .compound-overview-table { min-width: 44rem; font-size: .875rem; }
+.compound-overview--dated .compound-overview-table :is(th, td) {
+  padding: 10px 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.compound-overview--dated .compound-overview-table .ajax-table-sort { padding-inline: 0; line-height: 1.35; }
+.compound-overview--dated .compound-filter-feedback { padding-inline: 0; }
+
 .compound-overview-details { min-width: 7.5rem; }
 .compound-overview-details[open] { min-width: min(16rem, 58vw); }
 .compound-overview-details summary { color: var(--navy); cursor: pointer; padding-block: .45rem; font-weight: 600; }

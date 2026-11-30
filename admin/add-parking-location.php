@@ -39,12 +39,14 @@ try {
     $errorMessage = $error->getMessage();
 }
 
-$fields = ['name' => '', 'city' => '', 'address' => '', 'capacity' => '', 'oku_capacity' => 0, 'lat' => '', 'lng' => ''];
+$fields = ['name' => '', 'city' => '', 'address' => '', 'capacity' => '', 'zone' => $selected === null ? 'regular' : parking_lot_zone($selected),
+    'oku_capacity' => 0, 'lat' => '', 'lng' => ''];
 if ($selected !== null) $fields = array_replace($fields, array_intersect_key($selected, $fields));
 if ($isPost) $fields = array_replace($fields, array_intersect_key($_POST, $fields));
 $capacityMessage = t(OPS_PARKING_SPACES_ERROR, ['max' => number_format(OPS_MAX_PARKING_SPACES)]);
 $capacityError = $errorMessage === $capacityMessage;
 $okuCapacityError = $errorMessage === OPS_OKU_CAPACITY_ERROR;
+$zoneError = $errorMessage === OPS_LOCATION_ZONE_ERROR;
 $title = $editing ? 'Edit parking location' : 'Add parking location';
 $photo = $selected === null ? null : parking_location_photo_src($selected);
 $mapsPath = dirname(__DIR__) . '/config/maps.local.php';
@@ -58,7 +60,7 @@ head($title);
     <a class="btn btn-secondary" href="admin/parking-locations.php"><?= te('Back to parking locations') ?></a>
   </div>
   <h1><?= te($title) ?></h1>
-  <?php if ($errorMessage !== '' && !$capacityError && !$okuCapacityError): ?><p class="error" role="alert"><?= te($errorMessage) ?></p><?php endif; ?>
+  <?php if ($errorMessage !== '' && !$capacityError && !$okuCapacityError && !$zoneError): ?><p class="error" role="alert"><?= te($errorMessage) ?></p><?php endif; ?>
   <?php if ($showForm): ?>
     <form class="card ops-location-form" id="location-form" method="post" action="<?= e($page) ?>" enctype="multipart/form-data"
           data-maps-key="<?= e(trim((string)($mapsConfig['api_key'] ?? ''))) ?>"
@@ -92,6 +94,19 @@ head($title);
         <label><?= te('Name') ?><input name="name" value="<?= e($fields['name']) ?>" required></label>
         <label><?= te('City') ?><input name="city" value="<?= e($fields['city']) ?>" required></label>
         <label><?= te('Address') ?><input name="address" value="<?= e($fields['address']) ?>" required></label>
+        <div>
+          <label for="location-zone"><?= te('Location zone') ?></label>
+          <select id="location-zone" name="zone" required aria-describedby="location-zone-hint<?= $zoneError ? ' location-zone-error' : '' ?>"
+                  <?= $zoneError ? 'aria-invalid="true"' : '' ?>>
+            <?php foreach (['regular', 'zone_b'] as $zone): ?>
+              <option value="<?= e($zone) ?>" <?= $fields['zone'] === $zone ? 'selected' : '' ?>>
+                <?= te(PARKING_BAY_TYPES[$zone]) ?> · <?= e(parking_rate_label($zone)) ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+          <p class="hint" id="location-zone-hint"><?= te('This zone applies to all paid bays at the location.') ?></p>
+          <?php if ($zoneError): ?><p class="field-feedback" id="location-zone-error" role="alert"><?= te(OPS_LOCATION_ZONE_ERROR) ?></p><?php endif; ?>
+        </div>
         <div>
           <label for="location-capacity"><?= te('Total spaces') ?></label>
           <input id="location-capacity" name="capacity" type="number" min="1" max="<?= OPS_MAX_PARKING_SPACES ?>" step="1"

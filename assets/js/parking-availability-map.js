@@ -30,7 +30,8 @@
       const content = element('span', 'ops-availability-details');
       content.append(element('strong', 'ops-availability-name', location.name));
       if (location.city) content.append(element('span', 'ops-availability-city', location.city));
-      for (const [type, label] of [['regular', 'Regular parking'], ['oku', 'OKU parking']]) {
+      for (const [type, label] of [['regular', 'Zone A (uncovered)'], ['zone_b', 'Zone B (covered)'], ['oku', 'OKU parking']]) {
+        if (type !== 'oku' && type !== location.zone) continue;
         const bay = location.bays[type];
         const group = element('span', 'ops-availability-bay');
         const counts = element('span', 'ops-availability-counts');

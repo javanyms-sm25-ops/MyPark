@@ -17,7 +17,6 @@ $query = is_string($query) && mb_check_encoding($query, 'UTF-8') ? mb_substr(tri
 $availableOnly = ($_GET['available'] ?? '') === '1';
 $okuOnly = ($_GET['oku'] ?? '') === '1';
 $favouritesOnly = $canBook && ($_GET['favourites'] ?? '') === '1';
-$bayType = $okuOnly ? 'oku' : 'regular';
 $searchTerm = trim(mb_convert_kana($query, 'as', 'UTF-8'));
 
 $lots = active_parking_locations();
@@ -29,7 +28,7 @@ foreach ($lots as $lot) {
     $searchText = implode(' ', [$lot['name'], $lot['address'] ?? '', $lot['city'] ?? '']);
     $matches = ($searchTerm === '' || mb_stripos(mb_convert_kana($searchText, 'as', 'UTF-8'), $searchTerm, 0, 'UTF-8') !== false)
         && (!$okuOnly || $bays['oku']['capacity'] > 0)
-        && (!$availableOnly || $bays[$bayType]['available'] > 0);
+        && (!$availableOnly || ($okuOnly ? $bays['oku']['available'] : parking_paid_bays_available($bays)) > 0);
     $visibleCount += (int)$matches;
     $locations[] = ['lot' => $lot, 'bays' => $bays, 'search' => $searchText, 'matches' => $matches];
 }
@@ -85,7 +84,7 @@ head('Find parking');
           </div>
         </fieldset>
       </div>
-      <p class="find-parking-note" id="find-parking-filter-help"><?= te('Available now checks regular bays, or OKU bays when the OKU filter is on.') ?></p>
+      <p class="find-parking-note" id="find-parking-filter-help"><?= te('Available now checks paid bays, or OKU bays when the OKU filter is on.') ?></p>
       <?php if ($showOkuHelp): ?>
         <p class="find-parking-note find-parking-oku-help" data-parking-oku-help <?= $okuOnly ? '' : 'hidden' ?>>
           <?= te('Approval is required to book OKU parking.') ?>

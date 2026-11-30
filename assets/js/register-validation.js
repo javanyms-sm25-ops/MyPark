@@ -41,10 +41,12 @@
   const form = document.getElementById('registration-form');
   if (!form) return;
   const fields = Object.fromEntries(['name', 'email', 'password', 'confirm'].map(key => [key, form.elements.namedItem(key)]));
-  const summary = document.getElementById('registration-summary');
   const match = document.getElementById('register-password-match');
-  const rule = document.getElementById('password-length-rule');
-  const ruleStatus = document.getElementById('password-rule-status');
+  const passwordRules = Array.from(form.querySelectorAll('[data-password-rule]'), row => ({
+    row,
+    pattern: new RegExp(row.dataset.passwordRule, 'us'),
+    status: row.querySelector('[data-rule-status]'),
+  }));
   const reported = new Set(Object.keys(fields).filter(key => fields[key].getAttribute('aria-invalid') === 'true'));
   const takenEmail = fields.email.dataset.emailTaken === 'true' ? fields.email.value.trim().toLowerCase() : null;
 
@@ -58,8 +60,10 @@
       if (!value.trim() || fields.email.validity.typeMismatch || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) return translate('Enter an email address like name@example.com.');
       if (takenEmail === value.trim().toLowerCase()) return translate('Email already registered.');
     }
-    if (key === 'password' && Array.from(value).length < 8) return translate('Password must be at least 8 characters.');
-    if (key === 'password' && new TextEncoder().encode(value).length > 72) return translate('Password must be no more than 72 bytes (some characters use more than one byte).');
+    if (key === 'password') {
+      if (new TextEncoder().encode(value).length > 72) return translate('Password must be no more than 72 bytes (some characters use more than one byte).');
+      if (passwordRules.some(({ pattern }) => !pattern.test(value))) return fields.password.dataset.requirementsError;
+    }
     if (key === 'confirm') {
       if (!value) return translate('Please confirm your password.');
       if (value !== fields.password.value) return translate('Passwords do not match.');
@@ -79,10 +83,12 @@
   }
 
   function updateHints() {
-    const met = Array.from(fields.password.value).length >= 8;
-    rule.classList.toggle('is-met', met);
-    const status = met ? translate(' — met') : translate(' — not met');
-    if (ruleStatus.textContent !== status) ruleStatus.textContent = status;
+    for (const rule of passwordRules) {
+      const met = rule.pattern.test(fields.password.value);
+      rule.row.classList.toggle('is-met', met);
+      const status = translate(met ? ' — met' : ' — not met');
+      if (rule.status.textContent !== status) rule.status.textContent = status;
+    }
     const text = fields.confirm.value && fields.password.value === fields.confirm.value ? translate('Passwords match.') : '';
     if (match.textContent !== text) match.textContent = text;
   }
@@ -92,19 +98,15 @@
       if (reported.has(key)) showError(key);
       if (key === 'password' && reported.has('confirm')) showError('confirm');
       if (key === 'password' || key === 'confirm') updateHints();
-      if (!reported.size) summary.hidden = true;
     });
   });
 
   form.addEventListener('submit', function (event) {
-    let count = 0;
-    Object.keys(fields).forEach(key => { if (showError(key)) count++; });
+    const invalidFields = Object.keys(fields).filter(showError);
     updateHints();
-    summary.hidden = count === 0;
-    if (count) {
+    if (invalidFields.length) {
       event.preventDefault();
-      summary.textContent = translate('Please check {count} highlighted fields below.', { count });
-      summary.focus();
+      fields[invalidFields[0]].focus();
     }
   });
   guardSubmit(form, form.querySelector('button[type="submit"]'));

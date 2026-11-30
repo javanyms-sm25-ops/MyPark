@@ -102,7 +102,7 @@ function ajax_table_begin(array $view, ?callable $renderFilters = null, array $v
       <details class="ajax-table-options" <?= !empty($view['tools_open']) ? 'open' : '' ?>>
         <summary><?= te($view['tools_label']) ?></summary>
       <?php endif; ?>
-      <form method="get" action="<?= e($_SERVER['SCRIPT_NAME'] ?? '') ?>" id="filter-<?= e($id) ?>" class="ajax-table-tools" data-table-form>
+      <form method="get" action="<?= e($_SERVER['SCRIPT_NAME'] ?? '') ?>" id="filter-<?= e($id) ?>" class="ajax-table-tools" data-table-form<?= !empty($view['date_range']) ? ' data-date-range' : '' ?>>
         <?php foreach (array_diff_key($view['query'], array_flip($visibleFilters)) as $key => $value): ?>
           <input type="hidden" name="<?= e($key) ?>" value="<?= e($value) ?>">
         <?php endforeach; ?>
@@ -131,7 +131,7 @@ function ajax_table_begin(array $view, ?callable $renderFilters = null, array $v
           </label>
         <?php endif; ?>
         <?php if ($renderFilters !== null) $renderFilters(); ?>
-        <button type="submit" class="btn<?= isset($view['submit_label']) ? '' : ' btn-secondary' ?>"><?= te($view['submit_label'] ?? 'Search') ?></button>
+        <button type="submit" class="btn<?= isset($view['submit_label']) ? '' : ' btn-secondary' ?>"<?= !empty($view['date_range']) ? ' data-date-range-submit="visible"' : '' ?>><?= te($view['submit_label'] ?? 'Search') ?></button>
         <?php if (isset($view['clear_url'])): ?>
           <a class="btn btn-secondary" href="<?= e($view['clear_url']) ?>"><?= te('Clear filters') ?></a>
         <?php endif; ?>

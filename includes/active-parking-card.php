@@ -44,7 +44,7 @@ if ($focusSession !== false && $focusSession > 0) {
       ) . ' MYT';
       $cancelHintId = 'dashboard-cancellation-' . $session['id'];
       $bayType = parking_booking_bay_type($session);
-      $destination = $bayType === 'regular' ? 'oku' : 'regular';
+      $destination = parking_switch_destination($session);
       $needsApproval = $destination === 'oku' && !oku_is_approved($userId);
     ?>
     <div class="active-parking__session" data-dashboard-parking-session data-expires="<?= e($end ?? '') ?>"
@@ -76,7 +76,7 @@ if ($focusSession !== false && $focusSession > 0) {
         <h3><?= e($session['lot']) ?></h3>
         <p>
           <span class="active-parking__plate"><span class="validation-sr-only"><?= te('Vehicle plate') ?> </span><?= e($session['plate']) ?></span>
-          <span class="muted"><?= te(PARKING_BAY_TYPES[parking_booking_bay_type($session)]) ?></span>
+          <span class="muted"><?= te(PARKING_BAY_TYPES[$bayType]) ?></span>
         </p>
       </div>
       <div class="active-parking__actions">
@@ -104,7 +104,7 @@ if ($focusSession !== false && $focusSession > 0) {
                   <input type="hidden" name="manage_session" value="1">
                   <input type="hidden" name="id" value="<?= e($session['id']) ?>">
                   <input type="hidden" name="bay_type" value="<?= e($destination) ?>">
-                  <button type="submit" name="action" value="change_parking_bay" class="btn btn-secondary"><?= te($destination === 'oku' ? 'Switch to OKU parking' : 'Switch to regular parking') ?></button>
+                  <button type="submit" name="action" value="change_parking_bay" class="btn btn-secondary"><?= te('Switch to {bay}', ['bay' => t(PARKING_BAY_TYPES[$destination])]) ?></button>
                 </form>
               <?php endif; ?>
             </div>
@@ -113,7 +113,7 @@ if ($focusSession !== false && $focusSession > 0) {
                 <a href="oku-verification.php"><?= te('OKU Parking Verification') ?></a>
               </p>
             <?php elseif ($end !== null && parking_requires_new_booking($session, $destination)): ?>
-              <p class="active-parking__deadline"><?= te(PARKING_REGULAR_NEW_BOOKING) ?></p>
+              <p class="active-parking__deadline"><?= te(PARKING_PAID_NEW_BOOKING) ?></p>
             <?php endif; ?>
           </div>
         </details>

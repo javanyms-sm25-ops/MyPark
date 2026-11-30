@@ -47,7 +47,7 @@
   if (!bootstrap) return; // Existing My Profile uses the shared sidebar only.
   let data = JSON.parse(bootstrap.textContent);
   const { create: tableRequest, pageLabel } = window.MyParkTableRequest;
-  const page = document.getElementById('staff-app').dataset.page;
+  const { page, fineMinCents, fineMaxCents } = document.getElementById('staff-app').dataset;
   const money = cents => 'RM ' + (Number(cents) / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const dateFormat = new Intl.DateTimeFormat(document.documentElement.lang, { timeZone: 'Asia/Kuala_Lumpur', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
   const dateText = value => { const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date); };
@@ -274,8 +274,34 @@
     input.value = options.value ?? '';
     const error = el('p', 'staff-field-error'); error.id = input.id + '-error'; error.hidden = true;
     input.setAttribute('aria-describedby', error.id); input.setAttribute('aria-invalid', 'false');
-    input.addEventListener('input', () => { if (input.getAttribute('aria-invalid') === 'true') setFieldError(input, input.validity.valid ? '' : input.validationMessage); });
+    input.addEventListener('input', () => { if (input.getAttribute('aria-invalid') === 'true') setFieldError(input, fieldValidationMessage(input)); });
     group.append(label, input, error); container.append(group); return input;
+  }
+  function fineAmountField(container, cents = null) {
+    const value = cents === null ? '' : (cents / 100).toFixed(2);
+    const input = field(container, 'amount', translate('Amount (RM)'), {
+      type: 'number', min: Number(fineMinCents) / 100, max: Number(fineMaxCents) / 100, step: '0.01', value,
+    });
+    input.defaultValue = value;
+  }
+  function fieldValidationMessage(input) {
+    const { validity } = input;
+    if (input.name === 'amount') {
+      if (validity.badInput) return translate('Enter an amount with up to two decimal places');
+      if (validity.valueMissing) return translate('Enter a fine amount');
+      const isDecimal = /^\d{1,5}(?:\.\d{1,2})?$/.test(input.value);
+      if (isDecimal && input.defaultValue !== '' && input.valueAsNumber === Number(input.defaultValue)) return '';
+      if (validity.rangeUnderflow) return translate('Minimum fine amount is {amount}', { amount: money(fineMinCents) });
+      if (validity.rangeOverflow) return translate('Maximum fine amount is {amount}', { amount: money(fineMaxCents) });
+      if (!isDecimal || validity.stepMismatch) return translate('Enter an amount with up to two decimal places');
+    }
+    if (input.name === 'observation' && input.required && !input.value.trim()) {
+      return translate('Enter a reason for the other parking issue.');
+    }
+    if (input.name === 'photo' && validity.valueMissing && !validity.customError) {
+      return translate('Attach a photo showing the vehicle plate and the fine notice.');
+    }
+    return validity.valid ? '' : input.validationMessage;
   }
   function setFieldError(input, text) {
     input.setAttribute('aria-invalid', text ? 'true' : 'false');
@@ -294,26 +320,37 @@
     const path = kind === 'fine' ? 'api/fine-photo.php' : 'api/maintenance-photo.php';
     return path + '?' + new URLSearchParams({ id: record.id, v: record.photo_version });
   }
+  const staffPhotoTypes = ['image/jpeg', 'image/png', 'image/webp'];
   function staffPhotoError(file) {
     const limit = Number(document.getElementById('staff-app').dataset.photoMaxBytes);
-    return file.size > limit ? translate('Choose a photo up to 5 MB.') : '';
+    if (file.size > limit) return translate('Choose a photo up to 5 MB.');
+    const supported = file.type
+      ? staffPhotoTypes.includes(file.type)
+      : /\.(jpe?g|png|webp)$/i.test(file.name);
+    return supported && file.size > 0 ? '' : translate('Use a valid JPG, PNG or WebP image.');
   }
   function staffPhotoField(form, fields, kind, record = null) {
     const required = kind === 'fine';
     const input = field(fields, 'photo', translate(required ? 'Fine evidence photo (required)' : 'Attach photo (optional)'),
       { type: 'file', required });
-    input.accept = 'image/jpeg,image/png,image/webp';
+    input.accept = staffPhotoTypes.join(',');
     const group = input.parentElement;
     group.classList.add('staff-maintenance-photo');
     const hint = el('p', 'staff-help', translate('JPG, PNG or WebP, up to 5 MB.'));
     hint.id = 'staff-photo-formats';
-    input.setAttribute('aria-describedby', input.getAttribute('aria-describedby') + ' ' + hint.id);
+    const descriptionIds = [input.getAttribute('aria-describedby')];
     if (required) {
       const reminder = el('p', 'staff-help', translate('Place the fine notice on the vehicle. Take a clear photo showing the vehicle plate and the notice in the same picture.'));
       reminder.id = 'staff-fine-photo-reminder';
       group.insertBefore(reminder, input);
-      input.setAttribute('aria-describedby', input.getAttribute('aria-describedby') + ' ' + reminder.id);
+      descriptionIds.push(reminder.id);
     }
+    const dropZone = el('div', 'staff-photo-drop');
+    const dropHint = el('p', 'staff-photo-drop__hint', translate('Drag and drop a photo here'));
+    dropHint.id = 'staff-photo-drop-hint';
+    input.before(hint, dropZone);
+    dropZone.append(dropHint, input);
+    input.setAttribute('aria-describedby', [...descriptionIds, hint.id, dropHint.id].join(' '));
     const preview = el('img', 'staff-maintenance-preview');
     preview.alt = translate(required ? 'Fine evidence photo preview' : 'Maintenance photo preview');
     const video = el('video', 'staff-maintenance-preview');
@@ -337,7 +374,7 @@
       else preview.removeAttribute('src');
       preview.hidden = !src;
       input.required = required && !captured;
-      clear.hidden = !file && !input.files.length;
+      clear.hidden = !file && !input.files.length && !input.validity.customError;
     }
     function stopCamera() {
       attempt++;
@@ -401,6 +438,7 @@
         }
         captured = photo;
         input.value = '';
+        input.setCustomValidity('');
         setFieldError(input, '');
         renderPreview(photo);
         message('Photo ready to attach.');
@@ -409,27 +447,55 @@
     }, false);
     const cancel = button(translate('Close camera'), () => { stopCamera(); message(''); open.focus(); });
     const clear = button(translate('Clear new photo'), () => {
-      captured = null;
       input.value = '';
-      renderPreview();
-      setFieldError(input, '');
-      message('');
+      useFile();
       input.focus();
     });
     stopCamera();
     renderPreview();
     const actions = el('div', 'staff-maintenance-photo-actions');
     actions.append(open, take, cancel, clear);
-    group.append(hint, actions, status, video, preview);
+    group.append(actions, status, video, preview);
 
-    input.addEventListener('change', () => {
+    function useFile(dropError = '') {
       stopCamera();
       captured = null;
       const file = input.files[0];
-      const error = file ? staffPhotoError(file) : '';
+      const error = dropError || (file ? staffPhotoError(file) : '');
+      input.setCustomValidity(error);
       renderPreview(error ? null : file);
       setFieldError(input, error);
       message(file && !error ? 'Photo ready to attach.' : '');
+    }
+
+    input.addEventListener('change', () => useFile());
+    dropZone.addEventListener('dragover', event => {
+      if (!event.dataTransfer?.types.includes('Files')) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      dropZone.classList.add('is-dragover');
+    });
+    dropZone.addEventListener('dragleave', event => {
+      if (!dropZone.contains(event.relatedTarget)) dropZone.classList.remove('is-dragover');
+    });
+    dropZone.addEventListener('drop', event => {
+      event.preventDefault();
+      dropZone.classList.remove('is-dragover');
+      const files = event.dataTransfer?.files;
+      if (!files?.length) return;
+      if (files.length > 1) {
+        input.value = '';
+        useFile(translate('Choose one photo at a time.'));
+        return;
+      }
+      try {
+        input.files = files;
+      } catch {
+        input.value = '';
+        useFile(translate('The photo could not be uploaded. Choose it again.'));
+        return;
+      }
+      input.dispatchEvent(new Event('change', { bubbles: true }));
     });
     form.addEventListener('formdata', event => {
       if (captured) event.formData.set('photo', captured, 'evidence.jpg');
@@ -481,10 +547,15 @@
     const reason = field(issue, 'violation_reason', translate('Violation type'), {
       tag: 'select', options: [['', 'Choose a parking violation reason.'], ...Object.entries(data.fine_reasons)]
     });
-    field(issue, 'amount', translate('Amount (RM)'), { type: 'number', min: '0.01', max: '99999.99', step: '0.01' });
-    const stopCamera = staffPhotoField(form, issue, 'fine');
-    field(issue, 'observation', translate('On-site observation (optional)'), { tag: 'textarea', maxLength: 500, required: false,
+    const observation = field(issue, 'observation', translate('On-site observation (optional)'), { tag: 'textarea', maxLength: 500, required: false,
       placeholder: translate('Add any details that help explain the fine.') });
+    reason.addEventListener('change', () => {
+      observation.required = reason.value === 'other';
+      observation.labels[0].textContent = translate(observation.required ? 'Reason (required)' : 'On-site observation (optional)');
+      if (observation.getAttribute('aria-invalid') === 'true') setFieldError(observation, fieldValidationMessage(observation));
+    });
+    fineAmountField(issue);
+    const stopCamera = staffPhotoField(form, issue, 'fine');
     form.dataset.parkingReviewed = 'no';
     let request;
 
@@ -576,7 +647,7 @@
         field(fields, 'violation', translate('Violation type'), { value: record.violation, maxLength: 100 });
         field(fields, 'occurred_at', translate('Date and time (Malaysia)'), { type: 'datetime-local', value: record.occurred_at, max: localNow() });
       }
-      field(fields, 'amount', translate('Amount (RM)'), { type: 'number', min: '0.01', max: '99999.99', step: '0.01', value: (record.amount_cents / 100).toFixed(2) });
+      fineAmountField(fields, record.amount_cents);
       field(fields, 'notes', translate('Notes (optional)'), { tag: 'textarea', maxLength: 2000, required: false, value: record.notes });
       field(fields, 'reason', translate('Reason for correction'), { tag: 'textarea', maxLength: 500 });
     } else {
@@ -616,10 +687,9 @@
     const inputs = [...form.querySelectorAll('input:not([type="hidden"]),select,textarea')];
     let invalid;
     inputs.forEach(input => {
-      const missingPhoto = input.name === 'photo' && input.validity.valueMissing;
-      const message = missingPhoto ? translate('Attach a photo showing the vehicle plate and the fine notice.') : input.validationMessage;
-      setFieldError(input, input.validity.valid ? '' : message);
-      if (!input.validity.valid && !invalid) invalid = input;
+      const message = fieldValidationMessage(input);
+      setFieldError(input, message);
+      if (message && !invalid) invalid = input;
     });
     if (invalid) { invalid.focus(); return; }
     const photoInput = form.elements.namedItem('photo');

@@ -84,8 +84,8 @@ function parking_notice_message(array $notice): string {
         'cancelled' => t('Parking for {plate} at {location} was cancelled.', [
             'plate' => $notice['plate'], 'location' => $notice['location'],
         ]),
-        'zone' => t('You are near {location}. {price}', [
-            'location' => $notice['location'], 'price' => parking_price_label(),
+        'zone' => t('You are near {location}. See parking rates and availability.', [
+            'location' => $notice['location'],
         ]),
         'payment' => t(match (true) {
             isset($notice['location']) => 'You paid RM {amount} for parking at {location}.',

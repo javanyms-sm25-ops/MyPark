@@ -9,7 +9,6 @@
   const urgent = document.getElementById('toast-alert');
   const active = new Map();
   const titles = { success: translate('Success'), info: translate('Information'), warning: translate('Reminder'), error: translate('Something went wrong') };
-  const icons = { success: '✓', info: 'i', warning: '!', error: '!' };
   const durations = { success: 5000, info: 4000, warning: 10000, error: 10000 };
 
   function show(message, type = 'info', options = {}) {
@@ -22,12 +21,7 @@
     const toast = document.createElement('section');
     toast.className = 'pe-toast pe-toast--' + type;
     toast.style.setProperty('--toast-duration', duration + 'ms');
-    if (options.parkingNotice) toast.classList.add('pe-toast--parking-notice');
     toast.setAttribute('aria-label', title);
-    const icon = document.createElement('span');
-    icon.className = 'pe-toast__icon';
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = icons[type];
     const body = document.createElement('div');
     body.className = 'pe-toast__body';
     const heading = document.createElement('strong');
@@ -46,7 +40,7 @@
     close.className = 'pe-toast__close';
     close.setAttribute('aria-label', 'Dismiss ' + title.toLowerCase() + ' notification');
     close.textContent = '×';
-    toast.append(icon, body, close);
+    toast.append(body, close);
     stack.append(toast);
     active.set(key, toast);
 

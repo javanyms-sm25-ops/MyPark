@@ -64,7 +64,7 @@ if ($availability !== null) {
 }
 head('Dashboard');
 ?>
-<link rel="stylesheet" href="assets/css/dashboard.css">
+<link rel="stylesheet" href="assets/css/dashboard.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/dashboard.css') ?>">
 <div class="operations-page">
   <div class="ops-page-heading">
     <div class="ops-page-intro">
@@ -99,6 +99,7 @@ head('Dashboard');
         <ul>
           <?php foreach ([
               'needs-attention' => 'Needs attention',
+              'reservation-status' => 'Reservations by status',
               'parking-availability' => 'Parking Availability Map',
               'reservation-management' => 'Reservation Management',
               'oku-verification' => 'OKU Verification',
@@ -121,6 +122,40 @@ head('Dashboard');
     <noscript><p class="ops-caption"><?= te('Enable JavaScript to see dashboard alerts.') ?></p></noscript>
   <?php endif; ?>
   <?php if (in_array($actor['role'], ['admin', 'superadmin'], true)): ?>
+    <?php $reservationStatuses = ['active' => 'Active', 'completed' => 'Completed', 'cancelled' => 'Cancelled']; ?>
+    <section class="ops-panel ops-reservation-chart" id="reservation-status" aria-labelledby="reservation-status-heading">
+      <div class="ops-panel-heading">
+        <h2 id="reservation-status-heading"><?= te('Reservations by status') ?></h2>
+        <span class="ops-count" role="status"><?= te('Total reservations') ?> <strong data-reservation-total><?= $snapshot['summary']['reservations'] ?></strong></span>
+      </div>
+      <div class="ops-dates ops-reservation-date-filter" role="group" aria-label="<?= te('Filter by date') ?>" data-reservation-dates hidden>
+        <div>
+          <label for="chart-created-from"><?= te('Created from') ?></label>
+          <input type="date" id="chart-created-from">
+        </div>
+        <div>
+          <label for="chart-created-to"><?= te('Created to') ?></label>
+          <input type="date" id="chart-created-to">
+        </div>
+        <button class="ops-button" type="button" data-reservation-clear-dates hidden><?= te('Clear dates') ?></button>
+      </div>
+      <div class="ops-reservation-chart__layout">
+        <div class="ops-reservation-pie" data-reservation-pie aria-hidden="true"
+          <?= $snapshot['summary']['reservations'] === 0 ? 'data-empty' : '' ?>
+          style="<?php foreach ($reservationStatuses as $status => $label): ?>--count-<?= $status ?>:<?= $snapshot['summary'][$status] ?>;<?php endforeach; ?>"></div>
+        <div>
+          <p class="ops-reservation-chart__empty" data-reservation-empty<?= $snapshot['summary']['reservations'] > 0 ? ' hidden' : '' ?>><?= te('No reservations yet') ?></p>
+          <dl class="ops-reservation-chart__legend">
+            <?php foreach ($reservationStatuses as $status => $label): ?>
+              <div data-reservation-status="<?= $status ?>">
+                <dt><?= te($label) ?></dt>
+                <dd><?= $snapshot['summary'][$status] ?></dd>
+              </div>
+            <?php endforeach; ?>
+          </dl>
+        </div>
+      </div>
+    </section>
     <section class="ops-panel" id="employee-attendance-shortcut" aria-labelledby="attendance-heading">
       <div class="ops-panel-heading">
         <div><h2 id="attendance-heading"><?= te('Employee Attendance') ?></h2><p><?= te('Review shifts, attendance and requests for your permitted locations.') ?></p></div>
@@ -205,5 +240,5 @@ head('Dashboard');
 <?php require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>
 <script src="assets/js/dashboard-table.js" defer></script>
 <?php if ($availability !== null): ?><script src="assets/js/parking-availability-map.js" defer></script><?php endif; ?>
-<script src="assets/js/dashboard.js" defer></script>
+<script src="assets/js/dashboard.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/dashboard.js') ?>" defer></script>
 <?php foot(showChatbot: !$canReviewOku); ?>

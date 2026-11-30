@@ -5,6 +5,8 @@ require_once __DIR__ . '/staff-parking-check.php';
 
 // Private parking prototype. Fines and maintenance start with no records.
 const STAFF_FINE_STATUSES = ['unpaid' => 'Unpaid', 'paid' => 'Paid', 'void' => 'Void'];
+const STAFF_FINE_MIN_CENTS = 1000;
+const STAFF_FINE_MAX_CENTS = 100000;
 const STAFF_MAINTENANCE_STATUSES = ['open' => 'Open', 'in_progress' => 'In progress', 'completed' => 'Completed'];
 
 class StaffValidationException extends RuntimeException {
@@ -40,7 +42,7 @@ function staff_text(array $input, string $key, string $label, int $max, array &$
     return $value;
 }
 
-function staff_fine_fields(array $input): array {
+function staff_fine_fields(array $input, ?int $existingAmountCents = null): array {
     $errors = [];
     $plate = strtoupper(staff_text($input, 'plate', 'Vehicle plate', 15, $errors));
     if ($plate !== '' && !preg_match('/^[A-Z0-9][A-Z0-9 -]{1,14}$/', $plate)) $errors['plate'] = 'Enter a valid vehicle plate using letters, numbers, spaces or hyphens.';
@@ -48,11 +50,18 @@ function staff_fine_fields(array $input): array {
     $notes = staff_text($input, 'notes', 'Notes', 2000, $errors, false);
     $amount = trim($input['amount'] ?? '');
     $cents = 0;
-    if (!preg_match('/^\d{1,5}(?:\.\d{1,2})?$/', $amount)) $errors['amount'] = 'Enter an amount from RM 0.01 to RM 99,999.99, with at most two decimal places.';
-    else {
+    if ($amount === '') {
+        $errors['amount'] = t('Enter a fine amount');
+    } elseif (!preg_match('/^\d{1,5}(?:\.\d{1,2})?$/', $amount)) {
+        $errors['amount'] = t('Enter an amount with up to two decimal places');
+    } else {
         $parts = explode('.', $amount);
         $cents = (int)$parts[0] * 100 + (int)str_pad($parts[1] ?? '', 2, '0');
-        if ($cents < 1) $errors['amount'] = 'Amount must be greater than RM 0.00.';
+        if ($cents !== $existingAmountCents && $cents < STAFF_FINE_MIN_CENTS) {
+            $errors['amount'] = t('Minimum fine amount is {amount}', ['amount' => staff_money(STAFF_FINE_MIN_CENTS)]);
+        } elseif ($cents !== $existingAmountCents && $cents > STAFF_FINE_MAX_CENTS) {
+            $errors['amount'] = t('Maximum fine amount is {amount}', ['amount' => staff_money(STAFF_FINE_MAX_CENTS)]);
+        }
     }
     $date = $input['occurred_at'] ?? '';
     $occurred = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $date, new DateTimeZone('Asia/Kuala_Lumpur'));
@@ -144,10 +153,11 @@ function staff_change(array $actor, array $input, ?array $photoFile = null): str
         if ($before['status'] !== 'unpaid') throw new RuntimeException('Paid and void fines cannot be edited. Their financial history is retained.', 409);
         if (isset($before['parking_evidence'])) {
             // Keep the observed plate, reason and time tied to the original parking check.
-            $changes = staff_fine_fields(array_replace($input, array_intersect_key($before, array_flip(['plate', 'violation', 'occurred_at']))));
+            $changes = staff_fine_fields(array_replace($input, array_intersect_key($before, array_flip(['plate', 'violation', 'occurred_at']))),
+                (int)$before['amount_cents']);
             $changes = array_intersect_key($changes, array_flip(['amount_cents', 'notes']));
         } else {
-            $changes = staff_fine_fields($input);
+            $changes = staff_fine_fields($input, (int)$before['amount_cents']);
         }
         $errors = [];
         $reason = staff_text($input, 'reason', 'Reason for correction', 500, $errors);

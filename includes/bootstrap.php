@@ -233,18 +233,18 @@ function head(string $title): void {
       <meta charset="utf-8">
       <?php if (defined('MYPARK_ADMIN_PAGE') || defined('MYPARK_AUTH_PAGE')): ?><base href="../"><?php endif; ?>
       <meta name="viewport" content="width=device-width,initial-scale=1">
-      <title><?= te($title) ?> - MyPark Sabah</title>
+      <title><?= $title === 'MyPark' ? 'MyPark' : te($title) . ' - MyPark Sabah' ?></title>
       <link rel="icon" type="image/png" sizes="1254x1254" href="assets/images/favicon.png">
       <link rel="preconnect" href="https://fonts.googleapis.com">
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
       <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
       <script src="assets/js/loading.js"></script>
       <script src="assets/js/theme.js"></script>
-      <link rel="stylesheet" href="assets/css/style.css">
+      <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/style.css') ?>">
       <link rel="stylesheet" href="assets/css/glass.css">
       <link rel="stylesheet" href="assets/css/ajax-tables.css">
       <?php if (($user['role'] ?? '') === 'user'): ?>
-        <link rel="stylesheet" href="assets/css/customer.css">
+        <link rel="stylesheet" href="assets/css/customer.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/customer.css') ?>">
       <?php endif; ?>
     </head>
     <body>
@@ -290,15 +290,24 @@ function foot(bool $showChatbot = true): void {
       </main>
       <footer>
         <section><b>MyPark Sabah</b><p><?= te('Simple parking across Sabah.') ?></p></section>
-        <section><b><?= te('Contact') ?></b><p>+60 88 000 000</p></section>
-        <section><b><?= te('Help') ?></b><p><a href="support.php"><?= te('Customer support') ?></a><br><a href="profile.php"><?= te('My profile') ?></a></p></section>
+        <section>
+          <b><?= te('Contact') ?></b>
+          <p>+60 88 000 000<br>
+            <a href="mailto:support@mypark-sabah.demo">support@mypark-sabah.demo</a></p>
+        </section>
+        <section>
+          <b><?= te('Help') ?></b>
+          <p><a href="support.php?view=faq"><?= te('FAQ') ?></a><br>
+            <a href="support.php"><?= te('Customer support') ?></a><br>
+            <a href="profile.php"><?= te('My profile') ?></a></p>
+        </section>
       </footer>
       <div id="toast-stack" class="pe-toast-stack" role="region" aria-label="<?= te('Notifications') ?>"></div>
       <div id="toast-status" class="pe-toast-announcer" role="status" aria-live="polite" aria-atomic="true"></div>
       <div id="toast-alert" class="pe-toast-announcer" role="alert" aria-live="assertive" aria-atomic="true"></div>
       <?php locale_client_scripts(); ?>
       <script src="assets/js/ajax-tables.js"></script>
-      <script src="assets/js/toasts.js"></script>
+      <script src="assets/js/toasts.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/toasts.js') ?>"></script>
       <script src="assets/js/app.js"></script>
       <?php if (me()): ?><script src="assets/js/notifications.js"></script><?php endif; ?>
       <?php if ($showChatbot): ?>

@@ -7,6 +7,12 @@ $manualVehicle = !$customer;
 $bookingContext = parking_resume_fields($draft);
 $manageVehiclesUrl = 'profile.php?' . http_build_query(['from' => 'booking'] + $bookingContext) . '#my-vehicles';
 $okuProfileUrl = 'oku-verification.php?' . http_build_query(['from' => 'booking'] + $bookingContext);
+$selectedBayStatus = '';
+$paidZone = $selectedLot === null ? 'regular' : parking_lot_zone($selectedLot);
+$okuSelected = $customer && ($draft['bay_type'] ?? '') === 'oku';
+$canChooseOku = $customer && ($okuSelected || oku_is_approved($userId));
+$selectedBayType = $okuSelected ? 'oku' : $paidZone;
+$occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['demo_bookings']);
 ?>
 <section class="card" id="bookingPanel" aria-labelledby="parking-heading">
   <p><a class="btn btn-secondary" href="dashboard.php#locations"><?= te('Back to parking locations') ?></a></p>
@@ -29,28 +35,43 @@ $okuProfileUrl = 'oku-verification.php?' . http_build_query(['from' => 'booking'
     <?= te($bookingError ?: ($errors ? 'Check the highlighted booking details.' : '')) ?>
     <?php if ($bookingError === PARKING_WALLET_INSUFFICIENT): ?><a href="wallet.php"><?= te('Top up wallet') ?></a><?php endif; ?>
   </p>
-  <form method="post" action="parking-details.php" id="bookForm" novalidate<?= $review ? ' inert' : '' ?>
-    data-hourly-cents="<?= e(PARKING_HOURLY_CENTS) ?>" data-daily-cents="<?= e(PARKING_DAILY_CENTS) ?>">
+  <form method="post" action="parking-details.php" id="bookForm" novalidate<?= $review ? ' inert' : '' ?>>
     <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
     <input type="hidden" name="action" value="review_parking">
     <label for="lot_id"><?= te('Location') ?></label>
     <select name="lot_id" id="lot_id" aria-describedby="bookingLocationError" <?= isset($errors['location']) ? 'aria-invalid="true"' : '' ?> required>
       <option value=""><?= te('Select a location') ?></option>
-      <?php foreach ($lots as $lot): ?>
-        <option value="<?= e($lot['id']) ?>" <?= $draft['lot_id'] === (string)$lot['id'] ? 'selected' : '' ?>><?= e($lot['name']) ?></option>
+      <?php foreach ($lots as $lot):
+          $zone = parking_lot_zone($lot);
+          $bays = parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []);
+          $statuses = array_map(static fn(array $bay): string => match (true) {
+              $bay['capacity'] === null => t('Capacity unavailable'),
+              $bay['capacity'] === 0 => t('Not offered'),
+              $bay['available'] === 0 => t('Full'),
+              default => t('{count} available', ['count' => $bay['available']]),
+          }, $bays);
+          $selected = $draft['lot_id'] === (string)$lot['id'];
+          if ($selected) $selectedBayStatus = $statuses[$selectedBayType];
+      ?>
+        <option value="<?= e($lot['id']) ?>" data-bay-status="<?= e(json_encode($statuses, JSON_THROW_ON_ERROR)) ?>"
+          data-zone="<?= e($zone) ?>" data-zone-rate="<?= te(PARKING_BAY_TYPES[$zone]) ?> · <?= e(parking_rate_label($zone)) ?>"
+          data-hourly-cents="<?= parking_hourly_cents($zone) ?>" data-daily-cents="<?= parking_daily_cents($zone) ?>"
+          <?= $selected ? 'selected' : '' ?>><?= e($lot['name']) ?></option>
       <?php endforeach; ?>
     </select>
     <p class="booking-error" id="bookingLocationError" <?= !isset($errors['location']) ? 'hidden' : '' ?>><?= te($errors['location'] ?? '') ?></p>
 
-    <?php if ($customer): ?>
-      <label for="bay_type"><?= te('Parking bay type') ?></label>
-      <select id="bay_type" name="bay_type" aria-describedby="bookingBayError<?= oku_is_approved($userId) ? '' : ' booking-oku-help' ?>"
-        <?= isset($errors['bay_type']) ? 'aria-invalid="true"' : '' ?>>
-        <?php foreach (PARKING_BAY_TYPES as $key => $label): ?>
-          <option value="<?= e($key) ?>" <?= ($draft['bay_type'] ?? 'regular') === $key ? 'selected' : '' ?>><?= te($label) ?><?= $key === 'oku' ? ' · ' . te('Free') : '' ?></option>
-        <?php endforeach; ?>
-      </select>
+    <p class="hint" id="bookingLocationZone" aria-live="polite" <?= $selectedLot === null ? 'hidden' : '' ?>>
+      <?= te(PARKING_BAY_TYPES[$paidZone]) ?> · <?= e(parking_rate_label($paidZone)) ?>
+    </p>
+    <?php if ($canChooseOku): ?>
+      <label class="vehicle-save-option">
+        <input id="bay_type" type="checkbox" name="bay_type" value="oku" <?= $okuSelected ? 'checked' : '' ?>
+          aria-describedby="bookingBayAvailability bookingBayError" <?= isset($errors['bay_type']) ? 'aria-invalid="true"' : '' ?>>
+        <?= te('Use an OKU bay') ?> · <?= te('Free') ?>
+      </label>
     <?php endif; ?>
+    <p class="hint" id="bookingBayAvailability" aria-live="polite" <?= $selectedBayStatus === '' ? 'hidden' : '' ?>><?= e($selectedBayStatus) ?></p>
     <p class="booking-error" id="bookingBayError" <?= !isset($errors['bay_type']) ? 'hidden' : '' ?>><?= te($errors['bay_type'] ?? '') ?></p>
     <?php if ($customer && !oku_is_approved($userId)): ?>
       <p class="hint" id="booking-oku-help"><a href="<?= e($okuProfileUrl) ?>"><?= te('OKU Parking Verification') ?></a> · <?= te('Approval is required to book OKU parking.') ?></p>
@@ -109,14 +130,13 @@ $okuProfileUrl = 'oku-verification.php?' . http_build_query(['from' => 'booking'
       <small id="durationHint"><?= te(PARKING_DURATION_HINT) ?></small>
     </div>
     <p class="booking-error" id="bookingHoursError" <?= !isset($errors['hours']) ? 'hidden' : '' ?>><?= te($errors['hours'] ?? '') ?></p>
-    <p class="hint"><?= e(parking_price_label()) ?></p>
     <p><?= te('Estimated fee') ?>: <b id="fee" aria-live="polite"><?php
       if ($selectedLot === null) {
           echo te('Select a location to calculate the fee');
       } elseif ($draftHours === false) {
           echo te('Enter a valid duration to calculate the fee');
       } else {
-          echo 'RM ' . e(number_format(parking_fee($draftHours, $draft['bay_type'] ?? 'regular'), 2));
+          echo 'RM ' . e(number_format(parking_fee($draftHours, $selectedBayType), 2));
       }
     ?></b></p>
     <button type="submit"<?= $review ? ' disabled' : '' ?>><?= te('Submit') ?></button>
@@ -135,11 +155,18 @@ $okuProfileUrl = 'oku-verification.php?' . http_build_query(['from' => 'booking'
       <?php if ($vehicles): ?>
         <ul class="booking-vehicle-choices">
           <?php foreach ($vehicles as $vehicleId => $saved): ?>
+            <?php $isDefault = (string)$vehicleId === $defaultVehicle; ?>
             <li><button type="button" class="ghost booking-vehicle-choice"
                         data-select-vehicle="<?= e($vehicleId) ?>"
                         aria-pressed="<?= (string)$vehicleId === $draft['vehicle_id'] ? 'true' : 'false' ?>">
-              <span><strong><?= e($saved['plate']) ?></strong><?php if ($saved['name'] !== ''): ?><small><?= e($saved['name']) ?></small><?php endif; ?></span>
-              <span aria-hidden="true">›</span>
+              <span class="booking-vehicle-choice__identity">
+                <span class="booking-vehicle-choice__plate">
+                  <strong><?= e($saved['plate']) ?></strong>
+                  <?php if ($isDefault): ?><span class="booking-vehicle-choice__default"><?= te('Default') ?></span><?php endif; ?>
+                </span>
+                <?php if ($saved['name'] !== ''): ?><small><?= e($saved['name']) ?></small><?php endif; ?>
+              </span>
+              <span class="booking-vehicle-choice__indicator" aria-hidden="true"></span>
             </button></li>
           <?php endforeach; ?>
         </ul>
@@ -177,9 +204,13 @@ $okuProfileUrl = 'oku-verification.php?' . http_build_query(['from' => 'booking'
 </section>
 
 <?php if ($review):
-    $walletBalance = demo_wallet()['balance'];
+    $wallet = demo_wallet();
+    $walletBalance = $wallet['balance'];
     $shortfall = parking_wallet_shortfall($review['fee'], $walletBalance);
     $canPay = $shortfall === 0;
+    $needsPin = $review['fee'] > 0;
+    $hasWalletPin = wallet_pin_is_set($wallet);
+    $walletPinUrl = wallet_pin_settings_url(['return' => 'parking']);
 ?>
   <dialog class="parking-review-dialog" id="parkingReview" aria-labelledby="parking-review-heading" open>
     <h2 id="parking-review-heading" tabindex="-1"><?= te('Review your parking session') ?></h2>
@@ -212,6 +243,14 @@ $okuProfileUrl = 'oku-verification.php?' . http_build_query(['from' => 'booking'
       <div><dt><?= te('Wallet balance') ?></dt><dd>RM <?= e(number_format($walletBalance, 2)) ?></dd></div>
     </dl>
     <?php if ($review['save_vehicle']): ?><p class="hint"><?= te('This vehicle will also be saved to your account when you start parking.') ?></p><?php endif; ?>
+    <?php if ($canPay && $needsPin && $hasWalletPin): ?>
+      <label class="wallet-pin-field"><?= te('6-digit wallet PIN') ?>
+        <input name="wallet_pin" form="startParkingForm" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6"
+          <?= $walletPinError !== '' ? 'aria-invalid="true" aria-describedby="parking-wallet-pin-error"' : '' ?> required>
+      </label>
+      <?php if ($walletPinError !== ''): ?><p class="wallet-pin-error" id="parking-wallet-pin-error" role="alert"><?= te($walletPinError) ?></p><?php endif; ?>
+      <p class="hint"><a href="<?= e($walletPinUrl) ?>"><?= te('Forgot wallet PIN?') ?></a></p>
+    <?php endif; ?>
     <div class="parking-actions">
       <form method="post" action="parking-details.php" id="editParkingForm">
         <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
@@ -219,7 +258,9 @@ $okuProfileUrl = 'oku-verification.php?' . http_build_query(['from' => 'booking'
         <input type="hidden" name="review_token" value="<?= e($review['token']) ?>">
         <button class="ghost"><?= te('Edit details') ?></button>
       </form>
-      <?php if ($canPay): ?>
+      <?php if ($canPay && $needsPin && !$hasWalletPin): ?>
+        <a class="btn" href="<?= e($walletPinUrl) ?>"><?= te('Set up wallet PIN') ?></a>
+      <?php elseif ($canPay): ?>
         <form method="post" action="parking-details.php" id="startParkingForm">
           <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
           <input type="hidden" name="action" value="start_parking">

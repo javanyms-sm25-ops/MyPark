@@ -38,6 +38,7 @@ header('Cache-Control: private, no-store');
 
 $errors = [];
 $bookingError = $vehicleStorageError;
+$walletPinError = '';
 $review = null;
 $addVehicleError = '';
 $pending = $_SESSION['parking_reviews'][$userId] ?? null;
@@ -136,14 +137,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $errors = $checked['errors'];
                         $details = $checked['details'];
                         if (!$errors) {
-                            if ($details['fee'] !== $confirmation['fee'] || $details['plate'] !== $confirmation['plate']) {
-                                $bookingError = 'The fee or vehicle details changed. Review the updated details before starting.';
+                            if (!parking_review_matches($details, $confirmation)) {
+                                $bookingError = PARKING_REVIEW_CHANGED;
                             } else {
                                 try {
-                                    $bookingId = start_parking(me(), $details);
+                                    $bookingId = start_parking(me(), $details, $_POST['wallet_pin'] ?? '');
                                     if ($details['fee'] <= 0) flash('Parking session created. Your e-ticket is ready.');
                                     header('Location: ticket.php?id=' . $bookingId, true, 303);
                                     exit;
+                                } catch (WalletPinException $error) {
+                                    // Keep this review available for a PIN retry without starting a session.
+                                    $review = $details + ['token' => $confirmation['token'], 'reviewed_at' => $confirmation['reviewed_at']];
+                                    $pending['review'] = $review;
+                                    $_SESSION['parking_reviews'][$userId] = $pending;
+                                    $walletPinError = $error->getMessage();
+                                    http_response_code($error->getCode());
                                 } catch (RuntimeException $error) {
                                     if ($error->getMessage() === PARKING_WALLET_INSUFFICIENT) {
                                         $pending['review'] = $details + ['token' => bin2hex(random_bytes(32)), 'reviewed_at' => time()];
@@ -156,7 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             }
                         }
                     }
-                    http_response_code(409);
+                    if ($walletPinError === '') http_response_code(409);
                 }
             }
         } else {
@@ -202,10 +210,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $draft = $pending['draft'];
         $checked = validate_parking_draft(me(), $draft);
         $errors = $checked['errors'];
-        if ($errors || $checked['details']['plate'] !== $pendingReview['plate'] || $checked['details']['fee'] !== $pendingReview['fee']) {
+        if ($errors || !parking_review_matches($checked['details'], $pendingReview)) {
             unset($_SESSION['parking_reviews'][$userId]);
             http_response_code(409);
-            $bookingError = 'The fee or vehicle details changed. Review the updated details before starting.';
+            $bookingError = PARKING_REVIEW_CHANGED;
         } else {
             $review = $pendingReview;
         }

@@ -1,5 +1,9 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
+if (($_GET['view'] ?? '') === 'faq') {
+    require __DIR__ . '/includes/faq.php';
+    return;
+}
 require_login();
 const SUPPORT_AUTO_REPLY = 'Your message is saved for this session. Live support is unavailable.';
 $_SESSION['demo_chat'] ??= [];

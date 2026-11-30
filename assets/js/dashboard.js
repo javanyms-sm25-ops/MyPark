@@ -44,6 +44,61 @@
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const btn = (text, fn, cls = 'ops-button') => { const n = el('button', cls, text); n.type = 'button'; n.addEventListener('click', fn); return n; };
   const toast = (text, type) => window.MyParkToast?.show(text, type);
+  const reservationPie = document.querySelector('[data-reservation-pie]');
+  const reservationEmpty = document.querySelector('[data-reservation-empty]');
+  const reservationStatuses = document.querySelectorAll('[data-reservation-status]');
+  const reservationTotal = document.querySelector('[data-reservation-total]');
+  const chartDates = document.querySelector('[data-reservation-dates]');
+  const chartFrom = document.getElementById('chart-created-from');
+  const chartTo = document.getElementById('chart-created-to');
+  const clearChartDates = chartDates?.querySelector('[data-reservation-clear-dates]');
+
+  function renderReservationChart() {
+    if (!reservationPie) return;
+    const from = chartFrom.value;
+    const to = chartTo.value;
+    const filtered = Boolean(from || to);
+    let counts = data.summary;
+    if (filtered) {
+      counts = { active: 0, completed: 0, cancelled: 0, reservations: 0 };
+      for (const { created_day: day, status } of data.reservations) {
+        if (!day || (from && day < from) || (to && day > to)) continue;
+        counts.reservations++;
+        if (data.reservation_statuses.includes(status)) counts[status]++;
+      }
+    }
+    for (const row of reservationStatuses) {
+      const status = row.dataset.reservationStatus;
+      reservationPie.style.setProperty('--count-' + status, counts[status]);
+      row.querySelector('dd').textContent = counts[status];
+    }
+    const total = String(counts.reservations);
+    if (reservationTotal.textContent !== total) reservationTotal.textContent = total;
+    reservationPie.toggleAttribute('data-empty', counts.reservations === 0);
+    reservationEmpty.textContent = translate(filtered ? 'No reservations in this date range.' : 'No reservations yet');
+    reservationEmpty.hidden = counts.reservations > 0;
+    clearChartDates.hidden = !filtered;
+  }
+
+  if (chartDates) {
+    const syncChartDates = window.MyParkDateRange?.enhance(chartFrom, chartTo, renderReservationChart);
+    function onChartDateChange() {
+      if (chartFrom.value && chartTo.value && chartFrom.value > chartTo.value) {
+        [chartFrom.value, chartTo.value] = [chartTo.value, chartFrom.value];
+      }
+      renderReservationChart();
+    }
+    chartFrom.addEventListener('change', onChartDateChange);
+    chartTo.addEventListener('change', onChartDateChange);
+    clearChartDates.addEventListener('click', () => {
+      chartFrom.value = chartTo.value = '';
+      syncChartDates?.();
+      (chartDates.querySelector('.date-range-trigger') ?? chartFrom).focus();
+      renderReservationChart();
+    });
+    chartDates.hidden = false;
+    renderReservationChart();
+  }
   const jumpMenu = document.querySelector('[data-ops-jump]');
   jumpMenu?.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -80,7 +135,7 @@
         continue;
       }
       const full = lot.capacity > 0 && lot.available === 0;
-      const labels = [['regular', 'Regular bays full'], ['oku', 'OKU bays full']]
+      const labels = [['regular', 'Zone A full'], ['zone_b', 'Zone B full'], ['oku', 'OKU bays full']]
         .filter(([kind]) => lot.bays[kind].capacity > 0 && lot.bays[kind].available === 0)
         .map(([, label]) => translate(label));
       if (!full && !labels.length) continue;
@@ -367,7 +422,8 @@
     }
     details(record, origin) {
       const dl = el('dl', 'ops-details'), fields = this.columns.filter(c => c.key !== 'actions');
-      if (this.kind === 'reservations') fields.push({ key: 'city', label: 'City' }, { key: 'slot', label: 'Space' });
+      if (this.kind === 'reservations') fields.push({ key: 'city', label: 'City' }, { key: 'slot', label: 'Space' },
+        { key: 'bay_label', label: translate('Parking bay type') });
       fields.forEach(c => { const value = c.key === 'fee' ? money(record.fee) : c.key === 'hours' ? duration(record.hours) : c.key === 'created_ts' ? record.created_at : record[c.key]; dl.append(el('dt', '', c.label), el('dd', '', value == null || value === '' ? '—' : value)); });
       openDialog(this.kind === 'accounts' ? translate('Account details') : 'Reservation #' + record.id, dl, null, origin);
     }
@@ -400,6 +456,7 @@
     renderAttention();
     tables.forEach(t => { t.updateOptions(); t.load(undefined, background); });
     document.querySelectorAll('[data-ops-stat]').forEach(n => { const key = n.dataset.opsStat; n.textContent = key === 'revenue' ? money(data.summary[key]) : data.summary[key]; });
+    renderReservationChart();
   }
   async function readResponse(response) {
     let result; try { result = await response.json(); } catch (error) {
