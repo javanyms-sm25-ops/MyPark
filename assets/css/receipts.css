@@ -375,7 +375,7 @@
   }
 
   body:has(.receipt-detail) > :is(header, footer, .staff-sidebar, .staff-skip, .staff-backdrop),
-  body:has(.receipt-detail) :is(.staff-topbar, .staff-storage-note),
+  body:has(.receipt-detail) :is(.staff-topbar, .staff-footer, .staff-storage-note),
   .receipts-page .receipt-back,
   .receipt-actions {
     display: none;

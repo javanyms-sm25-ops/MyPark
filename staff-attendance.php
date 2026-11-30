@@ -41,8 +41,7 @@ try {
             };
             flash($message);
             $back = $calendarView ? array_filter(array_intersect_key($_GET, array_flip(['view', 'month', 'workday'])), 'is_string') : [];
-            $section = in_array($action, ['check_in', 'check_out', 'exception'], true) ? '#attendance-locations' : '#shift-attendance';
-            header('Location: ' . attendance_report_links($back, $page, ['shift' => $shiftId]) . $section, true, 303);
+            header('Location: ' . attendance_report_links($back, $page, ['shift' => $shiftId]) . '#shift-attendance', true, 303);
             exit;
         } catch (RuntimeException $failure) {
             $error = attendance_error($failure);
@@ -96,7 +95,7 @@ head('My Attendance');
   <section class="staff-card" id="shift-attendance" aria-labelledby="shift-attendance-heading" data-attendance-location-messages
     data-location-working="<?= te('Getting your current location. Allow access if your browser asks.') ?>"
     data-location-refining="<?= te('Location found with ±{accuracy} m accuracy. Looking for a more precise reading…') ?>"
-    data-location-approximate="<?= te('Best reading: ±{accuracy} m. This shift requires ±{limit} m or better. Retry outdoors or send the approximate location for review.') ?>"
+    data-location-approximate="<?= te('Location accuracy is too low. Best reading ±{accuracy} m, required ±{limit} m. Retry outdoors or submit for review.') ?>"
     data-location-denied="<?= te('Location access is blocked. Allow it in your browser and device settings, then try again, or submit for review.') ?>"
     data-location-failed="<?= te('Your device could not get a location. Move to a spot with a better signal and try again, or submit for review.') ?>"
     data-location-unavailable="<?= te('Location is unavailable in this browser or connection. Open MyPark over HTTPS or on localhost, or submit for review.') ?>"
@@ -105,31 +104,52 @@ head('My Attendance');
     <div class="attendance-heading">
       <div><h2 id="shift-attendance-heading"><?= te($selected && $selected['shift_date'] !== $today ? 'Shift Attendance' : 'Today’s Attendance') ?></h2>
         <p><?= e($actor['name']) ?> · <?= e(attendance_staff_id($actor['id'])) ?></p></div>
-      <?php if ($selected): ?><?= attendance_badge(attendance_status($selected, $now)) ?><?php endif; ?>
+      <?php if ($selected):
+          $shiftStatus = attendance_status($selected, $now);
+          $statusText = in_array($shiftStatus, ['on_time', 'late'], true) ? 'Checked in' : ATTENDANCE_LABELS[$shiftStatus];
+      ?>
+        <span class="attendance-badge attendance-<?= e($shiftStatus) ?>"><?= te($statusText) ?></span>
+      <?php endif; ?>
     </div>
     <?php if ($selected): ?>
       <?php
         $row = $selected;
         $photoUrl = 'api/attendance-photo.php?shift=' . $row['id'];
         $requests = attendance_query($db, 'SELECT * FROM attendance_requests WHERE shift_id = ? ORDER BY id DESC', [$row['id']])->fetchAll();
-        require __DIR__ . '/includes/attendance-detail.php';
-      ?>
-      <?php
+        [$clockIn, $clockOut] = attendance_times($row);
         $canCheckIn = attendance_can_check_in($row, $now);
         $canCheckOut = attendance_can_check_out($row, $now);
         $locationAccuracy = $canCheckIn || $canCheckOut ? ($row['accuracy_m'] ?? attendance_settings($db)['accuracy_m']) : null;
       ?>
+      <dl class="attendance-facts">
+        <div><dt><?= te('Assigned Location') ?></dt><dd><?= e($row['lot_name']) ?></dd></div>
+        <div><dt><?= te('Scheduled shift') ?></dt><dd><?= e(attendance_clock($row['starts_at'])) ?> – <?= e(attendance_clock($row['ends_at'])) ?> MYT</dd></div>
+        <?php if ($clockIn !== null): ?><div><dt><?= te('Check In') ?></dt><dd><?= e(attendance_clock($clockIn)) ?> MYT</dd></div><?php endif; ?>
+        <?php if ($clockOut !== null): ?><div><dt><?= te('Check Out') ?></dt><dd><?= e(attendance_clock($clockOut)) ?> MYT</dd></div><?php endif; ?>
+      </dl>
+      <?php if ($shiftStatus === 'pending'): ?>
+        <p class="attendance-workflow-feedback" role="status"><?= te('This attendance record is awaiting supervisor review.') ?></p>
+      <?php elseif (!$canCheckIn && $shiftStatus === 'scheduled' && $now < $row['starts_at'] - 1800): ?>
+        <p class="attendance-workflow-feedback"><?= te('Check-in opens at {time} MYT.', ['time' => attendance_clock($row['starts_at'] - 1800)]) ?></p>
+      <?php endif; ?>
       <?php if ($canCheckIn || $canCheckOut): ?>
-        <p class="attendance-location-note"><?= te('MyPark asks your device for its current location when you submit a check-in or check-out.') ?></p>
+        <div class="attendance-workflow">
+          <h3><?= te($canCheckIn ? 'Check in for this shift' : 'Check out of this shift') ?></h3>
+          <ol class="attendance-workflow-steps" aria-label="<?= te('Attendance steps') ?>">
+            <?php if ($canCheckIn): ?><li data-attendance-step="photo" aria-current="step"><?= te('Take a photo') ?></li><?php endif; ?>
+            <li data-attendance-step="location" <?= $canCheckOut ? 'aria-current="step"' : '' ?>><?= te('Confirm location') ?></li>
+            <li data-attendance-step="submit"><?= te('Submit attendance') ?></li>
+          </ol>
+          <p class="attendance-location-note"><?= te('MyPark asks your device for its current location when you submit a check-in or check-out.') ?></p>
       <?php endif; ?>
       <?php if ($canCheckIn): ?>
-        <form method="post" class="attendance-controls" data-attendance-camera data-attendance-location data-location-accuracy="<?= e($locationAccuracy) ?>"
+        <form id="attendance-action" tabindex="-1" method="post" class="attendance-controls" data-attendance-camera data-attendance-location data-location-accuracy="<?= e($locationAccuracy) ?>"
           data-camera-working="<?= te('Opening the camera…') ?>"
           data-camera-failed="<?= te('Camera unavailable. Request an exception below or allow camera access and try again.') ?>"
           data-photo-ready="<?= te('Photo ready. Submit your check-in to record your location.') ?>">
           <?= attendance_fields('check_in', $row['id']) ?>
           <input type="hidden" name="photo">
-          <button type="button" class="staff-button" data-start-camera data-retake="<?= te('Retake photo') ?>" hidden><?= te('Check In') ?></button>
+          <button type="button" class="staff-button" data-start-camera data-retake="<?= te('Retake photo') ?>" hidden><?= te('Open camera') ?></button>
           <video class="attendance-preview" data-attendance-video autoplay muted playsinline hidden aria-label="<?= te('Live camera preview') ?>"></video>
           <img class="attendance-preview" data-attendance-preview hidden alt="<?= te('Captured attendance photo preview') ?>">
           <div class="attendance-actions">
@@ -156,7 +176,7 @@ head('My Attendance');
         </details>
       <?php endif; ?>
       <?php if ($canCheckOut): ?>
-        <form method="post" class="attendance-controls" data-attendance-location data-location-accuracy="<?= e($locationAccuracy) ?>">
+        <form id="attendance-action" tabindex="-1" method="post" class="attendance-controls" data-attendance-location data-location-accuracy="<?= e($locationAccuracy) ?>">
           <?= attendance_fields('check_out', $row['id']) ?>
           <div class="attendance-actions">
             <button class="staff-button" type="submit"><?= te('Check Out') ?></button>
@@ -166,6 +186,11 @@ head('My Attendance');
           <noscript><p><?= te('Location cannot be captured without JavaScript. Your check-out will be sent for review.') ?></p></noscript>
         </form>
       <?php endif; ?>
+      <?php if ($canCheckIn || $canCheckOut): ?></div><?php endif; ?>
+      <?php
+        $staffAttendanceSummaryShown = true;
+        require __DIR__ . '/includes/attendance-detail.php';
+      ?>
       <?php if ($row['review_status'] !== 'pending' && $now >= $row['starts_at'] - 1800 && !attendance_leave($row)): ?>
         <details class="attendance-details">
           <summary><?= te('Request Attendance Correction') ?></summary>

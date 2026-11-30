@@ -116,6 +116,42 @@
   align-content: start;
 }
 .attendance-controls > button { justify-self: start; }
+#shift-attendance, #attendance-action, .attendance-details#attendance-locations { scroll-margin-top: 6rem; }
+.attendance-workflow {
+  display: grid;
+  gap: .85rem;
+  min-width: 0;
+  padding: clamp(.85rem, 2.5vw, 1.25rem);
+  border: 1px solid var(--glass-rim);
+  border-radius: .9rem;
+  background: var(--card);
+}
+.attendance-workflow-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .4rem;
+  margin: 0;
+  padding-inline-start: 0;
+  list-style-position: inside;
+}
+.attendance-workflow-steps li {
+  padding: .5rem .65rem;
+  border-radius: .5rem;
+  font-size: .875rem;
+  color: var(--muted-text);
+}
+.attendance-workflow-steps [aria-current="step"] {
+  background: var(--glass-tab-surface);
+  color: var(--navy);
+  font-weight: 600;
+}
+.attendance-workflow-feedback {
+  padding: .75rem 1rem;
+  border-radius: .65rem;
+  background: var(--glass-control);
+  color: var(--text);
+}
+details#attendance-locations .attendance-location-note { margin-block: .6rem; }
 .attendance-controls label {
   display: grid;
   margin: 0;

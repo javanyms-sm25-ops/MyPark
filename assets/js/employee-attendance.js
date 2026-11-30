@@ -85,6 +85,13 @@
     status.textContent = message;
   };
 
+  function attendanceStep(form, step) {
+    form.closest('.attendance-workflow')?.querySelectorAll('[data-attendance-step]').forEach(item => {
+      if (item.dataset.attendanceStep === step) item.setAttribute('aria-current', 'step');
+      else item.removeAttribute('aria-current');
+    });
+  }
+
   const locationCapture = document.querySelector('[data-attendance-location-messages]');
   locationCapture?.querySelectorAll('[data-attendance-location]').forEach((form) => {
     const submit = form.querySelector('button[type="submit"]');
@@ -115,6 +122,7 @@
     };
     const save = () => {
       setBusy(true);
+      attendanceStep(form, 'submit');
       setStatus(form, messages.submitting);
       form.submit();
     };
@@ -126,6 +134,7 @@
       locationRequest = request;
       review.hidden = true;
       setBusy(true);
+      attendanceStep(form, 'location');
       setStatus(form, messages.locationWorking);
       const location = await getLocation(requiredAccuracy, request.signal,
         accuracy => setStatus(form, accuracyStatus(messages.locationRefining, accuracy)));
@@ -180,6 +189,7 @@
       submit.hidden = true;
       preview.hidden = true;
       form.elements.photo.value = '';
+      attendanceStep(form, 'photo');
       setStatus(form, form.dataset.cameraWorking);
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera unavailable');
@@ -214,6 +224,7 @@
       submit.hidden = true;
       cancel.hidden = true;
       form.elements.photo.value = '';
+      attendanceStep(form, 'photo');
       setStatus(form, '');
       start.focus();
     });
@@ -231,6 +242,7 @@
       submit.hidden = false;
       start.textContent = start.dataset.retake;
       start.hidden = false;
+      attendanceStep(form, 'location');
       submit.focus();
       setStatus(form, form.dataset.photoReady);
     });

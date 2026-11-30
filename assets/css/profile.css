@@ -65,6 +65,21 @@
   grid-template-columns: minmax(0, 1.18fr) minmax(280px, 1fr);
 }
 
+.profile-overview--staff { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.profile-staff-tools { display: grid; gap: 16px; min-width: 0; }
+.profile-shift-date { display: block; margin-top: 3px; color: var(--muted-text); }
+.profile-preference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+@container profile (max-width: 650px) {
+  .profile-overview--staff { grid-template-columns: minmax(0, 1fr); }
+}
+
 .profile-member-tools {
   display: grid;
   min-width: 0;

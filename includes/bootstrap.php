@@ -154,7 +154,7 @@ function cancel_booking(int $id, int $userId): void {
     throw new RuntimeException('Booking not found.', 404);
 }
 function can_cancel_own_parking(): bool {
-    return in_array(me()['role'] ?? '', ['user', 'staff'], true);
+    return can_use_customer_wallet(me());
 }
 function require_admin(){require_login();if(!in_array(me()['role'],['admin','superadmin'],true)){http_response_code(403);exit('Forbidden');}}
 function flash(string|array|null $message = null): string|array|null {

@@ -5,6 +5,15 @@ require_login();
 
 header('Cache-Control: private, no-store');
 header('Referrer-Policy: no-referrer');
+if (me()['role'] === 'staff') {
+    if (in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
+        header('Location: profile.php', true, 303);
+        exit;
+    }
+    http_response_code(403);
+    exit(te('Personal receipts are unavailable to staff accounts.'));
+}
+
 [$firstDay, $today] = receipt_window();
 $minDate = $firstDay->format('Y-m-d');
 $maxDate = $today->format('Y-m-d');
@@ -50,7 +59,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($id === false) throw new RuntimeException('Booking not found.', 404);
         if ($action === 'cancel') {
             cancel_booking($id, $userId);
-            if (me()['role'] === 'staff') flash('Booking cancelled.');
         } else {
             change_parking_bay(me(), $id, $_POST['bay_type'] ?? '');
             flash('Parking bay type updated.');

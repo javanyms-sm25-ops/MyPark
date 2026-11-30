@@ -69,6 +69,22 @@ function staff_unpaid_fines(string $plate): array {
     return ['count' => count($unpaid), 'items' => array_slice($unpaid, 0, 5)];
 }
 
+function staff_fine_rates(): array {
+    static $rates;
+    if ($rates !== null) return $rates;
+
+    $configured = require dirname(__DIR__) . '/config/fine-rates.php';
+    $rates = [];
+    foreach (array_intersect_key($configured, STAFF_FINE_REASONS) as $reason => $cents) {
+        if (!is_int($cents) || $cents < STAFF_FINE_MIN_CENTS || $cents > STAFF_FINE_MAX_CENTS) {
+            error_log('MyPark ignored an invalid configured fine rate.');
+            continue;
+        }
+        $rates[$reason] = $cents;
+    }
+    return $rates;
+}
+
 function staff_new_fine_fields(array $input): array {
     $now = time();
     $evidence = staff_parking_check($input['plate'] ?? null, $input['lot_id'] ?? null, $now);
@@ -85,10 +101,19 @@ function staff_new_fine_fields(array $input): array {
     }
     if ($errors) throw new StaffValidationException($errors);
 
+    $rate = staff_fine_rates()[$reason] ?? null;
+    if ($rate !== null) {
+        $configuredAmount = number_format($rate / 100, 2, '.', '');
+        if (($input['amount'] ?? '') !== $configuredAmount) {
+            throw new StaffValidationException(['amount' => 'The approved amount has changed. Reopen the fine form to see the current amount.']);
+        }
+        $input['amount'] = $configuredAmount;
+    }
     $input['violation'] = STAFF_FINE_REASONS[$reason];
     $input['occurred_at'] = date('Y-m-d\TH:i', $now);
     $fields = staff_fine_fields($input);
     $fields['occurred_ts'] = $now;
+    if ($rate !== null) $fields['approved_rate_cents'] = $rate;
     return $fields + ['violation_reason' => $reason, 'lot_id' => $evidence['lot_id'],
         'location' => $evidence['location'], 'observation' => $observation, 'parking_evidence' => $evidence];
 }

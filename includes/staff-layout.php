@@ -4,16 +4,18 @@ require_once __DIR__ . '/staff-data.php';
 function staff_head(string $title): void {
     try { $actor = staff_actor(); }
     catch (RuntimeException $error) { http_response_code($error->getCode()); exit(e($error->getMessage())); }
-    $page = match (basename($_SERVER['SCRIPT_NAME'] ?? '')) {
-        'profile.php', 'change-email.php', 'change-password.php' => 'profile', 'receipts.php' => 'receipts', 'staff-attendance.php' => 'attendance',
+    $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    $profilePreferences = $script === 'profile.php' && ($_GET['edit'] ?? '') !== '1'
+        && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET';
+    $page = match ($script) {
+        'profile.php', 'change-email.php', 'change-password.php' => 'profile', 'staff-fine-payment.php' => 'fines', 'staff-attendance.php' => 'attendance',
         'support.php' => 'support',
         default => is_string($_GET['page'] ?? null) ? $_GET['page'] : 'dashboard',
     };
     $profile = $page === 'profile';
     $links = ['dashboard' => ['Dashboard', 'staff.php'], 'fines' => ['Fine Management', 'staff.php?page=fines'],
         'vehicles' => ['Vehicle Lookup', 'staff.php?page=vehicles'], 'maintenance' => ['Parking Maintenance', 'staff.php?page=maintenance'],
-        'attendance' => ['My Attendance', 'staff-attendance.php'],
-        'receipts' => ['Receipts', 'receipts.php'], 'profile' => ['My Profile', 'profile.php']];
+        'attendance' => ['My Attendance', 'staff-attendance.php'], 'profile' => ['My Profile', 'profile.php']];
     $message = flash();
     header('Content-Language: ' . current_language());
     ?>
@@ -41,14 +43,14 @@ function staff_head(string $title): void {
       <nav aria-label="<?= te('Staff pages') ?>">
         <?php foreach ($links as $key => [$label, $href]): ?><a href="<?= e($href) ?>" <?= $page === $key ? 'aria-current="page"' : '' ?>><?= te($label) ?></a><?php endforeach; ?>
       </nav>
-      <div class="staff-sidebar-bottom"><strong><?= e(me()['name']) ?></strong><span><?= te('Staff') ?> · Sabah</span><?php language_switcher(); ?></div>
+      <div class="staff-sidebar-bottom"><strong><?= e(me()['name']) ?></strong><span><?= te('Staff') ?> · Sabah</span><?php if (!$profilePreferences) language_switcher(); ?></div>
     </aside>
     <div class="staff-workspace">
       <header class="staff-topbar">
         <button type="button" class="staff-menu-toggle" aria-controls="staff-sidebar" aria-expanded="false"><?= te('Menu') ?></button>
         <span><?= te($links[$page][0] ?? $title) ?></span>
         <span class="staff-context"><?= te('Private parking · Staff portal') ?></span>
-        <?php require __DIR__ . '/theme-toggle.php'; ?>
+        <?php if (!$profilePreferences) require __DIR__ . '/theme-toggle.php'; ?>
         <?php profile_nav(me()); ?>
       </header>
       <main id="staff-main" class="staff-main" tabindex="-1">
@@ -60,7 +62,7 @@ function staff_foot(bool $showChatbot = true): void {
     ?>
       </main>
       <footer class="staff-footer">
-        <p><?= te('Private parking prototype. Compounds and digital receipts are saved in this browser across sign-outs.') ?></p>
+        <p><?= te('Private parking · Staff portal') ?></p>
         <a href="support.php?view=faq"><?= te('FAQ') ?></a>
       </footer>
     </div>

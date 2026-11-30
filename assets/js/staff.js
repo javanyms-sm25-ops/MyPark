@@ -43,8 +43,36 @@
   });
   mobile.addEventListener('change', () => setMenu(false, false)); setMenu(false, false);
 
+  const leaveForm = document.querySelector('.staff-leave-form');
+  if (leaveForm) {
+    const reason = leaveForm.elements.namedItem('reason');
+    const feedback = document.getElementById('leave-reason-error');
+    const submit = leaveForm.querySelector('button[type="submit"]');
+
+    function validateReason(showError) {
+      const value = reason.value.trim();
+      let error = '';
+      if (!value) error = translate('Please enter a reason for your leave request.');
+      else if (Array.from(value).length > reason.maxLength) error = translate('Enter a leave reason of 500 characters or fewer.');
+
+      reason.setCustomValidity(error);
+      submit.disabled = error !== '';
+      const message = showError ? error : '';
+      reason.setAttribute('aria-invalid', String(message !== ''));
+      if (feedback.textContent !== message) feedback.textContent = message;
+    }
+
+    reason.addEventListener('input', () => validateReason(true));
+    reason.addEventListener('blur', () => validateReason(true));
+    reason.addEventListener('invalid', event => {
+      event.preventDefault();
+      validateReason(true);
+    });
+    validateReason(reason.getAttribute('aria-invalid') === 'true');
+  }
+
   const bootstrap = document.getElementById('staff-data');
-  if (!bootstrap) return; // Existing My Profile uses the shared sidebar only.
+  if (!bootstrap) return;
   let data = JSON.parse(bootstrap.textContent);
   const { create: tableRequest, pageLabel } = window.MyParkTableRequest;
   const { page, fineMinCents, fineMaxCents } = document.getElementById('staff-app').dataset;
@@ -86,24 +114,22 @@
     return result;
   }
   function applyData(next) {
-    if (!next || !Array.isArray(next.fines) || !Array.isArray(next.maintenance) || !next.summary || !Number.isInteger(next.revision)) throw new Error(translate('Incomplete response. Existing records have been kept.'));
+    if (!next || !Array.isArray(next.locations) || !next.summary || !Number.isInteger(next.revision)) throw new Error(translate('Incomplete response. Existing records have been kept.'));
     if (next.revision < data.revision) return;
     data = next;
     tables.forEach(table => table.load());
-    if (page === 'dashboard') renderDashboard();
   }
 
   const fineColumns = [
         ['code', translate('Fine ID')], ['plate', translate('Vehicle Plate')], ['violation', translate('Violation Type')], ['occurred_ts', translate('Date')],
     ['amount_cents', translate('Amount (RM)'), true], ['status', translate('Status')], ['actions', translate('Actions')]
   ];
-  const maintenanceColumns = [['code', translate('Record ID')], ['title', translate('Issue')], ['location', translate('Location')], ['status', translate('Status')], ['updated_at', translate('Updated')], ['actions', translate('Actions')]];
+  const maintenanceColumns = [['code', translate('Record ID')], ['title', translate('Issue')], ['location', translate('Location')], ['priority', translate('Priority')], ['assignee_name', translate('Assigned to')], ['status', translate('Status')], ['updated_at', translate('Updated')], ['actions', translate('Actions')]];
   const parkingColumns = [['id', translate('Booking ID')], ['plate', translate('Vehicle Plate')], ['location', translate('Location')],
     ['hours', translate('Hours'), true], ['created_at', translate('Created')], ['status', translate('Status')]];
   const tabs = {
     fines: { kind: 'fine', label: 'Fine records', columns: fineColumns, sort: 'occurred_ts', empty: 'No fine records yet.' },
-    'recent-fines': { kind: 'fine', label: 'Recent fine records', columns: fineColumns, sort: 'created_at', empty: 'No fine records yet.' },
-    maintenance: { kind: 'maintenance', label: 'Maintenance records', columns: maintenanceColumns, sort: 'updated_at', empty: 'No maintenance records yet.' },
+    maintenance: { kind: 'maintenance', label: 'Maintenance records', columns: maintenanceColumns, sort: 'priority', empty: 'No maintenance records yet.' },
     'vehicle-fines': { kind: 'fine', label: 'Related fines', columns: fineColumns, sort: 'occurred_ts', empty: 'No fine records found for this vehicle.' },
     'vehicle-bookings': { kind: 'booking', label: 'Parking records', columns: parkingColumns, sort: 'created_at', empty: 'No parking records found for this vehicle.' }
   };
@@ -119,22 +145,22 @@
     if (kind === 'booking' && key === 'created_at') return record.created_at || '—';
     if (key === 'updated_at' || key === 'created_at') return dateText(record[key]);
     if (key === 'status') return translate(statuses(kind)[record.status] || record.status);
+    if (key === 'category') return translate(data.maintenance_categories[record.category] || 'Other issue');
+    if (key === 'priority') return translate(data.maintenance_priorities[record.priority] || 'Routine');
+    if (key === 'assignee_name') return record.assignee_name || translate('Unassigned');
+    if (kind === 'maintenance' && key === 'title' && record.title === data.maintenance_categories[record.category]) return translate(record.title);
     return record[key] ?? '—';
   }
   function rowActions(record, kind) {
     const group = el('div', 'staff-row-actions');
     const view = button(translate('View'), () => viewRecord(record, kind, view)); group.append(view);
+    if (kind === 'fine' || !record.can_update_progress) return group;
+    const edit = button(translate(record.can_manage ? 'Edit' : 'Update progress'), () => editRecord(kind, record, edit));
+    group.append(edit);
     if (!record.can_manage) return group;
-    if (kind === 'maintenance' || record.status === 'unpaid') {
-      const edit = button(translate('Edit'), () => editRecord(kind, record, edit)); group.append(edit);
-    }
-    if (kind === 'fine' && record.status === 'unpaid') {
-      const paid = button(translate('Record payment'), () => confirmRecord('fine_paid', record, paid)); group.append(paid);
-    }
-    if (kind === 'maintenance' || record.status !== 'void') {
-      const action = kind === 'fine' ? 'fine_void' : 'maintenance_delete';
-      const remove = button(kind === 'fine' ? translate('Void') : translate('Delete'), () => confirmRecord(action, record, remove)); remove.classList.add('staff-danger'); group.append(remove);
-    }
+    const remove = button(translate('Delete'), () => confirmRecord('maintenance_delete', record, remove));
+    remove.classList.add('staff-danger');
+    group.append(remove);
     return group;
   }
   function createTable(records, { columns, kind, label }, emptyText) {
@@ -147,7 +173,13 @@
         const td = el('td', number ? 'staff-number' : ''); td.dataset.column = key;
         if (key === 'actions') td.append(rowActions(record, kind));
         else if (key === 'status') td.append(badge(record.status, kind));
+        else if (key === 'priority') td.append(el('span', 'staff-badge staff-priority--' + record.priority, displayValue(record, key, kind)));
         else { const value = displayValue(record, key, kind); const text = el('span', 'staff-cell-text', value); text.title = String(value); td.append(text); }
+        if (kind === 'maintenance' && key === 'updated_at' && record.progress_note) {
+          const progress = el('span', 'staff-cell-text staff-maintenance-progress', record.progress_note);
+          progress.title = record.progress_note;
+          td.append(progress);
+        }
         tr.append(td);
       }); tbody.append(tr);
     });
@@ -156,15 +188,15 @@
   }
 
   class RecordTable {
-    constructor(host, key, plate = '', onUpdate) {
-      this.key = key; this.config = tabs[key]; this.plate = plate; this.onUpdate = onUpdate;
+    constructor(host, key, plate = '', query = '') {
+      this.key = key; this.config = tabs[key]; this.plate = plate;
       const { kind, sort, label: title } = this.config;
-      this.state = { q: '', status: key === 'vehicle-fines' ? 'unpaid' : '', sort, dir: 'desc', page: 1, size: 10 };
+      this.state = { q: query, status: key === 'vehicle-fines' ? 'unpaid' : '', sort, dir: 'desc', page: 1, size: 10 };
       this.request = tableRequest();
       const tools = el('div', 'staff-table-tools');
-      const searchLabel = { fine: 'Search Fine ID or Vehicle Plate', maintenance: 'Search ID, issue or location',
+      const searchLabel = { fine: 'Search Fine ID or Vehicle Plate', maintenance: 'Search ID, issue, location or assignee',
         booking: 'Search parking records' }[kind];
-      this.search = el('input'); this.search.type = 'search'; this.search.placeholder = translate(searchLabel);
+      this.search = el('input'); this.search.type = 'search'; this.search.value = this.state.q; this.search.placeholder = translate(searchLabel);
       this.search.setAttribute('aria-label', this.search.placeholder);
       this.search.addEventListener('input', () => {
         this.state.q = this.search.value;
@@ -213,7 +245,6 @@
         this.paged = paged;
         this.state.page = paged.page;
         this.render(paged, state);
-        this.onUpdate?.();
         if (restore && focus) {
           const target = focus === 'page' ? this.pages.querySelector('[aria-current="page"]')
             : this.output.querySelector('th[data-column="' + focus + '"] button');
@@ -283,6 +314,7 @@
       type: 'number', min: Number(fineMinCents) / 100, max: Number(fineMaxCents) / 100, step: '0.01', value,
     });
     input.defaultValue = value;
+    return input;
   }
   function fieldValidationMessage(input) {
     const { validity } = input;
@@ -308,8 +340,11 @@
     const error = document.getElementById(input.id + '-error');
     if (error) { error.textContent = text; error.hidden = !text; }
   }
-  function formFooter(form, label) {
-    const actions = el('div', 'staff-form-actions'); const cancel = button(translate('Cancel'), () => { if (!submitting) dialog.close(); });
+  function formFooter(form, label, onBack) {
+    const actions = el('div', 'staff-form-actions');
+    const cancel = button(translate(onBack ? 'Back to details' : 'Cancel'), () => {
+      if (!submitting) onBack ? onBack() : dialog.close();
+    });
     const save = el('button', 'staff-button', label); save.type = 'submit'; save.dataset.label = label; actions.append(cancel, save); form.append(actions);
   }
   function localNow() {
@@ -512,7 +547,7 @@
       window.removeEventListener('pagehide', stopCamera);
     }, { once: true });
     window.addEventListener('pagehide', stopCamera);
-    return stopCamera;
+    return { preview, clear: () => { input.value = ''; useFile(); } };
   }
 
   function parkingEvidencePanel(evidence) {
@@ -532,66 +567,139 @@
     return panel;
   }
 
-  function newFineFields(form, fields, plateValue) {
-    const plate = field(fields, 'plate', translate('Vehicle plate'), { value: plateValue, maxLength: 15, placeholder: 'SAB 1234' });
+  async function requestParkingCheck(plate, lot, signal) {
+    const body = new URLSearchParams({ csrf: data.csrf, plate, lot_id: lot });
+    const response = await fetch('api/staff.php?page=' + page + '&action=parking_check', {
+      method: 'POST', credentials: 'same-origin', body, signal
+    });
+    return readResponse(response);
+  }
+
+  function newFineFields(form, fields, plateValue, lotValue) {
+    const titles = ['Check vehicle', 'Choose reason', 'Add evidence', 'Review fine'];
+    const progress = el('ol', 'staff-fine-progress');
+    progress.setAttribute('aria-label', translate('Fine creation steps'));
+    const items = titles.map(title => el('li', '', translate(title)));
+    progress.append(...items);
+    const panels = titles.map(title => {
+      const panel = el('section', 'staff-fine-step');
+      const heading = el('h3', '', translate(title));
+      heading.tabIndex = -1;
+      panel.append(heading);
+      return panel;
+    });
+    const [vehicle, issue, evidence, review] = panels;
+    const plate = field(vehicle, 'plate', translate('Vehicle plate'), { value: plateValue, maxLength: 15, placeholder: 'SAB 1234' });
     plate.autocapitalize = 'characters';
     plate.spellcheck = false;
     const lots = data.locations.filter(location => !location.archived);
-    const lot = field(fields, 'lot_id', translate('Parking location'),
-      { tag: 'select', options: [['', 'Select a location'], ...lots.map(location => [location.id, location.name])] });
-    const status = el('p', 'staff-help');
-    status.setAttribute('role', 'status');
+    const lot = field(vehicle, 'lot_id', translate('Parking location'),
+      { tag: 'select', options: [['', 'Select a location'], ...lots.map(location => [location.id, location.name])], value: lotValue });
+    const checkStatus = el('p', 'staff-help');
+    checkStatus.setAttribute('role', 'status');
+    vehicle.append(checkStatus);
     const result = el('div');
-    const issue = el('div', 'staff-fine-issue');
-    issue.hidden = true;
+    issue.append(result);
     const reason = field(issue, 'violation_reason', translate('Violation type'), {
       tag: 'select', options: [['', 'Choose a parking violation reason.'], ...Object.entries(data.fine_reasons)]
     });
+    const noSession = [...reason.options].find(option => option.value === 'no_active_session');
+    const amount = fineAmountField(issue);
+    const rateHelp = el('p', 'staff-help');
+    rateHelp.id = 'staff-fine-rate-help';
+    amount.setAttribute('aria-describedby', amount.getAttribute('aria-describedby') + ' ' + rateHelp.id);
+    amount.parentElement.append(rateHelp);
     const observation = field(issue, 'observation', translate('On-site observation (optional)'), { tag: 'textarea', maxLength: 500, required: false,
       placeholder: translate('Add any details that help explain the fine.') });
-    reason.addEventListener('change', () => {
-      observation.required = reason.value === 'other';
-      observation.labels[0].textContent = translate(observation.required ? 'Reason (required)' : 'On-site observation (optional)');
-      if (observation.getAttribute('aria-invalid') === 'true') setFieldError(observation, fieldValidationMessage(observation));
-    });
-    fineAmountField(issue);
-    const stopCamera = staffPhotoField(form, issue, 'fine');
-    form.dataset.parkingReviewed = 'no';
-    let request;
+    const photo = staffPhotoField(form, evidence, 'fine');
+    const reviewSummary = el('div', 'staff-fine-review');
+    review.append(reviewSummary);
+    fields.append(progress, ...panels);
 
-    function requireCheck() {
-      stopCamera();
-      request?.abort();
-      check.disabled = false;
-      form.dataset.parkingReviewed = 'no';
-      issue.hidden = true;
-      form.querySelector('button[type="submit"]').hidden = true;
-      status.textContent = '';
-      result.replaceChildren();
+    const actions = el('div', 'staff-form-actions');
+    const back = button(translate('Back'), () => show(step - 1));
+    const next = el('button', 'staff-button');
+    next.type = 'submit';
+    actions.append(
+      button(translate('Cancel'), () => { if (!submitting) dialog.close(); }),
+      back, next
+    );
+    form.append(actions);
+
+    let step = 0, parkingCheck, request, lastReason = '';
+    const nextLabels = ['Check parking', 'Continue to photo', 'Review fine', 'Create fine record'];
+
+    function show(index, focus = true) {
+      step = index;
+      panels.forEach((panel, i) => {
+        panel.hidden = i !== step;
+        items[i].removeAttribute('aria-current');
+      });
+      items[step].setAttribute('aria-current', 'step');
+      back.hidden = step === 0;
+      next.textContent = next.dataset.label = translate(nextLabels[step]);
+      if (focus) panels[step].firstElementChild.focus();
     }
 
-    const check = button(translate('Check parking'), async () => {
-      requireCheck();
-      if (!plate.value.trim() || !lot.value) {
-        const input = plate.value.trim() ? lot : plate;
-        setFieldError(input, translate(input === lot ? 'Select an existing parking location.' : 'Enter a valid vehicle plate.'));
-        input.focus();
-        return;
+    function updateReason() {
+      const rate = data.fine_rates?.[reason.value];
+      const fixed = Number.isInteger(rate);
+      if (fixed) amount.value = (rate / 100).toFixed(2);
+      else if (reason.value !== lastReason) amount.value = '';
+      lastReason = reason.value;
+      amount.readOnly = fixed;
+      rateHelp.textContent = translate(fixed ? 'Approved rate for this violation.' : 'Enter the confirmed amount for this violation.');
+      rateHelp.hidden = !reason.value;
+      setFieldError(amount, '');
+      observation.required = reason.value === 'other';
+      observation.labels[0].textContent = translate(observation.required ? 'Reason (required)' : 'On-site observation (optional)');
+      setFieldError(observation, '');
+    }
+    reason.addEventListener('change', updateReason);
+    updateReason();
+
+    function validateStep() {
+      let invalid;
+      for (const input of panels[step].querySelectorAll('input, select, textarea')) {
+        const message = fieldValidationMessage(input);
+        setFieldError(input, message);
+        if (message && !invalid) invalid = input;
       }
+      invalid?.focus();
+      return !invalid;
+    }
+
+    function drawReview() {
+      const vehiclePlate = el('strong', 'staff-fine-review-plate', parkingCheck.plate);
+      const facts = el('dl', 'staff-detail-grid');
+      const rows = [
+        ['Parking location', parkingCheck.location],
+        ['Violation type', translate(data.fine_reasons[reason.value])],
+        ['Amount (RM)', money(Math.round(Number(amount.value) * 100))],
+      ];
+      if (observation.value.trim()) rows.push(['On-site observation (optional)', observation.value.trim()]);
+      rows.forEach(([label, value]) => facts.append(el('dt', '', translate(label)), el('dd', '', value)));
+      const image = photo.preview.cloneNode();
+      image.hidden = false;
+      reviewSummary.replaceChildren(vehiclePlate, facts, image);
+    }
+
+    async function checkParking() {
+      if (!validateStep()) return;
+      form.querySelector('.staff-form-error').hidden = true;
       const current = new AbortController();
       request = current;
-      check.disabled = true;
-      status.textContent = translate('Checking MyPark records…');
-      const payload = new URLSearchParams({ csrf: data.csrf, plate: plate.value, lot_id: lot.value });
+      next.disabled = true;
+      checkStatus.textContent = translate('Checking MyPark records…');
       try {
-        const response = await fetch('api/staff.php?page=' + page + '&action=parking_check', {
-          method: 'POST', credentials: 'same-origin', body: payload, signal: current.signal
-        });
-        const responseData = await readResponse(response);
+        const response = await requestParkingCheck(plate.value, lot.value, current.signal);
         if (current.signal.aborted || !form.isConnected || !dialog.open) return;
-        const evidence = responseData.check;
-        const unpaid = responseData.unpaid;
-        const panel = parkingEvidencePanel(evidence);
+        if (parkingCheck && (parkingCheck.plate !== response.check.plate || parkingCheck.lot_id !== response.check.lot_id)) {
+          photo.clear();
+        }
+        parkingCheck = response.check;
+        const { unpaid } = response;
+        const panel = parkingEvidencePanel(parkingCheck);
         panel.append(el('p', 'staff-unpaid-count', translate('Unpaid fines for this plate: {count}', { count: unpaid.count })));
         if (unpaid.items.length) {
           const list = el('ul', 'staff-unpaid-list');
@@ -601,20 +709,19 @@
         }
         if (unpaid.count > unpaid.items.length) {
           const history = el('a', '', translate('View full fine history'));
-          history.href = 'staff.php?' + new URLSearchParams({ page: 'vehicles', plate: evidence.plate });
+          history.href = 'staff.php?' + new URLSearchParams({ page: 'vehicles', plate: parkingCheck.plate, lot_id: parkingCheck.lot_id });
           panel.append(history);
         }
-        result.append(panel);
-        const noSession = Array.from(reason.options).find(option => option.value === 'no_active_session');
-        noSession.disabled = evidence.status !== 'no_active_session';
-        if (noSession.disabled && reason.value === noSession.value) reason.value = '';
-        form.dataset.parkingReviewed = 'yes';
-        issue.hidden = false;
-        form.querySelector('button[type="submit"]').hidden = false;
-        status.textContent = translate('Parking check complete.');
+        result.replaceChildren(panel);
+        noSession.disabled = parkingCheck.status !== 'no_active_session';
+        if (noSession.disabled && reason.value === noSession.value) {
+          reason.value = '';
+          updateReason();
+        }
+        show(1);
       } catch (error) {
         if (current.signal.aborted) return;
-        status.textContent = translate(error.message);
+        checkStatus.textContent = translate(error.message);
         let first;
         Object.entries(error.fields || {}).forEach(([name, message]) => {
           const input = form.elements.namedItem(name);
@@ -622,22 +729,51 @@
         });
         first?.focus();
       } finally {
-        if (!current.signal.aborted) check.disabled = false;
+        if (!current.signal.aborted) next.disabled = false;
       }
-    });
-    check.dataset.checkParking = '';
-    plate.addEventListener('input', requireCheck);
-    lot.addEventListener('change', requireCheck);
+    }
+
+    for (const input of [plate, lot]) {
+      input.addEventListener('input', () => {
+        request?.abort();
+        next.disabled = false;
+        checkStatus.textContent = '';
+      });
+    }
     dialog.addEventListener('close', () => request?.abort(), { once: true });
-    fields.append(check, status, result, issue);
+    form.addEventListener('submit', event => {
+      if (event.defaultPrevented || step === 3) return;
+      event.preventDefault();
+      if (step === 0) {
+        if (!next.disabled) void checkParking();
+      } else if (validateStep()) {
+        if (step === 2) drawReview();
+        show(step + 1);
+      }
+    }, true);
+    form.addEventListener('staff:field-error', event => {
+      const { input, server } = event.detail;
+      const index = panels.findIndex(panel => panel.contains(input));
+      if (index === -1) return;
+      if (server && input === reason && reason.value === noSession.value) {
+        show(0, false);
+        checkStatus.textContent = translate('Parking status changed. Check parking again before issuing the fine.');
+        form.querySelector('.staff-form-error').textContent = checkStatus.textContent;
+        return;
+      }
+      show(index, false);
+    });
+    show(0, false);
   }
 
-  function editRecord(kind, record, trigger, plateValue = '') {
+  function editRecord(kind, record, trigger, plateValue = '', lotValue = '') {
     if (kind === 'fine' && record && record.status !== 'unpaid') return;
     openDialog(record ? translate('Edit {code}', { code: record.code }) : translate(kind === 'fine' ? 'New Fine' : 'New maintenance record'), trigger);
     const { form, fields } = formBase(kind + (record ? '_update' : '_create'), record);
     if (kind === 'fine' && !record) {
-      newFineFields(form, fields, plateValue);
+      newFineFields(form, fields, plateValue, lotValue);
+      form.elements.namedItem('plate').focus();
+      return;
     } else if (kind === 'fine') {
       if (record.parking_evidence) {
         fields.append(parkingEvidencePanel(record.parking_evidence));
@@ -647,22 +783,45 @@
         field(fields, 'violation', translate('Violation type'), { value: record.violation, maxLength: 100 });
         field(fields, 'occurred_at', translate('Date and time (Malaysia)'), { type: 'datetime-local', value: record.occurred_at, max: localNow() });
       }
-      fineAmountField(fields, record.amount_cents);
+      fineAmountField(fields, record.amount_cents).readOnly = Number.isInteger(record.approved_rate_cents);
       field(fields, 'notes', translate('Notes (optional)'), { tag: 'textarea', maxLength: 2000, required: false, value: record.notes });
       field(fields, 'reason', translate('Reason for correction'), { tag: 'textarea', maxLength: 500 });
     } else {
-      const locations = data.locations.filter(location => !location.archived || location.id === record?.lot_id);
-      field(fields, 'title', translate('Issue title'), { value: record?.title, maxLength: 120 });
-      field(fields, 'lot_id', translate('Parking location'), { tag: 'select', options: [['', 'Select a location'], ...locations.map(l => [l.id, l.name])], value: record?.lot_id });
-      field(fields, 'description', translate('Description'), { tag: 'textarea', maxLength: 2000, value: record?.description });
-      field(fields, 'status', translate('Status'), { tag: 'select', options: Object.entries(data.maintenance_statuses), value: record?.status || 'open' });
-      staffPhotoField(form, fields, 'maintenance', record);
+      if (!record || record.can_manage) {
+        const locations = data.locations.filter(location => !location.archived || location.id === record?.lot_id);
+        const category = field(fields, 'category', translate('Issue category'), { tag: 'select',
+          options: [['', 'Choose an issue category.'], ...Object.entries(data.maintenance_categories)], value: record?.category });
+        const title = field(fields, 'title', translate('Issue title (optional)'), {
+          value: record?.title === data.maintenance_categories[record?.category] ? '' : record?.title,
+          maxLength: 120, required: false
+        });
+        const updateTitle = () => {
+          title.required = category.value === 'other';
+          title.labels[0].textContent = translate(title.required ? 'Issue title' : 'Issue title (optional)');
+        };
+        category.addEventListener('change', updateTitle);
+        updateTitle();
+        field(fields, 'lot_id', translate('Parking location'), { tag: 'select', options: [['', 'Select a location'], ...locations.map(l => [l.id, l.name])], value: record?.lot_id });
+        field(fields, 'priority', translate('Priority'), { tag: 'select', options: Object.entries(data.maintenance_priorities), value: record?.priority || 'routine' });
+        const staff = Object.entries(data.maintenance_staff);
+        if (record?.assignee_id && !staff.some(([id]) => id === String(record.assignee_id))) {
+          staff.push([record.assignee_id, record.assignee_name]);
+        }
+        const assignee = field(fields, 'assignee_id', translate('Assigned to'), { tag: 'select',
+          options: [['', 'Unassigned'], ...staff], value: record?.assignee_id, required: false });
+        staff.forEach(([, name], index) => { assignee.options[index + 1].text = name; });
+        field(fields, 'description', translate('Description (optional)'), { tag: 'textarea', maxLength: 2000, value: record?.description, required: false });
+        staffPhotoField(form, fields, 'maintenance', record);
+      }
+      if (record) {
+        field(fields, 'status', translate('Status'), { tag: 'select', options: Object.entries(data.maintenance_statuses), value: record.status });
+        field(fields, 'progress_note', translate('Progress update (optional)'), { tag: 'textarea', maxLength: 500, required: false });
+      }
     }
-    formFooter(form, record ? translate('Save changes') : kind === 'fine' ? translate('Create fine record') : translate('Create record'));
-    if (form.dataset.parkingReviewed === 'no') form.querySelector('button[type="submit"]').hidden = true;
+    formFooter(form, record ? translate('Save changes') : translate('Create record'));
     fields.querySelector('input:not([type="hidden"]),select,textarea')?.focus();
   }
-  function confirmRecord(action, record, trigger) {
+  function confirmRecord(action, record, trigger, fromDetails = false) {
     const payment = action === 'fine_paid', voiding = action === 'fine_void';
     openDialog(translate(payment ? 'Record received payment · {code}' : voiding ? 'Void fine · {code}' : 'Remove maintenance · {code}', { code: record.code }), trigger);
     const { form, fields } = formBase(action, record);
@@ -675,15 +834,12 @@
       field(fields, 'payment_reference', translate('Payment reference'), { maxLength: 120 });
       const input = field(fields, 'confirmed', translate('I confirm this payment has already been received.'), { type: 'checkbox', value: '1' }); input.parentElement.classList.add('staff-checkbox');
     } else field(fields, 'reason', voiding ? translate('Reason for voiding') : translate('Reason for removal'), { tag: 'textarea', maxLength: 500 });
-    formFooter(form, payment ? translate('Confirm received payment') : voiding ? translate('Void fine') : translate('Remove record'));
+    const back = fromDetails ? () => viewRecord(record, 'fine', trigger) : null;
+    formFooter(form, payment ? translate('Confirm received payment') : voiding ? translate('Void fine') : translate('Remove record'), back);
   }
   async function submitForm(event, form) {
     if (event.defaultPrevented) return;
     event.preventDefault(); if (submitting) return;
-    if (form.dataset.parkingReviewed === 'no') {
-      form.querySelector('[data-check-parking]').click();
-      return;
-    }
     const inputs = [...form.querySelectorAll('input:not([type="hidden"]),select,textarea')];
     let invalid;
     inputs.forEach(input => {
@@ -691,10 +847,19 @@
       setFieldError(input, message);
       if (message && !invalid) invalid = input;
     });
-    if (invalid) { invalid.focus(); return; }
+    if (invalid) {
+      form.dispatchEvent(new CustomEvent('staff:field-error', { detail: { input: invalid } }));
+      invalid.focus();
+      return;
+    }
     const photoInput = form.elements.namedItem('photo');
     const photoError = photoInput?.files[0] ? staffPhotoError(photoInput.files[0]) : '';
-    if (photoError) { setFieldError(photoInput, photoError); photoInput.focus(); return; }
+    if (photoError) {
+      setFieldError(photoInput, photoError);
+      form.dispatchEvent(new CustomEvent('staff:field-error', { detail: { input: photoInput } }));
+      photoInput.focus();
+      return;
+    }
     const payload = new FormData(form); payload.set('csrf', data.csrf);
     const message = form.querySelector('.staff-form-error'); message.hidden = true;
     submitting = true; closeDialog.disabled = true; form.setAttribute('aria-busy', 'true'); form.querySelector('fieldset').disabled = true;
@@ -706,10 +871,11 @@
     } catch (error) {
       message.textContent = error.fields ? translate(error.message) : translate('The update could not be confirmed. Refresh records before retrying. {message}', { message: translate(error.message) }); message.hidden = false;
       let first;
-      Object.entries(error.fields || {}).forEach(([name, text]) => { const input = form.elements.namedItem(name); if (input) { setFieldError(input, text); first ||= input; } });
+      Object.entries(error.fields || {}).forEach(([name, text]) => { const input = form.elements.namedItem(name); if (input) { setFieldError(input, translate(text)); first ||= input; } });
       // Restore controls before moving focus to a server-rejected field.
       form.querySelector('fieldset').disabled = false;
-      (first || message).focus();
+      if (first) form.dispatchEvent(new CustomEvent('staff:field-error', { detail: { input: first, server: true } }));
+      (first?.closest('[hidden]') ? message : first || message).focus();
     } finally {
       submitting = false; closeDialog.disabled = false; form.setAttribute('aria-busy', 'false'); form.querySelector('fieldset').disabled = false;
       form.querySelectorAll('button').forEach(b => b.disabled = false); save.textContent = save.dataset.label;
@@ -718,12 +884,16 @@
   function viewRecord(record, kind, trigger) {
     openDialog(translate('{code} · Details', { code: record.code }), trigger);
     const details = el('dl', 'staff-detail-grid');
-    const fields = kind === 'fine' ? [['plate', translate('Vehicle plate')], ['violation', 'Violation type'], ['occurred_ts', translate('Date')], ['amount_cents', translate('Amount')], ['status', translate('Status')], ['notes', translate('Notes')], ['payment_reference', translate('Payment reference')], ['void_reason', translate('Void reason')]]
-      : [['title', translate('Issue')], ['location', translate('Location')], ['description', translate('Description')], ['status', translate('Status')]];
+    const fields = kind === 'fine' ? [['plate', translate('Vehicle plate')], ['violation', 'Violation type'], ['occurred_ts', translate('Date')], ['amount_cents', translate('Amount')], ['status', translate('Status')], ['notes', translate('Notes')], ['void_reason', translate('Void reason')]]
+      : [['title', translate('Issue')], ['location', translate('Location')], ['category', translate('Issue category')], ['priority', translate('Priority')], ['assignee_name', translate('Assigned to')], ['description', translate('Description')], ['status', translate('Status')], ['progress_note', translate('Latest progress')]];
     fields.push(['created_by_name', translate('Created by')], ['created_at', translate('Created')], ['updated_at', translate('Updated')]);
     fields.forEach(([key, label]) => details.append(el('dt', '', label), el('dd', '', displayValue(record, key, kind) || '—')));
-    if (kind === 'fine' && record.paid_at) details.append(el('dt', '', 'Paid amount retained'), el('dd', '', money(record.paid_amount_cents)), el('dt', '', 'Payment recorded'), el('dd', '', dateText(record.paid_at)));
     dialogBody.append(details);
+    if (kind === 'fine' && record.has_payment_record) {
+      const link = el('a', 'staff-button staff-secondary staff-payment-link', translate('View payment record'));
+      link.href = 'staff-fine-payment.php?' + new URLSearchParams({ fine: record.code });
+      dialogBody.append(link);
+    }
     if (kind === 'fine' && record.parking_evidence) {
       const evidence = parkingEvidencePanel(record.parking_evidence);
       if (record.observation) evidence.append(el('h4', '', translate('On-site observation')), el('p', '', record.observation));
@@ -739,9 +909,26 @@
       photo.append(el('h3', '', translate(kind === 'fine' ? 'Fine evidence photo' : 'Issue photo')), link);
       dialogBody.append(photo);
     }
-    dialogBody.append(el('h3', '', 'Audit history'));
+    if (kind === 'fine' && record.can_manage && record.status !== 'void') {
+      const actions = el('section', 'staff-fine-detail-actions');
+      actions.append(el('h3', '', translate('Manage this fine')));
+      const controls = el('div', 'staff-fine-detail-buttons');
+      if (record.status === 'unpaid') {
+        controls.append(
+          button(translate('Edit fine'), () => editRecord(kind, record, trigger)),
+          button(translate('Record payment'), () => confirmRecord('fine_paid', record, trigger, true))
+        );
+      }
+      const voidFine = button(translate('Void fine'), () => confirmRecord('fine_void', record, trigger, true));
+      voidFine.classList.add('staff-danger');
+      controls.append(voidFine);
+      actions.append(controls);
+      dialogBody.append(actions);
+    }
+    if (!record.audit.length) return;
+    dialogBody.append(el('h3', '', translate('Audit history')));
     const history = el('ol', 'staff-audit');
-    const tracked = { plate: translate('Plate'), violation: translate('Violation'), amount_cents: translate('Amount'), occurred_at: translate('Date'), notes: translate('Notes'), status: translate('Status'), title: translate('Issue'), location: translate('Location'), description: translate('Description'), payment_reference: translate('Payment reference'), deleted_at: 'Removed at' };
+    const tracked = { plate: translate('Plate'), violation: translate('Violation'), amount_cents: translate('Amount'), occurred_at: translate('Date'), notes: translate('Notes'), status: translate('Status'), title: translate('Issue'), priority: translate('Priority'), assignee_name: translate('Assigned to'), location: translate('Location'), description: translate('Description'), payment_reference: translate('Payment reference'), deleted_at: 'Removed at' };
     [...record.audit].reverse().forEach(entry => {
       const actorName = entry.actor_id === 4 && entry.actor_name === 'Demo Member' ? 'Parking Member' : entry.actor_name;
       const reason = entry.action === 'paid' && entry.reason === 'MyPark demo wallet payment' ? 'MyPark wallet payment' : entry.reason;
@@ -758,73 +945,97 @@
       history.append(item);
     }); dialogBody.append(history);
   }
-  function renderDashboard() {
-    document.querySelectorAll('[data-summary]').forEach(n => { const key = n.dataset.summary; n.textContent = key === 'outstanding_cents' ? money(data.summary[key]) : data.summary[key]; });
-  }
-  function renderLookup(plate) {
-    tables.splice(0).forEach(table => table.cancel());
-    const host = document.getElementById('staff-lookup-results'); host.replaceChildren();
-    const summary = el('p', 'staff-lookup-summary', plate);
-    const actions = el('div', 'staff-section-heading');
-    const create = button(translate('New Fine'), () => editRecord('fine', null, create, plate), false);
-    actions.append(summary, create);
-    host.append(actions);
-    const updateSummary = () => {
-      const [fines, bookings] = tables;
-      if (fines?.paged && bookings?.paged) summary.textContent = translate('{plate} · {fines} fine records · {bookings} parking records',
-        { plate, fines: fines.paged.unfiltered, bookings: bookings.paged.unfiltered });
-    };
-    for (const key of ['vehicle-fines', 'vehicle-bookings']) {
-      const card = el('section', 'staff-card');
-      card.append(el('h2', '', translate(tabs[key].label)));
-      host.append(card);
-      tables.push(new RecordTable(card, key, plate, updateSummary));
+  function renderLookup(host, check, unpaid) {
+    const card = el('section', 'staff-card staff-lookup-card staff-lookup-result');
+    card.dataset.parkingStatus = check.status;
+    const heading = el('h2', '', translate(data.parking_check_labels[check.status]));
+    heading.tabIndex = -1;
+    card.append(heading, el('strong', 'staff-fine-review-plate', check.plate));
+    const facts = el('dl', 'staff-detail-grid');
+    const fields = [
+      ['Parking location', check.location],
+      ['Checked at', dateText(check.checked_at * 1000) + ' MYT'],
+      ['Unpaid fines', String(unpaid.count)]
+    ];
+    if (['paid', 'oku', 'active_unconfirmed'].includes(check.status) && check.session) {
+      fields.push(['Parking ends', dateText(check.session.end * 1000) + ' MYT']);
     }
-  }
-  if (page === 'dashboard') {
-    renderDashboard();
-    tables.push(new RecordTable(document.getElementById('staff-recent'), 'recent-fines'));
-    const leaveForm = document.querySelector('.staff-leave-form');
-    if (leaveForm) {
-      const reason = leaveForm.elements.namedItem('reason');
-      const feedback = document.getElementById('leave-reason-error');
-      const submit = leaveForm.querySelector('button[type="submit"]');
-
-      function validateReason(showError) {
-        const value = reason.value.trim();
-        let error = '';
-        if (!value) error = translate('Please enter a reason for your leave request.');
-        else if (Array.from(value).length > reason.maxLength) error = translate('Enter a leave reason of 500 characters or fewer.');
-
-        reason.setCustomValidity(error);
-        submit.disabled = error !== '';
-        const message = showError ? error : '';
-        reason.setAttribute('aria-invalid', String(message !== ''));
-        if (feedback.textContent !== message) feedback.textContent = message;
+    fields.forEach(([label, value]) => facts.append(el('dt', '', translate(label)), el('dd', '', value)));
+    card.append(facts);
+    if (check.status === 'no_active_session') {
+      card.append(el('p', 'staff-help', translate('Verify the plate, location and any other parking proof before issuing a fine.')));
+    }
+    const create = button(translate('New Fine'), () => editRecord('fine', null, create, check.plate, check.lot_id));
+    card.append(create);
+    host.append(card);
+    const history = el('details', 'staff-card staff-lookup-history');
+    history.append(el('summary', '', translate('View vehicle history')));
+    host.append(history);
+    history.addEventListener('toggle', () => {
+      if (!history.open || !history.isConnected || tables.length) return;
+      for (const key of ['vehicle-fines', 'vehicle-bookings']) {
+        const section = el('section', 'staff-card');
+        section.append(el('h2', '', translate(tabs[key].label)));
+        history.append(section);
+        tables.push(new RecordTable(section, key, plateKey(check.plate)));
       }
-
-      reason.addEventListener('input', () => validateReason(true));
-      reason.addEventListener('blur', () => validateReason(true));
-      reason.addEventListener('invalid', event => {
-        event.preventDefault();
-        validateReason(true);
-      });
-      validateReason(reason.getAttribute('aria-invalid') === 'true');
-    }
+    });
+    heading.focus();
   }
   if (page === 'fines' || page === 'maintenance') {
     const kind = tabs[page].kind;
-    tables.push(new RecordTable(document.getElementById('staff-records'), page));
+    const query = page === 'fines' ? new URLSearchParams(location.search).get('q') || '' : '';
+    tables.push(new RecordTable(document.getElementById('staff-records'), page, '', query));
     const create = document.getElementById('staff-new'); create.addEventListener('click', () => editRecord(kind, null, create));
+    if (location.hash === '#staff-new') create.click();
   }
   if (page === 'vehicles') {
-    const form = document.getElementById('staff-lookup'), input = document.getElementById('lookup-plate');
-    const error = el('p', 'staff-field-error'); error.id = 'lookup-error'; error.hidden = true; form.append(error); input.setAttribute('aria-describedby', 'lookup-error');
-    const lookup = () => {
-      const value = input.value.trim();
-      if (!/^[A-Za-z0-9][A-Za-z0-9 -]{1,14}$/.test(value)) { error.textContent = translate('Enter a valid vehicle plate.'); error.hidden = false; input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
-      error.hidden = true; input.setAttribute('aria-invalid', 'false'); renderLookup(plateKey(value));
-    };
-    form.addEventListener('submit', event => { event.preventDefault(); lookup(); }); if (input.value.trim()) lookup();
+    const form = document.getElementById('staff-lookup');
+    const plate = document.getElementById('lookup-plate');
+    const lot = document.getElementById('lookup-lot');
+    const error = document.getElementById('lookup-error');
+    const status = document.getElementById('lookup-status');
+    const host = document.getElementById('staff-lookup-results');
+    const submit = form.querySelector('button[type="submit"], button');
+    let request;
+    function clearLookup() {
+      request?.abort();
+      submit.disabled = false;
+      status.textContent = '';
+      error.hidden = true;
+      plate.removeAttribute('aria-invalid');
+      lot.removeAttribute('aria-invalid');
+      tables.splice(0).forEach(table => table.cancel());
+      host.replaceChildren();
+    }
+    async function lookup(event) {
+      event?.preventDefault();
+      clearLookup();
+      const current = new AbortController();
+      request = current;
+      submit.disabled = true;
+      status.textContent = translate('Checking MyPark records…');
+      try {
+        const { check, unpaid } = await requestParkingCheck(plate.value, lot.value, current.signal);
+        if (current.signal.aborted) return;
+        status.textContent = '';
+        renderLookup(host, check, unpaid);
+      } catch (failure) {
+        if (current.signal.aborted) return;
+        status.textContent = '';
+        const invalid = failure.fields?.plate ? plate : failure.fields?.lot_id ? lot : null;
+        if (invalid) {
+          invalid.setAttribute('aria-invalid', 'true');
+          invalid.focus();
+        }
+        error.textContent = translate(failure.fields?.[invalid?.name] || 'Parking status could not be verified. Try again.');
+        error.hidden = false;
+      } finally {
+        if (!current.signal.aborted) submit.disabled = false;
+      }
+    }
+    form.addEventListener('submit', lookup);
+    form.addEventListener('input', clearLookup);
+    if (plate.value.trim() && lot.value) void lookup();
   }
 }());

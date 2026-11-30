@@ -1,6 +1,7 @@
 <?php
 [$in, $out] = attendance_times($row);
 ?>
+<?php if (empty($staffAttendanceSummaryShown)): ?>
 <dl class="attendance-facts">
   <div><dt><?= te('Assigned Location') ?></dt><dd><?= e($row['lot_name']) ?></dd></div>
   <div><dt><?= te('Attendance date') ?></dt><dd><?= e($row['shift_date']) ?> · MYT</dd></div>
@@ -9,8 +10,13 @@
   <div><dt><?= te('Check Out') ?></dt><dd><?= e(attendance_clock($out)) ?></dd></div>
   <div><dt><?= te('Working duration') ?></dt><dd><?= e(attendance_duration($row)) ?></dd></div>
 </dl>
+<?php endif; ?>
 <?php if ($showAttendanceEvidence ?? true): ?>
-<div class="attendance-location-grid" id="attendance-locations">
+<?php if (!empty($staffAttendanceSummaryShown)): ?>
+<details class="attendance-details" id="attendance-locations">
+  <summary><?= te('Location and photo evidence') ?></summary>
+<?php endif; ?>
+<div class="attendance-location-grid" <?= empty($staffAttendanceSummaryShown) ? 'id="attendance-locations"' : '' ?>>
   <?php foreach (['in' => 'Check-in location', 'out' => 'Check-out location'] as $event => $label):
     $mapUrl = attendance_location_map_url($row, $event);
     $capture = $row[$event . '_capture'];
@@ -51,8 +57,12 @@
     </div>
   <?php endforeach; ?>
 </div>
-<details class="attendance-details" <?= $actor['role'] === 'staff' && !isset($_GET['shift']) && !isset($shiftId) ? '' : 'open' ?>>
+<?php if (empty($staffAttendanceSummaryShown)): ?>
+<details class="attendance-details" open>
   <summary><?= te('View Attendance Details') ?></summary>
+<?php else: ?>
+  <p class="attendance-location-note"><?= te('Working duration') ?> · <?= e(attendance_duration($row)) ?></p>
+<?php endif; ?>
   <div class="attendance-evidence">
     <div>
       <h3><?= te('Original check-in evidence') ?></h3>

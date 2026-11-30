@@ -15,6 +15,7 @@ $bookingContext = ($_GET['from'] ?? '') === 'booking' ? ['from' => 'booking'] + 
 $profilePage = 'profile.php' . ($bookingContext ? '?' . http_build_query($bookingContext) : '');
 $editProfilePage = 'profile.php?' . http_build_query($bookingContext + ['edit' => '1']);
 $editingProfile = ($_GET['edit'] ?? '') === '1';
+$isStaff = me()['role'] === 'staff';
 $profileError = '';
 $name = me()['name'];
 $phone = me()['phone'] ?? '';
@@ -52,11 +53,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['vehicle_action'])) {
         http_response_code($error->getCode() ?: 422);
     }
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $name = trim($_POST['name'] ?? '');
-    $phone = trim($_POST['phone'] ?? '');
+    $name = $isStaff ? me()['name'] : (is_string($_POST['name'] ?? null) ? trim($_POST['name']) : '');
+    $phone = is_string($_POST['phone'] ?? '') ? trim($_POST['phone'] ?? '') : '';
     $error = '';
     $photo = null;
-    if (strlen($name) < 2 || strlen($name) > 100 || strlen($phone) > 50) {
+    if ($isStaff && (!is_string($_POST['phone'] ?? '') || strlen($phone) > 50)) {
+        $error = 'Enter a phone number of up to 50 characters.';
+    } elseif (!$isStaff && (strlen($name) < 2 || strlen($name) > 100 || strlen($phone) > 50)) {
         $error = 'Enter a name of 2–100 characters and a phone number of up to 50 characters.';
     }
     $upload = $_FILES['photo'] ?? null;
@@ -150,10 +153,12 @@ head($editingProfile ? 'Edit profile' : 'Profile');
   <section class="profile-edit-details" aria-labelledby="profile-details-title">
     <h2 id="profile-details-title"><?= te('Account details') ?></h2>
     <div class="profile-fields">
-      <div class="profile-field">
-        <label for="profile-name"><?= te('Name') ?></label>
-        <input id="profile-name" name="name" value="<?= e($name) ?>" autocomplete="name" minlength="2" maxlength="100" required>
-      </div>
+      <?php if (!$isStaff): ?>
+        <div class="profile-field">
+          <label for="profile-name"><?= te('Name') ?></label>
+          <input id="profile-name" name="name" value="<?= e($name) ?>" autocomplete="name" minlength="2" maxlength="100" required>
+        </div>
+      <?php endif; ?>
       <div class="profile-field">
         <label for="profile-phone"><?= te('Phone') ?></label>
         <input id="profile-phone" type="tel" name="phone" value="<?= e($phone) ?>" autocomplete="tel" maxlength="50">
@@ -181,7 +186,10 @@ head($editingProfile ? 'Edit profile' : 'Profile');
   </div>
   <a class="btn profile-edit-link" href="<?= e($editProfilePage) ?>"><?= te('Edit profile') ?></a>
 </section>
-<div class="profile-overview<?= $profile['role'] === 'user' ? ' profile-overview--member' : '' ?>">
+<div class="profile-overview<?= $profile['role'] === 'user' ? ' profile-overview--member' : ($isStaff ? ' profile-overview--staff' : '') ?>">
+<?php if ($isStaff): ?>
+  <?php require __DIR__ . '/includes/staff-profile.php'; ?>
+<?php else: ?>
   <section class="card profile-details-card" aria-labelledby="profile-details-title">
     <h2 id="profile-details-title"><?= te('Account details') ?></h2>
     <dl class="profile-info">
@@ -195,6 +203,7 @@ head($editingProfile ? 'Edit profile' : 'Profile');
     <a class="profile-account-link" href="pages/change-email.php"><?= te('Change email address') ?> <span aria-hidden="true">→</span></a>
     <a class="profile-account-link" href="pages/change-password.php"><?= te('Change password') ?> <span aria-hidden="true">→</span></a>
   </section>
+<?php endif; ?>
 <?php if ($profile['role'] === 'user'): ?>
   <div class="profile-member-tools">
   <?php

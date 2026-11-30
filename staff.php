@@ -18,7 +18,7 @@ try {
         $leaveSubmission = ($_POST['action'] ?? '') === 'leave_submit';
         try {
             $message = staff_change($actor, $_POST, $_FILES['photo'] ?? null);
-            if ($json) staff_json(['message' => $message, 'data' => staff_snapshot($actor)]);
+            if ($json) staff_json(['message' => $message, 'data' => staff_client_data(staff_snapshot($actor), $page)]);
             flash($message);
             header('Location: ' . ($leaveSubmission ? 'staff.php#leave-requests' : 'staff.php?page=' . $page), true, $leaveSubmission ? 303 : 302);
             exit;
@@ -32,14 +32,14 @@ try {
     }
     $snapshot = staff_snapshot($actor);
     if ($json && isset($_GET['table'])) staff_json(['table' => staff_table_page($snapshot, $page, ajax_table_query())]);
-    if ($json) staff_json(['data' => $snapshot]);
+    if ($json) staff_json(['data' => staff_client_data($snapshot, $page)]);
 } catch (RuntimeException $error) {
     $status = in_array($error->getCode(), [400, 401, 403, 404, 409, 422, 503], true) ? $error->getCode() : 500;
     if ($json) staff_json(['error' => $error->getMessage(), 'fields' => $error instanceof StaffValidationException ? $error->fields : (object)[]], $status);
     if ($status === 401) { header('Location: pages/login.php'); exit; }
     http_response_code($status); echo e($error->getMessage()); exit;
 }
-if ($page === 'dashboard' || $page === 'maintenance') header('Cache-Control: private, no-store');
+header('Cache-Control: private, no-store');
 if (in_array($page, ['maintenance', 'fines', 'vehicles'], true)) header('Permissions-Policy: camera=(self), microphone=()');
 head($pages[$page]);
 ?>
@@ -49,19 +49,43 @@ head($pages[$page]);
     <p class="staff-muted"><?= e(['dashboard' => 'An overview of your parking records and outstanding work.', 'fines' => 'Create and manage private parking fine records.', 'vehicles' => 'Find fine and parking records for a vehicle plate.', 'maintenance' => 'Track parking location issues from report to completion.'][$page]) ?></p></div>
   </div>
   <?php if ($page === 'dashboard'): ?>
+    <?php require __DIR__ . '/includes/staff-dashboard-shift.php'; ?>
     <section class="staff-stats" aria-label="Staff statistics">
-      <article><span><?= te('Total fines') ?></span><strong data-summary="total_fines"><?= $snapshot['summary']['total_fines'] ?></strong><small><?= te('All fine records, including voids') ?></small></article>
-      <article><span><?= te('Unpaid fines') ?></span><strong data-summary="unpaid_fines"><?= $snapshot['summary']['unpaid_fines'] ?></strong><small><?= te('Awaiting payment') ?></small></article>
-      <article><span><?= te('Outstanding amount') ?></span><strong data-summary="outstanding_cents"><?= staff_money($snapshot['summary']['outstanding_cents']) ?></strong><small><?= te('Unpaid records only') ?></small></article>
-      <article><span><?= te('Open maintenance') ?></span><strong data-summary="open_maintenance"><?= $snapshot['summary']['open_maintenance'] ?></strong><small><?= te('Open or in progress') ?></small></article>
+      <article><span><?= te('Total fines') ?></span><strong><?= $snapshot['summary']['total_fines'] ?></strong><small><?= te('All fine records, including voids') ?></small></article>
+      <article><span><?= te('Unpaid fines') ?></span><strong><?= $snapshot['summary']['unpaid_fines'] ?></strong><small><?= te('Awaiting payment') ?></small></article>
+      <article><span><?= te('Outstanding amount') ?></span><strong><?= staff_money($snapshot['summary']['outstanding_cents']) ?></strong><small><?= te('Unpaid records only') ?></small></article>
+      <article><span><?= te('Open maintenance') ?></span><strong><?= $snapshot['summary']['open_maintenance'] ?></strong><small><?= te('Open or in progress') ?></small></article>
     </section>
-    <section class="staff-card">
+    <?php $recentFines = array_slice(staff_table_page($snapshot, 'dashboard', ['table' => 'recent-fines'])['rows'], 0, 4); ?>
+    <section class="staff-card" aria-labelledby="staff-recent-heading">
       <div class="staff-section-heading">
-        <div><h2><?= te('My Attendance') ?></h2><p class="staff-muted"><?= te('Check in or out and view your shift history.') ?></p></div>
-        <a class="btn btn-secondary" href="staff-attendance.php"><?= te('Open My Attendance') ?></a>
+        <h2 id="staff-recent-heading"><?= te('Recent fine records') ?></h2>
+        <?php if ($recentFines): ?>
+          <a class="staff-button staff-secondary" href="staff.php?page=fines"><?= te('Manage fines') ?></a>
+        <?php endif; ?>
       </div>
+      <?php if ($recentFines): ?>
+        <ul class="staff-recent-fines" role="list">
+          <?php foreach ($recentFines as $fine): ?>
+            <li>
+              <div>
+                <strong><?= e($fine['code']) ?> · <?= e($fine['plate']) ?></strong>
+                <span class="staff-recent-violation"><?= te($fine['violation']) ?></span>
+              </div>
+              <div>
+                <strong><?= e(staff_money($fine['amount_cents'])) ?></strong>
+                <span class="staff-badge staff-badge--<?= e($fine['status']) ?>"><?= te(STAFF_FINE_STATUSES[$fine['status']]) ?></span>
+              </div>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      <?php else: ?>
+        <div class="staff-recent-empty">
+          <p><?= te('No fine records yet.') ?></p>
+          <a class="staff-button staff-secondary" href="staff.php?page=fines#staff-new"><?= te('New Fine') ?></a>
+        </div>
+      <?php endif; ?>
     </section>
-    <section class="staff-card"><div class="staff-section-heading"><h2><?= te('Recent fine records') ?></h2><a class="btn btn-secondary" href="staff.php?page=fines"><?= te('Manage fines') ?></a></div><div id="staff-recent"></div></section>
     <?php require __DIR__ . '/includes/staff-leave-panel.php'; ?>
   <?php elseif ($page === 'fines' || $page === 'maintenance'): ?>
     <section class="staff-card"><div class="staff-section-heading"><div><h2><?= te($page === 'fines' ? 'Fine records' : 'Maintenance records') ?></h2><span id="staff-record-count" class="staff-muted"></span></div>
@@ -70,17 +94,41 @@ head($pages[$page]);
     </section>
   <?php else: ?>
     <section class="staff-card staff-lookup-card"><h2><?= te('Find a vehicle') ?></h2><form id="staff-lookup" method="get">
-      <input type="hidden" name="page" value="vehicles"><label for="lookup-plate"><?= te('Vehicle plate') ?></label>
-      <div class="staff-lookup-controls"><input id="lookup-plate" name="plate" maxlength="15" placeholder="<?= te('Enter vehicle plate') ?>" value="<?= e(is_string($_GET['plate'] ?? null) ? $_GET['plate'] : '') ?>" required><button class="staff-button"><?= te('Search vehicle') ?></button></div>
-      <p class="staff-help"><?= te('Exact plate match; spaces, hyphens and letter case are ignored.') ?></p></form></section>
-    <div id="staff-lookup-results" aria-live="polite"><p class="staff-empty"><?= te('Enter a plate number to view related records.') ?></p></div>
+      <input type="hidden" name="page" value="vehicles">
+      <div class="staff-lookup-controls">
+        <div>
+          <label for="lookup-plate"><?= te('Vehicle plate') ?></label>
+          <input id="lookup-plate" name="plate" maxlength="15" autocapitalize="characters" spellcheck="false"
+            placeholder="<?= te('Enter vehicle plate') ?>" aria-describedby="lookup-hint lookup-error"
+            value="<?= e(is_string($_GET['plate'] ?? null) ? $_GET['plate'] : '') ?>" required>
+        </div>
+        <div>
+          <label for="lookup-lot"><?= te('Parking location') ?></label>
+          <select id="lookup-lot" name="lot_id" aria-describedby="lookup-error" required>
+            <option value=""><?= te('Select a location') ?></option>
+            <?php foreach ($snapshot['locations'] as $location): ?>
+              <?php if ($location['archived']) continue; ?>
+              <option value="<?= e($location['id']) ?>" <?= ($_GET['lot_id'] ?? '') === (string)$location['id'] ? 'selected' : '' ?>><?= e($location['name']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <button class="staff-button"><?= te('Check parking') ?></button>
+      </div>
+      <p class="staff-help" id="lookup-hint"><?= te('Exact plate match; spaces, hyphens and letter case are ignored.') ?></p>
+      <p class="staff-field-error" id="lookup-error" role="alert" hidden></p>
+      <p class="staff-help" id="lookup-status" role="status"></p>
+    </form></section>
+    <div id="staff-lookup-results"></div>
   <?php endif; ?>
   <noscript><p class="staff-error-banner"><?= te('Enable JavaScript to manage these records.') ?></p></noscript>
 </div>
+<?php if ($page !== 'dashboard'): ?>
 <dialog class="staff-dialog" id="staff-dialog" aria-labelledby="staff-dialog-title">
   <div class="staff-dialog-header"><h2 id="staff-dialog-title"></h2><button type="button" class="staff-button staff-secondary" id="staff-dialog-close"><?= te('Close') ?></button></div>
   <div id="staff-dialog-body"></div>
 </dialog>
-<script type="application/json" id="staff-data"><?= json_encode($snapshot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
-<?php if ($page === 'dashboard') require __DIR__ . '/includes/date-range-dialog.php'; ?>
+<script type="application/json" id="staff-data"><?= json_encode(staff_client_data($snapshot, $page), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
+<?php else: ?>
+  <?php require __DIR__ . '/includes/date-range-dialog.php'; ?>
+<?php endif; ?>
 <?php foot(); ?>

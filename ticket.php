@@ -18,7 +18,7 @@ if ($bookingKey === null) {
 
 $booking = MyParkData::$records['demo_bookings'][$bookingKey];
 $receipt = null;
-if ($booking['user_id'] === $user['id']) {
+if ($booking['user_id'] === $user['id'] && $user['role'] !== 'staff') {
     require_once __DIR__ . '/includes/receipt-data.php';
     receipt_sync();
     $receipt = receipt_for_owner($user['id'], MyParkData::$records['demo_bookings'][$bookingKey]['receipt_id'] ?? null);

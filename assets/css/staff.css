@@ -45,7 +45,45 @@
 .staff-stats small { color: var(--muted-text); font-size: 10px; }
 .staff-card { min-width: 0; max-width: 100%; margin: 0 0 22px; border: 1px solid var(--glass-rim); border-radius: 16px; background: var(--glass-panel); box-shadow: var(--glass-elevation); }
 .staff-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; }
-#leave-requests { scroll-margin-top: 5rem; }
+#leave-requests, #staff-new, #lookup-plate { scroll-margin-top: 6rem; }
+
+.staff-dashboard-top {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.staff-dashboard-top .staff-card {
+  margin: 0;
+  padding: clamp(16px, 3vw, 24px);
+}
+.staff-shift-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.staff-shift-status { font-size: 12px; }
+.staff-shift-status--pending, .staff-shift-status--missing { background: var(--glass-warning-bg); color: var(--glass-warning-text); }
+.staff-shift-status--on_time, .staff-shift-status--late, .staff-shift-status--checked_out { background: var(--glass-success-bg); color: var(--green); }
+.staff-shift-status--rejected { background: var(--glass-error-bg); color: var(--red); }
+.staff-shift-card p { margin: 12px 0 16px; color: var(--muted-text); }
+.staff-shift-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin: 14px 0 18px;
+}
+.staff-shift-facts dt { font-size: 13px; color: var(--muted-text); }
+.staff-shift-facts dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.staff-dashboard-actions { display: grid; align-content: start; gap: 10px; }
+.staff-dashboard-actions h2 { margin-bottom: 2px; }
+.staff-recent-fines { margin: 0; padding: 0 20px; list-style: none; }
+.staff-recent-fines li { display: flex; justify-content: space-between; gap: 12px; padding-block: 12px; border-top: 1px solid var(--border); }
+.staff-recent-fines li > div { display: grid; align-content: start; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.staff-recent-fines li > div:last-child { justify-items: end; text-align: end; }
+.staff-recent-fines .staff-recent-violation { color: var(--muted-text); font-size: 13px; }
+.staff-recent-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 20px 18px; }
+.staff-recent-empty p { margin: 0; color: var(--muted-text); }
+@media (max-width: 640px) {
+  .staff-dashboard-top { grid-template-columns: minmax(0, 1fr); }
+  .staff-shift-card > a { width: 100%; }
+}
 .staff-leave-form { max-width: 38rem; padding: 0 20px 18px; }
 .staff-leave-form .staff-field-error:empty { margin: 0; }
 .staff-leave-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0 12px; }
@@ -65,6 +103,7 @@
 .staff-portal .staff-table tbody tr:hover { background: var(--light-blue); transform: none; }
 .staff-portal .staff-table tr:last-child td { border-bottom: 0; }
 .staff-cell-text { display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.staff-maintenance-progress { color: var(--muted-text); font-size: .82rem; }
 .staff-table [data-column="violation"] .staff-cell-text, .staff-table [data-column="title"] .staff-cell-text { min-width: 140px; }
 .staff-table th[data-column="actions"], .staff-table th[data-column="status"] { width: 1%; }
 .staff-portal .staff-table [data-column="actions"] { text-align: right; }
@@ -87,6 +126,8 @@
 .staff-badge--paid, .staff-badge--completed { background: var(--glass-success-bg); color: var(--green); }
 .staff-badge--void { background: var(--glass-error-bg); color: var(--red); }
 .staff-badge--in_progress { background: var(--glass-tab-surface); color: var(--navy); }
+.staff-priority--soon { background: var(--glass-warning-bg); color: var(--glass-warning-text); }
+.staff-priority--urgent { background: var(--glass-error-bg); color: var(--red); }
 .staff-portal .staff-empty { padding: 38px 20px; text-align: center; color: var(--muted-text); font-size: 13px; white-space: normal; }
 .staff-table-footer { padding: 14px 20px; }
 .staff-portal .staff-dialog { width: min(620px, calc(100% - 28px)); max-height: calc(100dvh - 40px); margin: auto; padding: 24px; overflow: auto; border: 1px solid var(--glass-rim); border-radius: 18px; background: var(--glass-panel); color: var(--text); box-shadow: var(--shadow-hover); }
@@ -107,7 +148,57 @@
 .staff-parking-evidence :is(h3, h4, p, ul) { margin: 0; }
 .staff-unpaid-count { font-weight: 600; }
 .staff-unpaid-list { padding-inline-start: 1.2rem; }
-.staff-fine-issue { padding-top: .75rem; }
+.staff-fine-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  counter-reset: fine-step;
+}
+.staff-fine-progress li {
+  counter-increment: fine-step;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 8px;
+  border-radius: 8px;
+  color: var(--muted-text);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.staff-fine-progress li::before {
+  content: counter(fine-step);
+  font-weight: 700;
+}
+.staff-fine-progress li[aria-current="step"] {
+  background: var(--glass-tab-surface);
+  color: var(--navy);
+  font-weight: 600;
+}
+.staff-fine-step > h3 { margin-top: 0; }
+.staff-fine-step [readonly] { background: var(--glass-control); }
+.staff-fine-review-plate {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 14px;
+  border: 1px solid var(--glass-field-border);
+  border-radius: 10px;
+  background: var(--glass-control);
+  color: var(--navy);
+  font-size: clamp(20px, 5vw, 28px);
+  letter-spacing: .04em;
+  overflow-wrap: anywhere;
+}
+.staff-fine-review img { max-height: 18rem; }
+.staff-portal .staff-payment-link { margin-block: 6px 14px; }
+.staff-fine-detail-actions { margin-top: 18px; border-top: 1px solid var(--border); }
+.staff-fine-detail-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 430px) {
+  .staff-fine-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .staff-field { margin-bottom: 18px; }
 .staff-help { margin: 8px 0 0; color: var(--muted-text); font-size: 11px; line-height: 18px; }
 .staff-field-error { margin: 6px 0 0; color: var(--red); font-size: 12px; line-height: 18px; }
@@ -164,10 +255,27 @@
 .staff-audit ul { padding-left: 18px; overflow-wrap: anywhere; }
 .staff-lookup-card { padding: 20px; }
 .staff-lookup-card h2 { margin-bottom: 18px; }
-.staff-lookup-controls { display: flex; align-items: stretch; gap: 10px; max-width: 600px; }
-.staff-lookup-controls input { flex: 1; }
-.staff-lookup-controls button { flex-shrink: 0; }
-.staff-lookup-summary { margin: 20px 0; font-size: 14px; color: var(--muted-text); overflow-wrap: anywhere; }
+.staff-lookup-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  gap: 12px;
+  max-width: 48rem;
+}
+.staff-lookup-controls > div { min-width: 0; }
+.staff-lookup-result {
+  display: grid;
+  gap: 14px;
+  border-inline-start: 4px solid var(--glass-warning-text);
+  overflow-wrap: anywhere;
+}
+.staff-lookup-result:is([data-parking-status="paid"], [data-parking-status="oku"]) { border-inline-start-color: var(--green); }
+.staff-lookup-result h2, .staff-lookup-result p, .staff-lookup-result dl { margin: 0; }
+.staff-lookup-result > button { justify-self: start; }
+.staff-lookup-history { padding: 14px 20px; }
+.staff-lookup-history > summary { cursor: pointer; font-weight: 600; color: var(--navy); }
+.staff-lookup-history > section { margin: 12px 0 0; }
+.staff-lookup-history h2 { padding: 14px 20px; }
 #staff-lookup-results > .staff-card > h2 { padding: 18px 20px; }
 .staff-footer {
   display: flex;
@@ -229,8 +337,7 @@
   .staff-detail-grid { grid-template-columns: 110px minmax(0, 1fr); }
   .staff-dialog { padding: 18px !important; }
   .staff-dialog :is(input,select,textarea) { font-size: 16px; }
-  .staff-lookup-controls { flex-wrap: wrap; }
-  .staff-lookup-controls input { flex-basis: 100%; font-size: 16px; }
+  .staff-lookup-controls :is(input, select) { font-size: 16px; }
   .staff-footer { padding: 0 16px 20px; }
   .staff-error-banner { flex-wrap: wrap; }
 }
