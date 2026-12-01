@@ -2,6 +2,8 @@
 
 // Keep individual statements below the default XAMPP packet size.
 const MYPARK_DATABASE_PART_BYTES = 256 * 1024;
+require_once __DIR__ . '/database-users.php';
+require_once __DIR__ . '/database-tables.php';
 
 function mypark_database(): PDO {
     static $database;
@@ -61,7 +63,6 @@ final class MyParkData {
         'oku_submissions', 'oku_latest', 'parking_notifications', 'parking_zone_notice_at',
         'pending_registrations',
     ];
-    private const COUNTERS = ['last_booking_id', 'ops_revision', 'staff_revision'];
     private const LEGACY_COLLECTIONS = [
         'demo_users' => 'users', 'demo_lots' => 'lots', 'demo_bookings' => 'bookings',
         'demo_wallets' => 'wallets', 'demo_receipts' => 'receipts', 'demo_reviews' => 'reviews',
@@ -93,12 +94,12 @@ final class MyParkData {
             $lock->execute([$workspace]);
             $newWorkspace = $lock->rowCount() === 1;
             self::$workspaceId = $workspace;
-            self::renameLegacyCollections($database, $workspace);
+            self::migrateWorkspace($database, $workspace);
             $original = self::load($database, $workspace);
             self::$records = $original;
 
             if ($newWorkspace && $legacy) {
-                $keys = [...self::COLLECTIONS, ...self::COUNTERS];
+                $keys = [...self::COLLECTIONS, ...MYPARK_WORKSPACE_COUNTERS];
                 self::$records = array_intersect_key($session, array_fill_keys($keys, true));
                 foreach (self::LEGACY_COLLECTIONS as $old => $new) {
                     if (isset($session[$old])) self::$records[$new] ??= $session[$old];
@@ -135,7 +136,7 @@ final class MyParkData {
                 self::save($database, $original);
                 $database->commit();
 
-                foreach ([...self::COLLECTIONS, ...self::COUNTERS, ...self::LEGACY_KEYS, ...array_keys(self::LEGACY_COLLECTIONS)] as $key) {
+                foreach ([...self::COLLECTIONS, ...MYPARK_WORKSPACE_COUNTERS, ...self::LEGACY_KEYS, ...array_keys(self::LEGACY_COLLECTIONS)] as $key) {
                     unset($_SESSION[$key]);
                 }
                 $_SESSION['mypark_workspace'] = self::$workspaceId;
@@ -200,30 +201,83 @@ final class MyParkData {
         });
     }
 
-    private static function renameLegacyCollections(PDO $database, string $workspace): void {
-        $legacy = array_keys(self::LEGACY_COLLECTIONS);
-        $parameters = implode(', ', array_fill(0, count($legacy), '?'));
-        $query = $database->prepare("SELECT DISTINCT collection FROM mypark_records
-            WHERE workspace_id = ? AND collection IN ($parameters)");
-        $query->execute([$workspace, ...$legacy]);
-        $collections = $query->fetchAll(PDO::FETCH_COLUMN);
-        if (!$collections) return;
+    /** Run under the workspace lock. Keep source rows until every write succeeds. */
+    public static function migrateWorkspace(PDO $db, string $workspace): int {
+        if (!mypark_legacy_records_exist($db)) return 0;
 
-        // The workspace lock covers the copy and removal. A duplicate key aborts
-        // the transaction so existing records are never overwritten.
-        $copyRecords = $database->prepare('INSERT INTO mypark_records (workspace_id, collection, record_key, position, payload)
-            SELECT workspace_id, ?, record_key, position, payload FROM mypark_records
-            WHERE workspace_id = ? AND collection = ?');
-        $copyParts = $database->prepare('INSERT INTO mypark_record_parts (workspace_id, collection, record_key, part_number, bytes)
-            SELECT workspace_id, ?, record_key, part_number, bytes FROM mypark_record_parts
-            WHERE workspace_id = ? AND collection = ?');
-        $remove = $database->prepare('DELETE FROM mypark_records WHERE workspace_id = ? AND collection = ?');
-        foreach ($collections as $old) {
-            $key = [self::LEGACY_COLLECTIONS[$old], $workspace, $old];
-            $copyRecords->execute($key);
-            $copyParts->execute($key);
-            $remove->execute([$workspace, $old]);
+        $moved = mypark_users_migrate($db, $workspace);
+        $query = $db->prepare('SELECT collection, record_key, payload FROM mypark_records
+            WHERE workspace_id = ? ORDER BY collection, position');
+        $query->execute([$workspace]);
+        $legacy = $query->fetchAll();
+        if (!$legacy) return $moved;
+        $parts = $db->prepare('SELECT bytes FROM mypark_record_parts
+            WHERE workspace_id = ? AND collection = ? AND record_key = ? ORDER BY part_number');
+        $records = [];
+        foreach ($legacy as $row) {
+            $collection = self::LEGACY_COLLECTIONS[$row['collection']] ?? $row['collection'];
+            $key = $row['record_key'];
+            $payload = $row['payload'];
+            if ($payload === 'null') {
+                $parts->execute([$workspace, $row['collection'], $key]);
+                $payload = implode('', $parts->fetchAll(PDO::FETCH_COLUMN));
+            }
+            $value = json_decode($payload, true, 512, JSON_THROW_ON_ERROR);
+            if (in_array($collection, MYPARK_WORKSPACE_COUNTERS, true)) {
+                $key = $collection;
+                $collection = 'workspace_counters';
+            } elseif (!in_array($collection, self::COLLECTIONS, true)) {
+                throw new UnexpectedValueException('Unknown legacy record collection. Migration was stopped.');
+            }
+            if ($collection === 'oku_submissions' && isset($value['proof_bytes'])) {
+                mypark_migrate_oku_photo($db, $workspace, mypark_record_key($collection, $key, $value), $value['proof_bytes']);
+                unset($value['proof_bytes']);
+            }
+            if (isset(MYPARK_NATURAL_KEYS[$collection])) {
+                if (MYPARK_TABLES[$collection][2] === null) {
+                    $key = mypark_record_key($collection, $key, $value);
+                } else {
+                    $children = [];
+                    foreach ($value as $childKey => $child) {
+                        $childId = mypark_record_key($collection, $childKey, $child);
+                        if (isset($children[$childId])) throw new RuntimeException("Duplicate legacy ID in $collection.");
+                        $children[$childId] = $child;
+                    }
+                    $value = $children;
+                }
+            }
+            if (array_key_exists($key, $records[$collection] ?? []) && $records[$collection][$key] != $value) {
+                throw new RuntimeException("Conflicting legacy records in $collection.");
+            }
+            $records[$collection][$key] = $value;
         }
+
+        foreach ($records as $collection => $items) {
+            $existing = mypark_collection_load($db, $workspace, $collection);
+            $combined = $existing;
+            foreach ($items as $key => $value) {
+                if (array_key_exists($key, $existing) && $existing[$key] != $value) {
+                    throw new RuntimeException("Existing $collection records conflict with the legacy data.");
+                }
+                $combined[$key] ??= $value;
+            }
+            mypark_collection_save($db, $workspace, $collection, $existing, $combined);
+            $stored = mypark_collection_load($db, $workspace, $collection);
+            // Empty child lists never had any actual records.
+            $grouped = MYPARK_TABLES[$collection][2] !== null;
+            foreach ($items as $key => $value) {
+                if ($grouped && $value === []) continue;
+                if ($collection === 'wallets') {
+                    $value['transactions'] ??= [];
+                    if (($value['pin_attempts'] ?? null) === []) unset($value['pin_attempts']);
+                }
+                if (!array_key_exists($key, $stored) || $stored[$key] != $value) {
+                    throw new RuntimeException("Could not verify the migrated $collection data.");
+                }
+            }
+        }
+        $db->prepare('DELETE FROM mypark_records WHERE workspace_id = ?')->execute([$workspace]);
+        return $moved + count($legacy);
     }
 
     /** Read committed parking records without taking the workspace write lock. */
@@ -258,83 +312,26 @@ final class MyParkData {
     }
 
     private static function load(PDO $database, string $workspace, array $collections = [], ?string $accountKey = null): array {
-        $parameters = [$workspace];
-        $sql = 'SELECT collection, record_key, payload FROM mypark_records WHERE workspace_id = ?';
-        if ($collections) {
-            $collections = [...$collections, ...array_keys(array_intersect(self::LEGACY_COLLECTIONS, $collections))];
-            $sql .= ' AND collection IN (' . implode(', ', array_fill(0, count($collections), '?')) . ')';
-            array_push($parameters, ...$collections);
-        }
-        if ($accountKey !== null) {
-            $sql .= " AND (collection NOT IN ('users', 'demo_users') OR record_key = ?)";
-            $parameters[] = $accountKey;
-        }
-        $query = $database->prepare($sql . ' ORDER BY collection, position');
-        $parts = $database->prepare('SELECT bytes FROM mypark_record_parts
-            WHERE workspace_id = ? AND collection = ? AND record_key = ? ORDER BY part_number');
-        $query->execute($parameters);
-        $data = [];
-        foreach ($query as $row) {
-            $collection = $row['collection'];
-            $payload = $row['payload'];
-            if ($payload === 'null') {
-                $parts->execute([$workspace, $collection, $row['record_key']]);
-                $payload = implode('', $parts->fetchAll(PDO::FETCH_COLUMN));
-            }
-            $collection = self::LEGACY_COLLECTIONS[$collection] ?? $collection;
-            $value = json_decode($payload, true, 512, JSON_THROW_ON_ERROR);
-            if (in_array($collection, self::COUNTERS, true)) {
-                $data[$collection] = $value;
-            } elseif (in_array($collection, self::COLLECTIONS, true)) {
-                if ($collection === 'oku_submissions' && isset($value['proof_bytes'])) {
-                    $bytes = base64_decode($value['proof_bytes'], true);
-                    if ($bytes === false) throw new UnexpectedValueException('Invalid stored OKU proof.');
-                    $value['proof_bytes'] = $bytes;
-                }
-                $data[$collection][$row['record_key']] = $value;
-            }
+        $data = $collections ? [] : mypark_table_load($database, $workspace, 'workspace_counters');
+        foreach ($collections ?: self::COLLECTIONS as $collection) {
+            $rows = $collection === 'users'
+                ? mypark_users_load($database, $workspace, $accountKey)
+                : mypark_collection_load($database, $workspace, $collection);
+            if ($rows) $data[$collection] = $rows;
         }
         return $data;
     }
 
     private static function save(PDO $database, array $original): void {
         if (self::$records === $original) return;
-        $write = $database->prepare('INSERT INTO mypark_records (workspace_id, collection, record_key, position, payload)
-            VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE position = VALUES(position), payload = VALUES(payload)');
-        $delete = $database->prepare('DELETE FROM mypark_records WHERE workspace_id = ? AND collection = ? AND record_key = ?');
-        $writePart = $database->prepare('INSERT INTO mypark_record_parts (workspace_id, collection, record_key, part_number, bytes)
-            VALUES (?, ?, ?, ?, ?)');
-        $deleteParts = $database->prepare('DELETE FROM mypark_record_parts WHERE workspace_id = ? AND collection = ? AND record_key = ?');
-
-        foreach ([...self::COLLECTIONS, ...self::COUNTERS] as $collection) {
-            $previous = $original[$collection] ?? [];
-            $current = self::$records[$collection] ?? [];
-            if ($previous === $current) continue;
-            if (in_array($collection, self::COUNTERS, true)) {
-                $previous = isset($original[$collection]) ? ['value' => $previous] : [];
-                $current = isset(self::$records[$collection]) ? ['value' => $current] : [];
-            }
-
-            $previousOrder = array_flip(array_keys($previous));
-            foreach (array_keys(array_diff_key($previous, $current)) as $key) {
-                $delete->execute([self::$workspaceId, $collection, (string)$key]);
-            }
-            $position = 0;
-            foreach ($current as $key => $value) {
-                if (($previousOrder[$key] ?? null) !== $position || $previous[$key] !== $value) {
-                    $payload = json_encode($value, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PRESERVE_ZERO_FRACTION);
-                    $record = [self::$workspaceId, $collection, (string)$key];
-                    $split = strlen($payload) > MYPARK_DATABASE_PART_BYTES;
-                    $write->execute([...$record, $position, $split ? 'null' : $payload]);
-                    $deleteParts->execute($record);
-                    if ($split) {
-                        foreach (str_split($payload, MYPARK_DATABASE_PART_BYTES) as $part => $bytes) {
-                            $writePart->execute([...$record, $part, $bytes]);
-                        }
-                    }
-                }
-                $position++;
-            }
+        $workspace = self::$workspaceId;
+        mypark_users_save($database, $workspace, $original['users'] ?? [], self::$records['users'] ?? []);
+        foreach (self::COLLECTIONS as $collection) {
+            if ($collection === 'users') continue;
+            mypark_collection_save($database, $workspace, $collection, $original[$collection] ?? [], self::$records[$collection] ?? []);
         }
+        $keys = array_fill_keys(MYPARK_WORKSPACE_COUNTERS, true);
+        mypark_table_save($database, $workspace, 'workspace_counters',
+            array_intersect_key($original, $keys), array_intersect_key(self::$records, $keys));
     }
 }

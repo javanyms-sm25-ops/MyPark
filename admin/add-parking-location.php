@@ -49,27 +49,19 @@ $capacityError = $errorMessage === $capacityMessage;
 $okuCapacityError = $errorMessage === OPS_OKU_CAPACITY_ERROR;
 $zoneError = $errorMessage === OPS_LOCATION_ZONE_ERROR;
 $coordinateError = in_array($errorMessage, [OPS_LOCATION_LATITUDE_ERROR, OPS_LOCATION_LONGITUDE_ERROR], true);
-$coordinateFields = [
-    'lat' => ['Latitude', 90, OPS_LOCATION_LATITUDE_ERROR],
-    'lng' => ['Longitude', 180, OPS_LOCATION_LONGITUDE_ERROR],
-];
 $title = $editing ? 'Edit parking location' : 'Add parking location';
 $photo = $selected === null ? null : parking_location_photo_src($selected);
-$upcomingShifts = $selected === null ? 0 : (int)attendance_query(mypark_database(), 'SELECT COUNT(*) FROM attendance_shifts
-    WHERE scope = ? AND lot_id = ? AND ends_at > ?', [vehicle_account_scope(), $selected['id'], time()])->fetchColumn();
-$currentBays = $selected === null ? [] : parking_bay_counts($selected,
-    parking_occupancy_by_lot(MyParkData::$records['bookings'])[$selected['id']] ?? []);
 $mapsPath = dirname(__DIR__) . '/config/maps.local.php';
 $mapsConfig = is_file($mapsPath) ? require $mapsPath : [];
-head($title);
+head($title, 'parking-location-editor');
 ?>
 <link rel="stylesheet" href="assets/css/dashboard.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/dashboard.css') ?>">
 <link rel="stylesheet" href="assets/css/profile.css">
 <div class="operations-page">
-  <div class="ops-location-page-links">
+  <div class="ops-location-heading">
+    <h1><?= te($title) ?></h1>
     <a class="btn btn-secondary" href="admin/parking-locations.php"><?= te('Back to parking locations') ?></a>
   </div>
-  <h1><?= te($title) ?></h1>
   <?php if ($errorMessage !== '' && !$capacityError && !$okuCapacityError && !$zoneError && !$coordinateError): ?><p class="error" role="alert"><?= te($errorMessage) ?></p><?php endif; ?>
   <?php if ($showForm): ?>
     <form class="card ops-location-form" id="location-form" method="post" action="<?= e($page) ?>" enctype="multipart/form-data"
@@ -78,31 +70,14 @@ head($title);
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <input type="hidden" name="action" value="<?= $editing ? 'update_lot' : 'add_lot' ?>">
       <?php if ($editing): ?><input type="hidden" name="id" value="<?= e($id) ?>"><?php endif; ?>
-      <section class="profile-photo-editor ops-location-photo" data-photo-drop aria-labelledby="location-photo-heading">
-        <div class="profile-avatar-frame">
-          <img class="profile-avatar" data-photo-preview alt="<?= te('Parking location photo') ?>"
-            <?php if ($photo !== null): ?>src="<?= e($photo) ?>"<?php else: ?>hidden<?php endif; ?>>
-          <span class="profile-avatar-initial" data-photo-initial aria-hidden="true" <?= $photo !== null ? 'hidden' : '' ?>>P</span>
-        </div>
-        <div class="profile-photo-content">
-          <h2 id="location-photo-heading"><?= te('Parking location photo') ?></h2>
-          <div class="profile-photo-controls">
-            <input class="validation-sr-only" id="location-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp"
-              aria-describedby="location-photo-hint location-photo-feedback">
-            <label for="location-photo" class="btn btn-secondary profile-photo-action"><?= te($photo === null ? 'Choose photo' : 'Change photo') ?></label>
-          </div>
-          <p class="profile-photo-hint" id="location-photo-hint"><?= te('JPG, PNG or WebP, up to 2 MB.') ?>
-            <span class="profile-drop-hint"><?= te('You can also drag and drop a photo here.') ?></span>
-          </p>
-          <p class="profile-photo-filename" data-photo-filename role="status"></p>
-          <p class="field-feedback" id="location-photo-feedback" aria-live="polite" aria-atomic="true"></p>
-        </div>
-      </section>
+      <input type="hidden" name="lat" value="<?= e($fields['lat']) ?>">
+      <input type="hidden" name="lng" value="<?= e($fields['lng']) ?>">
+      <input type="hidden" name="google_place_id" value="<?= e($fields['google_place_id']) ?>">
       <div class="ops-location-fields">
         <label><?= te('Name') ?><input name="name" value="<?= e($fields['name']) ?>" required></label>
         <label><?= te('City') ?><input name="city" value="<?= e($fields['city']) ?>" required></label>
-        <label><?= te('Address') ?><input name="address" value="<?= e($fields['address']) ?>" required></label>
-        <div>
+        <label class="ops-location-wide-field"><?= te('Address') ?><input name="address" value="<?= e($fields['address']) ?>" required></label>
+        <div class="ops-location-wide-field">
           <label for="location-zone"><?= te('Location zone') ?></label>
           <select id="location-zone" name="zone" required aria-describedby="location-zone-hint<?= $zoneError ? ' location-zone-error' : '' ?>"
                   <?= $zoneError ? 'aria-invalid="true"' : '' ?>>
@@ -129,58 +104,46 @@ head($title);
                  value="<?= e($fields['oku_capacity']) ?>" required
                  aria-describedby="location-oku-capacity-hint location-oku-capacity-feedback"
                  <?= $okuCapacityError ? 'aria-invalid="true"' : '' ?>>
-          <p class="hint" id="location-oku-capacity-hint"><?= te('OKU bays are included in the total number of spaces.') ?></p>
           <p class="field-feedback" id="location-oku-capacity-feedback" aria-live="polite"
              data-message="<?= te(OPS_OKU_CAPACITY_ERROR) ?>"><?= $okuCapacityError ? te(OPS_OKU_CAPACITY_ERROR) : '' ?></p>
         </div>
+        <p class="hint ops-location-wide-field ops-location-capacity-hint" id="location-oku-capacity-hint"><?= te('OKU bays are included in the total number of spaces.') ?></p>
       </div>
-      <section class="card" data-location-impact aria-labelledby="location-impact-title"
-        data-current-zone="<?= e($selected === null ? '' : parking_lot_zone($selected)) ?>"
-        data-paid-occupied="<?= e(array_sum(array_column(array_diff_key($currentBays, ['oku' => true]), 'occupied'))) ?>"
-        data-oku-occupied="<?= e($currentBays['oku']['occupied'] ?? 0) ?>">
-        <h2 id="location-impact-title"><?= te('Before you save') ?></h2>
-        <?php if ($selected !== null): ?>
-          <p><?= te('Current paid bays available: {count}', ['count' => parking_paid_bays_available($currentBays) ?? t('Capacity unavailable')]) ?>
-            · <?= te('Current OKU bays available: {count}', ['count' => $currentBays['oku']['available'] ?? t('Capacity unavailable')]) ?></p>
-        <?php endif; ?>
-        <p data-impact-availability role="status"></p>
-        <p class="hint"><?= te('Availability uses the active sessions at page load. The server checks again when you save.') ?></p>
-        <p class="hint"><?= te('Zone rates apply to new parking sessions. Existing charges stay recorded.') ?></p>
-        <?php if ($upcomingShifts): ?><p><?= te('{count} active or upcoming shifts keep their original assignment and check-in location.', ['count' => $upcomingShifts]) ?></p><?php endif; ?>
-      </section>
-      <section aria-labelledby="location-position-heading">
+      <section class="ops-location-position" aria-labelledby="location-position-heading">
         <h2 id="location-position-heading"><?= te('Map position') ?></h2>
         <div class="ops-place-search" data-place-search hidden>
           <div data-place-search-input></div>
           <p class="hint parking-search-status" data-place-search-status role="status"></p>
         </div>
-        <label for="location-google-place-id"><?= te('Google Place ID (optional)') ?></label>
-        <input id="location-google-place-id" name="google_place_id" value="<?= e($fields['google_place_id']) ?>"
-               pattern="[A-Za-z0-9_\-]+" maxlength="255" autocomplete="off" aria-describedby="location-google-place-help">
-        <p class="hint" id="location-google-place-help"><?= te('Choose a Google search result to fill in its Place ID, or paste a verified ID.') ?></p>
-        <p class="hint" data-location-map-status role="status"><?= te('Choose a pin on the map or enter the coordinates below.') ?></p>
+        <p class="hint" data-location-map-status role="status" tabindex="-1"><?= te('Choose a location on the map.') ?></p>
+        <p class="field-feedback" data-location-map-error role="alert" <?= $coordinateError ? '' : 'hidden' ?>><?= $coordinateError ? te('Choose a location on the map before saving.') : '' ?></p>
         <div class="ops-location-map" data-location-map role="region" aria-label="<?= te('Parking map') ?>" hidden></div>
-        <fieldset class="ops-location-coordinates" aria-describedby="location-coordinates-help">
-          <legend><?= te('Location coordinates') ?></legend>
-          <p class="hint" id="location-coordinates-help"><?= te('Both coordinates are required. Use decimal degrees and check that they match the parking address.') ?></p>
-          <div class="ops-coordinate-fields">
-            <?php foreach ($coordinateFields as $field => [$label, $limit, $message]): ?>
-              <?php $invalid = $errorMessage === $message; ?>
-              <div>
-                <label for="location-<?= e($field) ?>"><?= te($label) ?></label>
-                <input id="location-<?= e($field) ?>" name="<?= e($field) ?>" type="number" inputmode="decimal"
-                  min="<?= -$limit ?>" max="<?= $limit ?>" step="any" value="<?= e($fields[$field]) ?>" required
-                  aria-describedby="location-coordinates-help<?= $invalid ? ' location-' . e($field) . '-error' : '' ?>"
-                  <?= $invalid ? 'aria-invalid="true"' : '' ?>>
-                <?php if ($invalid): ?><p class="field-feedback" id="location-<?= e($field) ?>-error" role="alert"><?= te($message) ?></p><?php endif; ?>
-              </div>
-            <?php endforeach; ?>
-          </div>
-        </fieldset>
       </section>
-      <div class="ops-location-submit">
-        <?php if ($editing): ?><a class="btn btn-secondary" href="admin/parking-locations.php"><?= te('Cancel') ?></a><?php endif; ?>
-        <button type="submit"><?= te($editing ? 'Save changes' : 'Add location') ?></button>
+      <div class="ops-location-actions">
+        <section class="profile-photo-editor ops-location-photo" data-photo-drop aria-labelledby="location-photo-heading">
+          <div class="profile-avatar-frame">
+            <img class="profile-avatar" data-photo-preview alt="<?= te('Parking location photo') ?>"
+              <?php if ($photo !== null): ?>src="<?= e($photo) ?>"<?php else: ?>hidden<?php endif; ?>>
+            <span class="profile-avatar-initial" data-photo-initial aria-hidden="true" <?= $photo !== null ? 'hidden' : '' ?>>P</span>
+          </div>
+          <div class="profile-photo-content">
+            <div>
+              <h2 id="location-photo-heading"><?= te('Parking location photo') ?></h2>
+              <p class="profile-photo-hint" id="location-photo-hint"><?= te('JPG, PNG or WebP, up to 2 MB.') ?></p>
+            </div>
+            <div class="profile-photo-controls">
+              <input class="validation-sr-only" id="location-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp"
+                aria-describedby="location-photo-hint location-photo-feedback">
+              <label for="location-photo" class="btn btn-secondary profile-photo-action"><?= te($photo === null ? 'Choose photo' : 'Change photo') ?></label>
+            </div>
+            <p class="profile-photo-filename" data-photo-filename role="status"></p>
+            <p class="field-feedback" id="location-photo-feedback" aria-live="polite" aria-atomic="true"></p>
+          </div>
+        </section>
+        <div class="ops-location-submit">
+          <a class="btn btn-secondary" href="admin/parking-locations.php"><?= te('Cancel') ?></a>
+          <button type="submit"><?= te($editing ? 'Save changes' : 'Add location') ?></button>
+        </div>
       </div>
     </form>
   <?php endif; ?>

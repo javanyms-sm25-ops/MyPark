@@ -63,6 +63,13 @@ $accounts = [
     7 => ['id' => 7, 'role' => 'staff', 'name' => 'Fictional Ravi', 'blocked' => false],
     8 => ['id' => 8, 'role' => 'staff', 'name' => 'Fictional Mei', 'blocked' => false],
 ];
+// Fixtures must satisfy the same normalized account columns as real users.
+$fixturePassword = password_hash('FictionalPass1!', PASSWORD_DEFAULT);
+foreach ($accounts as $id => &$account) {
+    $account['email'] = 'staff-' . $id . '@example.test';
+    $account['password'] = $fixturePassword;
+}
+unset($account);
 $testDatabase = getenv('MYPARK_DB_NAME');
 expect(is_string($testDatabase) && preg_match('/\Amypark_test_[a-z0-9_]+\z/D', $testDatabase) === 1,
     'Set MYPARK_DB_NAME to a disposable mypark_test_ database initialized with sql/database.sql.');

@@ -41,11 +41,11 @@ function vehicle_store(int $userId): PDO {
 
 function vehicle_snapshot(PDO $database, int $userId): array {
     $owner = [vehicle_account_scope(), $userId];
-    $query = $database->prepare('SELECT id, plate, name FROM member_vehicles WHERE account_scope = ? AND member_id = ? ORDER BY position');
+    $query = $database->prepare('SELECT id, plate, name FROM users_vehicles WHERE account_scope = ? AND member_id = ? ORDER BY position');
     $query->execute($owner);
     $vehicles = [];
     foreach ($query as $vehicle) $vehicles[$vehicle['id']] = ['plate' => $vehicle['plate'], 'name' => $vehicle['name']];
-    $query = $database->prepare('SELECT default_vehicle_id, selected_vehicle_id FROM member_vehicle_preferences WHERE account_scope = ? AND member_id = ?');
+    $query = $database->prepare('SELECT default_vehicle_id, selected_vehicle_id FROM users_vehicle_preferences WHERE account_scope = ? AND member_id = ?');
     $query->execute($owner);
     $preferences = $query->fetch();
     $default = $preferences['default_vehicle_id'] ?? null;
@@ -128,22 +128,22 @@ function change_saved_vehicle(int $userId, array $input): array {
                 }
                 if ($action === 'add') {
                     $id = 'v-' . bin2hex(random_bytes(12));
-                    $query = $database->prepare('INSERT INTO member_vehicles (account_scope, member_id, id, plate, plate_key, name) VALUES (?, ?, ?, ?, ?, ?)');
+                    $query = $database->prepare('INSERT INTO users_vehicles (account_scope, member_id, id, plate, plate_key, name) VALUES (?, ?, ?, ?, ?, ?)');
                     $query->execute([...$owner, $id, $plate, vehicle_plate_key($plate), $name]);
                     $default ??= $id;
                     $selected ??= $id;
                 } else {
-                    $query = $database->prepare('UPDATE member_vehicles SET plate = ?, plate_key = ?, name = ? WHERE account_scope = ? AND member_id = ? AND id = ?');
+                    $query = $database->prepare('UPDATE users_vehicles SET plate = ?, plate_key = ?, name = ? WHERE account_scope = ? AND member_id = ? AND id = ?');
                     $query->execute([$plate, vehicle_plate_key($plate), $name, ...$owner, $id]);
                 }
                 $message = $action === 'add' ? 'Vehicle added.' : 'Vehicle updated.';
             }
-            $query = $database->prepare('INSERT INTO member_vehicle_preferences (default_vehicle_id, selected_vehicle_id, account_scope, member_id)
+            $query = $database->prepare('INSERT INTO users_vehicle_preferences (default_vehicle_id, selected_vehicle_id, account_scope, member_id)
                 VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE default_vehicle_id = VALUES(default_vehicle_id),
                 selected_vehicle_id = VALUES(selected_vehicle_id)');
             $query->execute([$default, $selected, ...$owner]);
             if ($action === 'delete') {
-                $query = $database->prepare('DELETE FROM member_vehicles WHERE account_scope = ? AND member_id = ? AND id = ?');
+                $query = $database->prepare('DELETE FROM users_vehicles WHERE account_scope = ? AND member_id = ? AND id = ?');
                 $query->execute([...$owner, $id]);
             }
             return ['id' => $id, 'message' => $message];

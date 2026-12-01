@@ -29,12 +29,12 @@ function mypark_import_legacy(PDO $database, string $oldScope, array $session): 
     require_once __DIR__ . '/vehicles.php';
     $workspace = MyParkData::workspace();
     if ($oldScope !== '' && ($vehicles = mypark_legacy_sqlite('vehicles.sqlite3'))) {
-        foreach (['member_vehicles', 'member_vehicle_preferences'] as $table) {
+        foreach (['member_vehicles' => 'users_vehicles', 'member_vehicle_preferences' => 'users_vehicle_preferences'] as $table => $target) {
             $sql = 'SELECT * FROM ' . $table . ' WHERE account_scope = ?';
             if ($table === 'member_vehicles') $sql .= ' ORDER BY rowid';
             foreach (mypark_legacy_rows($vehicles, $sql, $oldScope) as $row) {
                 $row['account_scope'] = $workspace;
-                mypark_copy_legacy_row($database, $table, $row);
+                mypark_copy_legacy_row($database, $target, $row);
             }
         }
     }
@@ -48,11 +48,11 @@ function mypark_import_legacy(PDO $database, string $oldScope, array $session): 
 
 function mypark_import_session_vehicles(PDO $database, int $memberId, array $rows, ?string $oldDefault): void {
     $owner = [MyParkData::workspace(), $memberId];
-    $exists = $database->prepare('SELECT 1 FROM member_vehicle_preferences WHERE account_scope = ? AND member_id = ?');
+    $exists = $database->prepare('SELECT 1 FROM users_vehicle_preferences WHERE account_scope = ? AND member_id = ?');
     $exists->execute($owner);
     if ($exists->fetchColumn()) return;
 
-    $insert = $database->prepare('INSERT INTO member_vehicles (account_scope, member_id, id, plate, plate_key, name) VALUES (?, ?, ?, ?, ?, ?)');
+    $insert = $database->prepare('INSERT INTO users_vehicles (account_scope, member_id, id, plate, plate_key, name) VALUES (?, ?, ?, ?, ?, ?)');
     $idsByPlate = [];
     $default = null;
     foreach ($rows as $id => $row) {
@@ -69,7 +69,7 @@ function mypark_import_session_vehicles(PDO $database, int $memberId, array $row
         if ((string)$id === $oldDefault) $default = $idsByPlate[$key];
     }
     $default ??= reset($idsByPlate) ?: null;
-    $preferences = $database->prepare('INSERT INTO member_vehicle_preferences (account_scope, member_id, default_vehicle_id, selected_vehicle_id) VALUES (?, ?, ?, ?)');
+    $preferences = $database->prepare('INSERT INTO users_vehicle_preferences (account_scope, member_id, default_vehicle_id, selected_vehicle_id) VALUES (?, ?, ?, ?)');
     $preferences->execute([...$owner, $default, $default]);
 }
 

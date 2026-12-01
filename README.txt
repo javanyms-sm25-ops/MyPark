@@ -11,11 +11,29 @@ Requires PHP 8.1+ with pdo_mysql. config/database.php defaults to the local
 XAMPP server (127.0.0.1:3306, mypark_sabah, root with a blank password).
 MYPARK_DB_HOST, MYPARK_DB_PORT, MYPARK_DB_NAME, MYPARK_DB_USER and
 MYPARK_DB_PASSWORD can override those settings in the PHP environment.
-Reimport sql/database.sql when updating an existing MyPark database. This file
+Reimport sql/database.sql when updating an existing MyPark database. This also
+renames member_vehicles and member_vehicle_preferences to users_vehicles and
+users_vehicle_preferences, preserving the saved vehicles and preferences. This file
 includes the attendance tables, optional shift lunch-break columns and public
 holiday settings. Super Admin can set dates under Attendance > Public holidays.
 Existing report-only holiday entries keep their original reporting behavior.
 Uploads work with XAMPP's default packet size.
+Accounts are stored in the users table (one row per account), including names,
+email addresses, password hashes, roles, blocked status and contact details.
+Profile photos use user_photo_parts to support the default XAMPP packet size.
+Parking locations, bookings, wallets, wallet transactions, receipts, reviews,
+notifications, OKU submissions and staff records each use dedicated tables.
+For an existing installation, back up the database, then run:
+    C:\xampp\php\php.exe scripts/migrate-records.php
+The script upgrades older dedicated tables to the current column names, then
+migrates any remaining records from mypark_records across all workspaces.
+Location, booking, receipt, user and staff IDs stay the same. Money columns
+store decimal amounts, and account login keys and photo chunks are retained.
+Conflicting rows stop migration. The script can be run again. Existing legacy
+tables remain empty after migration. A fresh schema does not create them.
+Importing database.sql also installs the dedicated tables and seeds the shared
+workspace only when both the corresponding new and legacy records are absent.
+The first website request can migrate its workspace after the tables exist.
 When sharing the project, keep each machine's config/*.local.php files,
 repository metadata, and the legacy SQLite archive outside the shared website.
 
@@ -174,7 +192,7 @@ Approval applies only to parking inside MyPark Sabah.
 
 In phpMyAdmin, pending proof photos are stored in oku_proof_photos. Each
 submission may have multiple rows for its photo. Submission status and reviewer
-details are in mypark_records under collection oku_submissions. The app removes
+details are in the oku_submissions table. The app removes
 the photo when a decision is recorded and retains the review record.
 Reimport sql/database.sql on older installations to create the photo table.
 The app moves existing photo data into the new table when its workspace opens.
@@ -204,8 +222,8 @@ Plates use the existing member booking format (one to three letters, one to four
 digits, optional final letter). Case and whitespace are normalized consistently.
 A database unique constraint prevents duplicate plates within one member account.
 
-MySQL stores vehicles in member_vehicles and selections in
-member_vehicle_preferences. Ownership uses the workspace and member ID. Legacy
+MySQL stores vehicles in users_vehicles and selections in
+users_vehicle_preferences. Ownership uses the workspace and member ID. Legacy
 session vehicles retain their IDs and default. Normalized duplicate legacy plates
 merge into the first saved record. Booking-time plate snapshots stay intact.
 

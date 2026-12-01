@@ -1,47 +1,60 @@
 -- Import this file in XAMPP's phpMyAdmin or with the mysql client.
--- Reimporting creates missing tables without replacing existing records.
+-- For an existing MyPark database, run scripts/migrate-records.php before reimporting.
 CREATE DATABASE IF NOT EXISTS mypark_sabah CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE mypark_sabah;
+
+-- Upgrade existing installations to the users vehicle table names.
+SET @mypark_vehicle_rename = (
+    SELECT GROUP_CONCAT(CONCAT(names.old_name, ' TO ', names.new_name) ORDER BY names.old_name SEPARATOR ', ')
+    FROM (
+        SELECT 'member_vehicles' AS old_name, 'users_vehicles' AS new_name
+        UNION ALL SELECT 'member_vehicle_preferences', 'users_vehicle_preferences'
+    ) AS names
+    JOIN information_schema.TABLES AS existing
+        ON existing.TABLE_SCHEMA = DATABASE() AND existing.TABLE_NAME = names.old_name
+        AND existing.TABLE_TYPE = 'BASE TABLE'
+);
+EXECUTE IMMEDIATE COALESCE(CONCAT('RENAME TABLE ', @mypark_vehicle_rename), 'DO 0');
+
+-- Workspaces
 
 CREATE TABLE IF NOT EXISTS mypark_workspaces (
     id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY
 ) ENGINE=InnoDB;
 
--- The PHP workflows retain their existing record formats. Each business record
--- is saved independently, keyed by its collection and original array key.
-CREATE TABLE IF NOT EXISTS mypark_records (
-    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    collection VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    record_key VARBINARY(128) NOT NULL,
-    position INT UNSIGNED NOT NULL,
-    payload JSON NOT NULL,
-    PRIMARY KEY (workspace_id, collection, record_key),
-    INDEX mypark_record_order (workspace_id, collection, position),
-    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
-) ENGINE=InnoDB;
+-- Accounts and vehicles
 
-CREATE TABLE IF NOT EXISTS mypark_record_parts (
+CREATE TABLE IF NOT EXISTS users (
+    user_id BIGINT UNSIGNED NOT NULL,
+    full_name TEXT NOT NULL,
+    email VARCHAR(254) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    role ENUM('superadmin', 'admin', 'staff', 'user') NOT NULL,
+    blocked TINYINT UNSIGNED NOT NULL DEFAULT 0 CHECK (blocked IN (0, 1)),
+    phone VARCHAR(50),
+    email_verified_at VARCHAR(40),
+    can_review_oku TINYINT UNSIGNED CHECK (can_review_oku IN (0, 1)),
     workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    collection VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    record_key VARBINARY(128) NOT NULL,
+    login_key VARBINARY(128) NOT NULL,
+    position INT UNSIGNED NOT NULL,
+    metadata JSON NOT NULL,
+    PRIMARY KEY (workspace_id, user_id),
+    UNIQUE KEY users_login_key (workspace_id, login_key),
+    UNIQUE KEY users_email (workspace_id, email),
+    INDEX users_order (workspace_id, position),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_photo_parts (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
     part_number INT UNSIGNED NOT NULL,
     bytes MEDIUMBLOB NOT NULL,
-    PRIMARY KEY (workspace_id, collection, record_key, part_number),
-    FOREIGN KEY (workspace_id, collection, record_key)
-        REFERENCES mypark_records (workspace_id, collection, record_key) ON DELETE CASCADE
+    PRIMARY KEY (workspace_id, user_id, part_number),
+    FOREIGN KEY (workspace_id, user_id) REFERENCES users (workspace_id, user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- OKU proof photos are private and remain attached only while awaiting review.
-CREATE TABLE IF NOT EXISTS oku_proof_photos (
-    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    submission_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    part_number SMALLINT UNSIGNED NOT NULL,
-    bytes MEDIUMBLOB NOT NULL,
-    PRIMARY KEY (workspace_id, submission_id, part_number),
-    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS member_vehicles (
+CREATE TABLE IF NOT EXISTS users_vehicles (
     account_scope VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     member_id BIGINT UNSIGNED NOT NULL,
     id VARBINARY(128) NOT NULL,
@@ -54,7 +67,7 @@ CREATE TABLE IF NOT EXISTS member_vehicles (
     FOREIGN KEY (account_scope) REFERENCES mypark_workspaces (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS member_vehicle_preferences (
+CREATE TABLE IF NOT EXISTS users_vehicle_preferences (
     account_scope VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     member_id BIGINT UNSIGNED NOT NULL,
     default_vehicle_id VARBINARY(128),
@@ -62,23 +75,259 @@ CREATE TABLE IF NOT EXISTS member_vehicle_preferences (
     PRIMARY KEY (account_scope, member_id),
     FOREIGN KEY (account_scope) REFERENCES mypark_workspaces (id),
     FOREIGN KEY (account_scope, member_id, default_vehicle_id)
-        REFERENCES member_vehicles (account_scope, member_id, id),
+        REFERENCES users_vehicles (account_scope, member_id, id),
     FOREIGN KEY (account_scope, member_id, selected_vehicle_id)
-        REFERENCES member_vehicles (account_scope, member_id, id)
+        REFERENCES users_vehicles (account_scope, member_id, id)
 ) ENGINE=InnoDB;
 
--- Maintenance photos are private and read only when a Staff member opens a record.
-CREATE TABLE IF NOT EXISTS staff_maintenance_photo_parts (
-    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    record_id BIGINT UNSIGNED NOT NULL,
-    part_number INT UNSIGNED NOT NULL,
-    mime VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    bytes MEDIUMBLOB NOT NULL,
-    PRIMARY KEY (workspace_id, record_id, part_number),
+CREATE TABLE IF NOT EXISTS pending_registrations (
+    `token_hash` VARBINARY(64) NOT NULL,
+    `account_name` MEDIUMTEXT NULL,
+    `account_email` VARCHAR(254) NULL,
+    `account_password` VARCHAR(255) NULL,
+    `expires_at` BIGINT NULL,
+    `password_attempts` BIGINT NULL,
+    `workspace_id` VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `position` INT UNSIGNED NOT NULL,
+    `metadata` JSON NULL,
+    PRIMARY KEY (workspace_id, `token_hash`),
     FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Parking and accessibility
+
+CREATE TABLE IF NOT EXISTS parking_locations (
+    `location_id` BIGINT UNSIGNED NOT NULL,
+    `name` MEDIUMTEXT NULL,
+    `city` MEDIUMTEXT NULL,
+    `address` MEDIUMTEXT NULL,
+    `lat` DOUBLE NULL,
+    `lng` DOUBLE NULL,
+    `capacity` BIGINT NULL,
+    `oku_capacity` BIGINT NULL,
+    `rate` DECIMAL(12,2) NULL,
+    `zone` VARCHAR(24) NULL,
+    `google_place_id` VARCHAR(255) NULL,
+    `deleted_at` MEDIUMTEXT NULL,
+    `deleted_by` BIGINT NULL,
+    `workspace_id` VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `position` INT UNSIGNED NOT NULL,
+    `metadata` JSON NULL,
+    PRIMARY KEY (workspace_id, `location_id`),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS parking_location_photo_parts (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    location_id BIGINT UNSIGNED NOT NULL,
+    part_number INT UNSIGNED NOT NULL,
+    bytes MEDIUMBLOB NOT NULL,
+    PRIMARY KEY (workspace_id, location_id, part_number),
+    FOREIGN KEY (workspace_id, location_id) REFERENCES parking_locations (workspace_id, location_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Staff fine photos remain attached for evidence, including after a fine is voided.
+CREATE TABLE IF NOT EXISTS bookings (
+    `booking_id` BIGINT UNSIGNED NOT NULL,
+    `user_id` BIGINT NULL,
+    `lot_id` BIGINT NULL,
+    `vehicle_id` MEDIUMTEXT NULL,
+    `plate` VARCHAR(128) NULL,
+    `status` VARCHAR(32) NULL,
+    `hours` DOUBLE NULL,
+    `fee` DECIMAL(12,2) NULL,
+    `paid_amount_cents` BIGINT NULL,
+    `created_at` MEDIUMTEXT NULL,
+    `expires_at` BIGINT NULL,
+    `bay_type` VARCHAR(24) NULL,
+    `booked_bay_type` VARCHAR(24) NULL,
+    `receipt_id` VARCHAR(32) NULL,
+    `user` MEDIUMTEXT NULL,
+    `lot` MEDIUMTEXT NULL,
+    `city` MEDIUMTEXT NULL,
+    `slot` MEDIUMTEXT NULL,
+    `reminded_for_expiry` BIGINT NULL,
+    `workspace_id` VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `position` INT UNSIGNED NOT NULL,
+    `metadata` JSON NULL,
+    PRIMARY KEY (workspace_id, `booking_id`),
+    INDEX (workspace_id, user_id),
+    INDEX (workspace_id, lot_id),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS parking_notifications (
+    `notification_id` VARBINARY(32) NOT NULL,
+    `user_id` BIGINT UNSIGNED NOT NULL,
+    `type` VARCHAR(32) NULL,
+    `created_at` BIGINT NULL,
+    `read` TINYINT UNSIGNED NULL,
+    `booking_id` BIGINT NULL,
+    `lot_id` BIGINT NULL,
+    `expires_at` BIGINT NULL,
+    `location` MEDIUMTEXT NULL,
+    `plate` VARCHAR(128) NULL,
+    `amount_cents` BIGINT NULL,
+    `compound` MEDIUMTEXT NULL,
+    `workspace_id` VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `group_position` INT UNSIGNED NOT NULL,
+    `position` INT UNSIGNED NOT NULL,
+    `metadata` JSON NULL,
+    PRIMARY KEY (workspace_id, `user_id`, `notification_id`),
+    INDEX (workspace_id, lot_id),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS parking_zone_notices (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `user_id` BIGINT UNSIGNED NOT NULL,
+    group_position INT UNSIGNED NOT NULL,
+    `lot_id` BIGINT UNSIGNED NOT NULL,
+    position INT UNSIGNED NOT NULL,
+    `notified_at` BIGINT NULL,
+    metadata JSON NULL,
+    PRIMARY KEY (workspace_id, `user_id`, `lot_id`),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS oku_submissions (
+    `submission_id` VARBINARY(32) NOT NULL,
+    `member_id` BIGINT NULL,
+    `status` VARCHAR(32) NULL,
+    `submitted_at` BIGINT NULL,
+    `proof_mime` VARCHAR(64) NULL,
+    `reviewer_id` BIGINT NULL,
+    `reviewer_name` MEDIUMTEXT NULL,
+    `reviewed_at` BIGINT NULL,
+    `reason` MEDIUMTEXT NULL,
+    `workspace_id` VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `position` INT UNSIGNED NOT NULL,
+    `metadata` JSON NULL,
+    PRIMARY KEY (workspace_id, `submission_id`),
+    INDEX (workspace_id, member_id),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS oku_latest (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `member_id` BIGINT UNSIGNED NOT NULL,
+    position INT UNSIGNED NOT NULL,
+    `submission_id` MEDIUMTEXT NULL,
+    metadata JSON NULL,
+    PRIMARY KEY (workspace_id, `member_id`),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS oku_proof_photos (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    submission_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    part_number SMALLINT UNSIGNED NOT NULL,
+    bytes MEDIUMBLOB NOT NULL,
+    PRIMARY KEY (workspace_id, submission_id, part_number),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Wallet and receipts
+
+CREATE TABLE IF NOT EXISTS wallets (
+    `user_id` BIGINT UNSIGNED NOT NULL,
+    `balance` DECIMAL(16,2) NULL,
+    `pin_hash` VARCHAR(255) NULL,
+    `workspace_id` VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `position` INT UNSIGNED NOT NULL,
+    `metadata` JSON NULL,
+    PRIMARY KEY (workspace_id, `user_id`),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS wallet_transactions (
+    `user_id` BIGINT UNSIGNED NOT NULL,
+    `transaction_id` VARBINARY(128) NOT NULL,
+    `type` VARCHAR(32) NULL,
+    `amount` DECIMAL(16,2) NULL,
+    `status` VARCHAR(32) NULL,
+    `reference` MEDIUMTEXT NULL,
+    `booking_id` BIGINT NULL,
+    `receipt_id` VARCHAR(32) NULL,
+    `compound` MEDIUMTEXT NULL,
+    `plate` VARCHAR(128) NULL,
+    `location` MEDIUMTEXT NULL,
+    `created_at` MEDIUMTEXT NULL,
+    `method` MEDIUMTEXT NULL,
+    `workspace_id` VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `group_position` INT UNSIGNED NOT NULL,
+    `position` INT UNSIGNED NOT NULL,
+    `metadata` JSON NULL,
+    PRIMARY KEY (workspace_id, `user_id`, `transaction_id`),
+    FOREIGN KEY (workspace_id, user_id) REFERENCES wallets (workspace_id, user_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS wallet_pin_attempts (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `user_id` BIGINT UNSIGNED NOT NULL,
+    group_position INT UNSIGNED NOT NULL,
+    `purpose` VARBINARY(128) NOT NULL,
+    position INT UNSIGNED NOT NULL,
+    `count` BIGINT NULL,
+    `until` BIGINT NULL,
+    metadata JSON NULL,
+    PRIMARY KEY (workspace_id, `user_id`, `purpose`),
+    FOREIGN KEY (workspace_id, user_id) REFERENCES wallets (workspace_id, user_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS receipts (
+    `receipt_id` VARBINARY(32) NOT NULL,
+    `user_id` BIGINT UNSIGNED NOT NULL,
+    `number` MEDIUMTEXT NULL,
+    `type` VARCHAR(32) NULL,
+    `amount_cents` BIGINT NULL,
+    `at` BIGINT NULL,
+    `details` JSON NULL,
+    `workspace_id` VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `group_position` INT UNSIGNED NOT NULL,
+    `position` INT UNSIGNED NOT NULL,
+    `metadata` JSON NULL,
+    PRIMARY KEY (workspace_id, `user_id`, `receipt_id`),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Staff operations
+
+CREATE TABLE IF NOT EXISTS staff_fines (
+    `fine_id` BIGINT UNSIGNED NOT NULL,
+    `code` MEDIUMTEXT NULL,
+    `lot_id` BIGINT NULL,
+    `location` MEDIUMTEXT NULL,
+    `plate` VARCHAR(128) NULL,
+    `plate_key` MEDIUMTEXT NULL,
+    `violation` MEDIUMTEXT NULL,
+    `violation_reason` MEDIUMTEXT NULL,
+    `status` VARCHAR(32) NULL,
+    `amount_cents` BIGINT NULL,
+    `occurred_at` MEDIUMTEXT NULL,
+    `occurred_ts` BIGINT NULL,
+    `notes` MEDIUMTEXT NULL,
+    `observation` MEDIUMTEXT NULL,
+    `version` BIGINT NULL,
+    `created_at` MEDIUMTEXT NULL,
+    `updated_at` MEDIUMTEXT NULL,
+    `created_by` BIGINT NULL,
+    `created_by_name` MEDIUMTEXT NULL,
+    `paid_at` MEDIUMTEXT NULL,
+    `paid_amount_cents` BIGINT NULL,
+    `payment_reference` MEDIUMTEXT NULL,
+    `voided_at` MEDIUMTEXT NULL,
+    `void_reason` MEDIUMTEXT NULL,
+    `photo_version` BIGINT NULL,
+    `approved_rate_cents` BIGINT NULL,
+    `parking_evidence` JSON NULL,
+    `workspace_id` VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `position` INT UNSIGNED NOT NULL,
+    `metadata` JSON NULL,
+    PRIMARY KEY (workspace_id, `fine_id`),
+    INDEX (workspace_id, lot_id),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS staff_fine_photo_parts (
     workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     record_id BIGINT UNSIGNED NOT NULL,
@@ -89,7 +338,105 @@ CREATE TABLE IF NOT EXISTS staff_fine_photo_parts (
     FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
 ) ENGINE=InnoDB;
 
--- Employee attendance uses this schema along with the rest of MyPark.
+CREATE TABLE IF NOT EXISTS staff_maintenance (
+    `maintenance_id` BIGINT UNSIGNED NOT NULL,
+    `code` MEDIUMTEXT NULL,
+    `title` MEDIUMTEXT NULL,
+    `description` MEDIUMTEXT NULL,
+    `lot_id` BIGINT NULL,
+    `location` MEDIUMTEXT NULL,
+    `category` MEDIUMTEXT NULL,
+    `priority` MEDIUMTEXT NULL,
+    `status` VARCHAR(32) NULL,
+    `assignee_id` BIGINT NULL,
+    `assignee_name` MEDIUMTEXT NULL,
+    `progress_note` MEDIUMTEXT NULL,
+    `version` BIGINT NULL,
+    `created_at` MEDIUMTEXT NULL,
+    `updated_at` MEDIUMTEXT NULL,
+    `created_by` BIGINT NULL,
+    `created_by_name` MEDIUMTEXT NULL,
+    `deleted_at` MEDIUMTEXT NULL,
+    `photo_version` BIGINT NULL,
+    `workspace_id` VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `position` INT UNSIGNED NOT NULL,
+    `metadata` JSON NULL,
+    PRIMARY KEY (workspace_id, `maintenance_id`),
+    INDEX (workspace_id, lot_id),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS staff_maintenance_photo_parts (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    record_id BIGINT UNSIGNED NOT NULL,
+    part_number INT UNSIGNED NOT NULL,
+    mime VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    bytes MEDIUMBLOB NOT NULL,
+    PRIMARY KEY (workspace_id, record_id, part_number),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS staff_leave_requests (
+    `leave_request_id` BIGINT UNSIGNED NOT NULL,
+    `staff_id` BIGINT NULL,
+    `staff_name` MEDIUMTEXT NULL,
+    `start_date` MEDIUMTEXT NULL,
+    `end_date` MEDIUMTEXT NULL,
+    `status` VARCHAR(32) NULL,
+    `reason` MEDIUMTEXT NULL,
+    `submitted_at` MEDIUMTEXT NULL,
+    `reviewer_id` BIGINT NULL,
+    `reviewer_name` MEDIUMTEXT NULL,
+    `reviewed_at` MEDIUMTEXT NULL,
+    `workspace_id` VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `position` INT UNSIGNED NOT NULL,
+    `metadata` JSON NULL,
+    PRIMARY KEY (workspace_id, `leave_request_id`),
+    INDEX (workspace_id, staff_id),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS staff_audit (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `record_ref` VARBINARY(128) NOT NULL,
+    group_position INT UNSIGNED NOT NULL,
+    `record_key` VARBINARY(128) NOT NULL,
+    position INT UNSIGNED NOT NULL,
+    `actor_id` BIGINT NULL,
+    `action` MEDIUMTEXT NULL,
+    `at` MEDIUMTEXT NULL,
+    `actor_name` MEDIUMTEXT NULL,
+    `reason` MEDIUMTEXT NULL,
+    `before` JSON NULL,
+    `after` JSON NULL,
+    metadata JSON NULL,
+    PRIMARY KEY (workspace_id, `record_ref`, `record_key`),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS staff_counters (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `kind` VARBINARY(128) NOT NULL,
+    position INT UNSIGNED NOT NULL,
+    `last_id` BIGINT NULL,
+    metadata JSON NULL,
+    PRIMARY KEY (workspace_id, `kind`),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS staff_requests (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `request_key` VARBINARY(128) NOT NULL,
+    position INT UNSIGNED NOT NULL,
+    `fingerprint` MEDIUMTEXT NULL,
+    `message` MEDIUMTEXT NULL,
+    metadata JSON NULL,
+    PRIMARY KEY (workspace_id, `request_key`),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Attendance
+
 CREATE TABLE IF NOT EXISTS attendance_settings (
     scope VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
     radius_m INT NOT NULL CHECK (radius_m BETWEEN 25 AND 5000),
@@ -121,10 +468,6 @@ CREATE TABLE IF NOT EXISTS attendance_shifts (
     INDEX attendance_shift_report (scope, shift_date, lot_id),
     FOREIGN KEY (scope) REFERENCES mypark_workspaces (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-ALTER TABLE attendance_shifts
-    ADD COLUMN IF NOT EXISTS break_starts_at BIGINT NULL,
-    ADD COLUMN IF NOT EXISTS break_ends_at BIGINT NULL;
 
 CREATE TABLE IF NOT EXISTS attendance_records (
     shift_id BIGINT UNSIGNED PRIMARY KEY,
@@ -192,19 +535,6 @@ CREATE TABLE IF NOT EXISTS attendance_audit (
     FOREIGN KEY (shift_id) REFERENCES attendance_shifts (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Add reporting to both new and existing MariaDB installations.
-ALTER TABLE attendance_requests
-    ADD COLUMN IF NOT EXISTS clarification_reason TEXT,
-    ADD COLUMN IF NOT EXISTS clarifier_id BIGINT UNSIGNED,
-    ADD COLUMN IF NOT EXISTS clarified_at BIGINT,
-    ADD COLUMN IF NOT EXISTS clarification_reply TEXT,
-    ADD COLUMN IF NOT EXISTS replied_at BIGINT;
-
-CREATE INDEX IF NOT EXISTS attendance_shift_location_staff
-    ON attendance_shifts (scope, lot_id, staff_id);
-CREATE INDEX IF NOT EXISTS attendance_request_kind
-    ON attendance_requests (shift_id, kind, id);
-
 CREATE TABLE IF NOT EXISTS attendance_report_policy (
     scope VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
     require_checkout TINYINT UNSIGNED NOT NULL CHECK (require_checkout IN (0, 1)),
@@ -220,59 +550,100 @@ CREATE TABLE IF NOT EXISTS attendance_report_holidays (
     FOREIGN KEY (scope) REFERENCES mypark_workspaces (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Reviews and counters
+
+CREATE TABLE IF NOT EXISTS reviews (
+    `review_id` VARBINARY(128) NOT NULL,
+    `user_id` BIGINT NULL,
+    `rating` BIGINT NULL,
+    `review` MEDIUMTEXT NULL,
+    `at` MEDIUMTEXT NULL,
+    `workspace_id` VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `position` INT UNSIGNED NOT NULL,
+    `metadata` JSON NULL,
+    PRIMARY KEY (workspace_id, `review_id`),
+    INDEX (workspace_id, user_id),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS workspace_counters (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `counter_name` VARBINARY(128) NOT NULL,
+    position INT UNSIGNED NOT NULL,
+    `counter_value` BIGINT NULL,
+    metadata JSON NULL,
+    PRIMARY KEY (workspace_id, `counter_name`),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Add newer attendance fields on existing installations.
+ALTER TABLE attendance_shifts
+    ADD COLUMN IF NOT EXISTS break_starts_at BIGINT NULL,
+    ADD COLUMN IF NOT EXISTS break_ends_at BIGINT NULL;
+
+ALTER TABLE attendance_requests
+    ADD COLUMN IF NOT EXISTS clarification_reason TEXT,
+    ADD COLUMN IF NOT EXISTS clarifier_id BIGINT UNSIGNED,
+    ADD COLUMN IF NOT EXISTS clarified_at BIGINT,
+    ADD COLUMN IF NOT EXISTS clarification_reply TEXT,
+    ADD COLUMN IF NOT EXISTS replied_at BIGINT;
+
+CREATE INDEX IF NOT EXISTS attendance_shift_location_staff
+    ON attendance_shifts (scope, lot_id, staff_id);
+
+CREATE INDEX IF NOT EXISTS attendance_request_kind
+    ON attendance_requests (shift_id, kind, id);
+
 ALTER TABLE attendance_report_holidays
     ADD COLUMN IF NOT EXISTS is_operational TINYINT UNSIGNED NOT NULL DEFAULT 0;
 
--- Use the same workspace lock as PHP when installing the parking location.
+-- Use the same workspace lock as PHP when seeding demo data.
 START TRANSACTION;
 INSERT INTO mypark_workspaces (id) VALUES ('shared')
     ON DUPLICATE KEY UPDATE id = id;
 
--- Keep the usual starting locations on a fresh import. PHP also seeds these
--- defaults when it opens other workspaces.
-SET @mypark_lot_collection = IF(EXISTS (
-    SELECT 1 FROM mypark_records WHERE workspace_id = 'shared' AND collection = 'demo_lots'
-), 'demo_lots', 'lots');
-
-INSERT INTO mypark_records (workspace_id, collection, record_key, position, payload)
-SELECT 'shared', @mypark_lot_collection, defaults.record_key, defaults.position, defaults.payload
-FROM (
-    SELECT '0' AS record_key, 0 AS position, JSON_OBJECT(
-        'id', 1, 'name', 'Kota Kinabalu Waterfront', 'city', 'Kota Kinabalu',
-        'address', 'Jalan Tun Fuad Stephens', 'rate', 1.00, 'capacity', 36,
-        'oku_capacity', 1, 'lat', 5.9804, 'lng', 116.0735
-    ) AS payload
-    UNION ALL
-    SELECT '1', 1, JSON_OBJECT(
-        'id', 2, 'name', 'Sandakan Central Parking', 'city', 'Sandakan',
-        'address', 'Bandar Sandakan', 'rate', 1.00, 'capacity', 24,
-        'lat', 5.8402, 'lng', 118.1179
-    )
-    UNION ALL
-    SELECT '2', 2, JSON_OBJECT(
-        'id', 3, 'name', 'Tawau Tanjung Market', 'city', 'Tawau',
-        'address', 'Jalan Dunlop, Bandar Tawau, 91000', 'rate', 1.00, 'capacity', 30,
-        'lat', 4.2434983, 'lng', 117.8847606
-    )
-) AS defaults
-WHERE NOT EXISTS (
-    SELECT 1 FROM mypark_records
-    WHERE workspace_id = 'shared' AND collection IN ('lots', 'demo_lots')
+-- Existing JSON records must be migrated before inserting default rows.
+SET @mypark_legacy_users = 0, @mypark_legacy_lots = 0;
+SET @mypark_has_legacy = EXISTS (
+    SELECT 1 FROM information_schema.TABLES
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mypark_records' AND TABLE_TYPE = 'BASE TABLE'
 );
+EXECUTE IMMEDIATE IF(@mypark_has_legacy,
+    'SELECT COALESCE(SUM(collection IN (''users'', ''demo_users'')), 0),
+            COALESCE(SUM(collection IN (''lots'', ''demo_lots'')), 0)
+     INTO @mypark_legacy_users, @mypark_legacy_lots FROM mypark_records WHERE workspace_id = ''shared''',
+    'DO 0');
 
--- Keep a stable record key while assigning the next available location ID.
-INSERT INTO mypark_records (workspace_id, collection, record_key, position, payload)
-SELECT 'shared', @mypark_lot_collection, 'tar-umt-sabah', COALESCE(MAX(position) + 1, 0),
-    JSON_OBJECT(
-        'id', COALESCE(MAX(CAST(JSON_VALUE(payload, '$.id') AS UNSIGNED)), 0) + 1,
-        'name', 'TAR UMT Sabah', 'city', 'Kota Kinabalu',
-        'address', 'No. 1, Jalan Alamesra, Alamesra, 88450', 'rate', 1.00,
-        'capacity', 1, 'lat', 6.02849, 'lng', 116.12928
-    )
-FROM mypark_records
-WHERE workspace_id = 'shared' AND collection IN ('lots', 'demo_lots')
-HAVING COUNT(CASE
-    WHEN record_key = 'tar-umt-sabah' OR LOWER(TRIM(JSON_VALUE(payload, '$.name'))) = 'tar umt sabah'
-    THEN 1
-END) = 0;
+-- Start with the four PHP demo accounts and their existing login keys.
+-- Seed only when neither normalized nor legacy accounts exist in this workspace.
+INSERT INTO users (workspace_id, user_id, login_key, position, full_name, email, password_hash, role, metadata)
+SELECT 'shared', demo.id, CAST(demo.id - 1 AS CHAR), demo.id - 1,
+    demo.name, demo.email, demo.password, demo.role, JSON_OBJECT()
+FROM (
+    SELECT 1 AS id, 'Super Admin' AS name, 'superadmin@park.com' AS email, '$2y$10$jvVZLLVr/O0SZwXDWeWyc.tTQJLs/yPP3Y9CfoFfsbk60ujwW7SKu' AS password, 'superadmin' AS role
+    UNION ALL
+    SELECT 2, 'Parking Admin', 'admin@park.com', '$2y$10$VI6jW0EXt9DIhWMC6Vs8vO3yxxn3wCrekPf9lYZqnhUI1VqwgmwDO', 'admin'
+    UNION ALL
+    SELECT 3, 'Parking Staff', 'staff@park.com', '$2y$10$g18IShhGGw6gdwbalo83DOPxu0QPilMYAoqZqAoAjLZLZiaXiutie', 'staff'
+    UNION ALL
+    SELECT 4, 'Parking Member', 'user@park.com', '$2y$10$q.OiTZ3mm041MN52Uxa7TuelKtLFIL9Bwv/pXdobjRUoA.aj9pGEy', 'user'
+) AS demo
+WHERE NOT EXISTS (SELECT 1 FROM users WHERE workspace_id = 'shared')
+    AND @mypark_legacy_users = 0;
+
+-- Seed the standard locations only if there is no existing location data.
+INSERT INTO parking_locations (location_id, name, city, address, lat, lng, capacity, oku_capacity, rate, workspace_id, position)
+SELECT defaults.location_id, defaults.name, defaults.city, defaults.address, defaults.lat, defaults.lng,
+    defaults.capacity, defaults.oku_capacity, defaults.rate, 'shared', defaults.location_id - 1
+FROM (
+    SELECT 1 AS location_id, 'Kota Kinabalu Waterfront' AS name, 'Kota Kinabalu' AS city, 'Jalan Tun Fuad Stephens' AS address,
+        5.9804 AS lat, 116.0735 AS lng, 36 AS capacity, 1 AS oku_capacity, 1.00 AS rate
+    UNION ALL
+    SELECT 2, 'Sandakan Central Parking', 'Sandakan', 'Bandar Sandakan', 5.8402, 118.1179, 24, NULL, 1.00
+    UNION ALL
+    SELECT 3, 'Tawau Tanjung Market', 'Tawau', 'Jalan Dunlop, Bandar Tawau, 91000', 4.2434983, 117.8847606, 30, NULL, 1.00
+    UNION ALL
+    SELECT 4, 'TAR UMT Sabah', 'Kota Kinabalu', 'No. 1, Jalan Alamesra, Alamesra, 88450', 6.02849, 116.12928, 1, NULL, 1.00
+) AS defaults
+WHERE @mypark_legacy_lots = 0 AND NOT EXISTS (SELECT 1 FROM parking_locations WHERE workspace_id = 'shared');
 COMMIT;
