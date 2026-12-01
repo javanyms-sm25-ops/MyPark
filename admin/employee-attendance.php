@@ -13,6 +13,7 @@ if (!in_array($actor['role'], ['admin', 'superadmin'], true)) {
 }
 
 header('Cache-Control: private, no-store');
+$attendanceAjax = ($_SERVER['HTTP_X_MYPARK_ATTENDANCE'] ?? '') === '1';
 $super = $actor['role'] === 'superadmin';
 $now = time();
 $today = date('Y-m-d', $now);
@@ -115,7 +116,11 @@ try {
                         attendance_roster_week($_POST['shift_date'] ?? null, $today), (int)$_POST['lot_id']) . '#weekly-roster',
                     default => 'employee-attendance.php?tab=schedule',
                 };
-                header('Location: ' . $target, true, 303);
+                if ($attendanceAjax) {
+                    header('X-MyPark-Attendance-Redirect: ' . $target, true, 204);
+                } else {
+                    header('Location: ' . $target, true, 303);
+                }
                 exit;
             }
         } catch (RuntimeException $failure) {
@@ -195,7 +200,7 @@ try {
             $calendarEmployeeSearch = trim($input);
             $calendarEmployee = attendance_monthly_employee($monthlyStaff, $calendarEmployeeSearch);
         } else {
-            $calendarEmployee = $_GET['calendar_employee'] ?? ($filters['employee'] ?: (string)array_key_first($monthlyStaff));
+            $calendarEmployee = $_GET['calendar_employee'] ?? $filters['employee'];
         }
         $calendarLocation = $_GET['calendar_location'] ?? $filters['location'];
         $workday = $_GET['workday'] ?? '';
@@ -245,11 +250,16 @@ $tabFilters = array_intersect_key($returnQuery, $filters);
 $pendingLeave = array_filter(staff_leave_rows($actor), static fn(array $leave): bool => $leave['status'] === 'pending');
 $assignmentError = $error !== '' && $tab === 'schedule' && !$super && $ready && $canSchedule
     && ($_POST['action'] ?? '') === 'save_shift';
-head('Attendance');
+if ($attendanceAjax) header('X-MyPark-Attendance: 1');
+else head('Attendance');
 ?>
+<?php if (!$attendanceAjax): ?>
 <link rel="stylesheet" href="assets/css/dashboard.css">
-<?php if ($tab === 'overview'): ?><link rel="stylesheet" href="assets/css/attendance.css"><?php endif; ?>
+<link rel="stylesheet" href="assets/css/attendance.css">
 <link rel="stylesheet" href="assets/css/employee-attendance.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/employee-attendance.css') ?>">
+<p class="table-filter-status muted" data-attendance-loading role="status" hidden></p>
+<p class="attendance-notice" data-attendance-request-error role="alert" hidden></p>
+<?php endif; ?>
 <div class="operations-page employee-attendance" id="employee-attendance">
   <div class="attendance-workspace-header">
     <div class="attendance-heading attendance-page-header">
@@ -285,6 +295,7 @@ head('Attendance');
       <?php endforeach; ?>
     <?php endif; ?>
   </div>
+  <?php if ($attendanceAjax) localized_flash(flash() ?? ''); ?>
   <?php if ($error !== '' && !$assignmentError): ?><p class="attendance-notice" role="alert" id="attendance-form-error" tabindex="-1"><?= te($error) ?></p><?php endif; ?>
   <?php if ($ready): ?>
     <?php if ($detail): ?>
@@ -357,12 +368,19 @@ head('Attendance');
     endif; ?>
   <?php endif; ?>
 </div>
-<?php if ($ready && in_array($tab, ['overview', 'records', 'exceptions', 'schedule'], true)) require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>
-<?php if ($ready && $tab === 'schedule' && $super && $canSchedule): ?>
+<?php if ($attendanceAjax) exit; ?>
+<?php
+require dirname(__DIR__) . '/includes/date-range-dialog.php';
+$standaloneMonthlyAttendance = false;
+require dirname(__DIR__) . '/includes/month-picker-dialog.php';
+?>
+<?php if ($super): ?>
 <script src="assets/js/attendance-shift-planner.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/attendance-shift-planner.js') ?>" defer></script>
+<?php else: ?>
+<?php require dirname(__DIR__) . '/includes/attendance-leave-dialog.php'; ?>
+<script src="assets/js/attendance.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/attendance.js') ?>" defer></script>
 <?php endif; ?>
-<?php if ($ready && $tab === 'calendar') require dirname(__DIR__) . '/includes/month-picker-dialog.php'; ?>
-<?php if ($ready && !$super && $tab === 'overview') require dirname(__DIR__) . '/includes/attendance-leave-dialog.php'; ?>
-<?php if ($ready && !$super && $tab === 'overview'): ?><script src="assets/js/attendance.js" defer></script><?php endif; ?>
-<script src="assets/js/employee-attendance.js" defer></script>
+<script src="assets/js/employee-attendance.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/employee-attendance.js') ?>" defer></script>
+<script src="assets/js/monthly-employee-picker.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/monthly-employee-picker.js') ?>" defer></script>
+<script src="assets/js/attendance-navigation.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/attendance-navigation.js') ?>" defer></script>
 <?php foot(false); ?>

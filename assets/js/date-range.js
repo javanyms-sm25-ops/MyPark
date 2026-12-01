@@ -27,6 +27,7 @@
   const selection = dialog.querySelector('[data-range-selection]');
   const instruction = dialog.querySelector('[data-range-instruction]');
   const apply = dialog.querySelector('[data-range-apply]');
+  const rangeApplyLabel = apply.textContent;
   const dayLength = 86400000;
   function parseDay(value) {
     const day = Date.parse(value + 'T00:00:00Z');
@@ -123,7 +124,7 @@
   function returnToCalendar() {
     periodView.hidden = true;
     calendarView.hidden = false;
-    title.textContent = calendarTitle;
+    title.textContent = view.endInput ? calendarTitle : translate('Select a date');
     periodOpener.focus();
     periodOpener = null;
   }
@@ -192,6 +193,7 @@
     const dates = [...new Set([start, end])].filter(day => day !== null);
     selection.hidden = dates.length === 0;
     selection.textContent = dates.map(day => dateLabel.format(day)).join(' – ');
+    instruction.hidden = !view.endInput;
     instruction.textContent = translate(message);
     const tooLong = start !== null && end !== null && (end - start) / dayLength >= view.maxDays;
     if (tooLong) instruction.textContent = translate('Choose a date range of no more than 31 days.');
@@ -203,8 +205,10 @@
     view = config;
     opener = trigger;
     start = parseDay(config.startInput.value);
-    end = parseDay(config.endInput.value);
+    end = config.endInput ? parseDay(config.endInput.value) : null;
     choosingEnd = field === 'end';
+    title.textContent = config.endInput ? calendarTitle : translate('Select a date');
+    apply.textContent = config.endInput ? rangeApplyLabel : translate('Apply date');
     const preferred = (choosingEnd ? end ?? start : start ?? end) ?? today;
     updateSelection(choosingEnd ? 'Choose an end date.' : 'Choose a start date.');
     dialog.showModal();
@@ -218,11 +222,12 @@
       onApply,
       maxDays,
       requireStart: startInput.required || requireBoth,
-      requireEnd: endInput.required || requireBoth,
+      requireEnd: Boolean(endInput && (endInput.required || requireBoth)),
       earliest: parseDay(startInput.min) ?? parseDay('0001-01-01'),
-      latest: parseDay(endInput.max) ?? parseDay('9999-12-31')
+      latest: parseDay((endInput ?? startInput).max) ?? parseDay('9999-12-31')
     };
-    const controls = [[startInput, 'start'], [endInput, 'end']].map(([input, field]) => {
+    const fields = endInput ? [[startInput, 'start'], [endInput, 'end']] : [[startInput, 'start']];
+    const controls = fields.map(([input, field]) => {
       const label = input.labels[0];
       const trigger = template.content.firstElementChild.cloneNode(true);
       const labelText = label.textContent.trim();
@@ -261,7 +266,9 @@
     const button = event.target.closest('button[data-day]');
     if (!button || button.disabled) return;
     const day = Number(button.dataset.day);
-    if (choosingEnd) {
+    if (!view.endInput) {
+      start = day;
+    } else if (choosingEnd) {
       end = start === null ? day : Math.max(day, start);
       if (start !== null) start = Math.min(day, start);
       choosingEnd = false;
@@ -307,25 +314,33 @@
   });
   apply.addEventListener('click', () => {
     view.startInput.value = isoDay(start);
-    view.endInput.value = isoDay(end);
+    if (view.endInput) view.endInput.value = isoDay(end);
     view.sync();
     view.startInput.dispatchEvent(new Event('change', { bubbles: true }));
-    view.endInput.dispatchEvent(new Event('change', { bubbles: true }));
+    view.endInput?.dispatchEvent(new Event('change', { bubbles: true }));
     closeCalendar();
     view.onApply?.();
   });
 
   window.MyParkDateRange = { enhance };
-  document.querySelectorAll('form[data-date-range]').forEach(form => {
-    const submit = form.querySelector('[data-date-range-submit]');
-    const sync = enhance(
-      form.querySelector('[data-date-range-start]'),
-      form.querySelector('[data-date-range-end]'),
-      submit ? () => form.requestSubmit(submit) : undefined,
-      { requireBoth: form.hasAttribute('data-date-range-require-both'), maxDays: Number(form.dataset.dateRangeMaxDays) || Infinity }
-    );
-    form.addEventListener('reset', () => queueMicrotask(sync));
-    if (submit && submit.dataset.dateRangeSubmit !== 'visible') submit.hidden = true;
-    form.classList.add('has-date-picker');
-  });
+  function mountDateFields(root) {
+    root.querySelectorAll('input[type="date"][data-single-date]').forEach(input => {
+      const sync = enhance(input, null);
+      input.form?.addEventListener('reset', () => queueMicrotask(sync));
+    });
+    root.querySelectorAll('form[data-date-range]').forEach(form => {
+      const submit = form.querySelector('[data-date-range-submit]');
+      const sync = enhance(
+        form.querySelector('[data-date-range-start]'),
+        form.querySelector('[data-date-range-end]'),
+        submit ? () => form.requestSubmit(submit) : undefined,
+        { requireBoth: form.hasAttribute('data-date-range-require-both'), maxDays: Number(form.dataset.dateRangeMaxDays) || Infinity }
+      );
+      form.addEventListener('reset', () => queueMicrotask(sync));
+      if (submit && submit.dataset.dateRangeSubmit !== 'visible') submit.hidden = true;
+      form.classList.add('has-date-picker');
+    });
+  }
+  mountDateFields(document);
+  document.addEventListener('mypark:attendance-updated', event => mountDateFields(event.detail.root));
 })();

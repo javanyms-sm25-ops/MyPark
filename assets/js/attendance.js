@@ -1,9 +1,8 @@
 (() => {
   'use strict';
 
-  const panel = document.querySelector('[data-leave-review-panel]');
   const dialog = document.getElementById('attendance-review-dialog');
-  if (!panel || typeof dialog?.showModal !== 'function') return;
+  if (typeof dialog?.showModal !== 'function') return;
 
   const title = document.getElementById('attendance-review-title');
   const staffName = dialog.querySelector('[data-review-staff]');
@@ -14,9 +13,10 @@
   let confirming = false;
   let submitting = false;
 
-  panel.addEventListener('submit', event => {
+  document.addEventListener('submit', event => {
     const button = event.submitter;
-    if (event.defaultPrevented || !button?.hasAttribute('data-attendance-confirm')) return;
+    if (event.defaultPrevented || !event.target.closest('[data-leave-review-panel]')
+        || !button?.hasAttribute('data-attendance-confirm')) return;
     if (confirming && !submitting && button === trigger) {
       submitting = true;
       cancel.disabled = true;
@@ -61,11 +61,14 @@
     event.preventDefault();
     if (!submitting) closeDialog();
   });
-  window.addEventListener('pageshow', event => {
-    if (!event.persisted) return;
+  function resetSubmission() {
     submitting = false;
     cancel.disabled = false;
     confirm.disabled = false;
     if (dialog.open) closeDialog();
+  }
+  document.addEventListener('mypark:attendance-write-complete', resetSubmission);
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) resetSubmission();
   });
 })();

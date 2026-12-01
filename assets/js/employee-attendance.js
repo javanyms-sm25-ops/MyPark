@@ -1,6 +1,7 @@
 (() => {
-  const builder = document.querySelector('[data-report-builder]');
-  if (builder) {
+  function mountReportBuilder(root) {
+    const builder = root.querySelector('[data-report-builder]');
+    if (!builder) return;
     const type = builder.elements.report_type;
     const employee = builder.elements.employee;
     const exception = builder.elements.exception;
@@ -15,6 +16,8 @@
     type.addEventListener('change', update);
     update();
   }
+  mountReportBuilder(document);
+  document.addEventListener('mypark:attendance-updated', event => mountReportBuilder(event.detail.root));
 
   const preferredAccuracyMetres = 25;
 

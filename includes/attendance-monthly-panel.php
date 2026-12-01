@@ -23,15 +23,23 @@
         <input type="hidden" name="<?= e($name) ?>" value="<?= e($value) ?>">
       <?php endforeach; ?>
       <div class="attendance-fields">
-        <label><?= te('Employee') ?>
-          <span class="table-search-field">
-            <input type="search" name="calendar_employee_search" list="monthly-attendance-employees" maxlength="160"
+        <div class="monthly-employee-picker" data-monthly-employee-picker>
+          <label for="monthly-employee-search"><?= te('Employee') ?></label>
+          <div class="monthly-employee-field table-search-field">
+            <input type="search" id="monthly-employee-search" name="calendar_employee_search" list="monthly-attendance-employees" maxlength="160"
                    value="<?= e($employeeField) ?>" placeholder="<?= te('Search by name or staff ID') ?>" autocomplete="off" data-monthly-search required>
-          </span>
+            <button type="button" class="monthly-employee-toggle" aria-label="<?= te('Show employees') ?>" tabindex="-1" hidden></button>
+          </div>
           <datalist id="monthly-attendance-employees">
-            <?php foreach ($monthlyOptions as $option): ?><option value="<?= e($option) ?>"></option><?php endforeach; ?>
+            <?php foreach ($monthlyOptions as $id => $option): ?>
+              <option value="<?= e($option) ?>" data-name="<?= e($monthlyStaff[$id]['name']) ?>" data-staff-id="<?= e(attendance_staff_id($id)) ?>"></option>
+            <?php endforeach; ?>
           </datalist>
-        </label>
+          <div class="monthly-employee-popup" hidden>
+            <ul id="monthly-employee-options" role="listbox" aria-label="<?= te('Employee') ?>"></ul>
+            <p class="monthly-employee-empty" role="status" hidden><?= te('No employees match your search.') ?></p>
+          </div>
+        </div>
         <?php require __DIR__ . '/attendance-month-field.php'; ?>
         <?php attendance_select('calendar_location', 'Parking location', array_column($locations, 'name', 'id'),
           is_string($calendarLocation) ? $calendarLocation : '', 'All permitted locations'); ?>

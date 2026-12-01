@@ -22,6 +22,12 @@ try {
         header('Location: ' . $redirect, true, 303);
         exit;
     }
+    // Keep older links from the dashboard's capacity alerts working.
+    $legacyLocation = filter_var($_GET['reservation_location'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!$isJson && $actor['role'] === 'superadmin' && $legacyLocation !== false) {
+        header('Location: reservations.php?' . http_build_query(['location' => $legacyLocation, 'status' => 'active']), true, 302);
+        exit;
+    }
     $snapshot = ops_snapshot($actor);
     if ($isJson && isset($_GET['table'])) {
         $table = $_GET['table'];
@@ -51,8 +57,6 @@ $canReviewOku = oku_can_review($actor);
 if ($canReviewOku || $actor['role'] === 'admin') header('Cache-Control: private, no-store');
 $availability = $snapshot['parking_availability'] ?? null;
 $isSuperAdmin = $actor['role'] === 'superadmin';
-$reservationLocation = $isSuperAdmin ? filter_var($_GET['reservation_location'] ?? null, FILTER_VALIDATE_INT,
-    ['options' => ['min_range' => 1]]) : false;
 $dashboardQuery = http_build_query(ajax_table_query());
 $dashboardUrl = 'admin/dashboard.php' . ($dashboardQuery !== '' ? '?' . $dashboardQuery : '');
 $mapsApiKey = $mapsId = '';
@@ -74,6 +78,10 @@ head('Dashboard');
       <?php if (in_array($actor['role'], ['admin', 'superadmin'], true)): ?>
         <a class="btn" href="compound.php"><?= te('Compound overview') ?></a>
       <?php endif; ?>
+      <?php if ($availability === null): ?>
+        <a class="btn" href="admin/reservations.php"><?= te('Reservation Management') ?></a>
+        <a class="btn" href="admin/accounts.php"><?= te('Account Management') ?></a>
+      <?php endif; ?>
     </div>
     <?php if (in_array($actor['role'], ['admin', 'superadmin'], true)): ?>
       <?php $clockTime = new DateTimeImmutable('now', new DateTimeZone('Asia/Kuala_Lumpur')); ?>
@@ -87,6 +95,7 @@ head('Dashboard');
     <?php endif; ?>
   </div>
   <?php if ($isSuperAdmin): ?>
+    <?php $managementLinks = ['reservation-management' => 'admin/reservations.php', 'account-management' => 'admin/accounts.php']; ?>
     <nav class="ops-jump" aria-label="<?= te('Dashboard sections') ?>">
       <details data-ops-jump>
         <summary><?= te('Jump to') ?></summary>
@@ -98,10 +107,15 @@ head('Dashboard');
               'reservation-management' => 'Reservation Management',
               'oku-verification' => 'OKU Verification',
               'account-management' => 'Account Management',
-              'employee-attendance-shortcut' => 'Employee Attendance',
           ] as $id => $label): ?>
             <?php if (($id === 'parking-availability' && $availability === null) || ($id === 'oku-verification' && !$canReviewOku)) continue; ?>
-            <li<?= $id === 'needs-attention' ? ' hidden data-attention-jump' : '' ?>><a href="<?= e($dashboardUrl . '#' . $id) ?>" data-ops-jump-target="<?= e($id) ?>"><?= te($label) ?></a></li>
+            <li<?= $id === 'needs-attention' ? ' hidden data-attention-jump' : '' ?>>
+              <?php if (isset($managementLinks[$id])): ?>
+                <a href="<?= e($managementLinks[$id]) ?>"><?= te($label) ?></a>
+              <?php else: ?>
+                <a href="<?= e($dashboardUrl . '#' . $id) ?>" data-ops-jump-target="<?= e($id) ?>"><?= te($label) ?></a>
+              <?php endif; ?>
+            </li>
           <?php endforeach; ?>
         </ul>
       </details>
@@ -156,23 +170,21 @@ head('Dashboard');
         </div>
       </div>
     </section>
-    <section class="ops-panel" id="employee-attendance-shortcut" aria-labelledby="attendance-heading">
-      <div class="ops-panel-heading">
-        <div><h2 id="attendance-heading"><?= te('Employee Attendance') ?></h2><p><?= te('Review shifts, attendance and requests for your permitted locations.') ?></p></div>
-        <a class="btn" href="admin/employee-attendance.php"><?= te('Open attendance management') ?></a>
-      </div>
-    </section>
   <?php endif; ?>
   <?php if ($availability !== null): ?>
     <section class="ops-panel" id="parking-availability" aria-labelledby="parking-availability-heading"
       data-map-enabled="true" data-maps-key="<?= e($mapsApiKey) ?>" data-maps-id="<?= e($mapsId) ?>">
-      <div class="ops-panel-heading">
-        <h2 id="parking-availability-heading"><?= te('Parking Availability Map') ?></h2>
+      <div class="ops-panel-heading ops-availability-heading">
+        <div>
+          <h2 id="parking-availability-heading"><?= te('Parking Availability Map') ?></h2>
+          <p class="ops-caption">
+            <?= te('Select a marker or location, then choose View to see its reservations.') ?>
+            <?= te($isSuperAdmin ? 'Updates every minute while this page is open.' : 'Updates every 20 seconds while this page is open.') ?>
+          </p>
+        </div>
+        <a class="btn btn-secondary" href="admin/reservations.php" data-reservations-link
+           aria-label="<?= te('View reservations') ?>"><?= te('View') ?></a>
       </div>
-      <p class="ops-caption">
-        <?= te('Select a marker or location to filter the reservations below.') ?>
-        <?= te($isSuperAdmin ? 'Updates every minute while this page is open.' : 'Updates every 20 seconds while this page is open.') ?>
-      </p>
       <p class="ops-caption" data-maps-message role="status" hidden></p>
       <p class="ops-notice" data-availability-error role="alert" hidden></p>
       <div class="ops-availability-layout">
@@ -191,51 +203,8 @@ head('Dashboard');
       <noscript><p class="ops-caption"><?= te('Enable JavaScript to use the parking availability map.') ?></p></noscript>
     </section>
   <?php endif; ?>
-  <section class="ops-panel" id="reservation-management" aria-labelledby="reservation-heading">
-    <div class="ops-panel-heading"><h2 id="reservation-heading"><?= te('Reservation Management') ?></h2><span class="ops-count" data-total><?= count($snapshot['reservations']) ?> records</span></div>
-    <div data-table-host="reservations"<?= $reservationLocation === false ? '' : ' data-initial-location="' . e($reservationLocation) . '"' ?>><p class="ops-initial"><?= te('Preparing reservation table…') ?></p></div>
-  </section>
   <?php if ($canReviewOku) require dirname(__DIR__) . '/includes/oku-queue.php'; ?>
-  <section class="ops-panel" id="account-management" aria-labelledby="account-heading">
-    <div class="ops-panel-heading"><h2 id="account-heading"><?= te('Account Management') ?></h2><span class="ops-count" data-total><?= count($snapshot['accounts']) ?> records</span></div>
-    <p class="ops-caption"><?= te('Only Super Admin can block or unblock accounts.') ?></p>
-    <div data-table-host="accounts"><p class="ops-initial"><?= te('Preparing account table…') ?></p></div>
-  </section>
-  <noscript>
-    <p class="card"><?= te('Enable JavaScript to manage these records.') ?></p>
-    <?php foreach ([
-        'reservations' => ['Reservation Management', ['user' => 'Member', 'lot' => 'Location', 'plate' => 'Plate', 'status' => 'Status'], 'No reservations yet'],
-        'accounts' => ['Account Management', ['name' => 'Name', 'email' => 'Email', 'role_label' => 'Role', 'status' => 'Status'], 'No accounts yet'],
-    ] as $kind => [$heading, $columns, $empty]): ?>
-      <section class="ops-panel">
-        <div class="ops-panel-heading"><h2><?= te($heading) ?></h2></div>
-        <?php
-          $rows = $snapshot[$kind];
-          if ($kind === 'reservations' && $reservationLocation !== false) {
-              $rows = ops_filter_sort($rows, $kind, ['location' => $reservationLocation, 'status' => 'active']);
-          }
-          $view = ajax_table_view($kind, $rows, $columns, ['empty' => $empty]) + ['inside_noscript' => true];
-        ?>
-        <?php ajax_table_begin($view); ?>
-        <div class="ops-table-scroll">
-          <table class="ops-table" aria-label="<?= te($heading) ?>">
-            <?php ajax_table_head($view); ?>
-            <tbody>
-              <?php foreach ($view['rows'] as $row): ?>
-                <tr><?php foreach (array_keys($columns) as $field): ?>
-                  <td><?= in_array($field, ['role_label', 'status'], true) ? te($row[$field]) : e($row[$field]) ?></td>
-                <?php endforeach; ?></tr>
-              <?php endforeach; ?>
-              <?php ajax_table_empty($view); ?>
-            </tbody>
-          </table>
-        </div>
-        <?php ajax_table_end($view); ?>
-      </section>
-    <?php endforeach; ?>
-  </noscript>
 </div>
-<dialog class="ops-dialog" id="ops-dialog" aria-labelledby="ops-dialog-title"><h2 id="ops-dialog-title"></h2><div data-dialog-body></div><div class="ops-dialog-actions"><button type="button" data-dialog-cancel><?= te('Close') ?></button><button type="button" data-dialog-confirm hidden><?= te('Confirm') ?></button></div></dialog>
 <script type="application/json" id="operations-data" data-fast-availability="<?= $actor['role'] === 'admin' ? 'true' : 'false' ?>"><?= json_encode($snapshot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 <?php require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>
 <script src="assets/js/dashboard-table.js" defer></script>

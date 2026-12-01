@@ -105,4 +105,5 @@
 
   enhanceMonthField();
   document.addEventListener('mypark:monthly-attendance-updated', enhanceMonthField);
+  document.addEventListener('mypark:attendance-updated', enhanceMonthField);
 })();

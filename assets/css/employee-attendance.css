@@ -265,6 +265,10 @@
   background: var(--glass-warning-bg);
   color: var(--glass-warning-text);
 }
+.roster-coverage-status--rest {
+  background: var(--glass-tab-surface);
+  color: var(--navy);
+}
 .roster-coverage { display: grid; gap: .4rem; list-style: none; margin: 0; padding: 0; }
 .roster-coverage li {
   display: flex;
@@ -362,13 +366,95 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
   margin: 0;
   gap: .35rem;
 }
-.employee-attendance .attendance-controls label :is(input, select, textarea) {
+.employee-attendance .attendance-controls label :is(input, select, textarea),
+.employee-attendance .monthly-employee-field > input {
   width: 100%;
   min-width: 0;
   min-height: 44px;
   border-color: var(--border);
   background: var(--card);
   color: var(--text);
+}
+.monthly-employee-picker {
+  position: relative;
+  display: grid;
+  align-self: start;
+  gap: .35rem;
+  min-width: 0;
+}
+.monthly-employee-field > input[role="combobox"] { padding-inline-end: 2.9rem; }
+.monthly-employee-field > .monthly-employee-toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: .5rem;
+  background: transparent;
+  color: var(--navy);
+  box-shadow: none;
+}
+.monthly-employee-toggle:hover { color: var(--text); }
+.monthly-employee-toggle::before {
+  content: '';
+  width: .48rem;
+  height: .48rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: translateY(-.15rem) rotate(45deg);
+}
+.monthly-employee-toggle[aria-expanded="true"]::before { transform: translateY(.1rem) rotate(225deg); }
+.monthly-employee-popup {
+  position: absolute;
+  z-index: 5;
+  inset-inline: 0;
+  inset-block-start: calc(100% + .4rem);
+  padding: .3rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .7rem;
+  background: var(--card);
+  box-shadow: var(--glass-elevation);
+}
+.monthly-employee-popup ul {
+  display: grid;
+  gap: .2rem;
+  max-height: min(16rem, 45vh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.monthly-employee-popup [role="option"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .3rem .75rem;
+  min-height: 44px;
+  padding: .5rem .6rem;
+  border-radius: .45rem;
+  color: var(--text);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.monthly-employee-popup [role="option"]:is(:hover, [aria-selected="true"]) { background: var(--glass-control-hover); }
+.monthly-employee-popup [role="option"] span { font-weight: 600; }
+.monthly-employee-popup [role="option"] small {
+  padding: .15rem .4rem;
+  border-radius: .3rem;
+  background: var(--glass-tab-surface);
+  color: var(--navy);
+  font-size: .76rem;
+  white-space: nowrap;
+}
+.monthly-employee-empty {
+  padding: .55rem .6rem;
+  color: var(--muted-text);
+  font-size: .88rem;
 }
 .attendance-controls textarea { min-height: 5rem; resize: vertical; }
 .employee-attendance :is(button, .btn) { min-height: 44px; }

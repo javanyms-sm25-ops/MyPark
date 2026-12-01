@@ -38,7 +38,9 @@ $approvedLeave = $super ? array_filter(MyParkData::$records['staff_leave_request
         <?php endforeach; ?>
       </select>
     </label>
-    <label><?= te('Week of') ?><input type="date" name="roster_week" value="<?= e($rosterWeek) ?>" required></label>
+    <label for="roster-week"><?= te('Week of') ?>
+      <input type="date" id="roster-week" name="roster_week" value="<?= e($rosterWeek) ?>" data-single-date required>
+    </label>
     <button class="btn btn-secondary"><?= te('Show week') ?></button>
   </form>
   <nav aria-label="<?= te('Roster week navigation') ?>" class="attendance-actions roster-week-nav">
@@ -60,6 +62,7 @@ $approvedLeave = $super ? array_filter(MyParkData::$records['staff_leave_request
   <div class="roster-day-grid">
     <?php foreach (ATTENDANCE_PLANNER_DAYS as $index => $weekday):
         $day = date('Y-m-d', strtotime($rosterWeek . " +$index days"));
+        $isSunday = $weekday === 'Sun';
         $holiday = $rosterHolidays[$day] ?? null;
         $shifts = $shiftsByDay[$day] ?? [];
         $leave = [];
@@ -68,7 +71,7 @@ $approvedLeave = $super ? array_filter(MyParkData::$records['staff_leave_request
         }
         $scheduled = count(array_filter($coverageShifts, static fn($shift) => $shift['shift_date'] === $day));
         $periods = [];
-        if ($day >= $today && $holiday === null && $index < 6) {
+        if ($day >= $today && $holiday === null && !$isSunday) {
             $hours = ['Morning' => ['08:00', '12:00'], 'Lunch period' => ['12:00', '13:00']];
             if ($index < 5) $hours['Afternoon'] = ['13:00', '17:00'];
             foreach ($hours as $label => [$from, $to]) {
@@ -112,6 +115,9 @@ $approvedLeave = $super ? array_filter(MyParkData::$records['staff_leave_request
               </ul>
             </details>
           <?php endif; ?>
+        <?php endif; ?>
+        <?php if ($isSunday): ?>
+          <p class="roster-coverage-status roster-coverage-status--rest"><?= te('Rest') ?></p>
         <?php endif; ?>
         <?php if ($shifts): ?>
           <ul class="roster-shifts">

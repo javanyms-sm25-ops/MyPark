@@ -94,7 +94,10 @@
     });
   });
 
-  document.querySelectorAll('[data-ajax-table]').forEach(table => {
+  const resetTableBusy = new WeakMap();
+
+  function enhanceTable(table) {
+    if (resetTableBusy.has(table)) return;
     const id = table.dataset.ajaxTable;
     const prefix = id + '_';
     const form = table.querySelector('[data-table-form]');
@@ -147,6 +150,7 @@
         if (!nextResults || !nextOrder) throw new Error(translate('The table could not be updated.'));
         return { nextResults, nextOrder };
       }, ({ nextResults, nextOrder }) => {
+        if (!table.isConnected) return;
         const active = document.activeElement;
         const restore = results.contains(active);
         results.replaceWith(nextResults);
@@ -210,8 +214,13 @@
     });
     failure.querySelector('[data-table-retry]').addEventListener('click', () => retry?.());
     table.addEventListener('mypark:table-refresh', () => refresh(window.location.search ? new URLSearchParams(location.search) : formParams()));
-    window.addEventListener('pageshow', event => {
-      if (event.persisted) setBusy(false);
-    });
+    resetTableBusy.set(table, () => setBusy(false));
+  }
+
+  const mountTables = root => root.querySelectorAll('[data-ajax-table]').forEach(enhanceTable);
+  mountTables(document);
+  document.addEventListener('mypark:attendance-updated', event => mountTables(event.detail.root));
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) document.querySelectorAll('[data-ajax-table]').forEach(table => resetTableBusy.get(table)?.());
   });
 })();

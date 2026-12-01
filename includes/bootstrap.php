@@ -221,6 +221,8 @@ function head(string $title, string $bodyClass = ''): void {
         $links = [
             'admin/dashboard.php' => 'Dashboard',
             'admin/parking-locations.php' => 'Parking',
+            'admin/reservations.php' => 'Reservation',
+            'admin/accounts.php' => 'Account',
         ] + $links;
         $links['admin/employee-attendance.php'] = 'Attendance';
     }

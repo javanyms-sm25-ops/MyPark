@@ -149,7 +149,7 @@
       rows.push({
         title: lot.name, detail: full ? translate('Location full') : labels.join(' · '),
         action: translate('View active reservations'),
-        href: 'admin/dashboard.php?reservation_location=' + encodeURIComponent(lot.id) + '#reservation-management'
+        href: 'admin/reservations.php?' + new URLSearchParams({ location: lot.id, status: 'active' })
       });
     }
 
@@ -189,9 +189,9 @@
   }
   const dialog = document.getElementById('ops-dialog');
   let dialogResolve, dialogOrigin, dialogFallback;
-  dialog.querySelector('[data-dialog-cancel]').addEventListener('click', () => dialog.close('cancel'));
-  dialog.querySelector('[data-dialog-confirm]').addEventListener('click', () => dialog.close('confirm'));
-  dialog.addEventListener('close', () => {
+  dialog?.querySelector('[data-dialog-cancel]').addEventListener('click', () => dialog.close('cancel'));
+  dialog?.querySelector('[data-dialog-confirm]').addEventListener('click', () => dialog.close('confirm'));
+  dialog?.addEventListener('close', () => {
     if (dialogOrigin?.isConnected) dialogOrigin.focus();
     else if (dialogFallback?.isConnected) dialogFallback.focus();
     dialogResolve?.(dialog.returnValue === 'confirm'); dialogResolve = null;
@@ -228,7 +228,7 @@
       let prefs = {}; try { prefs = JSON.parse(localStorage.getItem(this.storageKey) || '{}') || {}; } catch (_) { /* Optional storage. */ }
       const dated = kind === 'reservations' && data.reservations.some(r => r.created_ts != null);
       const location = host.dataset.initialLocation || '';
-      this.state = { q: '', status: location ? 'active' : '', role: '', location, from: '', to: '', sort: dated ? 'created_ts' : 'id', dir: kind === 'accounts' ? 'asc' : 'desc', page: 1, size: [10, 25, 50].includes(prefs.size) ? prefs.size : 10 };
+      this.state = { q: '', status: host.dataset.initialStatus || '', role: '', location, from: '', to: '', sort: dated ? 'created_ts' : 'id', dir: kind === 'accounts' ? 'asc' : 'desc', page: 1, size: [10, 25, 50].includes(prefs.size) ? prefs.size : 10 };
       this.request = tableRequest();
       this.build(); this.updateOptions(); this.load();
     }
@@ -247,10 +247,7 @@
       if (filtering || !state.q.trim()) this.searchWrap.removeAttribute('data-searching');
       const params = new URLSearchParams({ table: this.kind, ...state, row_page: page });
       if (background) params.set('background', '1');
-      if (!background) {
-        this.renderTags();
-        if (this.kind === 'reservations') parkingMap?.setSelection(state.location);
-      }
+      if (!background) this.renderTags();
       return this.request.run(async signal => {
         const response = await fetch('api/dashboard.php?' + params, { credentials: 'same-origin', cache: 'no-store', signal });
         const result = await readResponse(response);
@@ -507,7 +504,7 @@
       const result = await readResponse(response);
       if (sequence === refreshSequence && (!background || !dashboardIsBusy())) applySnapshot(result.data, background);
     } catch (error) {
-      if (sequence === refreshSequence && error.name !== 'AbortError') {
+      if (table && sequence === refreshSequence && error.name !== 'AbortError') {
         table.error('Refresh failed. Existing records have been kept. ' + error.message, () => refresh(table));
       }
     } finally {
@@ -519,7 +516,7 @@
     }
   }
 
-  async function refreshAvailability(reservations) {
+  async function refreshAvailability() {
     if (document.hidden || availabilityPending) return;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 8000);
@@ -533,11 +530,8 @@
       if (!Array.isArray(snapshot.locations) || !Number.isFinite(Date.parse(snapshot.refreshed_at))) {
         throw new Error('Invalid availability snapshot.');
       }
-      const options = locations => JSON.stringify(locations.map(lot => [lot.id, lot.name]));
-      const locationsChanged = options(snapshot.locations) !== options(parkingAvailability.locations);
       parkingAvailability = snapshot;
       renderAttention();
-      if (locationsChanged) reservations.updateOptions();
       parkingMap.update(snapshot);
     } catch (_) {
       parkingMap.showRefreshError();
@@ -564,28 +558,19 @@
   }
   document.querySelectorAll('[data-table-host]').forEach(host => tables.push(new ManagementTable(host, host.dataset.tableHost)));
   const mapPanel = document.getElementById('parking-availability');
-  const reservations = tables.find(table => table.kind === 'reservations');
-  if (mapPanel && reservations && window.MyParkParkingMap) {
-    const locationFilter = reservations.filters.location;
-    parkingMap = window.MyParkParkingMap.mount(mapPanel, {
-      selectLocation(id) {
-        locationFilter.value = id;
-        locationFilter.dispatchEvent(new Event('change'));
-      }
-    });
+  if (mapPanel && window.MyParkParkingMap) {
+    parkingMap = window.MyParkParkingMap.mount(mapPanel);
     parkingMap.update(parkingAvailability);
-    parkingMap.setSelection(reservations.state.location);
-    const refreshMap = () => refreshAvailability(reservations);
-    refreshMap();
-    window.setInterval(refreshMap, fastAvailability ? 20000 : 60000);
-    document.addEventListener('visibilitychange', refreshMap);
-    window.addEventListener('online', refreshMap);
+    refreshAvailability();
+    window.setInterval(refreshAvailability, fastAvailability ? 20000 : 60000);
+    document.addEventListener('visibilitychange', refreshAvailability);
+    window.addEventListener('online', refreshAvailability);
   }
-  if (reservations && parkingAvailability) {
-    const refreshReservations = () => refresh(reservations, true);
-    window.setInterval(refreshReservations, 60000);
+  if (parkingAvailability && (tables.length || reservationPie)) {
+    const refreshRecords = () => refresh(tables[0], true);
+    window.setInterval(refreshRecords, 60000);
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) refreshReservations();
+      if (!document.hidden) refreshRecords();
     });
   }
 }());

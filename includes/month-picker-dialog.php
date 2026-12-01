@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="assets/css/date-range.css">
+<?php if ($standaloneMonthlyAttendance ?? true): ?><link rel="stylesheet" href="assets/css/date-range.css"><?php endif; ?>
 <dialog class="date-range-picker month-picker" id="month-picker" aria-labelledby="month-picker-title"
         data-current-month="<?= e(date('Y-m')) ?>">
   <h2 id="month-picker-title"><?= te('Choose a month') ?></h2>
@@ -15,5 +15,7 @@
     <button type="button" data-month-apply><?= te('Apply') ?></button>
   </div>
 </dialog>
-<script src="assets/js/month-picker.js" defer></script>
+<script src="assets/js/month-picker.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/month-picker.js') ?>" defer></script>
+<?php if ($standaloneMonthlyAttendance ?? true): ?>
 <script src="assets/js/monthly-attendance.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/monthly-attendance.js') ?>" defer></script>
+<?php endif; ?>

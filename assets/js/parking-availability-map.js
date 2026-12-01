@@ -1,14 +1,16 @@
-/* The map and the location list share the Operations snapshot and Location filter. */
+/* The map and location list share a selection for the reservations link. */
 (function () {
   'use strict';
 
-  function mount(section, { selectLocation }) {
+  function mount(section) {
     const translate = window.MyParkLocale?.text ?? (message => message);
     const canvas = section.querySelector('[data-parking-map]');
     const layout = canvas.parentElement;
     const list = section.querySelector('[data-availability-locations]');
     const search = section.querySelector('[data-availability-search]');
     const searchStatus = section.querySelector('[data-availability-search-status]');
+    const reservationsLink = section.querySelector('[data-reservations-link]');
+    const reservationsUrl = new URL(reservationsLink.href);
     const mapMessage = section.querySelector('[data-maps-message]');
     const refreshError = section.querySelector('[data-availability-error]');
     const markers = new Map();
@@ -110,7 +112,8 @@
     }
 
     function choose(id) {
-      selectLocation(id);
+      setSelection(selectedId === id ? '' : id);
+      if (!selectedId) return;
       const marker = markers.get(id);
       if (!marker || mapState !== 'ready') return;
       openId = id;
@@ -142,7 +145,6 @@
         button.type = 'button';
         button.dataset.availabilityLocation = id;
         button.setAttribute('aria-pressed', String(id === selectedId));
-        button.setAttribute('aria-controls', 'reservation-management');
         button.addEventListener('click', () => choose(id));
         button.append(details(location));
         item.append(button);
@@ -163,6 +165,9 @@
     function setSelection(id) {
       if (id === selectedId) return;
       selectedId = id;
+      if (id) reservationsUrl.searchParams.set('location', id);
+      else reservationsUrl.searchParams.delete('location');
+      reservationsLink.href = reservationsUrl.href;
       for (const [locationId, button] of buttons) button.setAttribute('aria-pressed', String(locationId === id));
       for (const [locationId, marker] of markers) marker.zIndex = locationId === id ? 2 : 1;
       if (openId && openId !== id) closeInfoWindow();
@@ -318,12 +323,12 @@
       if (catalog === renderedCatalog) return;
       renderedCatalog = catalog;
       locations = new Map(snapshot.locations.map(location => [String(location.id), location]));
+      if (selectedId && !locations.has(selectedId)) setSelection('');
       render();
     }
 
     return {
       update,
-      setSelection,
       showRefreshError() {
         if (!refreshError.hidden) return;
         refreshError.textContent = translate('Refresh failed. Showing the last known parking availability.');
