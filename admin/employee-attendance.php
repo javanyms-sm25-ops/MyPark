@@ -242,12 +242,13 @@ if ($monthlyRequest) {
 }
 
 $tabFilters = array_intersect_key($returnQuery, $filters);
+$pendingLeave = array_filter(staff_leave_rows($actor), static fn(array $leave): bool => $leave['status'] === 'pending');
 $assignmentError = $error !== '' && $tab === 'schedule' && !$super && $ready && $canSchedule
     && ($_POST['action'] ?? '') === 'save_shift';
 head('Attendance');
 ?>
 <link rel="stylesheet" href="assets/css/dashboard.css">
-<?php if (!$super && $tab === 'overview'): ?><link rel="stylesheet" href="assets/css/attendance.css"><?php endif; ?>
+<?php if ($tab === 'overview'): ?><link rel="stylesheet" href="assets/css/attendance.css"><?php endif; ?>
 <link rel="stylesheet" href="assets/css/employee-attendance.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/employee-attendance.css') ?>">
 <div class="operations-page employee-attendance" id="employee-attendance">
   <div class="attendance-workspace-header">
@@ -258,18 +259,30 @@ head('Attendance');
             ? 'Plan staff shifts and review attendance across all parking locations.'
             : 'View attendance across locations. Schedule shifts and review evidence for locations you manage.') ?></p>
       </div>
-      <div class="attendance-actions">
-        <?php if (!$super && (!$ready || $tab !== 'overview')): ?><a class="btn btn-secondary" href="admin/attendance.php"><?= te('Leave requests') ?></a><?php endif; ?>
-
-      </div>
+      <a class="btn btn-secondary attendance-leave-link" href="admin/attendance.php">
+        <?= te('Leave requests') ?>
+        <?php if ($pendingLeave): ?>
+          <span class="attendance-badge attendance-pending"><?= te('{count} pending', ['count' => count($pendingLeave)]) ?></span>
+        <?php endif; ?>
+      </a>
     </div>
     <?php if ($ready): ?>
-      <nav class="attendance-tabs" aria-label="<?= te('Attendance sections') ?>">
-        <?php foreach ($tabs as $key => $label): ?>
-          <a <?= $key === $tab ? 'aria-current="page"' : '' ?> href="<?= e(attendance_report_links($tabFilters, $page,
-            ['tab' => $key, 'exception' => $key === 'exceptions' ? ($tabFilters['exception'] ?? '') : ''])) ?>"><?= te($label) ?></a>
-        <?php endforeach; ?>
-      </nav>
+      <?php foreach ([false, true] as $compact): ?>
+        <?php if ($compact): ?>
+          <details class="attendance-section-picker">
+            <summary>
+              <span><?= te('Attendance sections') ?></span>
+              <strong><?= te($tabs[$tab]) ?></strong>
+            </summary>
+        <?php endif; ?>
+        <nav class="attendance-tabs<?= $compact ? ' attendance-tabs--compact' : ' attendance-tabs--wide' ?>" aria-label="<?= te('Attendance sections') ?>">
+          <?php foreach ($tabs as $key => $label): ?>
+            <a <?= $key === $tab ? 'aria-current="page"' : '' ?> href="<?= e(attendance_report_links($tabFilters, $page,
+              ['tab' => $key, 'exception' => $key === 'exceptions' ? ($tabFilters['exception'] ?? '') : ''])) ?>"><?= te($label) ?></a>
+          <?php endforeach; ?>
+        </nav>
+        <?php if ($compact): ?></details><?php endif; ?>
+      <?php endforeach; ?>
     <?php endif; ?>
   </div>
   <?php if ($error !== '' && !$assignmentError): ?><p class="attendance-notice" role="alert" id="attendance-form-error" tabindex="-1"><?= te($error) ?></p><?php endif; ?>

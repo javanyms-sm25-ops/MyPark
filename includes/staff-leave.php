@@ -73,7 +73,7 @@ function staff_leave_review(array $actor, array $input): string {
 function staff_leave_rows(array $actor): array {
     $requests = array_reverse(MyParkData::$records['staff_leave_requests'] ?? []);
     return match ($actor['role']) {
-        'admin' => $requests,
+        'admin', 'superadmin' => $requests,
         'staff' => array_filter($requests, static fn($request) => $request['staff_id'] === $actor['id']),
         default => [],
     };

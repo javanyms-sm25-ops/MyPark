@@ -94,14 +94,9 @@ if ($monthlyRequest) {
 head('My Attendance');
 ?>
 <link rel="stylesheet" href="assets/css/employee-attendance.css?v=<?= filemtime(__DIR__ . '/assets/css/employee-attendance.css') ?>">
-<div class="employee-attendance">
-  <div class="staff-page-heading">
+<div class="employee-attendance staff-attendance">
+  <div class="staff-page-heading staff-attendance-heading">
     <div><h1><?= te('My Attendance') ?></h1><p><?= te('Check in when you arrive and check out when you leave. All times are in Malaysia time (MYT).') ?></p></div>
-    <div class="attendance-actions">
-      <a class="btn btn-secondary" href="staff.php#leave-requests"><?= te('Leave requests') ?></a>
-      <a class="btn btn-secondary" href="#attendance-history"><?= te('Attendance History') ?></a>
-      <a class="btn btn-secondary" href="staff-attendance.php?view=calendar#attendance-calendar"><?= te('Monthly Calendar') ?></a>
-    </div>
   </div>
   <?php if ($error !== ''): ?><p class="attendance-notice" role="alert"><?= te($error) ?></p><?php endif; ?>
   <section class="staff-card" id="shift-attendance" aria-labelledby="shift-attendance-heading" data-attendance-location-messages
@@ -166,17 +161,9 @@ head('My Attendance');
           <?= te($nextStep, ['time' => date('j M, H:i', $row['starts_at'] - 1800)]) ?>
         </p>
       <?php endif; ?>
-      <?php if ($requests): ?>
-        <a class="attendance-quick-date attendance-review-link" href="#shift-reviews"><?= te(!empty($row['awaiting_reply']) ? 'Reply to your supervisor' : 'Attendance reviews') ?></a>
-      <?php endif; ?>
       <?php if ($canCheckIn || $canCheckOut): ?>
         <div class="attendance-workflow">
           <h3><?= te($canCheckIn ? 'Check in for this shift' : 'Check out of this shift') ?></h3>
-          <ol class="attendance-workflow-steps" aria-label="<?= te('Attendance steps') ?>">
-            <?php if ($canCheckIn): ?><li data-attendance-step="photo" aria-current="step"><?= te('Take a photo') ?></li><?php endif; ?>
-            <li data-attendance-step="location" <?= $canCheckOut ? 'aria-current="step"' : '' ?>><?= te('Confirm location') ?></li>
-            <li data-attendance-step="submit"><?= te('Submit attendance') ?></li>
-          </ol>
           <p class="attendance-location-note"><?= te($nextStep) ?></p>
       <?php endif; ?>
       <?php if ($canCheckIn): ?>
@@ -223,7 +210,17 @@ head('My Attendance');
           <noscript><p><?= te('Location cannot be captured without JavaScript. Your check-out will be sent for review.') ?></p></noscript>
         </form>
       <?php endif; ?>
-      <?php if ($canCheckIn || $canCheckOut): ?></div><?php endif; ?>
+      <?php if ($canCheckIn || $canCheckOut): ?>
+          <ol class="attendance-workflow-steps" aria-label="<?= te('Attendance steps') ?>">
+            <?php if ($canCheckIn): ?><li data-attendance-step="photo" aria-current="step"><?= te('Take a photo') ?></li><?php endif; ?>
+            <li data-attendance-step="location" <?= $canCheckOut ? 'aria-current="step"' : '' ?>><?= te('Confirm location') ?></li>
+            <li data-attendance-step="submit"><?= te('Submit attendance') ?></li>
+          </ol>
+        </div>
+      <?php endif; ?>
+      <?php if ($requests): ?>
+        <a class="attendance-quick-date attendance-review-link" href="#shift-reviews"><?= te(!empty($row['awaiting_reply']) ? 'Reply to your supervisor' : 'Attendance reviews') ?></a>
+      <?php endif; ?>
       <?php
         $staffAttendanceSummaryShown = true;
         require __DIR__ . '/includes/attendance-detail.php';
@@ -259,6 +256,12 @@ head('My Attendance');
       <?php endif; ?>
     <?php endif; ?>
   </section>
+
+  <nav class="attendance-actions staff-attendance-links" aria-label="<?= te('Attendance sections') ?>">
+    <a class="btn btn-secondary" href="#attendance-history"><?= te('Attendance History') ?></a>
+    <a class="btn btn-secondary" href="staff-attendance.php?view=calendar#attendance-calendar"<?= $calendarView ? ' aria-current="page"' : '' ?>><?= te('Monthly Calendar') ?></a>
+    <a class="btn btn-secondary" href="staff.php#leave-requests"><?= te('Leave requests') ?></a>
+  </nav>
 
   <?php if ($calendarView) require __DIR__ . '/includes/attendance-monthly-panel.php'; ?>
 

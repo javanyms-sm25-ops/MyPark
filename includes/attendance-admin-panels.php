@@ -155,6 +155,10 @@
   <?php endif; ?>
 <?php endif; ?>
 
+<?php if ($report && $tab === 'records' && ajax_table_fragment() === null): ?>
+  <?php require __DIR__ . '/attendance-staff-chart.php'; ?>
+<?php endif; ?>
+
 <?php if ($report && in_array($tab, ['records', 'exceptions', 'reports'], true)): ?>
   <?php
     $reportQuery = $filters + ['tab' => $tab];
