@@ -303,6 +303,22 @@
   overflow-wrap: anywhere;
 }
 
+.find-parking-map-info-title {
+  display: block;
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.find-parking-map-photo {
+  display: block;
+  width: 100%;
+  height: clamp(64px, 12vh, 88px);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
 .find-parking-map-info .find-parking-availability {
   margin-block: 7px;
   padding: 0;

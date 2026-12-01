@@ -105,7 +105,7 @@ function ops_snapshot(array $actor): array {
     ];
     if (in_array($actor['role'], ['admin', 'superadmin'], true)) {
         $snapshot['parking_availability'] = [
-            'locations' => parking_availability_catalog($lots, MyParkData::$records['demo_bookings']),
+            'locations' => parking_availability_catalog($lots, MyParkData::$records['demo_bookings'], includePhotos: true),
             'refreshed_at' => date(DATE_ATOM),
         ];
     }

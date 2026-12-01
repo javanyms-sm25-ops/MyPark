@@ -44,3 +44,12 @@ function parking_location_photo_src(array $lot): ?string {
     };
     return $filename === null ? null : 'assets/images/' . $filename;
 }
+
+function parking_location_map_photo_url(array $lot): ?string {
+    if (!isset($lot['photo'])) return parking_location_photo_src($lot);
+
+    // Keep image bytes out of the availability responses that are polled regularly.
+    return 'api/parking-location-photo.php?' . http_build_query([
+        'id' => $lot['id'], 'v' => hash('sha256', $lot['photo']),
+    ]);
+}

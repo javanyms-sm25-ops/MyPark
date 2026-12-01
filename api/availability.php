@@ -26,7 +26,7 @@ try {
     if ($view === 'dashboard' && !in_array($snapshot['role'], ['admin', 'superadmin'], true)) {
         throw new RuntimeException('You do not have permission to access the Dashboard.', 403);
     }
-    $locations = parking_availability_catalog($snapshot['lots'], $snapshot['bookings']);
+    $locations = parking_availability_catalog($snapshot['lots'], $snapshot['bookings'], includePhotos: $view === 'dashboard');
     $output = match ($view) {
         'counts' => [
             'checkedAt' => $snapshot['checkedAt'],

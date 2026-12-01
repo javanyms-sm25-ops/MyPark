@@ -36,6 +36,7 @@
     availability: card.querySelector('.find-parking-availability'),
     searchText: normalize(card.dataset.search),
     title: card.querySelector('h3').textContent,
+    photoUrl: card.dataset.photoUrl,
     button: card.querySelector('[data-show-on-map]'),
     bookingLink: card.querySelector('[data-select-parking]'),
     hasOku: Number(card.dataset.okuCapacity) > 0,
@@ -143,15 +144,25 @@
     const content = document.createElement('div');
     content.className = 'find-parking-map-info';
     const title = document.createElement('strong');
+    title.className = 'find-parking-map-info-title';
     title.textContent = location.title;
+    if (location.photoUrl) {
+      const photo = document.createElement('img');
+      photo.className = 'find-parking-map-photo';
+      photo.alt = translate('Photo of {location}', { location: location.title });
+      photo.decoding = 'async';
+      photo.addEventListener('error', () => { photo.hidden = true; }, { once: true });
+      photo.src = location.photoUrl;
+      content.append(photo);
+    }
     const availability = location.availability.cloneNode(true);
     const link = location.bookingLink?.cloneNode(true);
-    content.append(title, availability);
+    content.append(availability);
     if (link) {
       link.removeAttribute('class');
       content.append(link);
     }
-    infoWindow.setOptions({ ariaLabel: location.title });
+    infoWindow.setOptions({ ariaLabel: location.title, headerContent: title });
     infoWindow.setContent(content);
     infoWindow.open({ map, anchor: location.marker });
   }
