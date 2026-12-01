@@ -24,6 +24,11 @@ $sections = $tabs + ['schedule' => 'Schedule shift'];
 $error = '';
 $shiftPlan = null;
 $shiftPreviewToken = '';
+$shiftPlannerInput = [];
+$rosterWeek = attendance_roster_week($_GET['roster_week'] ?? null, $today);
+$rosterLot = 0;
+$rosterShifts = $rosterHolidays = [];
+$rosterEdit = null;
 $ready = false;
 $detail = $report = $calendar = $week = null;
 $month = date('Y-m', $now);
@@ -41,16 +46,37 @@ $returnQuery = array_filter(array_intersect_key($_GET, $contextFields), 'is_stri
 
 try {
     $db = attendance_db();
+    if ($super && ($_GET['tab'] ?? '') === 'schedule') {
+        $rosterLocations = array_filter(attendance_locations($db, $actor), static fn($lot) => !isset($lot['deleted_at']));
+        $requestedLot = is_string($_GET['roster_lot'] ?? null) ? $_GET['roster_lot'] : '';
+        $rosterLot = (int)(isset($rosterLocations[$requestedLot]) ? $requestedLot : array_key_first($rosterLocations));
+    }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         check_csrf(($_POST['action'] ?? '') === 'preview_shifts' ? ['staff_ids', 'days'] : []);
         try {
             $action = $_POST['action'] ?? '';
-            if ($action === 'preview_shifts') {
-                unset($_SESSION['attendance_shift_preview']);
-                $shiftPlan = attendance_plan_shifts($db, $actor, $_POST, $today);
-                $shiftPreviewToken = bin2hex(random_bytes(24));
-                $_SESSION['attendance_shift_preview'] = ['token' => $shiftPreviewToken, 'actor_id' => $actor['id'],
-                    'scope' => vehicle_account_scope(), 'fields' => $_POST, 'hash' => attendance_shift_plan_hash($shiftPlan)];
+            if (in_array($action, ['preview_shifts', 'copy_week', 'adjust_shifts'], true)) {
+                if ($action === 'adjust_shifts') {
+                    $draft = attendance_shift_preview($actor, $_POST);
+                    $shiftPlannerInput = $draft['fields'];
+                    $changes = $draft['changes'] ?? [];
+                    $plan = attendance_plan_shifts($db, $actor, $shiftPlannerInput, $today, $changes, $now);
+                    $key = $_POST['skip_key'] ?? ($_POST['replace_key'] ?? '');
+                    if (!isset($plan['entries'][$key])) throw new RuntimeException('Choose a shift from the preview.', 422);
+                    $replacement = isset($_POST['skip_key']) ? 0 : attendance_int($_POST['replacement'] ?? null);
+                    $employee = attendance_accounts()[$replacement] ?? null;
+                    if ($replacement && (($employee['role'] ?? null) !== 'staff' || $employee['blocked'])) {
+                        throw new RuntimeException('Choose an active employee and a workplace you manage.', 422);
+                    }
+                    $changes[$key] = $replacement;
+                } else {
+                    $shiftPlannerInput = $action === 'copy_week'
+                        ? ['action' => 'copy_week', 'lot_id' => (string)$rosterLot, 'roster_week' => $rosterWeek]
+                        : $_POST;
+                    $changes = [];
+                }
+                $shiftPlan = attendance_plan_shifts($db, $actor, $shiftPlannerInput, $today, $changes, $now);
+                $shiftPreviewToken = attendance_store_shift_preview($actor, $shiftPlannerInput, $changes, $shiftPlan);
             } else {
                 $shiftFields = $_POST;
                 if ($action === 'save_shift' && (!$super || (($_POST['break_start'] ?? '') === '' && ($_POST['break_end'] ?? '') === ''
@@ -58,8 +84,9 @@ try {
                     unset($shiftFields['break_start'], $shiftFields['break_end']);
                 }
                 $message = match ($action) {
-                    'save_shift' => attendance_save_shift($db, $actor, $shiftFields),
-                    'confirm_shifts' => t('{count} shifts scheduled.', ['count' => attendance_confirm_shift_plan($db, $actor, $_POST, $today)]),
+                    'save_shift' => attendance_save_shift($db, $actor, $shiftFields, createOnly: $super),
+                    'edit_roster_shift' => attendance_edit_roster_shift($db, $actor, $_POST, $now),
+                    'confirm_shifts' => t('{count} shifts scheduled.', ['count' => attendance_confirm_shift_plan($db, $actor, $_POST, $today, $now)]),
                     'save_settings' => attendance_save_settings($db, $actor, $_POST),
                     'grant_scope', 'revoke_scope' => attendance_set_scope($db, $actor, $_POST),
                     'review' => attendance_decide($db, $actor, attendance_int($_POST['shift_id'] ?? null), $_POST),
@@ -80,17 +107,22 @@ try {
                     'grant_scope', 'revoke_scope' => 'employee-attendance.php?tab=settings#access',
                     'save_public_holiday', 'remove_public_holiday' => 'employee-attendance.php?tab=holidays',
                     'save_report_policy', 'save_holiday', 'remove_holiday' => 'employee-attendance.php?tab=settings#reporting-policy',
+                    'confirm_shifts', 'edit_roster_shift' => attendance_roster_url('employee-attendance.php', $rosterWeek, $rosterLot) . '#weekly-roster',
                     default => 'employee-attendance.php?tab=schedule',
                 };
                 header('Location: ' . $target, true, 303);
                 exit;
             }
         } catch (RuntimeException $failure) {
-            if (($_POST['action'] ?? '') === 'confirm_shifts') {
-                $savedPreview = $_SESSION['attendance_shift_preview'] ?? [];
-                if (($savedPreview['actor_id'] ?? null) === $actor['id']
-                    && ($savedPreview['scope'] ?? null) === vehicle_account_scope()) {
-                    $shiftPlannerRetry = $savedPreview['fields'];
+            if ($super && in_array($_POST['action'] ?? '', ['confirm_shifts', 'adjust_shifts'], true)) {
+                try {
+                    $draft = attendance_shift_preview($actor, $_POST);
+                    $shiftPlannerInput = $draft['fields'];
+                    $changes = $draft['changes'] ?? [];
+                    $shiftPlan = attendance_plan_shifts($db, $actor, $shiftPlannerInput, $today, $changes, $now);
+                    $shiftPreviewToken = attendance_store_shift_preview($actor, $shiftPlannerInput, $changes, $shiftPlan);
+                } catch (RuntimeException) {
+                    // The form can still be submitted again if its source is no longer available.
                 }
             }
             $error = attendance_error($failure);
@@ -108,6 +140,16 @@ try {
     $canSchedule = $activeEmployees && $activeLocations;
     $ready = true;
     $tab = attendance_report_choice($_GET['tab'] ?? (isset($_GET['shift']) ? 'records' : 'overview'), $sections, 'Choose a valid attendance section.');
+    if ($super && $tab === 'schedule' && $rosterLot) {
+        if ($shiftPlan !== null && !$shiftPlan['copy']) {
+            $rosterLot = $shiftPlan['lot_id'];
+            $rosterWeek = attendance_roster_week($shiftPlannerInput['date_from'], $today);
+        }
+        $rosterShifts = attendance_roster_shifts($db, $rosterLot, $rosterWeek);
+        $rosterHolidays = operational_holidays($db, $rosterWeek, date('Y-m-d', strtotime($rosterWeek . ' +7 days')));
+        $editId = filter_var($_GET['edit_shift'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($editId) $rosterEdit = array_column($rosterShifts, null, 'id')[$editId] ?? null;
+    }
     if ($tab === 'settings') {
         $settings = attendance_settings($db);
         $admins = array_filter($accounts, static fn($account) => $account['role'] === 'admin' && !$account['blocked']);
@@ -211,7 +253,7 @@ head('Attendance');
         <?php if (!$super && (!$ready || $tab !== 'overview')): ?><a class="btn btn-secondary" href="admin/attendance.php"><?= te('Leave requests') ?></a><?php endif; ?>
         <?php if ($ready && $canSchedule): ?>
           <a class="btn<?= $tab === 'schedule' ? ' btn-secondary' : '' ?>" href="<?= e($page) ?>?tab=schedule"
-            <?= $tab === 'schedule' ? 'aria-current="page"' : '' ?>><?= te($super ? 'Schedule shifts' : 'Schedule shift') ?></a>
+            <?= $tab === 'schedule' ? 'aria-current="page"' : '' ?>><?= te($super ? 'Shift roster' : 'Schedule shift') ?></a>
         <?php endif; ?>
       </div>
     </div>
@@ -244,13 +286,13 @@ head('Attendance');
 
     <?php require dirname(__DIR__) . '/includes/attendance-admin-panels.php'; ?>
 
+    <?php if ($tab === 'schedule' && $super && $rosterLot): ?>
+      <?php require dirname(__DIR__) . '/includes/attendance-roster-view.php'; ?>
+    <?php endif; ?>
     <?php if ($tab === 'schedule' && $canSchedule && $super): ?>
       <?php require dirname(__DIR__) . '/includes/attendance-shift-planner-view.php'; ?>
     <?php endif; ?>
-    <?php if ($tab === 'schedule' && $canSchedule): ?>
-      <?php if ($super): ?><details class="ops-panel attendance-panel" <?= ($_POST['action'] ?? '') === 'save_shift' ? 'open' : '' ?>>
-        <summary><?= te('Schedule an employee shift') ?></summary>
-      <?php endif; ?>
+    <?php if ($tab === 'schedule' && $canSchedule && !$super): ?>
       <section class="ops-panel attendance-panel" id="schedule" aria-labelledby="schedule-heading">
         <h2 id="schedule-heading"><?= te('Schedule an employee shift') ?></h2>
         <p><?= te('Times are in MYT. If the end time is earlier than the start time, the shift ends the next day.') ?></p>
@@ -268,24 +310,11 @@ head('Attendance');
             <label><?= te('Date') ?><input type="date" name="shift_date" value="<?= e($_POST['shift_date'] ?? $today) ?>" required></label>
             <label><?= te('Start time') ?><input type="time" name="start_time" value="<?= e($_POST['start_time'] ?? '') ?>" required></label>
             <label><?= te('End time') ?><input type="time" name="end_time" value="<?= e($_POST['end_time'] ?? '') ?>" required></label>
-            <?php if ($super): ?>
-              <label><?= te('Lunch starts') ?><input type="time" name="break_start" value="<?= e($_POST['break_start'] ?? '') ?>"></label>
-              <label><?= te('Lunch ends') ?><input type="time" name="break_end" value="<?= e($_POST['break_end'] ?? '') ?>"></label>
-            <?php endif; ?>
           </div>
-          <?php if ($super): ?>
-            <fieldset class="shift-planner-days">
-              <legend><?= te('Lunch break') ?></legend>
-              <p><?= te('Leave both lunch fields empty to keep an existing break.') ?></p>
-              <label><input type="checkbox" name="remove_break" value="1" <?= ($_POST['remove_break'] ?? '') === '1' ? 'checked' : '' ?>>
-                <?= te('Remove the existing break when both lunch fields are empty') ?></label>
-            </fieldset>
-          <?php endif; ?>
           <button class="btn"><?= te('Save shift') ?></button>
         </form>
       </section>
-      <?php if ($super): ?></details><?php endif; ?>
-    <?php elseif ($tab === 'schedule'): ?>
+    <?php elseif ($tab === 'schedule' && !$canSchedule): ?>
       <p class="attendance-empty"><?= te('An active employee and parking location are required to schedule a shift.') ?></p>
     <?php endif; ?>
     <?php if ($tab === 'holidays' && $super) require dirname(__DIR__) . '/includes/public-holidays-view.php'; ?>

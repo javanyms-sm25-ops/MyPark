@@ -4,12 +4,13 @@
 
   const fields = form.elements;
   const translate = window.MyParkLocale?.text ?? (message => message);
-  const clockBase = performance.now();
   form.noValidate = true;
   const preset = fields.namedItem('preset');
   form.querySelector('[data-shift-template]').hidden = false;
   const timeNames = ['start_time', 'end_time', 'break_start', 'break_end'];
   const duration = form.querySelector('[data-shift-duration]');
+  const hoursSummary = form.querySelector('[data-shift-hours-summary]');
+  const selectedNames = form.querySelector('[data-shift-selected-names]');
   const checkboxes = [...form.querySelectorAll('input[name="days[]"]')];
   const employees = [...form.querySelectorAll('[data-shift-employee]')];
   const search = form.querySelector('[data-shift-employee-search]');
@@ -38,7 +39,14 @@
   }
 
   function updateDuration() {
-    const [start, finish, breakStart, breakEnd] = timeNames.map(name => minutes(fields.namedItem(name).value));
+    const [startText, endText, lunchStart, lunchEnd] = timeNames.map(name => fields.namedItem(name).value);
+    const [start, finish, breakStart, breakEnd] = [startText, endText, lunchStart, lunchEnd].map(minutes);
+    const chosenDays = checkboxes.filter(input => input.checked);
+    const weekdays = chosenDays.map(input => input.dataset.dayLabel).join(', ');
+    const standard = preset.value !== 'custom' && preset.selectedOptions[0];
+    const lunch = lunchStart && lunchEnd ? ' · ' + hoursSummary.dataset.lunch + ' ' + lunchStart + '–' + lunchEnd : '';
+    hoursSummary.textContent = standard ? standard.textContent.trim() + ' · MYT'
+      : weekdays + ' · ' + (startText || '—') + '–' + (endText || '—') + lunch + ' · MYT';
     const shiftEnd = finish < start ? finish + 1440 : finish;
     const from = breakStart < start ? breakStart + 1440 : breakStart;
     const to = breakEnd < start ? breakEnd + 1440 : breakEnd;
@@ -62,11 +70,20 @@
     preset.value = 'custom';
     updateDuration();
   }));
-  checkboxes.forEach(input => input.addEventListener('change', () => { preset.value = 'custom'; }));
+  checkboxes.forEach(input => input.addEventListener('change', () => {
+    preset.value = 'custom';
+    updateDuration();
+  }));
 
   function updateCount() {
-    const count = employees.filter(row => row.querySelector('input').checked).length;
-    selected.textContent = selected.dataset.label.replace('{count}', count);
+    const chosen = employees.filter(row => row.querySelector('input').checked);
+    selected.textContent = selected.dataset.label.replace('{count}', chosen.length);
+    selectedNames.replaceChildren(...chosen.map(row => {
+      const name = document.createElement('li');
+      name.textContent = row.dataset.employeeName;
+      return name;
+    }));
+    selectedNames.hidden = !chosen.length;
   }
   form.addEventListener('change', updateCount);
   search.addEventListener('input', () => {
@@ -114,7 +131,11 @@
     control.classList.add('shift-invalid');
     control.setAttribute('aria-invalid', 'true');
     control.setAttribute('aria-describedby', [highlighted.describedBy, feedback.id].filter(Boolean).join(' '));
-    if (focus) control.focus();
+    if (focus) {
+      const hours = control.closest('[data-shift-hours]');
+      if (hours) hours.open = true;
+      control.focus();
+    }
     feedback.hidden = false;
     feedback.textContent = translate(message);
   }
@@ -139,11 +160,6 @@
       if (weekdays.has(new Date(day).getUTCDay())) matchingDates.push(day);
     }
     if (!matchingDates.length) return [checkboxes[0], 'No selected working days fall within this date range.'];
-    const mytOffset = 8 * 3600000;
-    const now = Number(form.dataset.now) * 1000 + performance.now() - clockBase;
-    if (matchingDates[0] + minutes(start.value) * 60000 - mytOffset <= now) {
-      return [start, 'Choose shifts that have not started yet.'];
-    }
     const breakFrom = get('break_start');
     const breakTo = get('break_end');
     if (breakFrom.value && !breakTo.value) return [breakTo, 'Enter both lunch break times.'];
@@ -180,9 +196,16 @@
 
   updateDuration();
   updateCount();
+  const replacement = document.getElementById('shift-replacement');
+  document.querySelectorAll('[data-replace-shift]').forEach(link => {
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      replacement.elements.replace_key.value = link.dataset.replaceShift;
+      replacement.elements.replacement.focus();
+    });
+  });
   if (location.hash === '#shift-plan-preview') {
-    const error = document.getElementById('attendance-form-error');
-    if (error) error.focus();
-    else document.querySelector('#shift-plan-title')?.focus({ preventScroll: true });
+    const feedback = document.querySelector('[data-preview-error]') || document.getElementById('shift-plan-title') || document.getElementById('attendance-form-error');
+    feedback?.focus();
   }
 })();

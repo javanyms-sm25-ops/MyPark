@@ -30,7 +30,13 @@ function attendance_shift_times(array $fields): array {
     return [$from, $to, $breakFrom, $breakTo];
 }
 
-function attendance_save_shift(PDO $db, array $actor, array $fields, bool $createOnly = false): string {
+function attendance_shift_version(array $shift): string {
+    $keys = ['id', 'lot_id', 'starts_at', 'ends_at', 'break_starts_at', 'break_ends_at'];
+    $values = array_map(static fn($key) => $shift[$key] ?? null, $keys);
+    return hash('sha256', serialize($values));
+}
+
+function attendance_save_shift(PDO $db, array $actor, array $fields, bool $createOnly = false, ?array $expectedShift = null): string {
     $staffId = attendance_int($fields['staff_id'] ?? null);
     $employee = attendance_accounts()[$staffId] ?? null;
     $lot = attendance_locations($db, $actor)[attendance_int($fields['lot_id'] ?? null)] ?? null;
@@ -43,18 +49,22 @@ function attendance_save_shift(PDO $db, array $actor, array $fields, bool $creat
     $day = $fields['shift_date'] ?? '';
     [$from, $to, $breakFrom, $breakTo] = attendance_shift_times($fields);
     $scope = vehicle_account_scope();
-    return mypark_database_action($db, function () use ($db, $scope, $actor, $staffId, $lot, $lat, $lng, $day, $from, $to, $breakFrom, $breakTo, $fields, $createOnly) {
+    return mypark_database_action($db, function () use ($db, $scope, $actor, $staffId, $lot, $lat, $lng, $day, $from, $to, $breakFrom, $breakTo, $fields, $createOnly, $expectedShift) {
         if (!isset(attendance_locations($db, $actor)[$lot['id']])) {
             throw new RuntimeException('You do not have access to that parking location.', 403);
         }
         $previous = attendance_query($db, 'SELECT id, lot_id, starts_at, ends_at, break_starts_at, break_ends_at FROM attendance_shifts
             WHERE scope = ? AND staff_id = ? AND shift_date = ?', [$scope, $staffId, $day])->fetch();
+        if ($expectedShift !== null && (!$previous || $previous['id'] !== $expectedShift['id']
+            || !hash_equals(attendance_shift_version($previous), $fields['shift_version'] ?? ''))) {
+            throw new RuntimeException('This shift changed. Open it again before editing.', 409);
+        }
         if ($createOnly && $previous) throw new RuntimeException('Already scheduled that day', 409);
         $holidays = operational_holidays($db, $day, date('Y-m-d', $to - 1));
         if (shift_operational_holiday($holidays, $from, $to) !== null) {
             throw new RuntimeException('Staff are off on public holidays.', 409);
         }
-        if ($createOnly && attendance_leave(['staff_id' => $staffId, 'starts_at' => $from, 'ends_at' => $to])) {
+        if (($createOnly || $expectedShift !== null) && attendance_leave(['staff_id' => $staffId, 'starts_at' => $from, 'ends_at' => $to])) {
             throw new RuntimeException('Approved leave', 409);
         }
         if ($previous) {
