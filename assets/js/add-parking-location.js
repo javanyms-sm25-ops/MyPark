@@ -94,6 +94,7 @@
   const translate = window.MyParkLocale?.text ?? (message => message);
   const canvas = form.querySelector('[data-location-map]');
   const status = form.querySelector('[data-location-map-status]');
+  const mapError = form.querySelector('[data-location-map-error]');
   const search = form.querySelector('[data-place-search]');
   const searchStatus = search.querySelector('[data-place-search-status]');
   const name = form.elements.name;
@@ -107,33 +108,6 @@
   const longitude = form.elements.lng;
   const placeId = form.elements.google_place_id;
   const submit = form.querySelector('button[type="submit"]');
-  const impact = form.querySelector('[data-location-impact]');
-  const availability = impact.querySelector('[data-impact-availability]');
-  const zone = form.elements.zone;
-  function showImpact() {
-    const total = capacity.valueAsNumber;
-    const reserved = okuCapacity.valueAsNumber;
-    if (!Number.isInteger(total) || total < 1 || total > Number(capacity.max)
-      || !Number.isInteger(reserved) || reserved < 0 || reserved > total) {
-      availability.textContent = translate('Enter valid total and OKU bay counts to preview availability.');
-      return;
-    }
-    const paid = total - reserved - Number(impact.dataset.paidOccupied);
-    const oku = reserved - Number(impact.dataset.okuOccupied);
-    if (impact.dataset.currentZone && impact.dataset.currentZone !== zone.value
-      && (Number(impact.dataset.paidOccupied) + Number(impact.dataset.okuOccupied)) > 0) {
-      availability.textContent = translate('Wait until active parking sessions end before changing the location zone.');
-      return;
-    }
-    availability.textContent = paid < 0 || oku < 0
-      ? translate('The proposed capacity is below the number of bays currently occupied.')
-      : translate('After saving: {paid} paid bays and {oku} OKU bays available.', { paid, oku })
-        + ' · ' + zone.selectedOptions[0].textContent.trim();
-  }
-  form.addEventListener('input', event => {
-    if ([capacity, okuCapacity, zone].includes(event.target)) showImpact();
-  });
-  showImpact();
 
   function validateCount(input, feedbackField, pattern, showError = true) {
     input.setCustomValidity('');
@@ -162,48 +136,36 @@
   form.addEventListener('submit', event => {
     const capacityValid = validateCapacity();
     const okuCapacityValid = validateOkuCapacity();
-    if (capacityValid && okuCapacityValid) return;
-    event.preventDefault();
-    (capacityValid ? okuCapacity : capacity).focus();
+    if (!capacityValid || !okuCapacityValid) {
+      event.preventDefault();
+      (capacityValid ? okuCapacity : capacity).focus();
+    } else if (!readPosition()) {
+      event.preventDefault();
+      status.focus();
+      if (!failed) {
+        mapError.textContent = translate('Choose a location on the map before saving.');
+        mapError.hidden = false;
+      }
+    }
   });
   validateCapacity(capacity.value !== '' || capacity.hasAttribute('aria-invalid'));
   validateOkuCapacity(okuCapacity.value !== '' || okuCapacity.hasAttribute('aria-invalid'));
 
   function readPosition() {
     if (!latitude.value.trim() || !longitude.value.trim()) return null;
-    const lat = latitude.valueAsNumber;
-    const lng = longitude.valueAsNumber;
+    const lat = Number(latitude.value);
+    const lng = Number(longitude.value);
     return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
   }
   let failed = false;
   let timeout;
   let lookupVersion = 0;
-  let updatePin;
   const autofilled = new Map();
 
   function clearSearchLoading() {
     if (!searchStatus.hasAttribute('data-searching')) return;
     searchStatus.removeAttribute('data-searching');
     searchStatus.textContent = '';
-  }
-
-  for (const coordinate of [latitude, longitude]) {
-    coordinate.addEventListener('input', () => {
-      // A service response must not replace a position an Admin has just entered.
-      lookupVersion++;
-      clearSearchLoading();
-      placeId.value = '';
-      submit.disabled = false;
-      if (coordinate.hasAttribute('aria-invalid')) {
-        coordinate.removeAttribute('aria-invalid');
-        const feedback = document.getElementById(coordinate.id + '-error');
-        if (feedback) feedback.hidden = true;
-      }
-      if (updatePin && !failed) {
-        updatePin();
-        status.textContent = translate('Check that the coordinates match the parking address before saving.');
-      }
-    });
   }
 
   function cityFrom(components) {
@@ -235,7 +197,8 @@
     submit.disabled = false;
     canvas.hidden = true;
     search.hidden = true;
-    status.textContent = translate('Google Maps is unavailable. Enter latitude and longitude below to continue.');
+    mapError.hidden = true;
+    status.textContent = translate('Google Maps could not load. Check the Maps configuration and reload this page.');
   }
 
   if (!form.dataset.mapsKey) {
@@ -292,7 +255,7 @@
       const pin = new google.maps.marker.AdvancedMarkerElement({ title: translate('Selected location') });
       let geocoder;
 
-      updatePin = () => {
+      function updatePin() {
         const point = readPosition();
         if (point) {
           pin.position = point;
@@ -301,11 +264,12 @@
         } else {
           pin.map = null;
         }
-      };
+      }
 
       function setPosition(point) {
         latitude.value = point.lat().toFixed(6);
         longitude.value = point.lng().toFixed(6);
+        mapError.hidden = true;
         updatePin();
       }
 
@@ -370,7 +334,7 @@
         };
       }, true));
       updatePin();
-      status.textContent = translate(position ? 'Pin placed. Click or tap another spot to move it.' : 'Choose a pin on the map or enter the coordinates below.');
+      status.textContent = translate(position ? 'Pin placed. Click or tap another spot to move it.' : 'Choose a location on the map.');
       clearTimeout(timeout);
     } catch (_) {
       failMap();

@@ -788,6 +788,7 @@
   "Back to Dashboard": {"zh-Hans":"返回仪表板","ms":"Kembali ke papan pemuka"},
   "You do not have permission to access the Dashboard.": {"zh-Hans":"你没有访问仪表板的权限。","ms":"Anda tiada kebenaran untuk mengakses papan pemuka."},
   "Map position": {"zh-Hans":"地图位置","ms":"Kedudukan pada peta"},
+  "Choose a location on the map before saving.": {"zh-Hans":"请先在地图上选择位置，再保存。","ms":"Pilih lokasi pada peta sebelum menyimpan."},
   "Search by place name": {"zh-Hans":"按地点名称搜索","ms":"Cari mengikut nama tempat"},
   "Search for an address or landmark in Malaysia": {"zh-Hans":"搜索马来西亚的地址或地标","ms":"Cari alamat atau mercu tanda di Malaysia"},
   "Place search is unavailable. Use the map or enter the details manually.": {"zh-Hans":"地点搜索暂不可用。请使用地图或手动输入资料。","ms":"Carian tempat tidak tersedia. Gunakan peta atau masukkan butiran secara manual."},

@@ -12,12 +12,7 @@ require_once __DIR__ . '/database.php';
 MyParkData::start();
 
 // Create the initial accounts and locations once per workspace.
-MyParkData::$records['users'] ??= [
- ['id'=>1,'name'=>'Super Admin','email'=>'superadmin@park.com','password'=>password_hash('super123',PASSWORD_DEFAULT),'role'=>'superadmin','blocked'=>false],
- ['id'=>2,'name'=>'Parking Admin','email'=>'admin@park.com','password'=>password_hash('admin123',PASSWORD_DEFAULT),'role'=>'admin','blocked'=>false],
- ['id'=>3,'name'=>'Parking Staff','email'=>'staff@park.com','password'=>password_hash('staff123',PASSWORD_DEFAULT),'role'=>'staff','blocked'=>false],
- ['id'=>4,'name'=>'Parking Member','email'=>'user@park.com','password'=>password_hash('user123',PASSWORD_DEFAULT),'role'=>'user','blocked'=>false]
-];
+MyParkData::$records['users'] ??= mypark_initial_users();
 foreach (MyParkData::$records['users'] as $key => $member) {
     if ($member['id'] === 4 && $member['email'] === 'user@park.com' && $member['name'] === 'Demo Member') {
         MyParkData::$records['users'][$key]['name'] = 'Parking Member';
