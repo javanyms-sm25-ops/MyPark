@@ -12,6 +12,7 @@ if (me()) {
 }
 
 require_once __DIR__ . '/includes/parking-capacity.php';
+require_once __DIR__ . '/includes/parking-location-photo.php';
 
 $lots = active_parking_locations();
 $locationCount = count($lots);
@@ -24,15 +25,17 @@ $rates = [
 ];
 
 header('Cache-Control: private, no-store');
-head('Home');
+head('Home', 'public-home');
 ?>
 
-<link rel="stylesheet" href="assets/css/home.css">
+<link rel="stylesheet" href="assets/css/home.css?v=<?= filemtime(__DIR__ . '/assets/css/home.css') ?>">
 
-<section class="home-hero hero">
+<section class="home-hero hero" aria-labelledby="home-heading">
+  <img class="home-hero__photo" src="assets/images/kota-kinabalu-waterfront.webp" alt=""
+    width="960" height="480" fetchpriority="high">
   <div class="home-hero__content">
     <p class="eyebrow"><?= te('SMART PARKING FOR SABAH') ?></p>
-    <h1><?= te('Park smarter.') ?><br><span><?= te('Drive easier.') ?></span></h1>
+    <h1 id="home-heading"><?= te('Park smarter.') ?><br><span><?= te('Drive easier.') ?></span></h1>
     <p><?= te('Find parking across Sabah, check the rates, and start a session when you arrive.') ?></p>
 
     <div class="home-hero__actions">
@@ -45,51 +48,59 @@ head('Home');
     <?php endif; ?>
   </div>
 
-  <div class="home-hero__visual">
-    <section class="home-hero__panel home-hero__panel--primary" aria-labelledby="home-availability-title">
-      <h2 class="home-hero__panel-title" id="home-availability-title"><?= te('Parking availability') ?></h2>
-      <?php if ($previewLots): ?>
-        <ul class="home-hero__locations">
-          <?php foreach ($previewLots as $lot):
-              $available = parking_paid_bays_available(parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []));
-              $availability = match ($available) {
-                  null => t('Capacity unavailable'),
-                  0 => t('No paid bays available'),
-                  default => t('Paid bays available: {count}', ['count' => $available]),
-              };
-          ?>
-            <li class="home-hero__location">
-              <span class="home-hero__pin" aria-hidden="true">📍</span>
-              <div>
-                <strong><?= e($lot['name']) ?></strong>
-                <small><?= te(PARKING_BAY_TYPES[parking_lot_zone($lot)]) ?> · <?= e($availability) ?></small>
-              </div>
-            </li>
-          <?php endforeach; ?>
-        </ul>
-        <p class="home-hero__note"><?= te('Counts reflect active MyPark sessions when this page loads.') ?></p>
-        <?php if ($locationCount > count($previewLots)): ?>
-          <a class="home-hero__more" href="pages/login.php"><?= te('Log in to see all parking locations') ?> <span aria-hidden="true">→</span></a>
-        <?php endif; ?>
-      <?php else: ?>
-        <p class="home-hero__note"><?= te('No parking locations yet.') ?></p>
-      <?php endif; ?>
-    </section>
-
-    <section class="home-hero__panel home-hero__panel--secondary" aria-labelledby="home-rates-title">
-      <h2 class="home-hero__panel-title" id="home-rates-title"><?= te('Parking rates') ?></h2>
-      <dl class="home-hero__rates">
-        <?php foreach ($rates as $label => $rate): ?>
-          <div class="home-hero__mini-grid">
-            <dt><?= te($label) ?></dt>
-            <dd><?= e($rate) ?></dd>
-          </div>
-        <?php endforeach; ?>
-      </dl>
-      <p class="home-hero__note"><?= te('Free OKU parking requires approved MyPark verification and an available OKU bay.') ?></p>
-    </section>
-  </div>
+  <p class="home-hero__caption">Kota Kinabalu Waterfront</p>
 </section>
+
+<div class="home-parking">
+  <section class="card home-parking__panel" aria-labelledby="home-availability-title">
+    <h2 class="home-parking__title" id="home-availability-title"><?= te('Parking availability') ?></h2>
+    <?php if ($previewLots): ?>
+      <ul class="home-parking__locations">
+        <?php foreach ($previewLots as $lot):
+            $available = parking_paid_bays_available(parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []));
+            $availability = match ($available) {
+                null => t('Capacity unavailable'),
+                0 => t('No paid bays available'),
+                default => t('Paid bays available: {count}', ['count' => $available]),
+            };
+            $photo = parking_location_photo_src(['name' => $lot['name']]);
+        ?>
+          <li class="home-parking__location">
+            <?php if ($photo): ?>
+              <img class="home-parking__thumbnail" src="<?= e($photo) ?>" alt="" width="56" height="44" loading="lazy">
+            <?php else: ?>
+              <span class="home-parking__thumbnail" aria-hidden="true">P</span>
+            <?php endif; ?>
+            <div class="home-parking__location-name">
+              <strong><?= e($lot['name']) ?></strong>
+              <small><?= te(PARKING_BAY_TYPES[parking_lot_zone($lot)]) ?></small>
+            </div>
+            <span class="home-parking__status<?= $available > 0 ? ' home-parking__status--available' : '' ?>"><?= e($availability) ?></span>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+      <p class="home-parking__note"><?= te('Counts reflect active MyPark sessions when this page loads.') ?></p>
+      <?php if ($locationCount > count($previewLots)): ?>
+        <a class="home-parking__more" href="pages/login.php"><?= te('Log in to see all parking locations') ?> <span aria-hidden="true">→</span></a>
+      <?php endif; ?>
+    <?php else: ?>
+      <p class="home-parking__note"><?= te('No parking locations yet.') ?></p>
+    <?php endif; ?>
+  </section>
+
+  <section class="card home-parking__panel" aria-labelledby="home-rates-title">
+    <h2 class="home-parking__title" id="home-rates-title"><?= te('Parking rates') ?></h2>
+    <dl class="home-parking__rates">
+      <?php foreach ($rates as $label => $rate): ?>
+        <div class="home-parking__rate">
+          <dt><?= te($label) ?></dt>
+          <dd><?= e($rate) ?></dd>
+        </div>
+      <?php endforeach; ?>
+    </dl>
+    <p class="home-parking__note"><?= te('Free OKU parking requires approved MyPark verification and an available OKU bay.') ?></p>
+  </section>
+</div>
 
 <section class="home-section">
   <div class="section-heading">
@@ -99,19 +110,19 @@ head('Home');
 
   <div class="feature-grid">
     <article class="card feature-card">
-      <div class="feature-card__icon">🚗</div>
+      <div class="feature-card__icon" aria-hidden="true">🚗</div>
       <h3><?= te('Saved vehicles') ?></h3>
       <p><?= te('Save your number plates so you can select a vehicle the next time you park.') ?></p>
     </article>
 
     <article class="card feature-card">
-      <div class="feature-card__icon">📍</div>
+      <div class="feature-card__icon" aria-hidden="true">📍</div>
       <h3><?= te('Parking locations') ?></h3>
       <p><?= te('Check MyPark bay availability before starting a parking session.') ?></p>
     </article>
 
     <article class="card feature-card">
-      <div class="feature-card__icon">💳</div>
+      <div class="feature-card__icon" aria-hidden="true">💳</div>
       <h3><?= te('Wallet and receipts') ?></h3>
       <p><?= te('Pay for regular parking with your MyPark wallet and find your receipts in your account.') ?></p>
     </article>
