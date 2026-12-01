@@ -290,7 +290,7 @@
   border-inline-start: 4px solid var(--glass-warning-text);
   overflow-wrap: anywhere;
 }
-.staff-lookup-result:is([data-parking-status="paid"], [data-parking-status="oku"]) { border-inline-start-color: var(--green); }
+.staff-lookup-result:is([data-parking-status="paid"], [data-parking-status="oku"], [data-parking-status="parking_pass"]) { border-inline-start-color: var(--green); }
 .staff-lookup-result h2, .staff-lookup-result p, .staff-lookup-result dl { margin: 0; }
 .staff-lookup-result > button { justify-self: start; }
 .staff-lookup-history { padding: 14px 20px; }

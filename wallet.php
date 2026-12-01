@@ -5,6 +5,7 @@ require_once __DIR__ . '/includes/parking-topup.php';
 require_once __DIR__ . '/includes/paypal-checkout.php';
 require_once __DIR__ . '/includes/receipt-data.php';
 require_once __DIR__ . '/includes/wallet-pin.php';
+require_once __DIR__ . '/includes/parking-pass.php';
 header('Cache-Control: private, no-store');
 
 $wallet =& wallet();
@@ -14,6 +15,9 @@ $pinReturnUrl = null;
 if (($_GET['return'] ?? '') === 'parking') {
     $pinContext = ['return' => 'parking'];
     $pinReturnUrl = 'parking-details.php?step=review#parkingReview';
+} elseif (($_GET['return'] ?? '') === 'pass') {
+    $pinContext = ['return' => 'pass'];
+    $pinReturnUrl = 'parking-pass.php?review=1';
 } elseif (($_GET['return'] ?? '') === 'compound') {
     $query = $_GET['q'] ?? '';
     if (is_string($query) && preg_match('/\A[A-Z0-9][A-Z0-9 -]{0,23}\z/i', $query)) {
@@ -52,7 +56,11 @@ if (ajax_table_fragment() === null) unset($_SESSION['wallet_topup_invalid_amount
 $parking = parking_topup_context($userId, $_GET['parking'] ?? null);
 $parkingReview = $parking['review'] ?? null;
 $shortfall = $parkingReview ? parking_wallet_shortfall($parkingReview['fee'], $wallet['balance']) : 0;
-$suggested = $shortfall > 0 ? number_format(max(PAYPAL_TOPUP_MIN_CENTS, $shortfall) / 100, 2, '.', '') : '';
+$fromPass = ($_GET['return'] ?? '') === 'pass';
+$passReview = $fromPass ? parking_pass_pending_review($userId, time()) : null;
+$passShortfall = $passReview ? max(0, $passReview['quote']['price_cents'] - (int)round($wallet['balance'] * 100)) : 0;
+$suggestedCents = max($shortfall, $passShortfall);
+$suggested = $suggestedCents > 0 ? number_format(max(PAYPAL_TOPUP_MIN_CENTS, $suggestedCents) / 100, 2, '.', '') : '';
 $amountError = te('Enter an amount from RM 1.00 to RM 500.00, with up to two decimal places.');
 head('Wallet');
 ?>
@@ -112,14 +120,20 @@ head('Wallet');
         <?php endif; ?>
         <a class="btn btn-secondary" href="<?= e(parking_topup_review_url($parking['topup'])) ?>"><?= te('Back to booking review') ?></a>
       </div>
+    <?php elseif ($fromPass): ?>
+      <div class="booking-wallet-notice">
+        <?php if ($passShortfall > 0): ?><p><?= te('You need RM {amount} more', ['amount' => number_format($passShortfall / 100, 2)]) ?></p><?php endif; ?>
+        <a class="btn btn-secondary" href="<?= e($passReview ? 'parking-pass.php?review=1#pass-purchase' : 'parking-pass.php#pass-purchase') ?>"><?= te('Back to parking pass') ?></a>
+      </div>
     <?php elseif (isset($_GET['parking'])): ?>
       <p class="muted"><?= te('This booking is no longer saved. Choose your parking details again.') ?></p>
       <a class="btn btn-secondary" href="find_parking.php"><?= te('Find parking') ?></a>
     <?php endif; ?>
-    <?php if (!$parkingReview || $shortfall > 0): ?>
+    <?php if ((!$parkingReview || $shortfall > 0) && (!$passReview || $passShortfall > 0)): ?>
     <form method="post" action="checkout.php">
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <?php if ($parking): ?><input type="hidden" name="parking" value="<?= e($parking['topup']) ?>"><?php endif; ?>
+      <?php if ($passReview): ?><input type="hidden" name="return" value="pass"><?php endif; ?>
       <div class="topup-options">
         <?php foreach ([10, 30, 50, 100] as $amount): ?>
           <button type="button" class="topup-choice" data-topup="<?= $amount ?>">RM <?= $amount ?></button>
@@ -182,7 +196,7 @@ head('Wallet');
     </div>
   </div>
 <?php
-$transactionTypes = ['topup' => 'Top up', 'parking' => 'Parking booking', 'compound' => 'Compounds'];
+$transactionTypes = ['topup' => 'Top up', 'parking' => 'Parking booking', 'compound' => 'Compounds', 'parking_pass' => 'Monthly parking pass'];
 $view = ajax_table_view('wallet-activity', $transactions, [
     'created_at' => 'Date', 'transaction' => 'Transaction', 'amount' => 'Amount', 'status' => 'Status',
 ], [
@@ -194,7 +208,7 @@ $view = ajax_table_view('wallet-activity', $transactions, [
             'transaction' => t($simulated ? 'Simulated card top-up' : ($transactionTypes[$type] ?? 'Top up')) . ' ' . ($transaction['location'] ?? '')
                 . ' ' . ($transaction['compound'] ?? '') . ' ' . ($transaction['reference'] ?? '') . ' ' . ($transaction['booking_id'] ?? ''),
             'type' => $type,
-            'amount' => in_array($type, ['parking', 'compound'], true) ? -(float)$transaction['amount'] : (float)$transaction['amount'],
+            'amount' => in_array($type, ['parking', 'compound', 'parking_pass'], true) ? -(float)$transaction['amount'] : (float)$transaction['amount'],
             'status' => t($simulated ? 'Simulated' : 'Paid'),
         ];
     },
@@ -217,6 +231,8 @@ ajax_table_begin($view);
           <td>
             <?php if ($type === 'compound'): ?>
               Compound <?= e($transaction['compound']) ?><br><small>Receipt <?= e($transaction['reference']) ?></small>
+            <?php elseif ($type === 'parking_pass'): ?>
+              <a href="parking-pass.php"><?= te('Monthly parking pass') ?></a><br><small><?= e($transaction['reference']) ?></small>
             <?php elseif ($type === 'parking'): ?>
               <?php if (($bookings[$transaction['booking_id']]['user_id'] ?? null) === $userId): ?>
                 <a href="ticket.php?id=<?= e($transaction['booking_id']) ?>"><?= te('Parking booking') ?> #<?= e($transaction['booking_id']) ?></a>
@@ -226,7 +242,7 @@ ajax_table_begin($view);
               <br><small><?= e($transaction['location']) ?></small>
             <?php else: ?><?= te($simulated ? 'Simulated card top-up' : 'Top up') ?><?php endif; ?>
           </td>
-          <td class="ajax-table-number"><?= in_array($type, ['compound', 'parking'], true) ? '−' : '+' ?> RM <?= number_format($transaction['amount'], 2) ?></td>
+          <td class="ajax-table-number"><?= in_array($type, ['compound', 'parking', 'parking_pass'], true) ? '−' : '+' ?> RM <?= number_format($transaction['amount'], 2) ?></td>
           <td><span class="tag<?= $simulated ? '' : ' paid' ?>"><?= te($simulated ? 'Simulated' : 'Paid') ?></span></td>
         </tr>
       <?php endforeach; ?>

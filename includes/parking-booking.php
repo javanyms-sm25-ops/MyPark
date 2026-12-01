@@ -5,9 +5,10 @@ require_once __DIR__ . '/parking-capacity.php';
 require_once __DIR__ . '/oku-verification.php';
 require_once __DIR__ . '/wallet-pin.php';
 require_once __DIR__ . '/public-holidays.php';
+require_once __DIR__ . '/parking-pass.php';
 
 const PARKING_WALLET_INSUFFICIENT = 'Your wallet balance is too low. Top up your wallet and try again.';
-const PARKING_REVIEW_CHANGED = 'The parking zone, fee or vehicle details changed. Review the updated details before starting.';
+const PARKING_REVIEW_CHANGED = 'The parking details or price changed. Review them before starting.';
 
 /** Carry the booking choices that can be shared in links. */
 function parking_resume_fields(array $query): array {
@@ -93,6 +94,17 @@ function validate_parking_draft(array $actor, array $draft, ?int $start = null):
     }
 
     $quote = $errors ? null : parking_quote($hours, $bayType, $start, parking_upcoming_holidays($start));
+    if (($quote['fee'] ?? 0) > 0 && $actor['role'] === 'user') {
+        $coverage = parking_pass_coverage($actor['id'], $plate, $start);
+        if ($coverage !== null) {
+            if ($start + (int)($hours * 3600) <= $coverage['ends_at']) {
+                $quote['fee'] = 0.0;
+                $quote['parking_pass_id'] = $coverage['pass_id'];
+            } else {
+                $quote['pass_expires_at'] = $coverage['ends_at'];
+            }
+        }
+    }
     return [
         'errors' => $errors,
         'details' => $errors ? null : [
@@ -109,7 +121,8 @@ function validate_parking_draft(array $actor, array $draft, ?int $start = null):
 function parking_review_matches(array $details, array $review): bool {
     return $details['bay_type'] === ($review['bay_type'] ?? 'regular')
         && $details['fee'] === $review['fee'] && $details['plate'] === $review['plate']
-        && $details['public_holiday'] === ($review['public_holiday'] ?? false);
+        && $details['public_holiday'] === ($review['public_holiday'] ?? false)
+        && ($details['parking_pass_id'] ?? null) === ($review['parking_pass_id'] ?? null);
 }
 
 function start_parking(array $actor, array $details, string $walletPin = ''): int {
@@ -151,6 +164,7 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
         'hours' => $details['hours'],
         'fee' => $details['fee'],
         'paid_amount_cents' => $feeCents,
+        'parking_pass_id' => $details['parking_pass_id'] ?? null,
         'status' => 'active',
         'created_at' => date('Y-m-d H:i', $start),
         'expires_at' => $start + (int)($details['hours'] * 3600),
@@ -182,7 +196,8 @@ function parking_switch_destination(array $booking): string {
 
 function parking_requires_new_booking(array $booking, string $bayType): bool {
     $paidCents = $booking['paid_amount_cents'] ?? round((float)($booking['fee'] ?? 0) * 100);
-    return $bayType !== 'oku' && ((int)$paidCents === 0 || $bayType !== parking_booked_bay_type($booking));
+    $covered = !empty($booking['parking_pass_id']);
+    return $bayType !== 'oku' && ((!$covered && (int)$paidCents === 0) || $bayType !== parking_booked_bay_type($booking));
 }
 
 function change_parking_bay(array $member, int $id, string $bayType): void {

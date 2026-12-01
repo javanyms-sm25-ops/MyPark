@@ -329,7 +329,7 @@ main {
 
 /* ---------- 3. Navigation ---------- */
 
-header {
+:where(.site-header, .staff-topbar) {
   position: sticky;
   top: 0;
   z-index: 20;

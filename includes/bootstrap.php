@@ -218,6 +218,7 @@ function head(string $title, string $bodyClass = ''): void {
         $links['receipts.php'] = 'Receipts';
         if (can_use_customer_wallet($user)) $links['wallet.php'] = 'Wallet';
         $links['compound.php'] = 'Compounds';
+        if (can_use_customer_wallet($user)) $links['parking-pass.php'] = 'Parking pass';
     } else {
         $links = ['pages/login.php' => 'Login', 'pages/register.php' => 'Register'];
     }
@@ -226,6 +227,7 @@ function head(string $title, string $bodyClass = ''): void {
         $links = [
             'admin/dashboard.php' => 'Dashboard',
             'admin/parking-locations.php' => 'Parking',
+            'admin/parking-passes.php' => 'Parking passes',
         ] + $links;
         $links['admin/employee-attendance.php'] = 'Attendance';
     }

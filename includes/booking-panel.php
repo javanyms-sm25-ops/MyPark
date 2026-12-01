@@ -220,10 +220,15 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
 ?>
   <dialog class="parking-review-dialog" id="parkingReview" aria-labelledby="parking-review-heading" open>
     <h2 id="parking-review-heading" tabindex="-1"><?= te('Review your parking session') ?></h2>
-    <p><?= te($review['fee'] > 0
+    <p><?= te(isset($review['parking_pass_id'])
+      ? 'Covered by your monthly parking pass. Your wallet will be charged RM 0.00.'
+      : ($review['fee'] > 0
       ? 'The parking fee is deducted from your MyPark wallet when you confirm. The times below are estimates in Malaysia time.'
       : (!empty($review['public_holiday']) ? 'Public holiday parking is free. Start a session to get your e-ticket.'
-        : 'OKU parking is free. The times below are estimates in Malaysia time.')) ?></p>
+        : 'OKU parking is free. The times below are estimates in Malaysia time.'))) ?></p>
+    <?php if (isset($review['pass_expires_at'])): ?>
+      <p class="booking-wallet-notice"><?= te('Your pass ends at {end}, before this session would finish. Choose a shorter duration, renew your pass, or pay the amount shown.', ['end' => parking_pass_time($review['pass_expires_at'])]) ?></p>
+    <?php endif; ?>
     <?php if (!empty($review['public_holiday']) && $review['fee'] > 0): ?>
       <p><?= te('Parking is free during public holiday hours.') ?></p>
     <?php endif; ?>

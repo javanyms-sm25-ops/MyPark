@@ -5,6 +5,7 @@ require_customer_wallet();
 require_once __DIR__ . '/includes/parking-topup.php';
 require_once __DIR__ . '/includes/receipt-data.php';
 require_once __DIR__ . '/includes/wallet-demo-topup.php';
+require_once __DIR__ . '/includes/parking-pass.php';
 header('Cache-Control: private, no-store');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -24,6 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $parking = parking_topup_context(me()['id'], $checkout['parking'] ?? null);
         $resultQuery = ['topup' => 'complete'] + ($parking ? ['parking' => $parking['topup']] : []);
+        if (!empty($checkout['return_to_pass'])) $resultQuery['return'] = 'pass';
         header('Location: wallet.php?' . http_build_query($resultQuery), true, 303);
         exit;
     }
@@ -39,9 +41,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: ' . parking_topup_review_url($parking['topup']), true, 303);
         exit;
     }
+    $returnToPass = !$parking && ($_POST['return'] ?? '') === 'pass' && parking_pass_pending_review(me()['id'], time()) !== null;
     if ($cents === null) {
         $_SESSION['wallet_topup_invalid_amount'][me()['id']] = substr($amount, 0, 32);
-        $walletUrl = $parking ? parking_topup_wallet_url($parking['topup']) : 'wallet.php#topupAmount';
+        $walletUrl = $parking ? parking_topup_wallet_url($parking['topup']) : ($returnToPass ? 'wallet.php?return=pass#topupAmount' : 'wallet.php#topupAmount');
         header('Location: ' . $walletUrl, true, 303);
         exit;
     }
@@ -49,6 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'user_id' => me()['id'],
         'cents' => $cents,
         'nonce' => bin2hex(random_bytes(16)),
+        'return_to_pass' => $returnToPass,
     ] + ($parking ? ['parking' => $parking['topup']] : []);
     header('Location: checkout.php', true, 303);
     exit;
@@ -57,9 +61,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $checkout = $_SESSION['paypal_checkout'] ?? null;
 if (!is_array($checkout) || ($checkout['user_id'] ?? null) !== me()['id']) $checkout = null;
 $parking = parking_topup_context(me()['id'], $checkout['parking'] ?? null);
-$walletUrl = $parking ? parking_topup_wallet_url($parking['topup']) : 'wallet.php';
+$returnToPass = !empty($checkout['return_to_pass']);
+$walletUrl = $parking ? parking_topup_wallet_url($parking['topup']) : ($returnToPass ? 'wallet.php?return=pass#bookingTopup' : 'wallet.php');
 $showDemoCard = wallet_demo_card_available($_SERVER) && empty($checkout['order_id']);
-$successUrl = $parking ? parking_topup_review_url($parking['topup']) : 'wallet.php?topup=complete';
+$successUrl = $parking ? parking_topup_review_url($parking['topup']) : ('wallet.php?topup=complete' . ($returnToPass ? '&return=pass#bookingTopup' : ''));
 $topupReceiptUrl = receipt_checkout_url(me()['id'], $checkout);
 $config = paypal_config();
 $configured = !empty($config['client_id']) && !empty($config['client_secret']);

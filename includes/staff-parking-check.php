@@ -12,6 +12,7 @@ const STAFF_FINE_REASONS = [
 
 const STAFF_PARKING_CHECK_LABELS = [
     'paid' => 'Active paid session found',
+    'parking_pass' => 'Active monthly pass session found',
     'holiday' => 'Public holiday · Free parking',
     'oku' => 'Active free OKU session found',
     'active_unconfirmed' => 'Active session found. Payment could not be confirmed.',
@@ -41,7 +42,8 @@ function staff_parking_check(mixed $plate, mixed $lotId, int $now): array {
         }
         if ($start > $now) continue;
         $session = ['id' => $booking['id'], 'start' => $start, 'end' => $end, 'status' => $booking['status'],
-            'paid_cents' => $booking['paid_amount_cents'] ?? null, 'bay_type' => parking_booking_bay_type($booking)];
+            'paid_cents' => $booking['paid_amount_cents'] ?? null, 'bay_type' => parking_booking_bay_type($booking),
+            'covered_by_pass' => !empty($booking['parking_pass_id'])];
         if ($latest === null || $start > $latest['start']) $latest = $session;
         if ($booking['status'] === 'active' && $now < $end && ($match === null || $start > $match['start'])) {
             $match = $session;
@@ -54,6 +56,7 @@ function staff_parking_check(mixed $plate, mixed $lotId, int $now): array {
         $holiday !== null => 'holiday',
         ($match['paid_cents'] ?? 0) > 0 => 'paid',
         $match !== null && $match['bay_type'] === 'oku' && $match['paid_cents'] === 0 => 'oku',
+        !empty($match['covered_by_pass']) => 'parking_pass',
         $match !== null => 'active_unconfirmed',
         $unverifiable => 'unverifiable',
         default => 'no_active_session',
