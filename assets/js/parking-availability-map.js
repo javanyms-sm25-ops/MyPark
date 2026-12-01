@@ -16,7 +16,7 @@
     let locations = new Map();
     let visibleLocations = new Map();
     let selectedId = '', openId = '', positionsKey = '';
-    let maps, map, infoWindow, loadTimeout;
+    let maps, map, infoWindow, loadTimeout, popupPhoto;
     let mapState = 'idle', renderedCatalog = '';
 
     function element(tag, className, text) {
@@ -26,26 +26,51 @@
       return node;
     }
 
-    function details(location) {
+    function baySummary(type, label, bay, compact) {
+      const row = element('span', 'ops-availability-summary-row');
+      const description = element('span', 'ops-availability-summary-text');
+      const heading = element('strong', 'ops-availability-bay-label', translate(label));
+      if (type === 'oku') {
+        const icon = element('img', 'ops-availability-oku-icon');
+        icon.alt = '';
+        icon.width = 18;
+        icon.height = 18;
+        icon.src = 'assets/images/oku-parking.png';
+        heading.prepend(icon);
+      }
+      description.append(heading);
+      if (!compact) {
+        description.append(element('span', 'ops-availability-note', translate('{occupied} occupied · {capacity} total', {
+          occupied: bay.occupied ?? '—',
+          capacity: bay.capacity ?? '—'
+        })));
+      }
+      const available = element('span', 'ops-availability-open');
+      if (bay.available > 0) available.dataset.state = 'available';
+      else if (bay.available === 0 && bay.capacity > 0) available.dataset.state = 'full';
+      available.append(element('strong', '', bay.available ?? '—'), element('span', '', translate('Available bays')));
+      row.append(description, available);
+      return row;
+    }
+
+    function locationTitle(location) {
+      const title = element('span', 'ops-availability-title');
+      title.append(element('strong', 'ops-availability-name', location.name));
+      if (location.city) title.append(element('span', 'ops-availability-city', location.city));
+      return title;
+    }
+
+    function details(location, compact = false, photo = null) {
       const content = element('span', 'ops-availability-details');
-      content.append(element('strong', 'ops-availability-name', location.name));
-      if (location.city) content.append(element('span', 'ops-availability-city', location.city));
+      if (compact) {
+        content.classList.add('ops-availability-details--popup');
+        if (photo) content.append(photo);
+      } else {
+        content.append(locationTitle(location));
+      }
       for (const [type, label] of [['regular', 'Zone A (uncovered)'], ['zone_b', 'Zone B (covered)'], ['oku', 'OKU parking']]) {
         if (type !== 'oku' && type !== location.zone) continue;
-        const bay = location.bays[type];
-        const group = element('span', 'ops-availability-bay');
-        const counts = element('span', 'ops-availability-counts');
-        [
-          ['Capacity', bay.capacity],
-          ['Occupied bays', bay.occupied],
-          ['Available bays', bay.available]
-        ].forEach(([key, value]) => {
-          const stat = element('span');
-          stat.append(element('strong', '', value ?? '—'), element('span', '', translate(key)));
-          counts.append(stat);
-        });
-        group.append(element('strong', 'ops-availability-bay-label', translate(label)), counts);
-        content.append(group);
+        content.append(baySummary(type, label, location.bays[type], compact));
       }
       if (location.capacity === null) {
         content.append(element('span', 'ops-availability-note', translate('Capacity unavailable')));
@@ -56,8 +81,31 @@
       return content;
     }
 
-    function closeInfoWindow() {
+    function updatePopup(location) {
+      if (location.photo_url) {
+        if (popupPhoto?.getAttribute('src') !== location.photo_url) {
+          popupPhoto = element('img', 'ops-availability-photo');
+          popupPhoto.decoding = 'async';
+          popupPhoto.addEventListener('error', event => { event.currentTarget.hidden = true; }, { once: true });
+          popupPhoto.src = location.photo_url;
+        }
+        popupPhoto.alt = translate('Photo of {location}', { location: location.name });
+      } else {
+        popupPhoto = null;
+      }
+      const title = locationTitle(location);
+      title.classList.add('ops-availability-title--popup');
+      infoWindow.setOptions({ ariaLabel: location.name, headerContent: title });
+      infoWindow.setContent(details(location, true, popupPhoto));
+    }
+
+    function clearPopup() {
       openId = '';
+      popupPhoto = null;
+    }
+
+    function closeInfoWindow() {
+      clearPopup();
       infoWindow?.close();
     }
 
@@ -66,9 +114,22 @@
       const marker = markers.get(id);
       if (!marker || mapState !== 'ready') return;
       openId = id;
-      infoWindow.setOptions({ ariaLabel: locations.get(id).name });
-      infoWindow.setContent(details(locations.get(id)));
+      updatePopup(locations.get(id));
       infoWindow.open({ map, anchor: marker, shouldFocus: false });
+    }
+
+    function revealLocation(id) {
+      const button = buttons.get(id);
+      if (!button || list.scrollHeight <= list.clientHeight) return;
+
+      const visibleTop = list.getBoundingClientRect().top + list.clientTop;
+      const { top, bottom } = button.getBoundingClientRect();
+      if (top >= visibleTop && bottom <= visibleTop + list.clientHeight) return;
+
+      list.scrollTo({
+        top: list.scrollTop + top - visibleTop,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+      });
     }
 
     function renderLocations(query) {
@@ -132,7 +193,10 @@
           gmpClickable: true,
           zIndex: id === selectedId ? 2 : 1
         });
-        marker.addEventListener('gmp-click', () => choose(id));
+        marker.addEventListener('gmp-click', () => {
+          choose(id);
+          revealLocation(id);
+        });
         markers.set(id, marker);
       }
       if (nextPositions !== positionsKey) {
@@ -151,7 +215,7 @@
         }
         positionsKey = nextPositions;
       }
-      if (openId) infoWindow.setContent(details(locations.get(openId)));
+      if (openId) updatePopup(locations.get(openId));
     }
 
     function setMapVisible(visible) {
@@ -185,7 +249,7 @@
             center, zoom: 14, mapId: section.dataset.mapsId, gestureHandling: 'cooperative'
           });
           infoWindow = new maps.InfoWindow();
-          infoWindow.addListener('closeclick', () => { openId = ''; });
+          infoWindow.addListener('closeclick', clearPopup);
           mapState = 'ready';
           renderMap();
         } catch (_) {

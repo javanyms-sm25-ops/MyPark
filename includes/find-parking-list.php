@@ -6,11 +6,13 @@
     $lat = filter_var($lot['lat'] ?? null, FILTER_VALIDATE_FLOAT);
     $lng = filter_var($lot['lng'] ?? null, FILTER_VALIDATE_FLOAT);
     $hasPosition = $lat !== false && $lng !== false && abs($lat) <= 90 && abs($lng) <= 180;
+    $photo = $hasPosition ? parking_location_map_photo_url($lot) : null;
     ?>
     <li class="find-parking-location" data-parking-location="<?= e($lot['id']) ?>"
         data-search="<?= e($searchText) ?>" data-paid-available="<?= e(parking_paid_bays_available($bays)) ?>"
         data-oku-capacity="<?= e($bays['oku']['capacity']) ?>" data-oku-available="<?= e($bays['oku']['available']) ?>"
         <?php if ($hasPosition): ?>data-lat="<?= e($lat) ?>" data-lng="<?= e($lng) ?>"<?php endif; ?>
+        <?php if ($photo !== null): ?>data-photo-url="<?= e($photo) ?>"<?php endif; ?>
         <?= $matches ? '' : 'hidden' ?>>
       <div class="find-parking-location-heading">
         <h3><?= e($lot['name']) ?></h3>
