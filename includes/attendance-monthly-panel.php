@@ -3,7 +3,7 @@
          aria-labelledby="attendance-calendar-heading" data-monthly-attendance>
   <h2 id="attendance-calendar-heading" tabindex="-1"><?= te($staffView ? 'Monthly Calendar' : 'Monthly Attendance') ?></h2>
   <p class="attendance-notice" data-monthly-error role="alert" <?= $monthlyRequest && $error !== '' ? '' : 'hidden' ?>><?= $monthlyRequest ? te($error) : '' ?></p>
-  <span class="validation-sr-only" data-monthly-status role="status"></span>
+  <span class="validation-sr-only table-filter-status" data-monthly-status role="status"></span>
   <?php if ($staffView): ?>
     <form method="get" action="staff-attendance.php#attendance-calendar" class="attendance-controls">
       <input type="hidden" name="view" value="calendar">
@@ -24,8 +24,10 @@
       <?php endforeach; ?>
       <div class="attendance-fields">
         <label><?= te('Employee') ?>
-          <input type="search" name="calendar_employee_search" list="monthly-attendance-employees" maxlength="160"
-                 value="<?= e($employeeField) ?>" placeholder="<?= te('Search by name or staff ID') ?>" autocomplete="off" required>
+          <span class="table-search-field">
+            <input type="search" name="calendar_employee_search" list="monthly-attendance-employees" maxlength="160"
+                   value="<?= e($employeeField) ?>" placeholder="<?= te('Search by name or staff ID') ?>" autocomplete="off" data-monthly-search required>
+          </span>
           <datalist id="monthly-attendance-employees">
             <?php foreach ($monthlyOptions as $option): ?><option value="<?= e($option) ?>"></option><?php endforeach; ?>
           </datalist>

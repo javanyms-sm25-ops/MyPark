@@ -83,13 +83,16 @@
   }
 
   function updateHints() {
+    const password = fields.password.value;
+    const hasPassword = password !== '';
     for (const rule of passwordRules) {
-      const met = rule.pattern.test(fields.password.value);
+      const met = hasPassword && rule.pattern.test(password);
       rule.row.classList.toggle('is-met', met);
-      const status = translate(met ? ' — met' : ' — not met');
+      rule.row.classList.toggle('is-unmet', hasPassword && !met);
+      const status = hasPassword ? translate(met ? ' — met' : ' — not met') : '';
       if (rule.status.textContent !== status) rule.status.textContent = status;
     }
-    const text = fields.confirm.value && fields.password.value === fields.confirm.value ? translate('Passwords match.') : '';
+    const text = fields.confirm.value && password === fields.confirm.value ? translate('Passwords match.') : '';
     if (match.textContent !== text) match.textContent = text;
   }
 

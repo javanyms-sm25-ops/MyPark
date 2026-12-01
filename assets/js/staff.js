@@ -74,7 +74,7 @@
   const bootstrap = document.getElementById('staff-data');
   if (!bootstrap) return;
   let data = JSON.parse(bootstrap.textContent);
-  const { create: tableRequest, pageLabel } = window.MyParkTableRequest;
+  const { create: tableRequest, pageLabel, setSearchLoading } = window.MyParkTableRequest;
   const { page, fineMinCents, fineMaxCents } = document.getElementById('staff-app').dataset;
   const money = cents => 'RM ' + (Number(cents) / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const dateFormat = new Intl.DateTimeFormat(document.documentElement.lang, { timeZone: 'Asia/Kuala_Lumpur', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -201,19 +201,22 @@
       this.search.addEventListener('input', () => {
         this.state.q = this.search.value;
         this.request.cancel(); this.loadingState(false);
+        setSearchLoading(this.search, true);
         clearTimeout(this.timer); this.timer = setTimeout(() => this.resetPage(), 300);
       });
       this.status = el('select'); this.status.setAttribute('aria-label', translate('Filter by status')); this.status.add(new Option(translate('All statuses'), ''));
       Object.entries(statuses(kind)).forEach(([value, label]) => this.status.add(new Option(translate(label), value)));
       this.status.value = this.state.status;
-      this.status.addEventListener('change', () => { this.state.status = this.status.value; this.resetPage(); });
+      this.status.addEventListener('change', () => { this.state.status = this.status.value; this.resetPage(true); });
       let maintenanceFocus;
       const clear = button(translate('Clear filters'), () => {
         if (maintenanceFocus) maintenanceFocus.value = this.state.focus = '';
         this.state.q = this.state.status = this.search.value = this.status.value = '';
-        this.resetPage(); this.search.focus();
+        this.resetPage(true); this.search.focus();
       });
-      tools.append(this.search, this.status);
+      const searchField = el('div', 'table-search-field staff-table-search');
+      searchField.append(this.search);
+      tools.append(searchField, this.status);
       if (kind === 'maintenance') {
         const focus = maintenanceFocus = el('select');
         focus.setAttribute('aria-label', translate('Maintenance follow-up'));
@@ -222,31 +225,53 @@
         const requested = new URLSearchParams(location.search).get('focus');
         focus.value = ['urgent', 'unassigned'].includes(requested) ? requested : '';
         this.state.focus = focus.value;
-        focus.addEventListener('change', () => { this.state.focus = focus.value; this.resetPage(); });
+        focus.addEventListener('change', () => { this.state.focus = focus.value; this.resetPage(true); });
         tools.append(focus);
       }
-      tools.append(clear);
       this.output = el('div');
-      this.loading = el('p', 'staff-request-status'); this.loading.setAttribute('role', 'status'); this.loading.hidden = true;
+      this.loading = el('p', 'staff-request-status table-filter-status'); this.loading.setAttribute('role', 'status'); this.loading.hidden = true;
+      tools.append(clear, this.loading);
       this.error = el('div', 'staff-error-banner'); this.error.hidden = true; this.error.setAttribute('role', 'alert');
       const footer = el('div', 'table-footer staff-table-footer'); this.count = el('span', 'staff-muted'); this.count.setAttribute('role', 'status');
       const label = el('label', 'table-page-size', translate('Rows per page')), select = el('select');
       [10, 25, 50].forEach(n => select.add(new Option(String(n), String(n)))); select.addEventListener('change', () => { this.state.size = Number(select.value); this.resetPage(); }); label.append(select);
       this.pages = el('nav', 'pagination'); this.pages.setAttribute('aria-label', translate(title) + ' · ' + translate('Pagination'));
-      footer.append(this.count, this.pages, label); host.append(tools, this.loading, this.error, this.output, footer);
+      footer.append(this.count, this.pages, label); host.append(tools, this.error, this.output, footer);
       this.load();
     }
-    resetPage() { this.state.page = 1; this.load(); }
-    cancel() { clearTimeout(this.timer); this.request.cancel(); }
-    loadingState(busy) {
+    resetPage(filtering = false) {
+      this.state.page = 1;
+      this.load(undefined, filtering);
+    }
+    cancel() {
+      clearTimeout(this.timer);
+      this.request.cancel();
+      this.loadingState(false);
+    }
+    loadingState(busy, filtering = false) {
+      clearTimeout(this.loadingTimer);
+      if (!busy) setSearchLoading(this.search, false);
+      this.output.setAttribute('aria-busy', String(busy));
+
+      // Keep the GIF visible for fast filters without waiting to render results.
+      if (busy && filtering) this.filterVisibleUntil = performance.now() + 400;
+      if (!busy && filtering && this.error.hidden) {
+        const remaining = this.filterVisibleUntil - performance.now();
+        if (remaining > 0) {
+          this.loadingTimer = setTimeout(() => this.loadingState(false), remaining);
+          return;
+        }
+      }
+
+      this.loading.toggleAttribute('data-filtering', busy && filtering);
       this.loading.hidden = !busy;
       this.loading.textContent = busy ? translate('Refreshing records…') : '';
-      this.output.setAttribute('aria-busy', String(busy));
     }
-    load(focus) {
+    load(focus, filtering = false) {
       clearTimeout(this.timer);
       this.error.hidden = true;
       const { page: rowPage, ...state } = this.state;
+      if (filtering || !state.q.trim()) setSearchLoading(this.search, false);
       const params = new URLSearchParams({ page, table: this.key, ...state, row_page: rowPage });
       if (this.plate) params.set('plate', this.plate);
       this.request.run(async signal => {
@@ -265,9 +290,9 @@
           (target ?? this.search).focus();
         }
       }, failure => {
-        this.error.replaceChildren(el('span', '', translate(failure.message)), button(translate('Retry'), () => this.load(focus)));
+        this.error.replaceChildren(el('span', '', translate(failure.message)), button(translate('Retry'), () => this.load(focus, filtering)));
         this.error.hidden = false;
-      }, busy => this.loadingState(busy));
+      }, busy => this.loadingState(busy, filtering));
     }
     render(paged, appliedState) {
       const state = this.state;
@@ -1024,6 +1049,7 @@
     let request;
     function clearLookup() {
       request?.abort();
+      setSearchLoading(plate, false);
       submit.disabled = false;
       status.textContent = '';
       error.hidden = true;
@@ -1038,6 +1064,7 @@
       const current = new AbortController();
       request = current;
       submit.disabled = true;
+      setSearchLoading(plate, true);
       status.textContent = translate('Checking MyPark records…');
       try {
         const { check, unpaid } = await requestParkingCheck(plate.value, lot.value, current.signal);
@@ -1055,7 +1082,10 @@
         error.textContent = translate(failure.fields?.[invalid?.name] || 'Parking status could not be verified. Try again.');
         error.hidden = false;
       } finally {
-        if (!current.signal.aborted) submit.disabled = false;
+        if (!current.signal.aborted) {
+          setSearchLoading(plate, false);
+          submit.disabled = false;
+        }
       }
     }
     form.addEventListener('submit', lookup);

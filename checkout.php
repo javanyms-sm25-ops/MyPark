@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: parking-details.php', true, 303);
         exit;
     }
-    if ($parking && parking_wallet_shortfall($parking['review']['fee'], demo_wallet()['balance']) === 0) {
+    if ($parking && parking_wallet_shortfall($parking['review']['fee'], wallet()['balance']) === 0) {
         header('Location: ' . parking_topup_review_url($parking['topup']), true, 303);
         exit;
     }
@@ -101,7 +101,7 @@ head('Checkout');
         <?php else: ?>
           <fieldset class="checkout-methods" id="checkout-methods">
             <legend class="validation-sr-only"><?= te('Payment method') ?></legend>
-            <?php $paymentMethods = ['paypal' => 'PayPal Sandbox'] + ($showDemoCard ? ['card' => 'Demo credit or debit card'] : [])
+            <?php $paymentMethods = ['paypal' => 'PayPal Sandbox'] + ($showDemoCard ? ['card' => 'Simulated credit or debit card'] : [])
                 + ['fpx' => 'FPX simulation', 'qr' => 'DuitNow QR simulation']; ?>
             <?php foreach ($paymentMethods as $method => $label): ?>
               <label><input type="radio" name="checkout-method" value="<?= e($method) ?>" <?= $method === 'paypal' ? 'checked' : '' ?>> <?= te($label) ?></label>
@@ -134,7 +134,7 @@ head('Checkout');
             <p class="checkout-environment"><?= te('Simulated card top-up') ?></p>
             <p class="muted"><?= te('Use sample card details. This top-up adds test credit without charging a card.') ?></p>
             <?php // These sample fields are local only. Single-row text areas avoid payment and password autofill. ?>
-            <form class="checkout-card-fields" id="checkout-demo-card" method="post" action="checkout.php" autocomplete="off" novalidate>
+            <form class="checkout-card-fields" id="checkout-card-simulation" method="post" action="checkout.php" autocomplete="off" novalidate>
               <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
               <input type="hidden" name="action" value="demo_card_topup">
               <input type="hidden" name="checkout_nonce" value="<?= e($checkout['nonce']) ?>">
@@ -172,7 +172,7 @@ head('Checkout');
             <figure class="checkout-qr-card">
               <div class="checkout-qr-face">
                 <strong>Duit<span>Now</span> QR</strong>
-                <div id="checkout-demo-qr" role="img" aria-label="<?= te('Sample QR code for testing') ?>"
+                <div id="checkout-sample-qr" role="img" aria-label="<?= te('Sample QR code for testing') ?>"
                   data-qr-text="<?= e('MyPark sample QR | No payment | ' . receipt_money($checkout['cents'])) ?>"></div>
                 <span>MyPark</span>
               </div>

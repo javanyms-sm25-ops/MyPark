@@ -208,7 +208,7 @@ head($confirmation !== null || $verifyScreen ? 'Verify your email' : 'Register')
       <?php foreach (REGISTRATION_PASSWORD_RULES as $label => $pattern): ?>
         <li data-password-rule="<?= e($pattern) ?>">
           <span class="password-rule-icon" aria-hidden="true"></span>
-          <span role="status"><?= te($label) ?><span class="validation-sr-only" data-rule-status><?= te(' — not met') ?></span></span>
+          <span role="status"><?= te($label) ?><span class="validation-sr-only" data-rule-status></span></span>
         </li>
       <?php endforeach; ?>
     </ul>
@@ -226,5 +226,5 @@ head($confirmation !== null || $verifyScreen ? 'Verify your email' : 'Register')
 </form>
 
 <?php endif; ?>
-<script src="assets/js/register-validation.js" defer></script>
+<script src="assets/js/register-validation.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/register-validation.js') ?>" defer></script>
 <?php foot(showChatbot: false); ?>

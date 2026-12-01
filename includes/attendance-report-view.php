@@ -30,7 +30,9 @@ function attendance_report_filter_fields(array $filters, array $staff, array $lo
     </label>
     <?php
     if ($usePicker): ?>
-      <label><?= te('Search by name or staff ID') ?><input type="search" name="search" maxlength="80" value="<?= e($filters['search']) ?>"></label>
+      <label><?= te('Search by name or staff ID') ?>
+        <span class="table-search-field"><input type="search" name="search" maxlength="80" value="<?= e($filters['search']) ?>"></span>
+      </label>
     <?php else:
         attendance_select('employee', 'Employee', attendance_staff_options($staff), $filters['employee'], 'All permitted employees');
     endif;
@@ -44,7 +46,9 @@ function attendance_report_filter_fields(array $filters, array $staff, array $lo
         <?php if ($usePicker):
             attendance_select('employee', 'Employee', attendance_staff_options($staff), $filters['employee'], 'All permitted employees');
         else: ?>
-          <label><?= te('Search by name or staff ID') ?><input type="search" name="search" maxlength="80" value="<?= e($filters['search']) ?>"></label>
+          <label><?= te('Search by name or staff ID') ?>
+            <span class="table-search-field"><input type="search" name="search" maxlength="80" value="<?= e($filters['search']) ?>"></span>
+          </label>
         <?php endif;
         attendance_select('location', 'Parking location', array_column($locations, 'name', 'id'), $filters['location'], 'All permitted locations');
         attendance_select('status', 'Attendance status', $statusLabels, $filters['status'], 'All statuses');

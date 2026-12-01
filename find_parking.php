@@ -21,7 +21,7 @@ $favouritesOnly = $canBook && ($_GET['favourites'] ?? '') === '1';
 $searchTerm = trim(mb_convert_kana($query, 'as', 'UTF-8'));
 
 $lots = active_parking_locations();
-$occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['demo_bookings']);
+$occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
 $locations = [];
 $visibleCount = 0;
 foreach ($lots as $lot) {
@@ -92,6 +92,7 @@ head('Find parking');
         <button type="button" class="btn btn-secondary" data-use-location aria-controls="find-parking-map find-parking-list" hidden><?= te('Use my location') ?></button>
       </div>
     </div>
+    <p class="find-parking-note parking-search-status" data-parking-search-status role="status"></p>
     <p class="find-parking-note" data-parking-refresh-status role="status"></p>
     <p class="find-parking-note" data-location-status role="status"></p>
   </section>
@@ -138,6 +139,7 @@ head('Find parking');
     </div>
     <div class="find-parking-map" id="find-parking-map"></div>
   </section>
+
 </div>
 <?php if ($canBook): ?><script src="assets/js/parking-favourites.js" defer></script><?php endif; ?>
 <script src="assets/js/find-parking.js?v=<?= filemtime(__DIR__ . '/assets/js/find-parking.js') ?>" defer></script>

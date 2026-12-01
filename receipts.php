@@ -75,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 receipt_sync();
-$receipts = MyParkData::$records['demo_receipts'][$userId] ?? [];
+$receipts = MyParkData::$records['receipts'][$userId] ?? [];
 $receipt = null;
 
 if ($showDetails) {
@@ -91,7 +91,7 @@ if ($showDetails) {
 }
 $parkingRows = $showParking ? receipt_parking_rows($userId, $receipts, $datesApplied ? $from : null, $until) : [];
 $bookingsByReceipt = $showParkingActions && !$showParking
-    ? array_column(array_filter(MyParkData::$records['demo_bookings'], static fn($booking) =>
+    ? array_column(array_filter(MyParkData::$records['bookings'], static fn($booking) =>
         $booking['user_id'] === $userId && isset($booking['receipt_id'])), null, 'receipt_id')
     : [];
 head('Digital receipts');
@@ -110,13 +110,16 @@ head('Digital receipts');
       ]) ?></p>
     </div>
 
-    <nav class="receipts-categories" aria-label="Receipt categories">
-      <?php foreach (['all' => 'All receipts'] + RECEIPT_TYPES as $key => $label): ?>
-        <a href="receipts.php?<?= e(http_build_query(['type' => $key] + $dateQuery)) ?>" <?= $key === $category ? 'aria-current="page"' : '' ?>><?= te($label) ?></a>
-      <?php endforeach; ?>
-    </nav>
+    <div data-table-filter-navigation>
+      <nav class="receipts-categories" aria-label="Receipt categories">
+        <?php foreach (['all' => 'All receipts'] + RECEIPT_TYPES as $key => $label): ?>
+          <a data-table-filter-link href="receipts.php?<?= e(http_build_query(['type' => $key] + $dateQuery)) ?>" <?= $key === $category ? 'aria-current="page"' : '' ?>><?= te($label) ?></a>
+        <?php endforeach; ?>
+      </nav>
+      <p class="table-filter-status muted" data-table-filter-status role="status" hidden><?= te('Refreshing records…') ?></p>
+    </div>
 
-    <form class="card receipts-filter" method="get" action="receipts.php" aria-labelledby="receipts-filter-title" data-date-range>
+    <form class="card receipts-filter" method="get" action="receipts.php" aria-labelledby="receipts-filter-title" data-date-range data-table-filter-navigation>
       <h2 id="receipts-filter-title"><?= te('Filter by date') ?></h2>
       <p id="receipts-date-help"><?= te('Choose dates from {start} to {end} (Malaysia time).', [
           'start' => $firstDay->format('j M Y'), 'end' => $today->format('j M Y'),
@@ -131,8 +134,9 @@ head('Digital receipts');
           </div>
         <?php endforeach; ?>
         <button type="submit" data-date-range-submit><?= te('Apply dates') ?></button>
-        <a class="receipts-link" href="receipts.php?type=<?= e($category) ?>"><?= te('Reset dates') ?></a>
+        <a class="receipts-link" data-table-filter-link href="receipts.php?type=<?= e($category) ?>"><?= te('Reset dates') ?></a>
       </div>
+      <p class="table-filter-status muted" data-table-filter-status role="status" hidden><?= te('Refreshing records…') ?></p>
       <?php if ($filterError): ?><p class="error" role="alert"><?= te($filterError) ?></p><?php endif; ?>
     </form>
 
@@ -180,7 +184,11 @@ head('Digital receipts');
         <div><dt><?= te('Receipt number') ?></dt><dd><?= e($receipt['number']) ?></dd></div>
         <div><dt><?= te('Date (Malaysia time)') ?></dt><dd><time datetime="<?= e(date(DATE_ATOM, $receipt['at'])) ?>"><?= e(receipt_time($receipt['at'])) ?></time></dd></div>
         <?php foreach ($receipt['details'] as $label => $value): ?>
-          <?php if ($label === 'Payment method' && $value === 'MyPark demo wallet') $value = 'MyPark wallet'; ?>
+          <?php if ($label === 'Payment method') $value = match ($value) {
+              'MyPark demo wallet' => 'MyPark wallet',
+              'Demo credit or debit card' => 'Simulated credit or debit card',
+              default => $value,
+          }; ?>
           <div><dt><?= te($label) ?></dt><dd><?= in_array($label, ['Payment method', 'Duration', 'Parking bay type'], true) ? te($value) : e($value) ?></dd></div>
         <?php endforeach; ?>
         <div class="receipt-total"><dt><?= te(receipt_amount_label($receipt)) ?></dt><dd><?= e(receipt_money($receipt['amount_cents'])) ?></dd></div>

@@ -7,7 +7,7 @@ require_once __DIR__ . '/includes/receipt-data.php';
 require_once __DIR__ . '/includes/wallet-pin.php';
 header('Cache-Control: private, no-store');
 
-$wallet =& demo_wallet();
+$wallet =& wallet();
 $pinError = '';
 $pinContext = [];
 $pinReturnUrl = null;
@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(400);
         exit(te('Invalid request fields.'));
     }
-    $account = MyParkData::$records['demo_users'][$_SESSION['mypark_account_key']];
+    $account = MyParkData::$records['users'][$_SESSION['mypark_account_key']];
     try {
         wallet_pin_save($wallet, $_POST['wallet_pin'] ?? '', $_POST['confirm_pin'] ?? '', $_POST['current_password'] ?? '', $account['password']);
         flash(['message' => 'Wallet PIN saved.', 'type' => 'success']);
@@ -46,7 +46,7 @@ $latestCheckout = $_SESSION['paypal_checkout'] ?? null;
 $topupReceiptUrl = $topupResult === 'complete'
     ? receipt_checkout_url($userId, $latestCheckout)
     : null;
-$bookings = array_column(MyParkData::$records['demo_bookings'], null, 'id');
+$bookings = array_column(MyParkData::$records['bookings'], null, 'id');
 $invalidAmount = $_SESSION['wallet_topup_invalid_amount'][$userId] ?? null;
 if (ajax_table_fragment() === null) unset($_SESSION['wallet_topup_invalid_amount'][$userId]);
 $parking = parking_topup_context($userId, $_GET['parking'] ?? null);
@@ -188,7 +188,7 @@ $view = ajax_table_view('wallet-activity', $transactions, [
 ], [
     'values' => static function (array $transaction) use ($transactionTypes): array {
         $type = $transaction['type'] ?? 'topup';
-        $simulated = ($transaction['method'] ?? null) === 'demo_card';
+        $simulated = in_array($transaction['method'] ?? null, ['simulated_card', 'demo_card'], true);
         return [
             'created_at' => $transaction['created_at'],
             'transaction' => t($simulated ? 'Simulated card top-up' : ($transactionTypes[$type] ?? 'Top up')) . ' ' . ($transaction['location'] ?? '')
@@ -208,7 +208,10 @@ ajax_table_begin($view);
     <?php ajax_table_head($view); ?>
     <tbody>
       <?php foreach ($view['rows'] as $transaction): ?>
-        <?php $type = $transaction['type'] ?? 'topup'; $simulated = ($transaction['method'] ?? null) === 'demo_card'; ?>
+        <?php
+        $type = $transaction['type'] ?? 'topup';
+        $simulated = in_array($transaction['method'] ?? null, ['simulated_card', 'demo_card'], true);
+        ?>
         <tr>
           <td><?= e($transaction['created_at']) ?></td>
           <td>

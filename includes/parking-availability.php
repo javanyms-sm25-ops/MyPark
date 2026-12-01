@@ -3,6 +3,18 @@
 require_once __DIR__ . '/parking-capacity.php';
 require_once __DIR__ . '/parking-location-photo.php';
 
+function parking_google_place_id(array $lot): string {
+    if (array_key_exists('google_place_id', $lot)) return (string)$lot['google_place_id'];
+
+    // These IDs are already used in MyPark's Google Maps links. Match the original pin.
+    return match ([$lot['name'], (float)($lot['lat'] ?? 0), (float)($lot['lng'] ?? 0)]) {
+        ['Kota Kinabalu Waterfront', 5.9804, 116.0735] => 'ChIJgY6SMZJpOzIR0-2MreF6hDA',
+        ['Tawau Tanjung Market', 4.2434983, 117.8847606] => 'ChIJ1T2ghWSeFTIRXimi6GGgzxQ',
+        ['TAR UMT Sabah', 6.02849, 116.12928] => 'ChIJ8VsyzltmOzIRX7xFwXfPe_w',
+        default => '',
+    };
+}
+
 /** Fingerprint the location details that are rendered in the Find Parking list. */
 function parking_availability_catalog_version(array $lots): string {
     $catalog = array_map(static fn(array $lot): array => [

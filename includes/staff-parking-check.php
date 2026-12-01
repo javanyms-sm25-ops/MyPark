@@ -32,7 +32,7 @@ function staff_parking_check(mixed $plate, mixed $lotId, int $now): array {
 
     $match = $latest = null;
     $unverifiable = false;
-    foreach (MyParkData::$records['demo_bookings'] as $booking) {
+    foreach (MyParkData::$records['bookings'] as $booking) {
         if (staff_plate_key($booking['plate']) !== $key || (int)$booking['lot_id'] !== $lotId) continue;
         $start = strtotime($booking['created_at']);
         $end = booking_expiry($booking);

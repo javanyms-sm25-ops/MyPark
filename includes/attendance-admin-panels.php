@@ -26,20 +26,21 @@
       <details class="attendance-details" <?= array_filter($tabFilters) || $error !== '' ? 'open' : '' ?>>
         <summary><?= te('Filter attendance') ?></summary>
     <?php endif; ?>
-    <form method="get" action="<?= e($page) ?>#attendance-report" class="attendance-controls" data-date-range data-date-range-require-both>
+    <form method="get" action="<?= e($page) ?>#attendance-report" class="attendance-controls" data-date-range data-date-range-require-both data-table-search-navigation>
       <input type="hidden" name="tab" value="<?= e($tab) ?>">
       <div class="attendance-fields">
         <?php attendance_report_filter_fields($filterValues, $staff, $locations, true, $tab === 'exceptions'); ?>
       </div>
       <div class="attendance-actions">
         <button type="submit" class="btn" data-date-range-submit="visible"><?= te('Apply filters') ?></button>
-        <a class="btn btn-secondary" href="<?= e(attendance_report_links([], $page, ['tab' => $tab])) ?>#attendance-report"><?= te('Clear filters') ?></a>
-        <a class="attendance-quick-date" href="<?= e(attendance_report_links($filters, $page,
+        <a class="btn btn-secondary" data-table-filter-link href="<?= e(attendance_report_links([], $page, ['tab' => $tab])) ?>#attendance-report"><?= te('Clear filters') ?></a>
+        <a class="attendance-quick-date" data-table-filter-link href="<?= e(attendance_report_links($filters, $page,
           ['tab' => $tab, 'from' => date('Y-m-01', $now), 'to' => $today])) ?>#attendance-report"><?= te('This month so far') ?></a>
-        <a class="attendance-quick-date" href="<?= e(attendance_report_links($filters, $page,
+        <a class="attendance-quick-date" data-table-filter-link href="<?= e(attendance_report_links($filters, $page,
           ['tab' => $tab, 'from' => date('Y-m-d', strtotime('first day of last month', $now)),
            'to' => date('Y-m-d', strtotime('last day of last month', $now))])) ?>#attendance-report"><?= te('Last month') ?></a>
       </div>
+      <p class="table-filter-status muted" data-table-filter-status role="status" hidden><?= te('Refreshing records…') ?></p>
       <small><?= te('Leave both dates blank to view today’s report.') ?></small>
     </form>
     <?php if ($tab === 'overview'): ?></details><?php endif; ?>
@@ -57,7 +58,7 @@
   <section class="ops-panel attendance-panel" id="report-config" aria-labelledby="report-config-title">
     <div class="attendance-heading"><div><h2 id="report-config-title"><?= te('Reports & Export') ?></h2>
       <p><?= te('Choose a report, review the results, and download a copy.') ?></p></div></div>
-    <form class="attendance-controls" method="get" action="<?= e($page) ?>#report-preview" data-report-builder>
+    <form class="attendance-controls" method="get" action="<?= e($page) ?>#report-preview" data-report-builder data-table-search-navigation>
       <input type="hidden" name="tab" value="reports">
       <div class="attendance-fields">
         <?php attendance_select('report_type', 'Report type', array_map('t', [
@@ -75,6 +76,7 @@
         <button type="submit" class="btn btn-secondary" name="generate" value="preview"><?= te('Preview report') ?></button>
         <button type="submit" class="btn" name="generate" value="download" <?= $managedLocations ? '' : 'disabled' ?>><?= te('Download report') ?></button>
       </div>
+      <p class="table-filter-status muted" data-table-filter-status role="status" hidden><?= te('Refreshing records…') ?></p>
     </form>
     <small><?= te('Downloads exclude photos, precise GPS coordinates, and private review notes.') ?></small>
     <?php if (!$super): ?><small><?= te('Downloads cover your assigned parking locations. A Super Admin can assign export access.') ?></small><?php endif; ?>

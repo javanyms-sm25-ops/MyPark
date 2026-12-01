@@ -25,6 +25,7 @@
   const canvas = finder.querySelector('#find-parking-map');
   const mapPanel = canvas.closest('.find-parking-map-panel');
   const message = finder.querySelector('[data-map-message]');
+  const searchStatus = finder.querySelector('[data-parking-search-status]');
   const refreshStatus = finder.querySelector('[data-parking-refresh-status]');
   const refreshInterval = 20000;
   // Match the full-width letters, numbers and punctuation supported by the server search.
@@ -143,9 +144,17 @@
 
     const content = document.createElement('div');
     content.className = 'find-parking-map-info';
+    content.style.width = 'min(336px, calc(100vw - 80px))';
     const title = document.createElement('strong');
     title.className = 'find-parking-map-info-title';
     title.textContent = location.title;
+    const booking = document.createElement('section');
+    booking.className = 'find-parking-map-booking';
+    booking.setAttribute('aria-label', 'MyPark');
+    const brand = document.createElement('strong');
+    brand.className = 'find-parking-map-booking-title';
+    brand.textContent = 'MyPark';
+    booking.append(brand);
     if (location.photoUrl) {
       const photo = document.createElement('img');
       photo.className = 'find-parking-map-photo';
@@ -153,15 +162,16 @@
       photo.decoding = 'async';
       photo.addEventListener('error', () => { photo.hidden = true; }, { once: true });
       photo.src = location.photoUrl;
-      content.append(photo);
+      booking.append(photo);
     }
     const availability = location.availability.cloneNode(true);
     const link = location.bookingLink?.cloneNode(true);
-    content.append(availability);
+    booking.append(availability);
     if (link) {
-      link.removeAttribute('class');
-      content.append(link);
+      link.classList.add('find-parking-map-book');
+      booking.append(link);
     }
+    content.append(booking);
     infoWindow.setOptions({ ariaLabel: location.title, headerContent: title });
     infoWindow.setContent(content);
     infoWindow.open({ map, anchor: location.marker });
@@ -228,6 +238,7 @@
 
   function applyFilters() {
     clearTimeout(searchTimeout);
+    searchTimeout = undefined;
     renderResults(normalize(search.value));
     finder.classList.toggle('is-oku-search', okuOnly.checked);
     list.scrollTop = 0;
@@ -247,14 +258,26 @@
 
     updateMarkers();
     if (selected) {
-      const popupLink = infoWindow.getContent()?.querySelector('a');
-      if (popupLink) popupLink.href = selected.bookingLink.href;
+      const popupLink = infoWindow.getContent()?.querySelector('[data-select-parking]');
+      if (popupLink && selected.bookingLink) popupLink.href = selected.bookingLink.href;
     }
   }
 
   function filterAndRefresh() {
     applyFilters();
     refreshAvailability();
+    if (!refreshing) setSearching(false);
+  }
+
+  function refreshFilters() {
+    setSearching(true);
+    filterAndRefresh();
+  }
+
+  function setSearching(active) {
+    const text = active ? translate('Loading…') : '';
+    searchStatus.toggleAttribute('data-searching', active);
+    if (searchStatus.textContent !== text) searchStatus.textContent = text;
   }
 
   function updateAvailabilityRows(root, bays) {
@@ -389,6 +412,7 @@
     } finally {
       clearTimeout(deadline);
       refreshing = false;
+      if (!searchTimeout) setSearching(false);
       scheduleRefresh();
     }
   }
@@ -408,19 +432,21 @@
 
   search.addEventListener('input', () => {
     clearTimeout(searchTimeout);
+    setSearching(search.value.trim() !== '');
     searchTimeout = setTimeout(filterAndRefresh, 250);
   });
   filters.addEventListener('submit', event => {
     event.preventDefault();
+    setSearching(search.value.trim() !== '');
     filterAndRefresh();
   });
-  [availableOnly, okuOnly].forEach(input => input.addEventListener('change', filterAndRefresh));
+  [availableOnly, okuOnly].forEach(input => input.addEventListener('change', refreshFilters));
   function clearFilters() {
     search.value = '';
     availableOnly.checked = false;
     okuOnly.checked = false;
     if (favouritesOnly) favouritesOnly.checked = false;
-    filterAndRefresh();
+    refreshFilters();
     search.focus();
   }
 
@@ -433,7 +459,7 @@
   if (favouritesOnly) {
     favouritesOnly.disabled = false;
     finder.querySelector('[data-favourites-filter]').hidden = false;
-    favouritesOnly.addEventListener('change', filterAndRefresh);
+    favouritesOnly.addEventListener('change', refreshFilters);
     finder.querySelector('[data-show-all-parking]').addEventListener('click', clearFilters);
     favourites.onChange(() => {
       if (!favouritesOnly.checked) return;
@@ -493,6 +519,8 @@
           zoom: 8,
           mapId: finder.dataset.mapId,
           gestureHandling: 'cooperative',
+          mapTypeControl: false,
+          streetViewControl: false,
         });
         infoWindow = new google.maps.InfoWindow();
         infoWindow.addListener('closeclick', () => selectLocation(null));

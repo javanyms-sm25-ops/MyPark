@@ -1,12 +1,12 @@
 <?php
 require __DIR__ . '/includes/demo-session.php';
-start_demo_session();
+start_mypark_session();
 
 // Signing out also works when MariaDB is offline.
-clear_demo_login();
+clear_account_login();
 unset(
     $_SESSION['flash'], $_SESSION['failures'],
-    $_SESSION['demo_chat'], $_SESSION['parking_reviews'], $_SESSION['paypal_checkout'], $_SESSION['wallet_topup_invalid_amount'],
+    $_SESSION['support_chat'], $_SESSION['demo_chat'], $_SESSION['parking_reviews'], $_SESSION['paypal_checkout'], $_SESSION['wallet_topup_invalid_amount'],
     $_SESSION['registration_pending'], $_SESSION['registration_confirmation'], $_SESSION['registration_link_error'], $_SESSION['password_reset_pending'],
     $_SESSION['email_change_pending'], $_SESSION['email_change_error']
 );

@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $items = parking_notification_items($account);
 $unread = array_filter($items, fn($notice) => !$notice['read']);
-$statuses = array_column(MyParkData::$records['demo_bookings'], 'status', 'id');
+$statuses = array_column(MyParkData::$records['bookings'], 'status', 'id');
 $now = time();
 $live = array_filter($unread, fn($notice) => match ($notice['type']) {
     'ending' => $notice['expires_at'] > $now && ($statuses[$notice['booking_id']] ?? '') === 'active',

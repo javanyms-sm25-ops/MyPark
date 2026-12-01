@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/demo-session.php';
-start_demo_session(!defined('MYPARK_DASHBOARD_BACKGROUND'));
+start_mypark_session(!defined('MYPARK_DASHBOARD_BACKGROUND'));
 require_once __DIR__ . '/localization.php';
 require_once __DIR__ . '/parking-pricing.php';
 require_once __DIR__ . '/parking-capacity.php';
@@ -11,16 +11,16 @@ date_default_timezone_set('Asia/Kuala_Lumpur');
 require_once __DIR__ . '/database.php';
 MyParkData::start();
 
-// Create the existing demonstration accounts and locations once per workspace.
-MyParkData::$records['demo_users'] ??= [
+// Create the initial accounts and locations once per workspace.
+MyParkData::$records['users'] ??= [
  ['id'=>1,'name'=>'Super Admin','email'=>'superadmin@park.com','password'=>password_hash('super123',PASSWORD_DEFAULT),'role'=>'superadmin','blocked'=>false],
  ['id'=>2,'name'=>'Parking Admin','email'=>'admin@park.com','password'=>password_hash('admin123',PASSWORD_DEFAULT),'role'=>'admin','blocked'=>false],
  ['id'=>3,'name'=>'Parking Staff','email'=>'staff@park.com','password'=>password_hash('staff123',PASSWORD_DEFAULT),'role'=>'staff','blocked'=>false],
  ['id'=>4,'name'=>'Parking Member','email'=>'user@park.com','password'=>password_hash('user123',PASSWORD_DEFAULT),'role'=>'user','blocked'=>false]
 ];
-foreach (MyParkData::$records['demo_users'] as $key => $member) {
+foreach (MyParkData::$records['users'] as $key => $member) {
     if ($member['id'] === 4 && $member['email'] === 'user@park.com' && $member['name'] === 'Demo Member') {
-        MyParkData::$records['demo_users'][$key]['name'] = 'Parking Member';
+        MyParkData::$records['users'][$key]['name'] = 'Parking Member';
         break;
     }
 }
@@ -32,30 +32,30 @@ $tawauMarket = [
     'lat' => 4.2434983,
     'lng' => 117.8847606,
 ];
-MyParkData::$records['demo_lots'] ??= [
+MyParkData::$records['lots'] ??= [
  ['id'=>1,'name'=>'Kota Kinabalu Waterfront','city'=>'Kota Kinabalu','address'=>'Jalan Tun Fuad Stephens','rate'=>PARKING_HOURLY_CENTS / 100,'capacity'=>36,'oku_capacity'=>1,'lat'=>5.9804,'lng'=>116.0735],
  ['id'=>2,'name'=>'Sandakan Central Parking','city'=>'Sandakan','address'=>'Bandar Sandakan','rate'=>PARKING_HOURLY_CENTS / 100,'capacity'=>24,'lat'=>5.8402,'lng'=>118.1179],
  $tawauMarket + ['rate' => PARKING_HOURLY_CENTS / 100, 'capacity' => 30],
 ];
 // Upgrade the old seed in place so existing sessions still reference the same location.
-foreach (MyParkData::$records['demo_lots'] as $key => $lot) {
+foreach (MyParkData::$records['lots'] as $key => $lot) {
     if ($lot['id'] === 3 && $lot['name'] === 'Tawau Town Centre'
         && $lot['city'] === 'Tawau' && $lot['address'] === 'Jalan Dunlop'
         && ($lot['lat'] ?? null) === 4.2498 && ($lot['lng'] ?? null) === 117.8871
         && !isset($lot['deleted_at'])) {
-        MyParkData::$records['demo_lots'][$key] = array_replace($lot, $tawauMarket);
+        MyParkData::$records['lots'][$key] = array_replace($lot, $tawauMarket);
         break;
     }
 }
-MyParkData::$records['demo_bookings'] ??= [];
+MyParkData::$records['bookings'] ??= [];
 complete_expired_bookings();
 
 if (isset($_SESSION['user'])) {
     $user = $_SESSION['user'];
-    $account = MyParkData::$records['demo_users'][$_SESSION['mypark_account_key'] ?? ''] ?? null;
+    $account = MyParkData::$records['users'][$_SESSION['mypark_account_key'] ?? ''] ?? null;
     if (!$account || $account['id'] !== $user['id'] || $account['role'] !== $user['role'] || $account['blocked']
-        || !demo_login_matches_password($_SESSION, $account['password'])) {
-        clear_demo_login();
+        || !account_login_matches_password($_SESSION, $account['password'])) {
+        clear_account_login();
     } elseif ($account['id'] === 4 && $account['name'] === 'Parking Member' && $user['name'] === 'Demo Member') {
         $_SESSION['user']['name'] = $account['name'];
     }
@@ -89,22 +89,22 @@ function can_use_customer_wallet(?array $account): bool {
     return ($account['role'] ?? null) === 'user';
 }
 
-function &demo_wallet(): array {
+function &wallet(): array {
     if (!can_use_customer_wallet(me())) throw new RuntimeException(CUSTOMER_WALLET_REQUIRED, 403);
     $userId = me()['id'];
-    MyParkData::$records['demo_wallets'][$userId] ??= ['balance' => 30.00, 'transactions' => []];
-    return MyParkData::$records['demo_wallets'][$userId];
+    MyParkData::$records['wallets'][$userId] ??= ['balance' => 30.00, 'transactions' => []];
+    return MyParkData::$records['wallets'][$userId];
 }
 function require_login(string $loginPath = 'pages/login.php'){
     if (!me()) { header('Location: ' . $loginPath); exit; }
-    foreach (MyParkData::$records['demo_users'] as $key => $account) {
+    foreach (MyParkData::$records['users'] as $key => $account) {
         if ($account['id'] === me()['id'] && !$account['blocked'] && $account['role'] === me()['role']) {
             $_SESSION['mypark_account_key'] = (string)$key;
             $_SESSION['user']['email'] = $account['email'];
             return;
         }
     }
-    clear_demo_login();
+    clear_account_login();
     http_response_code(403); exit('Your account is no longer available. Please sign in again.');
 }
 function require_customer_wallet(): void {
@@ -129,7 +129,7 @@ function booking_cancellation_deadline(array $booking): ?int {
 function complete_expired_bookings(): void {
     $now = time();
     $changed = false;
-    foreach (MyParkData::$records['demo_bookings'] as &$booking) {
+    foreach (MyParkData::$records['bookings'] as &$booking) {
         if ($booking['status'] !== 'active') continue;
         $expiry = booking_expiry($booking);
         if ($expiry === null || $expiry > $now) continue;
@@ -142,7 +142,7 @@ function complete_expired_bookings(): void {
 function cancel_booking(int $id, int $userId): void {
     if (!can_cancel_own_parking()) throw new RuntimeException('Reservation status updates automatically.', 403);
     complete_expired_bookings();
-    foreach (MyParkData::$records['demo_bookings'] as &$booking) {
+    foreach (MyParkData::$records['bookings'] as &$booking) {
         if ($booking['id'] !== $id || $booking['user_id'] !== $userId) continue;
         if ($booking['status'] !== 'active') throw new RuntimeException('Only active bookings can be cancelled.', 409);
         $deadline = booking_cancellation_deadline($booking);
@@ -296,8 +296,9 @@ function foot(bool $showChatbot = true): void {
         <section><b>MyPark Sabah</b><p><?= te('Simple parking across Sabah.') ?></p></section>
         <section>
           <b><?= te('Contact') ?></b>
+          <?php $supportEmail = filter_var(getenv('MYPARK_SUPPORT_EMAIL'), FILTER_VALIDATE_EMAIL) ?: 'support@gmail.com'; ?>
           <p>+60 88 000 000<br>
-            <a href="mailto:support@mypark-sabah.demo">support@mypark-sabah.demo</a></p>
+            <a href="mailto:<?= e($supportEmail) ?>"><?= e($supportEmail) ?></a></p>
         </section>
         <section>
           <b><?= te('Help') ?></b>
@@ -310,7 +311,7 @@ function foot(bool $showChatbot = true): void {
       <div id="toast-status" class="pe-toast-announcer" role="status" aria-live="polite" aria-atomic="true"></div>
       <div id="toast-alert" class="pe-toast-announcer" role="alert" aria-live="assertive" aria-atomic="true"></div>
       <?php locale_client_scripts(); ?>
-      <script src="assets/js/ajax-tables.js"></script>
+      <script src="assets/js/ajax-tables.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/ajax-tables.js') ?>"></script>
       <script src="assets/js/toasts.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/toasts.js') ?>"></script>
       <script src="assets/js/app.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/app.js') ?>"></script>
       <?php if (me()): ?><script src="assets/js/notifications.js"></script><?php endif; ?>

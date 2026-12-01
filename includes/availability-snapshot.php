@@ -5,7 +5,7 @@ require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/parking-capacity.php';
 
 function mypark_availability_snapshot(): array {
-    start_demo_session(false);
+    start_mypark_session(false);
     $session = $_SESSION;
     session_write_close();
     if (!isset($session['user'])) throw new RuntimeException('Please sign in again.', 401);

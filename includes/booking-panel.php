@@ -16,7 +16,7 @@ $okuSelected = $customer && ($draft['bay_type'] ?? '') === 'oku';
 $canChooseOku = $customer && ($okuSelected || oku_is_approved($userId));
 $selectedBayType = $okuSelected ? 'oku' : $paidZone;
 $draftQuote = $draftHours === false ? null : parking_quote($draftHours, $selectedBayType, $quoteStart, $quoteHolidays);
-$occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['demo_bookings']);
+$occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
 ?>
 <section class="card" id="bookingPanel" aria-labelledby="parking-heading">
   <p><a class="btn btn-secondary" href="dashboard.php#locations"><?= te('Back to parking locations') ?></a></p>
@@ -210,7 +210,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['demo_bookings'])
 </section>
 
 <?php if ($review):
-    $wallet = demo_wallet();
+    $wallet = wallet();
     $walletBalance = $wallet['balance'];
     $shortfall = parking_wallet_shortfall($review['fee'], $walletBalance);
     $canPay = $shortfall === 0;

@@ -16,4 +16,4 @@
   </div>
 </dialog>
 <script src="assets/js/month-picker.js" defer></script>
-<script src="assets/js/monthly-attendance.js" defer></script>
+<script src="assets/js/monthly-attendance.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/monthly-attendance.js') ?>" defer></script>

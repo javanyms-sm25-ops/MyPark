@@ -5,7 +5,7 @@ require_login();
 $user = me();
 $ticketId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $bookingKey = null;
-foreach (MyParkData::$records['demo_bookings'] as $key => $booking) {
+foreach (MyParkData::$records['bookings'] as $key => $booking) {
     if ($booking['id'] === $ticketId && ($booking['user_id'] === $user['id']
         || in_array($user['role'], ['staff', 'admin', 'superadmin'], true))) {
         $bookingKey = $key;
@@ -16,13 +16,13 @@ if ($bookingKey === null) {
     exit('Ticket not found');
 }
 
-$booking = MyParkData::$records['demo_bookings'][$bookingKey];
+$booking = MyParkData::$records['bookings'][$bookingKey];
 $receipt = null;
 $end = booking_expiry($booking);
 if ($booking['user_id'] === $user['id'] && $user['role'] !== 'staff') {
     require_once __DIR__ . '/includes/receipt-data.php';
     receipt_sync();
-    $receipt = receipt_for_owner($user['id'], MyParkData::$records['demo_bookings'][$bookingKey]['receipt_id'] ?? null);
+    $receipt = receipt_for_owner($user['id'], MyParkData::$records['bookings'][$bookingKey]['receipt_id'] ?? null);
 }
 
 header('Cache-Control: private, no-store');

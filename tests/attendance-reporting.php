@@ -70,8 +70,8 @@ $_SESSION = ['mypark_workspace' => 'report-test-' . bin2hex(random_bytes(8))];
 MyParkData::start();
 $db = mypark_database();
 MyParkData::$records = [
-    'demo_users' => $accounts,
-    'demo_lots' => [
+    'users' => $accounts,
+    'lots' => [
         ['id' => 1, 'name' => 'Waterfront demo', 'lat' => 5.98, 'lng' => 116.07],
         ['id' => 2, 'name' => 'East office demo', 'lat' => 5.84, 'lng' => 118.11],
     ],

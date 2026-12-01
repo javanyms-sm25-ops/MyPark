@@ -63,14 +63,13 @@ function staff_foot(bool $showChatbot = true): void {
       </main>
       <footer class="staff-footer">
         <p><?= te('Private parking · Staff portal') ?></p>
-        <a href="support.php?view=faq"><?= te('FAQ') ?></a>
       </footer>
     </div>
     <div id="toast-stack" class="pe-toast-stack" role="region" aria-label="<?= te('Notifications') ?>"></div>
     <div id="toast-status" class="pe-toast-announcer" role="status" aria-live="polite" aria-atomic="true"></div>
     <div id="toast-alert" class="pe-toast-announcer" role="alert" aria-live="assertive" aria-atomic="true"></div>
     <?php locale_client_scripts(); ?>
-    <script src="assets/js/ajax-tables.js"></script>
+    <script src="assets/js/ajax-tables.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/ajax-tables.js') ?>"></script>
     <script src="assets/js/toasts.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/toasts.js') ?>"></script><script src="assets/js/app.js"></script>
     <script src="assets/js/dashboard-table.js"></script><script src="assets/js/staff.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/staff.js') ?>"></script>
     <?php if ($showChatbot): ?>

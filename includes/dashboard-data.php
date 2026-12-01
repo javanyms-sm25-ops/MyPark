@@ -17,7 +17,7 @@ const OPS_LOCATION_LONGITUDE_ERROR = 'Enter a longitude between -180 and 180.';
 
 function ops_actor(): array {
     if (!me()) throw new RuntimeException('Please sign in again.', 401);
-    foreach (MyParkData::$records['demo_users'] as $user) {
+    foreach (MyParkData::$records['users'] as $user) {
         if ($user['id'] === me()['id'] && !$user['blocked'] && in_array($user['role'], ['staff', 'admin', 'superadmin'], true)) return $user;
     }
     throw new RuntimeException('You do not have permission to access the Dashboard.', 403);
@@ -73,7 +73,7 @@ function ops_snapshot(array $actor): array {
     ] + ($super ? [
         'oku_review_access' => $user['role'] === 'superadmin' || ($user['role'] === 'admin' && !empty($user['can_review_oku'])),
         'attendance_locations' => $grantedSites[$user['id']] ?? [],
-    ] : []), MyParkData::$records['demo_users']);
+    ] : []), MyParkData::$records['users']);
     $reservations = array_map(static function ($booking) {
         $created = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $booking['created_at'] ?? '');
         return [
@@ -85,7 +85,7 @@ function ops_snapshot(array $actor): array {
             'created_at' => $booking['created_at'] ?? '', 'created_ts' => $created ? $created->getTimestamp() : null,
             'created_day' => $created ? $created->format('Y-m-d') : '',
         ];
-    }, MyParkData::$records['demo_bookings']);
+    }, MyParkData::$records['bookings']);
     $active = array_filter($reservations, static fn($b) => $b['status'] === 'active');
     $lots = active_parking_locations();
     $snapshot = [
@@ -100,12 +100,12 @@ function ops_snapshot(array $actor): array {
             'active' => count($active),
             'completed' => count(array_filter($reservations, static fn($b) => $b['status'] === 'completed')),
             'cancelled' => count(array_filter($reservations, static fn($b) => $b['status'] === 'cancelled')),
-            'revenue' => array_sum(array_column(MyParkData::$records['demo_bookings'], 'paid_amount_cents')) / 100
+            'revenue' => array_sum(array_column(MyParkData::$records['bookings'], 'paid_amount_cents')) / 100
         ]
     ];
     if (in_array($actor['role'], ['admin', 'superadmin'], true)) {
         $snapshot['parking_availability'] = [
-            'locations' => parking_availability_catalog($lots, MyParkData::$records['demo_bookings'], includePhotos: true),
+            'locations' => parking_availability_catalog($lots, MyParkData::$records['bookings'], includePhotos: true),
             'refreshed_at' => date(DATE_ATOM),
         ];
     }
@@ -159,6 +159,13 @@ function ops_parking_location_fields(array $input, ?array $photoFile = null): ar
     if ($lat === false || abs($lat) > 90) throw new RuntimeException(OPS_LOCATION_LATITUDE_ERROR, 422);
     if ($lng === false || abs($lng) > 180) throw new RuntimeException(OPS_LOCATION_LONGITUDE_ERROR, 422);
     $fields = compact('name', 'city', 'address', 'capacity', 'lat', 'lng');
+    if (array_key_exists('google_place_id', $input)) {
+        $placeId = is_string($input['google_place_id']) ? trim($input['google_place_id']) : null;
+        if ($placeId === null || ($placeId !== '' && !preg_match('/\A[A-Za-z0-9_-]{1,255}\z/', $placeId))) {
+            throw new RuntimeException('Enter a valid Google Place ID or leave it blank.', 422);
+        }
+        $fields['google_place_id'] = $placeId;
+    }
     if (array_key_exists('oku_capacity', $input)) {
         $fields['oku_capacity'] = ops_parking_oku_capacity($input['oku_capacity'], $capacity);
     }
@@ -181,7 +188,7 @@ function ops_change_parking_location(array $actor, string $action, int|false $id
         throw new RuntimeException('Only an administrator can manage parking locations.', 403);
     }
 
-    $lots =& MyParkData::$records['demo_lots'];
+    $lots =& MyParkData::$records['lots'];
     if ($action === 'add_lot') {
         $fields = ops_parking_location_fields($input, $photoFile) + ['zone' => 'regular'];
         ops_validate_parking_allocations($fields);
@@ -201,7 +208,7 @@ function ops_change_parking_location(array $actor, string $action, int|false $id
         if ($index === null) throw new RuntimeException('Parking location unavailable.', 404);
 
         complete_expired_bookings();
-        $occupied = parking_occupancy_by_lot(MyParkData::$records['demo_bookings'])[$id] ?? [];
+        $occupied = parking_occupancy_by_lot(MyParkData::$records['bookings'])[$id] ?? [];
         if ($action === 'delete_lot') {
             if ($occupied) throw new RuntimeException('End all active parking sessions at this location before deleting it.', 409);
             // Keep the original ID and details for historical reports.
@@ -249,8 +256,8 @@ function ops_mutate(array $actor, array $input, ?array $photoFile = null): strin
             throw new RuntimeException('Only an administrator can set OKU bay capacity.', 403);
         }
         complete_expired_bookings();
-        $occupied = parking_occupancy_by_lot(MyParkData::$records['demo_bookings']);
-        foreach (MyParkData::$records['demo_lots'] as &$lot) {
+        $occupied = parking_occupancy_by_lot(MyParkData::$records['bookings']);
+        foreach (MyParkData::$records['lots'] as &$lot) {
             if ($lot['id'] !== $id || isset($lot['deleted_at'])) continue;
             $total = parking_lot_capacity($lot);
             $reserved = ops_parking_oku_capacity($input['oku_capacity'] ?? null, $total);
@@ -268,7 +275,7 @@ function ops_mutate(array $actor, array $input, ?array $photoFile = null): strin
     }
     if ($action === 'toggle_user') {
         if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Super Admin can block or unblock accounts.', 403);
-        foreach (MyParkData::$records['demo_users'] as &$user) {
+        foreach (MyParkData::$records['users'] as &$user) {
             if ($user['id'] !== $id) continue;
             $current = $user['blocked'] ? 'blocked' : 'active';
             $next = $input['status'] ?? '';
@@ -276,7 +283,7 @@ function ops_mutate(array $actor, array $input, ?array $photoFile = null): strin
             if (!in_array($next, ['active', 'blocked'], true) || $next === $current) throw new RuntimeException('Invalid account status change.', 422);
             if ($next === 'blocked') {
                 if ($user['id'] === $actor['id']) throw new RuntimeException('You cannot block your own account.', 422);
-                $activeSuperAdmins = count(array_filter(MyParkData::$records['demo_users'], static fn($u) => $u['role'] === 'superadmin' && !$u['blocked']));
+                $activeSuperAdmins = count(array_filter(MyParkData::$records['users'], static fn($u) => $u['role'] === 'superadmin' && !$u['blocked']));
                 if ($user['role'] === 'superadmin' && $activeSuperAdmins <= 1) throw new RuntimeException('The last active Super Admin cannot be blocked.', 422);
             }
             $user['blocked'] = $next === 'blocked';

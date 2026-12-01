@@ -63,11 +63,11 @@ function attendance_store_photo(PDO $db, int $shiftId, int $capturedAt, string $
 }
 
 function attendance_accounts(): array {
-    return array_column(MyParkData::$records['demo_users'], null, 'id');
+    return array_column(MyParkData::$records['users'], null, 'id');
 }
 
 function attendance_locations(PDO $db, array $actor, bool $allLocations = false): array {
-    $lots = array_column(MyParkData::$records['demo_lots'], null, 'id');
+    $lots = array_column(MyParkData::$records['lots'], null, 'id');
     if ($actor['role'] === 'superadmin' || ($actor['role'] === 'admin' && $allLocations)) return $lots;
     if ($actor['role'] !== 'admin') return [];
     $ids = attendance_query($db, 'SELECT lot_id FROM attendance_admin_locations WHERE scope = ? AND admin_id = ?',

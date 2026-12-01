@@ -2,7 +2,7 @@
 $cancelId = filter_var($_GET['cancel_session'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $cancelBooking = null;
 if ($cancelId !== false && can_cancel_own_parking()) {
-    foreach (MyParkData::$records['demo_bookings'] as $candidate) {
+    foreach (MyParkData::$records['bookings'] as $candidate) {
         if ($candidate['id'] === $cancelId && $candidate['user_id'] === $userId) {
             $cancelBooking = $candidate;
             break;

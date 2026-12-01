@@ -15,7 +15,7 @@ function validate_new_account_password(string $password, string $confirmation): 
 function change_account_password(string $current, string $password, string $confirmation): void {
     // Login validation supplies the current account key for this workspace.
     $key = $_SESSION['mypark_account_key'];
-    $account = MyParkData::$records['demo_users'][$key];
+    $account = MyParkData::$records['users'][$key];
     $now = time();
     $attempts = $_SESSION['password_change_attempts'][$account['id']] ?? null;
     if ($attempts === null || $attempts['until'] <= $now) {
@@ -31,7 +31,7 @@ function change_account_password(string $current, string $password, string $conf
     validate_new_account_password($password, $confirmation);
 
     $hash = password_hash($password, PASSWORD_DEFAULT);
-    MyParkData::$records['demo_users'][$key]['password'] = $hash;
+    MyParkData::$records['users'][$key]['password'] = $hash;
     // Only this browser receives the new fingerprint. Other sessions expire on their next request.
     $_SESSION['demo_login']['password_fingerprint'] = hash('sha256', $hash);
 }

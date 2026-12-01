@@ -3,7 +3,7 @@
 const MYPARK_REMEMBER_LOGIN_SECONDS = 30 * 86400;
 const MYPARK_LOGIN_IDLE_SECONDS = 24 * 60;
 
-function demo_cookie_options(): array {
+function mypark_session_cookie_options(): array {
     return [
         'path' => '/',
         'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
@@ -12,13 +12,13 @@ function demo_cookie_options(): array {
     ];
 }
 
-function start_demo_login(string $passwordHash, bool $remember): bool {
+function start_account_login(string $passwordHash, bool $remember): bool {
     if (!session_regenerate_id(true)) return false;
 
     $now = time();
     $expires = $remember ? $now + MYPARK_REMEMBER_LOGIN_SECONDS : 0;
     $token = bin2hex(random_bytes(32));
-    if (!setcookie(session_name() . 'Auth', $token, ['expires' => $expires] + demo_cookie_options())) {
+    if (!setcookie(session_name() . 'Auth', $token, ['expires' => $expires] + mypark_session_cookie_options())) {
         return false;
     }
 
@@ -32,16 +32,16 @@ function start_demo_login(string $passwordHash, bool $remember): bool {
     return true;
 }
 
-function clear_demo_login(): void {
+function clear_account_login(): void {
     unset($_SESSION['user'], $_SESSION['mypark_account_key'], $_SESSION['csrf'], $_SESSION['demo_login'], $_SESSION['demo_last_active']);
-    setcookie(session_name() . 'Auth', '', ['expires' => 1] + demo_cookie_options());
+    setcookie(session_name() . 'Auth', '', ['expires' => 1] + mypark_session_cookie_options());
 }
 
-function demo_login_matches_password(array $session, string $passwordHash): bool {
+function account_login_matches_password(array $session, string $passwordHash): bool {
     return hash_equals($session['demo_login']['password_fingerprint'] ?? '', hash('sha256', $passwordHash));
 }
 
-function start_demo_session(bool $trackActivity = true): void {
+function start_mypark_session(bool $trackActivity = true): void {
     $now = time();
     $lifetime = 31 * 86400;
     $legacyName = session_name();
@@ -79,7 +79,7 @@ function start_demo_session(bool $trackActivity = true): void {
 
     session_name($name);
     session_save_path($savePath);
-    $cookie = demo_cookie_options();
+    $cookie = mypark_session_cookie_options();
     if (!session_start([
         'use_cookies' => 1,
         'use_only_cookies' => 1,
@@ -114,7 +114,7 @@ function start_demo_session(bool $trackActivity = true): void {
         $expired = $expires > 0 ? $now >= $expires : $now - $lastActive >= MYPARK_LOGIN_IDLE_SECONDS;
         if ($expired || !is_string($token)
             || !hash_equals($login['token_hash'] ?? '', hash('sha256', $token))) {
-            clear_demo_login();
+            clear_account_login();
         } elseif ($trackActivity && $expires === 0) {
             $_SESSION['demo_last_active'] = $now;
         }

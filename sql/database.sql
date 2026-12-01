@@ -31,6 +31,16 @@ CREATE TABLE IF NOT EXISTS mypark_record_parts (
         REFERENCES mypark_records (workspace_id, collection, record_key) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- OKU proof photos are private and remain attached only while awaiting review.
+CREATE TABLE IF NOT EXISTS oku_proof_photos (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    submission_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    part_number SMALLINT UNSIGNED NOT NULL,
+    bytes MEDIUMBLOB NOT NULL,
+    PRIMARY KEY (workspace_id, submission_id, part_number),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS member_vehicles (
     account_scope VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     member_id BIGINT UNSIGNED NOT NULL,
@@ -220,8 +230,12 @@ INSERT INTO mypark_workspaces (id) VALUES ('shared')
 
 -- Keep the usual starting locations on a fresh import. PHP also seeds these
 -- defaults when it opens other workspaces.
+SET @mypark_lot_collection = IF(EXISTS (
+    SELECT 1 FROM mypark_records WHERE workspace_id = 'shared' AND collection = 'demo_lots'
+), 'demo_lots', 'lots');
+
 INSERT INTO mypark_records (workspace_id, collection, record_key, position, payload)
-SELECT 'shared', 'demo_lots', defaults.record_key, defaults.position, defaults.payload
+SELECT 'shared', @mypark_lot_collection, defaults.record_key, defaults.position, defaults.payload
 FROM (
     SELECT '0' AS record_key, 0 AS position, JSON_OBJECT(
         'id', 1, 'name', 'Kota Kinabalu Waterfront', 'city', 'Kota Kinabalu',
@@ -243,12 +257,12 @@ FROM (
 ) AS defaults
 WHERE NOT EXISTS (
     SELECT 1 FROM mypark_records
-    WHERE workspace_id = 'shared' AND collection = 'demo_lots'
+    WHERE workspace_id = 'shared' AND collection IN ('lots', 'demo_lots')
 );
 
 -- Keep a stable record key while assigning the next available location ID.
 INSERT INTO mypark_records (workspace_id, collection, record_key, position, payload)
-SELECT 'shared', 'demo_lots', 'tar-umt-sabah', COALESCE(MAX(position) + 1, 0),
+SELECT 'shared', @mypark_lot_collection, 'tar-umt-sabah', COALESCE(MAX(position) + 1, 0),
     JSON_OBJECT(
         'id', COALESCE(MAX(CAST(JSON_VALUE(payload, '$.id') AS UNSIGNED)), 0) + 1,
         'name', 'TAR UMT Sabah', 'city', 'Kota Kinabalu',
@@ -256,7 +270,7 @@ SELECT 'shared', 'demo_lots', 'tar-umt-sabah', COALESCE(MAX(position) + 1, 0),
         'capacity', 1, 'lat', 6.02849, 'lng', 116.12928
     )
 FROM mypark_records
-WHERE workspace_id = 'shared' AND collection = 'demo_lots'
+WHERE workspace_id = 'shared' AND collection IN ('lots', 'demo_lots')
 HAVING COUNT(CASE
     WHEN record_key = 'tar-umt-sabah' OR LOWER(TRIM(JSON_VALUE(payload, '$.name'))) = 'tar umt sabah'
     THEN 1

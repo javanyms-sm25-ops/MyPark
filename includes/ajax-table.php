@@ -109,7 +109,7 @@ function ajax_table_begin(array $view, ?callable $renderFilters = null, array $v
         <?php if (empty($view['order_options'])): ?>
           <input type="hidden" name="<?= e($prefix) ?>order" value="<?= e($view['order']) ?>" data-table-order>
         <?php endif; ?>
-        <label class="ajax-table-search"><span class="validation-sr-only"><?= te($view['search_label']) ?></span>
+        <label class="ajax-table-search table-search-field"><span class="validation-sr-only"><?= te($view['search_label']) ?></span>
           <input type="search" maxlength="150" name="<?= e($prefix) ?>q" value="<?= e($view['search']) ?>" placeholder="<?= te($view['search_label']) ?>" data-table-search>
         </label>
         <?php if ($view['filter']): ?>
@@ -131,13 +131,13 @@ function ajax_table_begin(array $view, ?callable $renderFilters = null, array $v
           </label>
         <?php endif; ?>
         <?php if ($renderFilters !== null) $renderFilters(); ?>
-        <button type="submit" class="btn<?= isset($view['submit_label']) ? '' : ' btn-secondary' ?>"<?= !empty($view['date_range']) ? ' data-date-range-submit="visible"' : '' ?>><?= te($view['submit_label'] ?? 'Search') ?></button>
+        <button type="submit" class="btn<?= isset($view['submit_label']) ? '' : ' btn-secondary' ?>"<?= isset($view['submit_label']) ? ' data-table-apply-filters' : '' ?><?= !empty($view['date_range']) ? ' data-date-range-submit="visible"' : '' ?>><?= te($view['submit_label'] ?? 'Search') ?></button>
         <?php if (isset($view['clear_url'])): ?>
-          <a class="btn btn-secondary" href="<?= e($view['clear_url']) ?>"><?= te('Clear filters') ?></a>
+          <a class="btn btn-secondary" href="<?= e($view['clear_url']) ?>" data-table-clear><?= te('Clear filters') ?></a>
         <?php endif; ?>
       </form>
       <?php if (isset($view['tools_label'])): ?></details><?php endif; ?>
-      <p class="validation-sr-only" aria-live="polite" data-table-loading></p>
+      <p class="validation-sr-only table-filter-status" aria-live="polite" data-table-loading></p>
       <div class="ajax-table-error" data-table-error hidden><span role="alert"><?= te('The table could not be updated.') ?></span>
         <button type="button" class="btn btn-secondary" data-table-retry><?= te('Retry') ?></button>
       </div>

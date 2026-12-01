@@ -12,7 +12,7 @@ $view = ajax_table_view('leave-review', $leaveRequests, [
     <h2 id="attendance-heading"><?= te('Leave requests') ?></h2>
     <span class="attendance-pending-count"><?= te('{count} pending', ['count' => count(array_filter($leaveRequests, static fn($leave) => $leave['status'] === 'pending'))]) ?></span>
   </div>
-  <form method="get" action="admin/attendance.php" class="attendance-date-filter" aria-label="<?= te('Filter by leave dates') ?>" data-date-range>
+  <form method="get" action="admin/attendance.php" class="attendance-date-filter" aria-label="<?= te('Filter by leave dates') ?>" data-date-range data-table-filter-navigation>
     <div>
       <label for="attendance-from"><?= te('Start date') ?></label>
       <input type="date" id="attendance-from" name="from" value="<?= e($from) ?>" aria-describedby="attendance-date-help" data-date-range-start>
@@ -22,8 +22,9 @@ $view = ajax_table_view('leave-review', $leaveRequests, [
       <input type="date" id="attendance-to" name="to" value="<?= e($to) ?>" aria-describedby="attendance-date-help" data-date-range-end>
     </div>
     <button type="submit" class="ops-button" data-date-range-submit><?= te('Apply dates') ?></button>
-    <?php if ($dateQuery !== ''): ?><a class="btn btn-secondary" href="admin/attendance.php"><?= te('Reset dates') ?></a><?php endif; ?>
+    <?php if ($dateQuery !== ''): ?><a class="btn btn-secondary" data-table-filter-link href="admin/attendance.php"><?= te('Reset dates') ?></a><?php endif; ?>
     <p id="attendance-date-help"><?= te('Shows leave requests that overlap the selected dates.') ?></p>
+    <p class="table-filter-status" data-table-filter-status role="status" hidden><?= te('Refreshing records…') ?></p>
   </form>
   <?php if ($rangeError !== ''): ?><p class="ops-notice" role="alert"><?= te($rangeError) ?></p><?php endif; ?>
   <?php if ($reviewError !== ''): ?><p class="ops-notice" role="alert"><?= te($reviewError) ?></p><?php endif; ?>

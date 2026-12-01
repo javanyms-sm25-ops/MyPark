@@ -103,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pending['review'] = $checked['details'] + ['token' => bin2hex(random_bytes(32)), 'reviewed_at' => time()];
                 $pending['topup'] ??= bin2hex(random_bytes(16));
                 $_SESSION['parking_reviews'][$userId] = $pending;
-                $wallet = demo_wallet();
+                $wallet = wallet();
                 $returnTo = parking_wallet_shortfall($checked['details']['fee'], $wallet['balance']) > 0
                     ? parking_topup_wallet_url($pending['topup'])
                     : 'parking-details.php?step=review#parkingReview';

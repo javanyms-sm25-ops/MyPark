@@ -55,7 +55,7 @@ function default_vehicle_id(int $userId): ?string {
 
 function vehicle_has_active_booking(int $userId, string $id, string $plate): bool {
     complete_expired_bookings();
-    foreach (MyParkData::$records['demo_bookings'] as $booking) {
+    foreach (MyParkData::$records['bookings'] as $booking) {
         if ($booking['user_id'] !== $userId || $booking['status'] !== 'active') continue;
         if (($booking['vehicle_id'] ?? null) === $id || vehicle_plate_key($booking['plate']) === vehicle_plate_key($plate)) return true;
     }

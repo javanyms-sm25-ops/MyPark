@@ -6,7 +6,7 @@ const REGISTRATION_LINK_LIFETIME = 600;
 const REGISTRATION_LINK_INVALID = 'This verification link is invalid or has expired. Request a new one.';
 
 function registration_email_exists(string $email): bool {
-    return in_array($email, array_column(MyParkData::$records['demo_users'], 'email'), true);
+    return in_array($email, array_column(MyParkData::$records['users'], 'email'), true);
 }
 
 function registration_link_is_active(?array $pending): bool {
@@ -71,8 +71,8 @@ function registration_complete(string $tokenHash, string $password): void {
             throw new RuntimeException('Enter the password you chose when you registered.', 422);
         }
     }
-    MyParkData::$records['demo_users'][] = [
-        'id' => max(array_column(MyParkData::$records['demo_users'], 'id') ?: [0]) + 1,
+    MyParkData::$records['users'][] = [
+        'id' => max(array_column(MyParkData::$records['users'], 'id') ?: [0]) + 1,
         'name' => $account['name'],
         'email' => $account['email'],
         'password' => $account['password'],

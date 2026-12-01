@@ -23,7 +23,7 @@ class StaffValidationException extends RuntimeException {
 
 function staff_actor(): array {
     if (!me()) throw new RuntimeException('Please sign in again.', 401);
-    foreach (MyParkData::$records['demo_users'] as $user) {
+    foreach (MyParkData::$records['users'] as $user) {
         if ($user['id'] === me()['id'] && $user['role'] === 'staff' && !$user['blocked']) return $user;
     }
     throw new RuntimeException('This portal is available to active Staff accounts only.', 403);
@@ -81,7 +81,7 @@ function staff_fine_fields(array $input, ?int $existingAmountCents = null): arra
 }
 
 function staff_maintenance_assignees(): array {
-    $staff = array_filter(MyParkData::$records['demo_users'], static fn(array $account): bool =>
+    $staff = array_filter(MyParkData::$records['users'], static fn(array $account): bool =>
         $account['role'] === 'staff' && !$account['blocked']);
     return array_column($staff, 'name', 'id');
 }
@@ -104,7 +104,7 @@ function staff_maintenance_fields(array $input, ?array $before = null): array {
     $progress = staff_text($input, 'progress_note', 'Progress update', 500, $errors, false);
     $lot = null;
     $requestedId = (int)($input['lot_id'] ?? 0);
-    foreach (MyParkData::$records['demo_lots'] as $candidate) {
+    foreach (MyParkData::$records['lots'] as $candidate) {
         if ($candidate['id'] !== $requestedId || (isset($candidate['deleted_at']) && $requestedId !== ($before['lot_id'] ?? null))) continue;
         $lot = $candidate;
         break;
@@ -290,10 +290,10 @@ function staff_snapshot(array $actor): array {
     };
     $unpaid = array_filter($fines, static fn($r) => $r['status'] === 'unpaid');
     return ['fines' => $withHistory($fines, 'fine'), 'maintenance' => $withHistory($maintenance, 'maintenance'),
-        'bookings' => array_values(array_map(static fn($b) => ['id' => $b['id'], 'plate' => $b['plate'], 'plate_key' => staff_plate_key($b['plate']), 'location' => $b['lot'], 'hours' => $b['hours'], 'status' => $b['status'], 'created_at' => $b['created_at']], MyParkData::$records['demo_bookings'])),
+        'bookings' => array_values(array_map(static fn($b) => ['id' => $b['id'], 'plate' => $b['plate'], 'plate_key' => staff_plate_key($b['plate']), 'location' => $b['lot'], 'hours' => $b['hours'], 'status' => $b['status'], 'created_at' => $b['created_at']], MyParkData::$records['bookings'])),
         'locations' => array_values(array_map(static fn($l) => [
             'id' => $l['id'], 'name' => $l['name'], 'archived' => isset($l['deleted_at']),
-        ], MyParkData::$records['demo_lots'])),
+        ], MyParkData::$records['lots'])),
         'fine_statuses' => STAFF_FINE_STATUSES, 'fine_reasons' => STAFF_FINE_REASONS, 'fine_rates' => staff_fine_rates(),
         'parking_check_labels' => STAFF_PARKING_CHECK_LABELS, 'maintenance_statuses' => STAFF_MAINTENANCE_STATUSES,
         'csrf' => csrf(), 'revision' => MyParkData::$records['staff_revision'],

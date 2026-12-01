@@ -28,9 +28,9 @@ function wallet_credit_demo_card(mixed &$checkout, int $userId, string $nonce): 
 
     $reference = 'SIM-CARD-' . $checkout['nonce'];
     // The workspace transaction serializes writes to the member's wallet.
-    $wallet =& demo_wallet();
+    $wallet =& wallet();
     foreach ($wallet['transactions'] as $transaction) {
-        if (($transaction['method'] ?? null) === 'demo_card' && ($transaction['reference'] ?? null) === $reference) {
+        if (in_array($transaction['method'] ?? null, ['simulated_card', 'demo_card'], true) && ($transaction['reference'] ?? null) === $reference) {
             $checkout['credited'] = true;
             $checkout['demo_card_reference'] = $reference;
             return;
@@ -38,7 +38,7 @@ function wallet_credit_demo_card(mixed &$checkout, int $userId, string $nonce): 
     }
     $wallet['balance'] = ((int) round($wallet['balance'] * 100) + $cents) / 100;
     $wallet['transactions'][] = [
-        'type' => 'topup', 'method' => 'demo_card', 'amount' => $cents / 100,
+        'type' => 'topup', 'method' => 'simulated_card', 'amount' => $cents / 100,
         'created_at' => date('Y-m-d H:i'), 'status' => 'paid', 'reference' => $reference,
     ];
     $checkout['credited'] = true;

@@ -42,6 +42,7 @@ try {
 $fields = ['name' => '', 'city' => '', 'address' => '', 'capacity' => '', 'zone' => $selected === null ? 'regular' : parking_lot_zone($selected),
     'oku_capacity' => 0, 'lat' => '', 'lng' => ''];
 if ($selected !== null) $fields = array_replace($fields, array_intersect_key($selected, $fields));
+$fields['google_place_id'] = $selected === null ? '' : parking_google_place_id($selected);
 if ($isPost) $fields = array_replace($fields, array_intersect_key(array_filter($_POST, 'is_string'), $fields));
 $capacityMessage = t(OPS_PARKING_SPACES_ERROR, ['max' => number_format(OPS_MAX_PARKING_SPACES)]);
 $capacityError = $errorMessage === $capacityMessage;
@@ -57,7 +58,7 @@ $photo = $selected === null ? null : parking_location_photo_src($selected);
 $upcomingShifts = $selected === null ? 0 : (int)attendance_query(mypark_database(), 'SELECT COUNT(*) FROM attendance_shifts
     WHERE scope = ? AND lot_id = ? AND ends_at > ?', [vehicle_account_scope(), $selected['id'], time()])->fetchColumn();
 $currentBays = $selected === null ? [] : parking_bay_counts($selected,
-    parking_occupancy_by_lot(MyParkData::$records['demo_bookings'])[$selected['id']] ?? []);
+    parking_occupancy_by_lot(MyParkData::$records['bookings'])[$selected['id']] ?? []);
 $mapsPath = dirname(__DIR__) . '/config/maps.local.php';
 $mapsConfig = is_file($mapsPath) ? require $mapsPath : [];
 head($title);
@@ -151,8 +152,12 @@ head($title);
         <h2 id="location-position-heading"><?= te('Map position') ?></h2>
         <div class="ops-place-search" data-place-search hidden>
           <div data-place-search-input></div>
-          <p class="hint" data-place-search-status role="status"></p>
+          <p class="hint parking-search-status" data-place-search-status role="status"></p>
         </div>
+        <label for="location-google-place-id"><?= te('Google Place ID (optional)') ?></label>
+        <input id="location-google-place-id" name="google_place_id" value="<?= e($fields['google_place_id']) ?>"
+               pattern="[A-Za-z0-9_\-]+" maxlength="255" autocomplete="off" aria-describedby="location-google-place-help">
+        <p class="hint" id="location-google-place-help"><?= te('Choose a Google search result to fill in its Place ID, or paste a verified ID.') ?></p>
         <p class="hint" data-location-map-status role="status"><?= te('Choose a pin on the map or enter the coordinates below.') ?></p>
         <div class="ops-location-map" data-location-map role="region" aria-label="<?= te('Parking map') ?>" hidden></div>
         <fieldset class="ops-location-coordinates" aria-describedby="location-coordinates-help">

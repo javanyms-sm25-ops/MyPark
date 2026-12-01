@@ -42,7 +42,7 @@ function parking_bay_error(array $actor, ?array $lot, string $bayType): ?string 
     }
 
     // Every stay begins immediately, so every active stay overlaps the requested start.
-    $occupied = parking_occupancy_by_lot(MyParkData::$records['demo_bookings']);
+    $occupied = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     $bay = parking_bay_counts($lot, $occupied[$lot['id']] ?? [])[$bayType];
     if ($bay['capacity'] === null) return 'Capacity unavailable';
     if ($bay['available'] > 0) return null;
@@ -84,7 +84,7 @@ function validate_parking_draft(array $actor, array $draft, ?int $start = null):
     }
 
     if ($plate !== null) {
-        foreach (MyParkData::$records['demo_bookings'] as $booking) {
+        foreach (MyParkData::$records['bookings'] as $booking) {
             if ($booking['status'] === 'active' && vehicle_plate_key($booking['plate']) === vehicle_plate_key($plate)) {
                 $errors['vehicle'] = 'This vehicle already has an active parking session. End it before booking again.';
                 break;
@@ -129,14 +129,14 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
     if (!parking_review_matches($checked['details'], $details)) {
         throw new RuntimeException(PARKING_REVIEW_CHANGED, 409);
     }
-    $wallet =& demo_wallet();
+    $wallet =& wallet();
     $balanceCents = (int) round($wallet['balance'] * 100);
     $feeCents = (int) round($checked['details']['fee'] * 100);
     if ($feeCents > $balanceCents) throw new RuntimeException(PARKING_WALLET_INSUFFICIENT, 409);
     if ($feeCents > 0) wallet_pin_verify($wallet, $walletPin);
 
-    $bookingId = max(MyParkData::$records['last_booking_id'] ?? 0, max(array_column(MyParkData::$records['demo_bookings'], 'id') ?: [0])) + 1;
-    MyParkData::$records['demo_bookings'][] = [
+    $bookingId = max(MyParkData::$records['last_booking_id'] ?? 0, max(array_column(MyParkData::$records['bookings'], 'id') ?: [0])) + 1;
+    MyParkData::$records['bookings'][] = [
         'id' => $bookingId,
         'user_id' => $actor['id'],
         'user' => $actor['name'],
@@ -190,8 +190,8 @@ function change_parking_bay(array $member, int $id, string $bayType): void {
         throw new RuntimeException('Only members can change their parking bay type.', 403);
     }
     complete_expired_bookings();
-    $lots = array_column(MyParkData::$records['demo_lots'], null, 'id');
-    foreach (MyParkData::$records['demo_bookings'] as &$booking) {
+    $lots = array_column(MyParkData::$records['lots'], null, 'id');
+    foreach (MyParkData::$records['bookings'] as &$booking) {
         if ($booking['id'] !== $id || $booking['user_id'] !== $member['id']) continue;
         if ($booking['status'] !== 'active' || (booking_expiry($booking) ?? 0) <= time()) {
             throw new RuntimeException('Only active stays can change bay type.', 409);

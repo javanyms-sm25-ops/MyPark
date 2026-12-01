@@ -246,7 +246,9 @@
           maps = window.google.maps;
           setMapVisible(true);
           map = new maps.Map(canvas, {
-            center, zoom: 14, mapId: section.dataset.mapsId, gestureHandling: 'cooperative'
+            center, zoom: 14, mapId: section.dataset.mapsId, gestureHandling: 'cooperative',
+            mapTypeControl: false,
+            streetViewControl: false,
           });
           infoWindow = new maps.InfoWindow();
           infoWindow.addListener('closeclick', clearPopup);

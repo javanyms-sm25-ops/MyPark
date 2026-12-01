@@ -36,7 +36,48 @@
     }) : translate('0 results');
   }
 
-  window.MyParkTableRequest = { create: createRequest, pageLabel };
+  function setSearchLoading(input, busy) {
+    input?.closest('.table-search-field')?.toggleAttribute('data-searching', busy && input.value.trim() !== '');
+  }
+
+  window.MyParkTableRequest = { create: createRequest, pageLabel, setSearchLoading };
+
+  const navigationFilter = '[data-table-search-navigation], [data-table-filter-navigation]';
+
+  function setNavigationLoading(scope, busy, forceFilter = false) {
+    const search = scope.querySelector('input[type="search"]');
+    const searching = busy && !forceFilter && search?.value.trim() && search.value !== search.defaultValue;
+    const status = scope.querySelector('[data-table-filter-status]');
+    if (status) {
+      const filtering = busy && !searching;
+      status.hidden = !filtering;
+      status.toggleAttribute('data-filtering', filtering);
+    }
+    setSearchLoading(search, busy && (Boolean(searching) || !status));
+  }
+
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    const scope = form.closest(navigationFilter);
+    if (!scope || form.method !== 'get' || event.submitter?.value === 'download') return;
+    queueMicrotask(() => {
+      if (!event.defaultPrevented) setNavigationLoading(scope, true);
+    });
+  });
+  document.addEventListener('click', event => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a[data-table-filter-link]');
+    const scope = link?.closest(navigationFilter);
+    if (!scope || event.defaultPrevented) return;
+    const target = new URL(link.href);
+    if (target.hash && target.origin === location.origin && target.pathname === location.pathname && target.search === location.search) return;
+    queueMicrotask(() => {
+      if (!event.defaultPrevented) setNavigationLoading(scope, true, true);
+    });
+  });
+  window.addEventListener('pageshow', () => {
+    document.querySelectorAll(navigationFilter).forEach(scope => setNavigationLoading(scope, false));
+  });
 
   // Make room below a page-size menu opened near the viewport edge.
   document.addEventListener('focusin', event => {
@@ -65,7 +106,10 @@
     let results = table.querySelector('[data-table-results]');
     let timer, retry;
 
-    function setBusy(busy) {
+    function setBusy(busy, filtering = false) {
+      if (!busy) setSearchLoading(search, false);
+      loading.toggleAttribute('data-filtering', busy && filtering);
+      loading.classList.toggle('validation-sr-only', !(busy && filtering));
       results.setAttribute('aria-busy', String(busy));
       loading.textContent = busy ? translate('Refreshing records…') : '';
     }
@@ -81,10 +125,15 @@
       return url;
     }
 
-    function refresh(params, focusSort, focusPage = false) {
+    function refresh(params, { focusSort, focusPage = false, filtering = false } = {}) {
       clearTimeout(timer);
       failure.hidden = true;
-      retry = () => refresh(params, focusSort, focusPage);
+      if (filtering) setSearchLoading(search, false);
+      const searching = search.closest('.table-search-field')?.hasAttribute('data-searching');
+      retry = () => {
+        setSearchLoading(search, searching);
+        refresh(params, { focusSort, focusPage, filtering });
+      };
       const url = withTableParams(params);
       url.searchParams.set('_table', id);
       request.run(async signal => {
@@ -114,7 +163,7 @@
         if (restore && focusPage) (results.querySelector('[aria-current="page"]') ?? search).focus();
         if (restore && active.matches('[data-table-size]')) results.querySelector('[data-table-size]')?.focus({ preventScroll: true });
         table.dispatchEvent(new CustomEvent('mypark:table-updated', { bubbles: true }));
-      }, () => { failure.hidden = false; }, setBusy);
+      }, () => { failure.hidden = false; }, busy => setBusy(busy, filtering));
     }
 
     function formParams(submitter) {
@@ -125,26 +174,44 @@
 
     form.addEventListener('submit', event => {
       event.preventDefault();
-      refresh(formParams(event.submitter), event.submitter?.dataset.tableSort);
+      const focusSort = event.submitter?.dataset.tableSort;
+      const filtering = Boolean(event.submitter?.hasAttribute('data-table-apply-filters'));
+      if (!focusSort && !filtering) setSearchLoading(search, true);
+      refresh(formParams(event.submitter), { focusSort, filtering });
     });
     search.addEventListener('input', () => {
       request.cancel();
       setBusy(false);
+      setSearchLoading(search, true);
       clearTimeout(timer);
       timer = setTimeout(() => refresh(formParams()), 300);
     });
     table.addEventListener('change', event => {
-      if (event.target.matches('[data-table-change]') && event.target.form === form) refresh(formParams());
+      const control = event.target;
+      if (control.matches('[data-table-change]') && control.form === form) {
+        refresh(formParams(), { filtering: !control.matches('[data-table-size], [data-table-order]') });
+      }
     });
     table.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (event.target.closest('[data-table-clear]')) {
+        clearTimeout(timer);
+        request.cancel();
+        setSearchLoading(search, false);
+        setBusy(!event.defaultPrevented, true);
+        return;
+      }
       const page = event.target.closest('[data-table-page]');
-      if (!page || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (!page) return;
       event.preventDefault();
       const params = formParams();
       params.set(prefix + 'page', new URL(page.href).searchParams.get(prefix + 'page'));
-      refresh(params, null, true);
+      refresh(params, { focusPage: true });
     });
     failure.querySelector('[data-table-retry]').addEventListener('click', () => retry?.());
     table.addEventListener('mypark:table-refresh', () => refresh(window.location.search ? new URLSearchParams(location.search) : formParams()));
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) setBusy(false);
+    });
   });
 })();

@@ -14,7 +14,7 @@ function parking_add_notice(int $userId, array $notice): void {
 function parking_notification_items(array $account): array {
     $userId = $account['id'];
     $now = time();
-    foreach (MyParkData::$records['demo_bookings'] as &$booking) {
+    foreach (MyParkData::$records['bookings'] as &$booking) {
         if ($booking['user_id'] !== $userId || $booking['status'] !== 'active') continue;
         $expiry = booking_expiry($booking);
         if ($expiry === null || $expiry <= $now || $expiry - $now > PARKING_REMINDER_SECONDS ||
@@ -53,7 +53,7 @@ function parking_zone_notice(int $userId, int $zoneId): void {
     // A reload or concurrent tab should not create repeated alerts for the same location.
     if ($now - (MyParkData::$records['parking_zone_notice_at'][$userId][$zoneId] ?? 0) < 600) return;
 
-    $lots = array_column(MyParkData::$records['demo_lots'], null, 'id');
+    $lots = array_column(MyParkData::$records['lots'], null, 'id');
     $lot = $lots[$zoneId];
     parking_add_notice($userId, [
         'type' => 'zone', 'location' => $lot['name'], 'lot_id' => $zoneId,

@@ -105,9 +105,11 @@ head($pages[$page]);
       <div class="staff-lookup-controls">
         <div>
           <label for="lookup-plate"><?= te('Vehicle plate') ?></label>
-          <input id="lookup-plate" name="plate" maxlength="15" autocapitalize="characters" spellcheck="false"
-            placeholder="<?= te('Enter vehicle plate') ?>" aria-describedby="lookup-hint lookup-error"
-            value="<?= e(is_string($_GET['plate'] ?? null) ? $_GET['plate'] : '') ?>" required>
+          <div class="table-search-field">
+            <input id="lookup-plate" name="plate" maxlength="15" autocapitalize="characters" spellcheck="false"
+              placeholder="<?= te('Enter vehicle plate') ?>" aria-describedby="lookup-hint lookup-error"
+              value="<?= e(is_string($_GET['plate'] ?? null) ? $_GET['plate'] : '') ?>" required>
+          </div>
         </div>
         <div>
           <label for="lookup-lot"><?= te('Parking location') ?></label>

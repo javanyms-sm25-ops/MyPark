@@ -328,8 +328,8 @@ button.ghost:hover {
 
 .login-form h2 { color: var(--text); }
 .login-form > .muted,
-.login-form .login-demo { color: var(--muted-text); }
-.login-form .login-demo { border-color: var(--border); }
+.login-form .login-test-accounts { color: var(--muted-text); }
+.login-form .login-test-accounts { border-color: var(--border); }
 .login-form a { color: var(--navy); }
 
 .login-form input:not([type="hidden"], [type="checkbox"]),
@@ -375,7 +375,7 @@ button.ghost:hover {
 }
 
 .login-form .login-error:focus { outline-color: var(--red); }
-.login-form .login-demo summary:focus-visible { outline-color: var(--glass-focus); }
+.login-form .login-test-accounts summary:focus-visible { outline-color: var(--glass-focus); }
 
 .login-form .login-submit {
   border-radius: 11px;

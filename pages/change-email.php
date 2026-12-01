@@ -8,9 +8,9 @@ header('Cache-Control: private, no-store');
 header('Referrer-Policy: no-referrer');
 require_login('login.php');
 
-foreach (MyParkData::$records['demo_users'] as $index => $candidate) {
+foreach (MyParkData::$records['users'] as $index => $candidate) {
     if ($candidate['id'] === me()['id']) {
-        $account =& MyParkData::$records['demo_users'][$index];
+        $account =& MyParkData::$records['users'][$index];
         break;
     }
 }

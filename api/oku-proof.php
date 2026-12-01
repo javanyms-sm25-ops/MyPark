@@ -21,8 +21,8 @@ try {
 
     $row = oku_pending_review($reviewer, $id);
     $mime = $row['proof_mime'] ?? '';
-    $proof = $row['proof_bytes'] ?? null;
-    if (!isset(OKU_PROOF_TYPES[$mime]) || !is_string($proof) || $proof === '') {
+    $proof = isset(OKU_PROOF_TYPES[$mime]) ? MyParkData::readOkuPhoto($id) : '';
+    if ($proof === '') {
         throw new RuntimeException('OKU proof is unavailable.', 404);
     }
 

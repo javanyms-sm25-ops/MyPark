@@ -105,6 +105,7 @@
   const okuCapacityFeedback = document.getElementById('location-oku-capacity-feedback');
   const latitude = form.elements.lat;
   const longitude = form.elements.lng;
+  const placeId = form.elements.google_place_id;
   const submit = form.querySelector('button[type="submit"]');
   const impact = form.querySelector('[data-location-impact]');
   const availability = impact.querySelector('[data-impact-availability]');
@@ -180,10 +181,18 @@
   let updatePin;
   const autofilled = new Map();
 
+  function clearSearchLoading() {
+    if (!searchStatus.hasAttribute('data-searching')) return;
+    searchStatus.removeAttribute('data-searching');
+    searchStatus.textContent = '';
+  }
+
   for (const coordinate of [latitude, longitude]) {
     coordinate.addEventListener('input', () => {
       // A service response must not replace a position an Admin has just entered.
       lookupVersion++;
+      clearSearchLoading();
+      placeId.value = '';
       submit.disabled = false;
       if (coordinate.hasAttribute('aria-invalid')) {
         coordinate.removeAttribute('aria-invalid');
@@ -222,6 +231,7 @@
     failed = true;
     clearTimeout(timeout);
     lookupVersion++;
+    clearSearchLoading();
     submit.disabled = false;
     canvas.hidden = true;
     search.hidden = true;
@@ -251,6 +261,7 @@
         selectPlace(placePrediction);
       });
       autocomplete.addEventListener('gmp-error', () => {
+        clearSearchLoading();
         searchStatus.textContent = translate('Google Places denied the search. Check that Places API (New) is enabled and allowed for this site’s Maps key. You can still choose a pin on the map.');
       });
       search.querySelector('[data-place-search-input]').append(autocomplete);
@@ -274,6 +285,8 @@
         zoom: position ? 15 : 8,
         mapId: form.dataset.mapId,
         gestureHandling: 'cooperative',
+        mapTypeControl: false,
+        streetViewControl: false,
         clickableIcons: false,
       });
       const pin = new google.maps.marker.AdvancedMarkerElement({ title: translate('Selected location') });
@@ -296,16 +309,21 @@
         updatePin();
       }
 
-      async function lookupLocation(getDetails) {
+      async function lookupLocation(getDetails, fromSearch = false) {
         const version = ++lookupVersion;
         submit.disabled = true;
-        status.textContent = translate('Looking up location details…');
+        clearSearchLoading();
+        status.textContent = '';
+        if (fromSearch) searchStatus.setAttribute('data-searching', '');
+        const loadingStatus = fromSearch ? searchStatus : status;
+        loadingStatus.textContent = translate('Looking up location details…');
         try {
           const details = await getDetails();
           if (version !== lookupVersion) return;
           if (details.position) {
             map.setZoom(15);
             setPosition(details.position);
+            placeId.value = details.placeId;
           }
           if (details.name && (!name.value.trim() || name.value === autofilled.get(name))) fill(name, details.name);
           fill(city, details.city);
@@ -316,13 +334,17 @@
         } catch (_) {
           if (version === lookupVersion) status.textContent = translate('Location details are unavailable. Enter the city and address manually.');
         } finally {
-          if (version === lookupVersion) submit.disabled = false;
+          if (version === lookupVersion) {
+            clearSearchLoading();
+            submit.disabled = false;
+          }
         }
       }
 
       map.addListener('click', ({ latLng }) => {
         if (!latLng) return;
         clearPreviousAddress();
+        placeId.value = '';
         setPosition(latLng);
         lookupLocation(async () => {
           if (!geocoder) {
@@ -341,11 +363,12 @@
         if (!place.location) throw new Error('The selected place has no map position.');
         return {
           position: place.location,
+          placeId: place.id,
           name: placePrediction.mainText?.text,
           city: cityFrom(place.addressComponents),
           address: place.formattedAddress,
         };
-      }));
+      }, true));
       updatePin();
       status.textContent = translate(position ? 'Pin placed. Click or tap another spot to move it.' : 'Choose a pin on the map or enter the coordinates below.');
       clearTimeout(timeout);

@@ -50,7 +50,7 @@ try {
             paypal_reply(['error' => 'This payment does not match your checkout.'], 409);
         }
         if (!empty($checkout['credited'])) paypal_reply(['success' => true]);
-        $transactions = MyParkData::$records['demo_wallets'][me()['id']]['transactions'] ?? [];
+        $transactions = MyParkData::$records['wallets'][me()['id']]['transactions'] ?? [];
         foreach ($transactions as $transaction) {
             if (($transaction['type'] ?? null) === 'topup' && ($transaction['status'] ?? null) === 'paid'
                 && ($transaction['reference'] ?? null) === $orderId) {
@@ -87,7 +87,7 @@ try {
             };
             paypal_reply(['error' => $message], 409);
         }
-        $wallet =& demo_wallet();
+        $wallet =& wallet();
         $wallet['balance'] += $checkout['cents'] / 100;
         $wallet['transactions'][] = [
             'type' => 'topup',

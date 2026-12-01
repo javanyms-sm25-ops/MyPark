@@ -194,6 +194,17 @@
 .ops-icon { display: inline-flex; width: 16px; height: 16px; flex: 0 0 16px; }
 .ops-icon svg { width: 100%; height: 100%; }
 .ops-search > .ops-icon { position: absolute; left: 12px; top: 12px; pointer-events: none; color: var(--muted-text); }
+.ops-search[data-searching]::before {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  pointer-events: none;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .ops-search[data-searching] > .ops-icon { visibility: hidden; }
+}
 .ops-panel button, .ops-dialog button { font-family: inherit; transform: none; }
 .ops-panel .ops-button, .ops-dialog button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 6px 10px; border: 1px solid var(--glass-field-border); border-radius: 9px; background: var(--glass-control); color: var(--navy); font-size: 13px; font-weight: 500; line-height: 20px; text-decoration: none; cursor: pointer; white-space: nowrap; transition: background-color 120ms ease; }
 .ops-panel .ops-button:hover, .ops-dialog button:hover { background: var(--glass-control-hover); transform: none; }

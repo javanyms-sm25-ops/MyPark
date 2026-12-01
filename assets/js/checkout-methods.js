@@ -7,8 +7,8 @@
   const panels = document.querySelectorAll('[data-payment-panel]');
   const bank = document.getElementById('checkout-fpx-bank');
   const status = document.getElementById('checkout-simulation-status');
-  const qr = document.getElementById('checkout-demo-qr');
-  const cardForm = document.getElementById('checkout-demo-card');
+  const qr = document.getElementById('checkout-sample-qr');
+  const cardForm = document.getElementById('checkout-card-simulation');
   const cardSubmit = document.getElementById('checkout-card-submit');
   const cardNumber = document.getElementById('checkout-card-number');
   const cardExpiry = document.getElementById('checkout-card-expiry');

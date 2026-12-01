@@ -89,13 +89,13 @@ function oku_submit(array $member, array $file): void {
     }
 
     $id = bin2hex(random_bytes(16));
+    MyParkData::storeOkuPhoto($id, $bytes);
     MyParkData::$records['oku_submissions'][$id] = [
         'id' => $id,
         'member_id' => $member['id'],
         'submitted_at' => time(),
         'status' => 'pending',
         'proof_mime' => $mime,
-        'proof_bytes' => $bytes,
     ];
     MyParkData::$records['oku_latest'][$member['id']] = $id;
 }
@@ -106,7 +106,7 @@ function oku_queue_filter(mixed $value): string {
 
 function oku_review_rows(array $reviewer, string $filter): array {
     oku_require_reviewer($reviewer);
-    $accounts = array_column(MyParkData::$records['demo_users'], null, 'id');
+    $accounts = array_column(MyParkData::$records['users'], null, 'id');
     $rows = [];
     foreach (MyParkData::$records['oku_submissions'] ?? [] as $submission) {
         $member = $accounts[$submission['member_id']] ?? null;
@@ -127,7 +127,7 @@ function oku_pending_review(array $reviewer, string $id): array {
     oku_require_reviewer($reviewer);
     oku_require_private_session();
     $row = preg_match('/\A[a-f0-9]{32}\z/', $id) ? (MyParkData::$records['oku_submissions'][$id] ?? null) : null;
-    $accounts = array_column(MyParkData::$records['demo_users'], null, 'id');
+    $accounts = array_column(MyParkData::$records['users'], null, 'id');
     if (!$row || ($accounts[$row['member_id']]['role'] ?? null) !== 'user') {
         throw new RuntimeException('OKU submission not found.', 404);
     }
@@ -156,7 +156,8 @@ function oku_decide(array $reviewer, string $id, string $decision, string $reaso
     $row['reviewer_name'] = $reviewer['name'];
     $row['reviewed_at'] = time();
     $row['reason'] = $reason;
-    unset($row['proof_bytes'], $row['proof_mime']);
+    MyParkData::deleteOkuPhoto($id);
+    unset($row['proof_mime']);
     MyParkData::$records['oku_submissions'][$id] = $row;
     return $decision === 'approved' ? 'OKU submission approved.' : 'OKU submission rejected.';
 }
@@ -165,7 +166,7 @@ function oku_set_reviewer_access(array $actor, int $adminId, bool $granted): str
     if ($actor['role'] !== 'superadmin') {
         throw new RuntimeException('Only Super Admin can change OKU review access.', 403);
     }
-    foreach (MyParkData::$records['demo_users'] as &$account) {
+    foreach (MyParkData::$records['users'] as &$account) {
         if ($account['id'] === $adminId && $account['role'] === 'admin') {
             $account['can_review_oku'] = $granted;
             return $granted ? 'OKU review access granted.' : 'OKU review access revoked.';

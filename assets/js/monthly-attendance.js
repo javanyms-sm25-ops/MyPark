@@ -7,16 +7,22 @@
 
   const translate = window.MyParkLocale?.text ?? (message => message);
   const request = window.MyParkTableRequest.create();
+  const { setSearchLoading } = window.MyParkTableRequest;
   const header = 'X-MyPark-Monthly-Attendance';
   const loadError = 'Could not update monthly attendance. Please try again.';
 
-  function setBusy(busy, message = '') {
+  function setBusy(busy, message = '', filtering = false) {
     panel.setAttribute('aria-busy', String(busy));
-    panel.querySelector('[data-monthly-status]').textContent = translate(busy ? 'Loading monthly attendance…' : message);
+    const status = panel.querySelector('[data-monthly-status]');
+    status.toggleAttribute('data-filtering', busy && filtering);
+    status.classList.toggle('validation-sr-only', !(busy && filtering));
+    status.textContent = translate(busy ? 'Loading monthly attendance…' : message);
   }
 
-  function load(url, addHistory) {
+  function load(url, addHistory, searching = false) {
     const notice = panel.querySelector('[data-monthly-error]');
+    const search = panel.querySelector('[data-monthly-search]');
+    setSearchLoading(search, searching);
     notice.hidden = true;
     request.run(async signal => {
       const response = await fetch(url, { headers: { [header]: '1' }, cache: 'no-store', signal });
@@ -50,7 +56,10 @@
       }
       notice.textContent = error.message;
       notice.hidden = false;
-    }, busy => setBusy(busy, !busy && panel !== notice.closest(selector) ? 'Monthly attendance updated.' : ''));
+    }, busy => {
+      if (!busy) setSearchLoading(search, false);
+      setBusy(busy, !busy && panel !== notice.closest(selector) ? 'Monthly attendance updated.' : '', addHistory && !searching);
+    });
   }
 
   document.addEventListener('submit', event => {
@@ -60,7 +69,8 @@
     if (url.origin !== location.origin || url.pathname !== location.pathname) return;
     url.search = new URLSearchParams(new FormData(form)).toString();
     event.preventDefault();
-    load(url, true);
+    const search = form.querySelector('[data-monthly-search]');
+    load(url, true, Boolean(search?.value.trim() && search.value !== search.defaultValue));
   });
 
   document.addEventListener('click', event => {
@@ -78,6 +88,7 @@
   function cancelOnEdit(event) {
     if (!panel.contains(event.target)) return;
     request.cancel();
+    setSearchLoading(panel.querySelector('[data-monthly-search]'), false);
     setBusy(false);
   }
 

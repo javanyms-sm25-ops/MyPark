@@ -119,6 +119,51 @@
   }
 }
 
+.parking-search-status:empty { display: none; }
+
+:is(.parking-search-status, .ops-search, .table-search-field)[data-searching]::before,
+.table-filter-status[data-filtering]::before {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: url("../images/loading.gif") center / 72px no-repeat;
+  vertical-align: middle;
+  content: "";
+}
+
+[data-theme="dark"] :is(.parking-search-status, .ops-search, .table-search-field)[data-searching]::before,
+[data-theme="dark"] .table-filter-status[data-filtering]::before { filter: invert(1); }
+
+.ajax-table > .table-filter-status[data-filtering] {
+  margin: 0 16px 8px;
+  color: var(--muted-text);
+  font-size: .875rem;
+}
+
+[data-monthly-status][data-filtering] { display: block; }
+
+.table-search-field { position: relative; display: block; min-width: 0; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .table-search-field[data-searching]::before {
+    position: absolute;
+    inset-inline-start: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+    pointer-events: none;
+  }
+
+  .table-search-field[data-searching] > input { padding-inline-start: 35px; }
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  :is(.parking-search-status, .ops-search, .table-search-field)[data-searching]::before,
+  .table-filter-status[data-filtering]::before { display: none; }
+}
+
 /* Shared operation feedback. Positioned above content without intercepting the page. */
 .pe-toast-stack {
   position: fixed;
@@ -830,11 +875,11 @@ button.ghost {
   font-weight: 600;
   text-decoration: underline;
 }
-.login-form .login-demo { margin-top: 24px; padding-top: 16px; border-top: 1px solid #e5e9ee; color: #657184; font-size: 12px; }
-.login-form .login-demo summary { cursor: pointer; list-style: none; font-weight: 500; }
-.login-form .login-demo summary::-webkit-details-marker { display: none; }
-.login-form .login-demo summary:focus-visible { outline: 2px solid #123b6d; outline-offset: 3px; }
-.login-form .login-demo .hint { margin: 10px 0 0; font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }
+.login-form .login-test-accounts { margin-top: 24px; padding-top: 16px; border-top: 1px solid #e5e9ee; color: #657184; font-size: 12px; }
+.login-form .login-test-accounts summary { cursor: pointer; list-style: none; font-weight: 500; }
+.login-form .login-test-accounts summary::-webkit-details-marker { display: none; }
+.login-form .login-test-accounts summary:focus-visible { outline: 2px solid #123b6d; outline-offset: 3px; }
+.login-form .login-test-accounts .hint { margin: 10px 0 0; font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }
 .login-form .login-spinner { width: 16px; height: 16px; border: 2px solid rgb(255 255 255 / 40%); border-top-color: #fff; border-radius: 50%; animation: login-spin 800ms linear infinite; }
 .login-form [hidden] { display: none; }
 @keyframes login-spin { to { transform: rotate(360deg); } }
@@ -1109,6 +1154,13 @@ button.ghost {
 }
 
 .password-rule-icon::before { content: '×'; }
+
+.password-requirements .is-unmet { color: var(--red); }
+
+.password-requirements .is-unmet .password-rule-icon {
+  background: var(--red);
+  color: var(--card);
+}
 
 .password-requirements .is-met .password-rule-icon {
   background: #13b735;

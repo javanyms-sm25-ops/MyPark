@@ -25,7 +25,7 @@ $fromInput = $isSuperAdmin ? '' : ($query[$fromField] ?? '');
 $throughInput = $isSuperAdmin ? '' : ($query[$throughField] ?? '');
 $from = receipt_date($fromInput);
 $through = receipt_date($throughInput);
-$locationNames = array_column(MyParkData::$records['demo_lots'], 'name', 'id');
+$locationNames = array_column(MyParkData::$records['lots'], 'name', 'id');
 $locations = [];
 $locationKeys = [];
 foreach ($fines as $fine) {

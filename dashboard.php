@@ -74,7 +74,7 @@ if ($resume) {
     exit;
 }
 
-$wallet = demo_wallet();
+$wallet = wallet();
 $lots = active_parking_locations();
 $locationMapLinks = [
     'Kota Kinabalu Waterfront' => 'https://www.google.com/maps/search/?api=1&query=KK%20Waterfront%2C%20Kota%20Kinabalu&query_place_id=ChIJgY6SMZJpOzIR0-2MreF6hDA',
@@ -82,8 +82,8 @@ $locationMapLinks = [
     'Tawau Tanjung Market' => 'https://www.google.com/maps/search/?api=1&query=Tawau%20Tanjung%20Market%2C%20Sabah&query_place_id=ChIJ1T2ghWSeFTIRXimi6GGgzxQ',
     'TAR UMT Sabah' => 'https://www.google.com/maps/search/?api=1&query=TAR%20UMT%20Sabah%2C%20Kota%20Kinabalu&query_place_id=ChIJ8VsyzltmOzIRX7xFwXfPe_w',
 ];
-$occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['demo_bookings']);
-$bookings = array_values(array_filter(MyParkData::$records['demo_bookings'], fn($booking) => $booking['user_id'] === $userId));
+$occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
+$bookings = array_values(array_filter(MyParkData::$records['bookings'], fn($booking) => $booking['user_id'] === $userId));
 $completedBookings = array_filter($bookings, fn($booking) => $booking['status'] === 'completed');
 $vehicleState = ['vehicles' => [], 'selected_id' => null, 'default_id' => null];
 if (me()['role'] === 'user') {

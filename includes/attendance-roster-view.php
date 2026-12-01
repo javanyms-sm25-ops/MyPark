@@ -11,7 +11,7 @@ $approvedLeave = $super ? array_filter(MyParkData::$records['staff_leave_request
     $request['status'] === 'approved' && $request['start_date'] <= $weekEnd && $request['end_date'] >= $rosterWeek
     && isset($activeEmployees[$request['staff_id']])) : [];
 ?>
-<section class="ops-panel attendance-panel weekly-roster" id="weekly-roster" aria-labelledby="weekly-roster-title">
+<section class="ops-panel attendance-panel weekly-roster" id="weekly-roster" aria-labelledby="weekly-roster-title" data-table-filter-navigation>
   <div class="attendance-heading">
     <div>
       <h2 id="weekly-roster-title"><?= te('Weekly staff roster') ?></h2>
@@ -45,10 +45,11 @@ $approvedLeave = $super ? array_filter(MyParkData::$records['staff_leave_request
     <?php foreach (['Previous week' => '-7 days', 'This week' => null, 'Next week' => '+7 days'] as $label => $offset):
         $week = $offset === null ? $currentWeek : date('Y-m-d', strtotime("$rosterWeek $offset"));
     ?>
-      <a class="btn btn-secondary" <?= $offset === null && $rosterWeek === $currentWeek ? 'aria-current="date"' : '' ?>
+      <a class="btn btn-secondary" data-table-filter-link <?= $offset === null && $rosterWeek === $currentWeek ? 'aria-current="date"' : '' ?>
         href="<?= e(attendance_roster_url($page, $week, $rosterLot)) ?>#weekly-roster"><?= te($label) ?></a>
     <?php endforeach; ?>
   </nav>
+  <p class="table-filter-status muted" data-table-filter-status role="status" hidden><?= te('Refreshing records…') ?></p>
   <div class="roster-guide">
     <p><strong><?= te('Needs staff') ?></strong> · <?= te('At least part of the remaining standard hours has no one scheduled to work. Open Coverage details to see which periods.') ?></p>
     <details>

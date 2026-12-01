@@ -24,7 +24,7 @@ if (!$canPay) {
     exit;
 }
 if ($canPay) {
-    $wallet =& demo_wallet();
+    $wallet =& wallet();
     $balanceCents = (int) round($wallet['balance'] * 100);
     $hasWalletPin = wallet_pin_is_set($wallet);
 }
@@ -105,7 +105,7 @@ $results = array_filter(MyParkData::$records['staff_fines'], fn($fine) => compou
 $compoundReceiptIds = [];
 if ($canPay && $results) {
     receipt_sync();
-    foreach (MyParkData::$records['demo_receipts'][$actor['id']] ?? [] as $receipt) {
+    foreach (MyParkData::$records['receipts'][$actor['id']] ?? [] as $receipt) {
         $details = $receipt['details'];
         if ($receipt['type'] === 'compound' && isset($details['Compound number'], $details['Payment reference'])) {
             $compoundReceiptIds[$details['Compound number']][$details['Payment reference']] = $receipt['id'];

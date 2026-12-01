@@ -17,7 +17,7 @@ require_once __DIR__ . '/includes/parking-location-photo.php';
 $lots = active_parking_locations();
 $locationCount = count($lots);
 $previewLots = array_slice($lots, 0, 3);
-$occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['demo_bookings']);
+$occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
 $rates = [
     PARKING_BAY_TYPES['regular'] => parking_rate_label('regular'),
     PARKING_BAY_TYPES['zone_b'] => parking_rate_label('zone_b'),

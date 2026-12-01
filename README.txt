@@ -25,7 +25,7 @@ the same MariaDB database running, and open http://localhost:8000.
 The PHP development server uses router.php for the site's pages, API routes and
 static assets.
 
-Demo accounts:
+Test accounts:
 Super Admin: superadmin@park.com / super123
 Admin: admin@park.com / admin123
 Staff: staff@park.com / staff123
@@ -101,8 +101,8 @@ from the original account. Receipt numbers contain the
 transaction date and time in Malaysia, followed by the vehicle plate or receipt
 type. Matching numbers get a short sequence suffix.
 
-PayPal Sandbox top-ups add demo credit. Confirming payment deducts the parking
-fee from the demo wallet and starts parking immediately. Future reservations are
+PayPal Sandbox top-ups add simulated credit. Confirming payment deducts the parking
+fee from the wallet and starts parking immediately. Future reservations are
 not supported. Successful parking payments and top-ups appear in Notifications.
 SMS and live support are not connected.
 Photo rotation is a preview; saving keeps the original image.
@@ -147,16 +147,19 @@ Google setup: https://developers.google.com/maps/documentation/javascript/get-ap
 The location list works without the key. Locations need valid lat/lng values
 to appear as map markers.
 
+Parking rates, zones and availability come from MyPark. The footer optionally
+reads the support email from the MYPARK_SUPPORT_EMAIL environment variable.
+
 Admin and Super Admin can open Add parking location from Parking locations in
 Dashboard. Enable Places API (New) and allow it on the browser key to search by
 place name. Suggestions cover Malaysia and prioritize Sabah. Selecting a
-suggestion places the pin and fills in the city and address. Enable and allow
+suggestion places the pin and fills in the city, address and Google Place ID. Enable and allow
 Geocoding API to look up the city and address from a dropped pin. Review the details before
 saving. Choose the pin on the map or select a search result to set the position.
 Saved locations appear in Find parking for members in the same workspace.
 
-OKU Parking Verification (demo)
-Use fictional proof and the demo accounts in the same workspace. A member
+OKU Parking Verification
+For testing, use fictional proof and test accounts in the same workspace. A member
 opens OKU Parking Verification from the Profile menu or the Profile status card.
 The dedicated oku-verification.php page handles proof uploads and resubmissions.
 The supplied accessibility logo appears above its heading. A Super Admin can review
@@ -165,12 +168,16 @@ An Admin without a grant and Staff cannot review or open proof. Keep document
 numbers out of rejection reasons. A rejected member can submit a new proof.
 
 There is no project policy for which supporting documents to accept in Sabah.
-Confirm this policy before accepting real proof. The demo uses the existing
+Confirm this policy before accepting real proof. The app uses the existing
 profile upload formats (JPG, PNG and WebP) with a 2 MB server-side limit.
 Approval applies only to parking inside MyPark Sabah.
 
-The app stores pending proof privately in the database and removes the proof
-when a decision is recorded. The decision, reviewer and timestamp remain stored.
+In phpMyAdmin, pending proof photos are stored in oku_proof_photos. Each
+submission may have multiple rows for its photo. Submission status and reviewer
+details are in mypark_records under collection oku_submissions. The app removes
+the photo when a decision is recorded and retains the review record.
+Reimport sql/database.sql on older installations to create the photo table.
+The app moves existing photo data into the new table when its workspace opens.
 Enable PHP uploads and Fileinfo, and set upload/post limits to accommodate the
 2 MB proof.
 Keep request-body logging disabled for uploads and verification requests.

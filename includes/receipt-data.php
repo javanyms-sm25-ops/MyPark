@@ -19,7 +19,7 @@ function receipt_available_through(int $timestamp): DateTimeImmutable {
 
 function receipt_for_owner(int $userId, mixed $id): ?array {
     if (!is_string($id) || !preg_match('/\A[0-9A-F]{16}\z/', $id)) return null;
-    $receipt = MyParkData::$records['demo_receipts'][$userId][$id] ?? null;
+    $receipt = MyParkData::$records['receipts'][$userId][$id] ?? null;
     [$firstDay] = receipt_window();
     return $receipt && $receipt['at'] >= $firstDay->getTimestamp() ? $receipt : null;
 }
@@ -37,7 +37,7 @@ function receipt_checkout_url(int $userId, mixed $checkout): ?string {
     if (!is_string($reference) || $reference === '') return null;
 
     receipt_sync();
-    foreach (MyParkData::$records['demo_wallets'][$userId]['transactions'] ?? [] as $transaction) {
+    foreach (MyParkData::$records['wallets'][$userId]['transactions'] ?? [] as $transaction) {
         if (($transaction['type'] ?? 'topup') !== 'topup' || ($transaction['status'] ?? '') !== 'paid'
             || ($transaction['reference'] ?? '') !== $reference) {
             continue;
@@ -77,7 +77,7 @@ function receipt_payment_note(array $receipt): string {
     return match ($receipt['type']) {
         'parking' => $paid ? 'Paid with MyPark wallet.' : 'No payment was collected.',
         'topup' => match ($method) {
-            'Demo credit or debit card' => 'Simulated card top-up. No money was charged.',
+            'Demo credit or debit card', 'Simulated credit or debit card' => 'Simulated card top-up. No money was charged.',
             null => 'Test transaction.',
             default => 'PayPal Sandbox transaction.',
         },
@@ -101,8 +101,8 @@ function receipt_add(array &$source, int $userId, string $type, int $amountCents
 
     do {
         $id = strtoupper(bin2hex(random_bytes(8)));
-    } while (isset(MyParkData::$records['demo_receipts'][$userId][$id]));
-    MyParkData::$records['demo_receipts'][$userId][$id] = [
+    } while (isset(MyParkData::$records['receipts'][$userId][$id]));
+    MyParkData::$records['receipts'][$userId][$id] = [
         'id' => $id,
         'type' => $type,
         'at' => $created->getTimestamp(),
@@ -114,11 +114,11 @@ function receipt_add(array &$source, int $userId, string $type, int $amountCents
 
 function receipt_assign_numbers(): void {
     $used = [];
-    foreach (MyParkData::$records['demo_receipts'] as $receipts) {
+    foreach (MyParkData::$records['receipts'] as $receipts) {
         foreach (array_column($receipts, 'number') as $number) $used[$number] = true;
     }
 
-    foreach (MyParkData::$records['demo_receipts'] as &$receipts) {
+    foreach (MyParkData::$records['receipts'] as &$receipts) {
         foreach ($receipts as &$receipt) {
             if (isset($receipt['number'])) continue;
 
@@ -139,18 +139,18 @@ function receipt_assign_numbers(): void {
 function receipt_sync(): void {
     [$firstDay] = receipt_window();
     $oldest = $firstDay->getTimestamp();
-    MyParkData::$records['demo_receipts'] ??= [];
+    MyParkData::$records['receipts'] ??= [];
 
-    foreach (MyParkData::$records['demo_receipts'] as $userId => $receipts) {
+    foreach (MyParkData::$records['receipts'] as $userId => $receipts) {
         $recent = array_filter($receipts, static fn($receipt) => $receipt['at'] >= $oldest);
         if ($recent) {
-            MyParkData::$records['demo_receipts'][$userId] = $recent;
+            MyParkData::$records['receipts'][$userId] = $recent;
         } else {
-            unset(MyParkData::$records['demo_receipts'][$userId]);
+            unset(MyParkData::$records['receipts'][$userId]);
         }
     }
 
-    foreach (MyParkData::$records['demo_bookings'] as &$booking) {
+    foreach (MyParkData::$records['bookings'] as &$booking) {
         $start = receipt_date($booking['created_at'], 'Y-m-d H:i');
         if (!$start || $start->getTimestamp() < $oldest || isset($booking['receipt_id'])) continue;
 
@@ -168,8 +168,8 @@ function receipt_sync(): void {
     }
     unset($booking);
 
-    MyParkData::$records['demo_wallets'] ??= [];
-    foreach (MyParkData::$records['demo_wallets'] as $userId => &$wallet) {
+    MyParkData::$records['wallets'] ??= [];
+    foreach (MyParkData::$records['wallets'] as $userId => &$wallet) {
         foreach ($wallet['transactions'] as &$transaction) {
             if (($transaction['status'] ?? '') !== 'paid' || ($transaction['type'] ?? '') === 'parking') continue;
             $type = ($transaction['type'] ?? 'topup') === 'compound' ? 'compound' : 'topup';
@@ -179,7 +179,8 @@ function receipt_sync(): void {
                 'Payment method' => 'MyPark wallet',
             ] : (!empty($transaction['reference']) ? [
                 'Payment reference' => $transaction['reference'],
-                'Payment method' => ($transaction['method'] ?? null) === 'demo_card' ? 'Demo credit or debit card' : 'PayPal Sandbox',
+                'Payment method' => in_array($transaction['method'] ?? null, ['simulated_card', 'demo_card'], true)
+                    ? 'Simulated credit or debit card' : 'PayPal Sandbox',
             ] : []);
             if ($type === 'compound' && !empty($transaction['plate'])) {
                 $details['Vehicle plate'] = $transaction['plate'];
@@ -195,7 +196,7 @@ function receipt_sync(): void {
 function receipt_parking_rows(int $userId, array $receipts, ?int $from, int $until): array {
     $remainingReceipts = array_column($receipts, null, 'id');
     $rows = [];
-    foreach (MyParkData::$records['demo_bookings'] as $booking) {
+    foreach (MyParkData::$records['bookings'] as $booking) {
         if ($booking['user_id'] !== $userId) continue;
         $at = receipt_date($booking['created_at'], 'Y-m-d H:i')?->getTimestamp() ?? 0;
         if ($from !== null && ($at < $from || $at >= $until)) continue;

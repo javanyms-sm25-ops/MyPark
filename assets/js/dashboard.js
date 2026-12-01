@@ -235,12 +235,16 @@
     save() {
       try { localStorage.setItem(this.storageKey, JSON.stringify({ size: this.state.size })); } catch (_) { /* Optional storage. */ }
     }
-    changed() { this.state.page = 1; this.load(); }
-    load(focus, background = false) {
+    changed(filtering = false) {
+      this.state.page = 1;
+      this.load(undefined, false, filtering);
+    }
+    load(focus, background = false, filtering = false) {
       clearTimeout(this.debounce);
       this.debounce = null;
       this.notice.hidden = true;
       const { page, ...state } = this.state;
+      if (filtering || !state.q.trim()) this.searchWrap.removeAttribute('data-searching');
       const params = new URLSearchParams({ table: this.kind, ...state, row_page: page });
       if (background) params.set('background', '1');
       if (!background) {
@@ -268,27 +272,32 @@
             : this.thead.querySelector('[data-column="' + focusKey + '"] button');
           (target ?? this.search).focus();
         }
-      }, error => this.error(error.message, () => this.load(focus)), busy => {
+      }, error => this.error(error.message, () => this.load(focus, false, filtering)), busy => {
         this.pageBusy = busy;
+        this.loading.toggleAttribute('data-filtering', busy && filtering);
+        if (!busy) this.searchWrap.removeAttribute('data-searching');
         if (!background) this.updateLoading();
       });
     }
     build() {
-      const toolbar = el('div', 'ops-toolbar'), searchWrap = el('div', 'ops-search');
+      const toolbar = el('div', 'ops-toolbar');
+      this.searchWrap = el('div', 'ops-search');
       this.host.replaceChildren(toolbar);
       this.search = el('input'); this.search.type = 'search'; this.search.placeholder = this.kind === 'accounts' ? translate('Search name or email') : translate('Search member, plate or location'); this.search.setAttribute('aria-label', this.search.placeholder);
       this.search.addEventListener('input', () => {
         this.state.q = this.search.value;
         this.request.cancel(); this.loadingState(false);
+        this.searchWrap.toggleAttribute('data-searching', this.state.q.trim() !== '');
+        this.clearSearch.hidden = !this.search.value;
         clearTimeout(this.debounce); this.debounce = setTimeout(() => this.changed(), 300);
       });
       this.clearSearch = btn(translate('Clear'), () => { this.state.q = ''; this.search.value = ''; this.changed(); this.search.focus(); }, 'ops-search-clear');
-      this.clearSearch.setAttribute('aria-label', translate('Clear search')); searchWrap.append(icon(true), this.search, this.clearSearch); toolbar.append(searchWrap);
+      this.clearSearch.setAttribute('aria-label', translate('Clear search')); this.searchWrap.append(icon(true), this.search, this.clearSearch); toolbar.append(this.searchWrap);
       this.filters = {};
       const filters = this.kind === 'accounts' ? [['role', translate('Role')], ['status', translate('Status')]] : [['status', translate('Status')], ['location', translate('Location')]];
       filters.forEach(([key, label]) => {
         const input = el('select'); input.setAttribute('aria-label', label);
-        input.addEventListener('change', () => { this.state[key] = input.value; this.changed(); });
+        input.addEventListener('change', () => { this.state[key] = input.value; this.changed(true); });
         this.filters[key] = input; toolbar.append(input);
       });
       if (data.can_export) {
@@ -303,7 +312,7 @@
           this.state.to = to.value;
           from.max = to.value;
           to.min = from.value;
-          this.changed();
+          this.changed(true);
         };
         [['from', translate('Created from')], ['to', translate('Created to')]].forEach(([key, text]) => {
           const field = el('div'), label = el('label', '', text), input = el('input');
@@ -319,7 +328,7 @@
         this.syncDateRange = window.MyParkDateRange?.enhance(this.filters.from, this.filters.to, updateDates);
       }
       this.tags = el('div', 'ops-filter-tags'); this.notice = el('div', 'ops-notice'); this.notice.hidden = true; this.notice.setAttribute('role', 'alert');
-      this.loading = el('p', 'ops-loading'); this.loading.hidden = true; this.loading.setAttribute('role', 'status');
+      this.loading = el('p', 'ops-loading table-filter-status'); this.loading.hidden = true; this.loading.setAttribute('role', 'status');
       this.scroll = el('div', 'ops-table-scroll'); this.scroll.tabIndex = 0; this.scroll.setAttribute('role', 'region'); this.scroll.setAttribute('aria-label', this.heading + ', scroll for more columns');
       this.table = el('table', 'ops-table'); this.table.setAttribute('aria-label', this.heading);
       this.thead = el('thead'); this.tbody = el('tbody'); this.table.append(this.thead, this.tbody); this.scroll.append(this.table);
@@ -351,7 +360,7 @@
     }
     clear() {
       this.state.q = ''; this.search.value = '';
-      Object.entries(this.filters).forEach(([key, input]) => { this.state[key] = ''; input.value = ''; if (input.type === 'date') { input.min = ''; input.max = ''; } }); this.changed();
+      Object.entries(this.filters).forEach(([key, input]) => { this.state[key] = ''; input.value = ''; if (input.type === 'date') { input.min = ''; input.max = ''; } }); this.changed(true);
     }
     renderTags() {
       this.syncDateRange?.();
@@ -363,7 +372,7 @@
         const chip = btn(labels[key] + ': ' + value + ' ×', () => {
           this.state[key] = ''; if (key === 'q') this.search.value = ''; else control.value = '';
           if (this.filters.from) { this.filters.from.max = this.state.to; this.filters.to.min = this.state.from; }
-          this.changed(); this.search.focus();
+          this.changed(key !== 'q'); this.search.focus();
         }, 'ops-filter-tag'); chip.setAttribute('aria-label', 'Remove ' + labels[key] + ' filter: ' + value); this.tags.append(chip);
       });
       if (this.tags.childElementCount) this.tags.append(btn(translate('Clear filters'), () => { this.clear(); this.search.focus(); }, 'ops-link-button'));
@@ -440,7 +449,11 @@
       }
       openDialog(this.kind === 'accounts' ? translate('Account details') : 'Reservation #' + record.id, dl, null, origin);
     }
-    loadingState(value) { this.pageBusy = value; this.updateLoading(); }
+    loadingState(value) {
+      this.pageBusy = value;
+      if (!value) this.loading.removeAttribute('data-filtering');
+      this.updateLoading();
+    }
     updateLoading() {
       const busy = Boolean(this.pageBusy || this.snapshotBusy);
       this.loading.hidden = !busy;

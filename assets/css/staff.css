@@ -90,7 +90,8 @@
 .staff-leave-empty { margin: 0; padding: 0 20px 18px; }
 .staff-portal .staff-table.staff-leave-table { min-width: 280px; }
 .staff-table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 20px 18px; }
-.staff-table-tools input { flex: 1 1 260px; max-width: 350px; }
+.staff-table-search { flex: 1 1 260px; max-width: 350px; }
+.staff-table-search input { width: 100%; }
 .staff-table-tools select { flex: 0 1 170px; width: auto; }
 .staff-table-scroll { width: 100%; max-width: 100%; overflow-x: auto; border-top: 1px solid var(--border); border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
 .staff-table-scroll:focus-visible { outline: 2px solid var(--glass-focus); outline-offset: -2px; }
@@ -215,7 +216,7 @@
 .staff-form-error, .staff-error-banner { padding: 12px; border: 1px solid var(--red); border-radius: 8px; color: var(--red); background: var(--glass-error-bg); font-size: 13px; }
 .staff-error-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .staff-form-error:focus { outline: 2px solid var(--red); outline-offset: 2px; }
-.staff-request-status { padding: 10px 14px; border-radius: 8px; background: var(--glass-control); color: var(--navy); font-size: 12px; }
+.staff-request-status { margin: 0; color: var(--muted-text); font-size: .875rem; }
 .staff-form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 22px; }
 .staff-maintenance-photo {
   display: grid;
@@ -351,7 +352,8 @@
   .staff-stats small { font-size: 10px; }
   .staff-section-heading { flex-wrap: wrap; padding: 16px; }
   .staff-table-tools { padding: 0 16px 16px; }
-  .staff-table-tools input { flex-basis: 100%; max-width: none; font-size: 16px; }
+  .staff-table-search { flex-basis: 100%; max-width: none; }
+  .staff-table-search input { font-size: 16px; }
   .staff-table-tools select { flex: 1; }
   .staff-table-footer { padding: 14px 16px; }
   .staff-detail-grid { grid-template-columns: 110px minmax(0, 1fr); }

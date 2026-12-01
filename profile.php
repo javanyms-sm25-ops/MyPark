@@ -86,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['vehicle_action'])) {
         $_SESSION['user']['phone'] = $phone;
         if ($photo !== null) $_SESSION['user']['photo'] = $photo;
         // Keep the account source in sync for every role.
-        foreach (MyParkData::$records['demo_users'] as &$account) {
+        foreach (MyParkData::$records['users'] as &$account) {
             if ($account['id'] !== me()['id']) continue;
             $account['name'] = $name;
             $account['phone'] = $phone;
