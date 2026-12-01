@@ -14,6 +14,7 @@ if (me()['role'] === 'staff') {
 
 $userId = me()['id'];
 require_once __DIR__ . '/includes/parking-booking.php';
+require_once __DIR__ . '/includes/wallet-rewards.php';
 $vehicleSelectionError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -75,6 +76,7 @@ if ($resume) {
 }
 
 $wallet = wallet();
+$reward = wallet_reward_status($wallet);
 $lots = active_parking_locations();
 $locationMapLinks = [
     'Kota Kinabalu Waterfront' => 'https://www.google.com/maps/search/?api=1&query=KK%20Waterfront%2C%20Kota%20Kinabalu&query_place_id=ChIJgY6SMZJpOzIR0-2MreF6hDA',
@@ -232,7 +234,10 @@ head('MyPark', 'member-home');
 
 <section class="stats">
   <div class="card"><small><?= te('Completed visits') ?></small><b><?= count($completedBookings) ?></b></div>
-  <div class="card"><small><?= te('Reward points') ?></small><b><?= count($bookings) * 25 ?></b></div>
+  <div class="card dashboard-rewards">
+    <div><small><?= te('Reward points') ?></small><b><?= e($reward['available']) ?></b></div>
+    <a class="btn btn-secondary" href="wallet.php#rewards"><?= te($reward['needed'] === 0 ? 'Claim wallet reward' : 'View rewards') ?></a>
+  </div>
 </section>
 
 <p class="section-link"><a class="btn" href="receipts.php?type=parking#parking-sessions"><?= te('View parking sessions') ?></a></p>

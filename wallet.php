@@ -6,10 +6,11 @@ require_once __DIR__ . '/includes/paypal-checkout.php';
 require_once __DIR__ . '/includes/receipt-data.php';
 require_once __DIR__ . '/includes/wallet-pin.php';
 require_once __DIR__ . '/includes/parking-pass.php';
+require_once __DIR__ . '/includes/wallet-rewards.php';
 header('Cache-Control: private, no-store');
 
 $wallet =& wallet();
-$pinError = '';
+$pinError = $rewardError = '';
 $pinContext = [];
 $pinReturnUrl = null;
 if (($_GET['return'] ?? '') === 'parking') {
@@ -27,23 +28,38 @@ if (($_GET['return'] ?? '') === 'parking') {
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
-    if (($_POST['action'] ?? '') !== 'save_wallet_pin') {
-        http_response_code(400);
-        exit(te('Invalid request fields.'));
-    }
-    $account = MyParkData::$records['users'][$_SESSION['mypark_account_key']];
-    try {
-        wallet_pin_save($wallet, $_POST['wallet_pin'] ?? '', $_POST['confirm_pin'] ?? '', $_POST['current_password'] ?? '', $account['password']);
-        flash(['message' => 'Wallet PIN saved.', 'type' => 'success']);
-        header('Location: ' . ($pinReturnUrl ?? 'wallet.php#wallet-pin'), true, 303);
-        exit;
-    } catch (WalletPinException $error) {
-        http_response_code($error->getCode());
-        $pinError = $error->getMessage();
+    switch ($_POST['action'] ?? '') {
+        case 'redeem_reward':
+            try {
+                redeem_wallet_reward($_POST['points_redeemed'] ?? '');
+                flash(['message' => 'RM10 reward credit added to your wallet.', 'type' => 'success']);
+                header('Location: wallet.php#rewards', true, 303);
+                exit;
+            } catch (RuntimeException $error) {
+                http_response_code($error->getCode());
+                $rewardError = $error->getMessage();
+            }
+            break;
+        case 'save_wallet_pin':
+            $account = MyParkData::$records['users'][$_SESSION['mypark_account_key']];
+            try {
+                wallet_pin_save($wallet, $_POST['wallet_pin'] ?? '', $_POST['confirm_pin'] ?? '', $_POST['current_password'] ?? '', $account['password']);
+                flash(['message' => 'Wallet PIN saved.', 'type' => 'success']);
+                header('Location: ' . ($pinReturnUrl ?? 'wallet.php#wallet-pin'), true, 303);
+                exit;
+            } catch (WalletPinException $error) {
+                http_response_code($error->getCode());
+                $pinError = $error->getMessage();
+            }
+            break;
+        default:
+            http_response_code(400);
+            exit(te('Invalid request fields.'));
     }
 }
 $hasWalletPin = wallet_pin_is_set($wallet);
 $transactions = array_reverse($wallet['transactions']);
+$reward = wallet_reward_status($wallet);
 $userId = me()['id'];
 $topupResult = $_GET['topup'] ?? null;
 $latestCheckout = $_SESSION['paypal_checkout'] ?? null;
@@ -153,6 +169,36 @@ head('Wallet');
   </section>
 </div>
 
+<section class="card wallet-rewards" id="rewards" aria-labelledby="wallet-rewards-title">
+  <div class="wallet-rewards__intro">
+    <h2 id="wallet-rewards-title"><?= te('Wallet rewards') ?></h2>
+    <p><?= te('Earn 1 point for every RM1 in completed wallet top-ups. Redeem 100 points for RM10 in wallet credit.') ?></p>
+  </div>
+  <div class="wallet-rewards__balance">
+    <strong><?= e($reward['available']) ?></strong>
+    <span><?= te('Available points') ?></span>
+  </div>
+  <div class="wallet-rewards__progress">
+    <label for="reward-progress"><?= te('Progress towards your next reward') ?></label>
+    <progress id="reward-progress" value="<?= e(min($reward['available'], WALLET_REWARD_POINTS)) ?>" max="<?= WALLET_REWARD_POINTS ?>"></progress>
+    <p><?= $reward['needed'] === 0 ? te('Your RM10 reward is ready to claim.') : te(
+        $reward['needed'] === 1 ? '{count} point to your next reward' : '{count} points to your next reward',
+        ['count' => $reward['needed']]
+    ) ?></p>
+  </div>
+  <?php if ($rewardError !== ''): ?>
+    <p class="field-feedback" role="alert"><?= te($rewardError) ?></p>
+  <?php endif; ?>
+  <?php if ($reward['needed'] === 0): ?>
+    <form method="post" action="wallet.php#rewards">
+      <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+      <input type="hidden" name="action" value="redeem_reward">
+      <input type="hidden" name="points_redeemed" value="<?= e($reward['redeemed']) ?>">
+      <button type="submit"><?= te('Redeem 100 points for RM10') ?></button>
+    </form>
+  <?php endif; ?>
+</section>
+
 <details class="card wallet-pin-settings" id="wallet-pin" <?= $pinError !== '' || ($_GET['pin'] ?? '') === '1' ? 'open' : '' ?>>
   <summary class="wallet-pin-settings__summary">
     <span class="wallet-pin-settings__icon" aria-hidden="true">
@@ -192,11 +238,12 @@ head('Wallet');
   <div class="wallet-activity__heading">
     <div>
       <h2 id="wallet-activity-title"><?= te('Recent activity') ?></h2>
-      <p class="muted"><?= te('A record of wallet top-ups and payments.') ?></p>
+      <p class="muted"><?= te('Review wallet top-ups, payments and rewards.') ?></p>
     </div>
   </div>
 <?php
-$transactionTypes = ['topup' => 'Top up', 'parking' => 'Parking booking', 'compound' => 'Compounds', 'parking_pass' => 'Monthly parking pass'];
+$transactionTypes = ['topup' => 'Top up', 'parking' => 'Parking booking', 'compound' => 'Compounds',
+    'parking_pass' => 'Monthly parking pass', 'reward' => 'Reward credit'];
 $view = ajax_table_view('wallet-activity', $transactions, [
     'created_at' => 'Date', 'transaction' => 'Transaction', 'amount' => 'Amount', 'status' => 'Status',
 ], [
@@ -209,7 +256,7 @@ $view = ajax_table_view('wallet-activity', $transactions, [
                 . ' ' . ($transaction['compound'] ?? '') . ' ' . ($transaction['reference'] ?? '') . ' ' . ($transaction['booking_id'] ?? ''),
             'type' => $type,
             'amount' => in_array($type, ['parking', 'compound', 'parking_pass'], true) ? -(float)$transaction['amount'] : (float)$transaction['amount'],
-            'status' => t($simulated ? 'Simulated' : 'Paid'),
+            'status' => t($type === 'reward' ? 'Credited' : ($simulated ? 'Simulated' : 'Paid')),
         ];
     },
     'filter' => ['label' => 'Transaction', 'field' => 'type', 'choices' => ['' => 'All transactions'] + $transactionTypes],
@@ -231,6 +278,9 @@ ajax_table_begin($view);
           <td>
             <?php if ($type === 'compound'): ?>
               Compound <?= e($transaction['compound']) ?><br><small>Receipt <?= e($transaction['reference']) ?></small>
+            <?php elseif ($type === 'reward'): ?>
+              <a href="wallet.php#rewards"><?= te('Reward credit') ?></a><br>
+              <small><?= te('{count} points redeemed', ['count' => $transaction['points_spent']]) ?></small>
             <?php elseif ($type === 'parking_pass'): ?>
               <a href="parking-pass.php"><?= te('Monthly parking pass') ?></a><br><small><?= e($transaction['reference']) ?></small>
             <?php elseif ($type === 'parking'): ?>
@@ -243,7 +293,7 @@ ajax_table_begin($view);
             <?php else: ?><?= te($simulated ? 'Simulated card top-up' : 'Top up') ?><?php endif; ?>
           </td>
           <td class="ajax-table-number"><?= in_array($type, ['compound', 'parking', 'parking_pass'], true) ? '−' : '+' ?> RM <?= number_format($transaction['amount'], 2) ?></td>
-          <td><span class="tag<?= $simulated ? '' : ' paid' ?>"><?= te($simulated ? 'Simulated' : 'Paid') ?></span></td>
+          <td><span class="tag<?= $simulated ? '' : ' paid' ?>"><?= te($type === 'reward' ? 'Credited' : ($simulated ? 'Simulated' : 'Paid')) ?></span></td>
         </tr>
       <?php endforeach; ?>
       <?php ajax_table_empty($view); ?>
