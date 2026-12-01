@@ -43,23 +43,17 @@
   font-size: 0.82rem;
 }
 
-.receipts-page .parking-session-actions button.danger {
+.receipts-page .parking-session-actions [data-cancel-deadline] {
   border: 1px solid var(--red);
   background: var(--glass-error-bg);
   color: var(--red);
 }
 
-.receipts-page .parking-session-actions button.danger:hover {
+.receipts-page .parking-session-actions [data-cancel-deadline]:hover {
   background: var(--card);
 }
 
-.receipts-page .parking-session-actions button[data-cancel-deadline]:disabled {
-  border-color: var(--border);
-  background: var(--glass-control);
-  color: var(--muted-text);
-  cursor: not-allowed;
-  transform: none;
-}
+.receipts-page .parking-session-actions [data-cancel-deadline][hidden] { display: none; }
 
 .parking-session-actions .parking-cancellation-rule {
   flex-basis: 100%;

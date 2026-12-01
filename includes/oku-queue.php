@@ -5,9 +5,12 @@ $view = ajax_table_view('oku-reviews', oku_review_rows($actor, 'all'), [
 ], [
     'filter' => ['label' => 'Status', 'field' => 'status', 'choices' => OKU_STATUS_LABELS + ['' => 'All statuses'],
         'default' => $okuFilter === 'all' ? '' : $okuFilter],
+    'order' => $okuFilter === 'pending' ? 'submitted_at:asc' : 'submitted_at:desc',
+    'numeric' => ['submitted_at'],
     'empty' => 'No OKU submissions match this filter.',
 ]);
 $okuFilter = $view['selected'] === '' ? 'all' : $view['selected'];
+$queueToday = new DateTimeImmutable('today');
 ?>
 <section class="ops-panel" id="oku-verification" aria-labelledby="oku-queue-heading">
   <div class="ops-panel-heading"><h2 id="oku-queue-heading"><?= te('OKU Verification') ?></h2></div>
@@ -37,7 +40,13 @@ $okuFilter = $view['selected'] === '' ? 'all' : $view['selected'];
           <?php foreach ($view['rows'] as $row): ?>
             <tr>
               <td><?= e($row['name']) ?></td>
-              <td><time datetime="<?= e(date(DATE_ATOM, $row['submitted_at'])) ?>"><?= e(date('d M Y, H:i', $row['submitted_at'])) ?> MYT</time></td>
+              <td><time datetime="<?= e(date(DATE_ATOM, $row['submitted_at'])) ?>"><?= e(date('d M Y, H:i', $row['submitted_at'])) ?> MYT</time>
+                <?php if ($row['status'] === 'pending'):
+                    $submittedDay = $queueToday->setTimestamp($row['submitted_at'])->setTime(0, 0);
+                    $days = max(0, (int)$submittedDay->diff($queueToday)->format('%r%a'));
+                ?><br><small><?= te($days === 0 ? 'Submitted today' : ($days === 1 ? 'Waiting 1 day' : 'Waiting {count} days'), ['count' => $days]) ?></small>
+                <?php endif; ?>
+              </td>
               <td><?= te(OKU_STATUS_LABELS[$row['status']]) ?></td>
               <td>
                 <?php if ($row['status'] === 'pending'): ?>

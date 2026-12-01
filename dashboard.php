@@ -116,6 +116,12 @@ if ($focusSession !== false && $focusSession > 0) {
 head('MyPark', 'member-home');
 ?>
 
+<?php if (isset($_GET['cancel_session'])) {
+    $cancelReturn = 'dashboard.php#active-parking-title';
+    $cancelFromDashboard = true;
+    require __DIR__ . '/includes/parking-cancellation-review.php';
+} ?>
+
 <?php if ($parkingCount || !empty($managementError)): ?>
   <?php require __DIR__ . '/includes/active-parking-card.php'; ?>
 <?php endif; ?>

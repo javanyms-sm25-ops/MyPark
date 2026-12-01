@@ -101,14 +101,15 @@ head('Checkout');
         <?php else: ?>
           <fieldset class="checkout-methods" id="checkout-methods">
             <legend class="validation-sr-only"><?= te('Payment method') ?></legend>
-            <?php $paymentMethods = ['paypal' => 'PayPal'] + ($showDemoCard ? ['card' => 'Demo credit or debit card'] : [])
-                + ['fpx' => 'Demo FPX', 'qr' => 'Demo DuitNow QR']; ?>
+            <?php $paymentMethods = ['paypal' => 'PayPal Sandbox'] + ($showDemoCard ? ['card' => 'Demo credit or debit card'] : [])
+                + ['fpx' => 'FPX simulation', 'qr' => 'DuitNow QR simulation']; ?>
             <?php foreach ($paymentMethods as $method => $label): ?>
               <label><input type="radio" name="checkout-method" value="<?= e($method) ?>" <?= $method === 'paypal' ? 'checked' : '' ?>> <?= te($label) ?></label>
             <?php endforeach; ?>
           </fieldset>
           <div data-payment-panel="paypal">
-            <p class="checkout-environment">PayPal Sandbox</p>
+            <p class="checkout-environment"><?= te('PayPal Sandbox · Test payment') ?></p>
+            <p class="muted"><?= te('Use a PayPal sandbox account. This top-up adds test credit only.') ?></p>
             <?php if (!$configured): ?>
               <p class="checkout-error" role="alert"><?= te('PayPal Sandbox has not been set up on this server.') ?></p>
             <?php elseif (extension_loaded('curl')): ?>
@@ -130,6 +131,8 @@ head('Checkout');
           </div>
           <?php if ($showDemoCard): ?>
           <div data-payment-panel="card" hidden>
+            <p class="checkout-environment"><?= te('Simulated card top-up') ?></p>
+            <p class="muted"><?= te('Use sample card details. This top-up adds test credit without charging a card.') ?></p>
             <?php // These sample fields are local only. Single-row text areas avoid payment and password autofill. ?>
             <form class="checkout-card-fields" id="checkout-demo-card" method="post" action="checkout.php" autocomplete="off" novalidate>
               <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">

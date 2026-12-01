@@ -224,7 +224,7 @@
   gap: 8px;
 }
 
-.active-parking__control-row:not(:has(button:not([hidden]))) { display: none; }
+.active-parking__control-row:not(:has(:is(button, a):not([hidden]))) { display: none; }
 .active-parking__deadline { color: var(--muted-text); font-size: .9rem; }
 .active-parking__clock .active-parking__deadline {
   padding-top: 8px;

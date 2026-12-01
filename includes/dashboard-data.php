@@ -3,6 +3,7 @@ require_once __DIR__ . '/oku-verification.php';
 require_once __DIR__ . '/parking-availability.php';
 require_once __DIR__ . '/parking-location-photo.php';
 require_once __DIR__ . '/staff-leave.php';
+require_once __DIR__ . '/attendance-report.php';
 
 // The Dashboard reads from the current database workspace.
 const OPS_ROLES = ['superadmin' => 'Super Admin', 'admin' => 'Admin', 'staff' => 'Staff', 'user' => 'Member'];
@@ -11,6 +12,8 @@ const OPS_MAX_PARKING_SPACES = 2500;
 const OPS_PARKING_SPACES_ERROR = 'Enter a whole number from 1 to {max}.';
 const OPS_OKU_CAPACITY_ERROR = 'Enter an OKU bay count between zero and total capacity.';
 const OPS_LOCATION_ZONE_ERROR = 'Select Zone A or Zone B for this location.';
+const OPS_LOCATION_LATITUDE_ERROR = 'Enter a latitude between -90 and 90.';
+const OPS_LOCATION_LONGITUDE_ERROR = 'Enter a longitude between -180 and 180.';
 
 function ops_actor(): array {
     if (!me()) throw new RuntimeException('Please sign in again.', 401);
@@ -53,11 +56,24 @@ function ops_valid_csrf(array $input): void {
 }
 
 function ops_snapshot(array $actor): array {
+    $super = $actor['role'] === 'superadmin';
+    $grantedSites = [];
+    if ($super) {
+        $lotNames = array_column(active_parking_locations(), 'name', 'id');
+        $grants = attendance_query(mypark_database(), 'SELECT admin_id, lot_id FROM attendance_admin_locations WHERE scope = ? ORDER BY lot_id',
+            [vehicle_account_scope()])->fetchAll();
+        foreach ($grants as $grant) {
+            if (isset($lotNames[$grant['lot_id']])) $grantedSites[$grant['admin_id']][] = $lotNames[$grant['lot_id']];
+        }
+    }
     $accounts = array_map(static fn($user) => [
         'id' => (int)$user['id'], 'name' => (string)$user['name'], 'email' => (string)$user['email'],
         'role' => $user['role'], 'role_label' => OPS_ROLES[$user['role']] ?? $user['role'],
         'status' => $user['blocked'] ? 'blocked' : 'active'
-    ], MyParkData::$records['demo_users']);
+    ] + ($super ? [
+        'oku_review_access' => $user['role'] === 'superadmin' || ($user['role'] === 'admin' && !empty($user['can_review_oku'])),
+        'attendance_locations' => $grantedSites[$user['id']] ?? [],
+    ] : []), MyParkData::$records['demo_users']);
     $reservations = array_map(static function ($booking) {
         $created = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $booking['created_at'] ?? '');
         return [
@@ -95,6 +111,14 @@ function ops_snapshot(array $actor): array {
     }
     if ($actor['role'] === 'superadmin') {
         $snapshot['summary']['pending_oku_reviews'] = count(oku_review_rows($actor, 'pending'));
+        $now = time();
+        $today = date('Y-m-d', $now);
+        $db = mypark_database();
+        $holiday = attendance_report_holidays($db, $today, $today);
+        $policy = attendance_report_policy($db);
+        $rows = attendance_rows($db, $actor, 's.shift_date = ?', [$today], evidence: false);
+        $snapshot['summary']['attendance_exceptions_today'] = count(array_filter($rows,
+            static fn($row) => attendance_report_fact($row, $holiday, $policy, $now)['exceptions'] !== []));
     }
     return $snapshot;
 }
@@ -132,9 +156,8 @@ function ops_parking_location_fields(array $input, ?array $photoFile = null): ar
     }
     $lat = filter_var($input['lat'] ?? null, FILTER_VALIDATE_FLOAT);
     $lng = filter_var($input['lng'] ?? null, FILTER_VALIDATE_FLOAT);
-    if ($lat === false || $lng === false || abs($lat) > 90 || abs($lng) > 180) {
-        throw new RuntimeException('Choose a location on the map.', 422);
-    }
+    if ($lat === false || abs($lat) > 90) throw new RuntimeException(OPS_LOCATION_LATITUDE_ERROR, 422);
+    if ($lng === false || abs($lng) > 180) throw new RuntimeException(OPS_LOCATION_LONGITUDE_ERROR, 422);
     $fields = compact('name', 'city', 'address', 'capacity', 'lat', 'lng');
     if (array_key_exists('oku_capacity', $input)) {
         $fields['oku_capacity'] = ops_parking_oku_capacity($input['oku_capacity'], $capacity);

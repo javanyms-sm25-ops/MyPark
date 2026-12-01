@@ -338,6 +338,22 @@
   border-radius: 12px;
   overflow: hidden;
 }
+.ops-location-coordinates {
+  min-width: 0;
+  margin: 1rem 0 0;
+  padding: .65rem .85rem .85rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+}
+.ops-location-coordinates legend { padding-inline: .35rem; font-weight: 600; }
+.ops-location-coordinates .hint { margin-top: 0; }
+.ops-coordinate-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .75rem;
+}
+.ops-coordinate-fields input[aria-invalid="true"] { border-color: var(--red); }
+.ops-coordinate-fields [hidden] { display: none; }
 .ops-location-submit { grid-column: 1 / -1; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .ops-location-submit button:disabled { opacity: .6; cursor: not-allowed; transform: none; }
 #location-form, #location-list { scroll-margin-top: 6rem; }

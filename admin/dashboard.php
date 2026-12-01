@@ -86,12 +86,6 @@ head('Dashboard');
       </div>
     <?php endif; ?>
   </div>
-  <div class="stats">
-    <div class="card"><small><?= te('Parking locations') ?></small><b data-ops-stat="lots"><?= $snapshot['summary']['lots'] ?></b></div>
-    <div class="card"><small><?= te('Reservations') ?></small><b data-ops-stat="reservations"><?= $snapshot['summary']['reservations'] ?></b></div>
-    <div class="card"><small><?= te('Active stays') ?></small><b data-ops-stat="active"><?= $snapshot['summary']['active'] ?></b></div>
-    <div class="card"><small><?= te('Parking payments recorded') ?></small><b data-ops-stat="revenue">RM <?= number_format($snapshot['summary']['revenue'], 2) ?></b></div>
-  </div>
   <?php if ($isSuperAdmin): ?>
     <nav class="ops-jump" aria-label="<?= te('Dashboard sections') ?>">
       <details data-ops-jump>
@@ -121,6 +115,12 @@ head('Dashboard');
     </section>
     <noscript><p class="ops-caption"><?= te('Enable JavaScript to see dashboard alerts.') ?></p></noscript>
   <?php endif; ?>
+  <div class="stats">
+    <div class="card"><small><?= te('Parking locations') ?></small><b data-ops-stat="lots"><?= $snapshot['summary']['lots'] ?></b></div>
+    <div class="card"><small><?= te('Reservations') ?></small><b data-ops-stat="reservations"><?= $snapshot['summary']['reservations'] ?></b></div>
+    <div class="card"><small><?= te('Active stays') ?></small><b data-ops-stat="active"><?= $snapshot['summary']['active'] ?></b></div>
+    <div class="card"><small><?= te('Parking payments recorded') ?></small><b data-ops-stat="revenue">RM <?= number_format($snapshot['summary']['revenue'], 2) ?></b></div>
+  </div>
   <?php if (in_array($actor['role'], ['admin', 'superadmin'], true)): ?>
     <?php $reservationStatuses = ['active' => 'Active', 'completed' => 'Completed', 'cancelled' => 'Cancelled']; ?>
     <section class="ops-panel ops-reservation-chart" id="reservation-status" aria-labelledby="reservation-status-heading">

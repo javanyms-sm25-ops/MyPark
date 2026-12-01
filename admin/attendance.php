@@ -53,7 +53,8 @@ head('Attendance');
 <link rel="stylesheet" href="assets/css/dashboard.css">
 <link rel="stylesheet" href="assets/css/attendance.css">
 <div class="operations-page attendance-page">
-  <h1><?= te('Attendance') ?></h1>
+  <a class="btn btn-secondary" href="admin/employee-attendance.php#attendance-leave-preview"><?= te('Back to attendance') ?></a>
+  <h1><?= te('Leave requests') ?></h1>
   <p class="attendance-subtitle"><?= te('Review staff leave requests.') ?></p>
   <?php
   require dirname(__DIR__) . '/includes/attendance-management.php';

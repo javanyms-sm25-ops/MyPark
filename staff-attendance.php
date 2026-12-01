@@ -17,7 +17,7 @@ header('Permissions-Policy: camera=(self), geolocation=(self), microphone=()');
 $now = time();
 $today = date('Y-m-d', $now);
 $error = '';
-$selected = null;
+$selected = $nextShift = null;
 $history = [];
 $calendar = null;
 $calendarView = ($_GET['view'] ?? '') === 'calendar';
@@ -61,6 +61,16 @@ try {
                     break;
                 }
             }
+            if (!$selected && !$calendarView) {
+                $upcoming = attendance_rows($db, $actor, 's.shift_date > ? AND s.shift_date <= ?',
+                    [$today, date('Y-m-d', strtotime('+30 days', $now))], evidence: false);
+                foreach (array_reverse($upcoming) as $shift) {
+                    if (attendance_status($shift, $now) === 'scheduled') {
+                        $nextShift = $shift;
+                        break;
+                    }
+                }
+            }
         }
     }
     if ($calendarView) {
@@ -83,12 +93,13 @@ if ($monthlyRequest) {
 
 head('My Attendance');
 ?>
-<link rel="stylesheet" href="assets/css/employee-attendance.css">
+<link rel="stylesheet" href="assets/css/employee-attendance.css?v=<?= filemtime(__DIR__ . '/assets/css/employee-attendance.css') ?>">
 <div class="employee-attendance">
   <div class="staff-page-heading">
-    <div><h1><?= te('My Attendance') ?></h1><p><?= te('Record your shift and review your attendance in Malaysia time.') ?></p></div>
+    <div><h1><?= te('My Attendance') ?></h1><p><?= te('Check in when you arrive and check out when you leave. All times are in Malaysia time (MYT).') ?></p></div>
     <div class="attendance-actions">
-      <a class="btn btn-secondary" href="#attendance-history"><?= te('View Attendance History') ?></a>
+      <a class="btn btn-secondary" href="staff.php#leave-requests"><?= te('Leave requests') ?></a>
+      <a class="btn btn-secondary" href="#attendance-history"><?= te('Attendance History') ?></a>
       <a class="btn btn-secondary" href="staff-attendance.php?view=calendar#attendance-calendar"><?= te('Monthly Calendar') ?></a>
     </div>
   </div>
@@ -121,22 +132,42 @@ head('My Attendance');
         $canCheckIn = attendance_can_check_in($row, $now);
         $canCheckOut = attendance_can_check_out($row, $now);
         $locationAccuracy = $canCheckIn || $canCheckOut ? ($row['accuracy_m'] ?? attendance_settings($db)['accuracy_m']) : null;
+        $shiftDate = date('D, j M Y', $row['starts_at']);
+        $shiftHours = date('j M, H:i', $row['starts_at']) . ' – ' . date('j M, H:i', $row['ends_at']);
+        if ($row['shift_date'] === date('Y-m-d', $row['ends_at'])) {
+            $shiftHours = date('H:i', $row['starts_at']) . ' – ' . date('H:i', $row['ends_at']);
+        }
+        $nextStep = match (true) {
+            $canCheckIn => 'Take a photo to start check-in. MyPark will ask for your location when you submit.',
+            $canCheckOut => 'Check out when you finish work. MyPark will ask for your location.',
+            $shiftStatus === 'pending' && !empty($row['awaiting_reply']) => 'Your supervisor asked for more information. Open the attendance reviews to reply.',
+            $shiftStatus === 'pending' => 'Your supervisor is reviewing this attendance record.',
+            $shiftStatus === 'rejected' => 'Your supervisor did not approve this record. Open the attendance reviews to see the reason.',
+            $shiftStatus === 'checked_out' => 'Check-in and check-out are recorded. You’re done for this shift.',
+            $shiftStatus === 'leave' => 'Your leave is approved for this shift.',
+            $shiftStatus === 'holiday' => 'Staff are off on public holidays.',
+            $shiftStatus === 'missing' => 'Check-in was missed. Request a correction below if the record is wrong.',
+            $clockIn !== null && $clockOut === null => 'The check-out window has closed. Request a correction below if the record is wrong.',
+            default => 'Check-in opens at {time} MYT.',
+        };
       ?>
       <dl class="attendance-facts">
         <div><dt><?= te('Assigned Location') ?></dt><dd><?= e($row['lot_name']) ?></dd></div>
-        <div><dt><?= te('Scheduled shift') ?></dt><dd><?= e(attendance_clock($row['starts_at'])) ?> – <?= e(attendance_clock($row['ends_at'])) ?> MYT</dd></div>
+        <div><dt><?= te('Scheduled shift') ?></dt><dd><span class="staff-shift-date"><?= e($shiftDate) ?></span><?= e($shiftHours) ?> MYT</dd></div>
         <?php if ($row['break_starts_at'] !== null): ?>
           <div><dt><?= te('Lunch break') ?></dt><dd><?= e(attendance_break_label($row['break_starts_at'], $row['break_ends_at'], $row['starts_at'])) ?></dd></div>
         <?php endif; ?>
         <?php if ($clockIn !== null): ?><div><dt><?= te('Check In') ?></dt><dd><?= e(attendance_clock($clockIn)) ?> MYT</dd></div><?php endif; ?>
         <?php if ($clockOut !== null): ?><div><dt><?= te('Check Out') ?></dt><dd><?= e(attendance_clock($clockOut)) ?> MYT</dd></div><?php endif; ?>
       </dl>
-      <?php if ($shiftStatus === 'holiday'): ?>
-        <p class="attendance-workflow-feedback"><?= e($row['operational_holiday']) ?> · <?= te('Staff are off on public holidays.') ?></p>
-      <?php elseif ($shiftStatus === 'pending'): ?>
-        <p class="attendance-workflow-feedback" role="status"><?= te('This attendance record is awaiting supervisor review.') ?></p>
-      <?php elseif (!$canCheckIn && $shiftStatus === 'scheduled' && $now < $row['starts_at'] - 1800): ?>
-        <p class="attendance-workflow-feedback"><?= te('Check-in opens at {time} MYT.', ['time' => attendance_clock($row['starts_at'] - 1800)]) ?></p>
+      <?php if (!$canCheckIn && !$canCheckOut): ?>
+        <p class="attendance-workflow-feedback">
+          <?php if ($shiftStatus === 'holiday'): ?><?= e($row['operational_holiday']) ?> · <?php endif; ?>
+          <?= te($nextStep, ['time' => date('j M, H:i', $row['starts_at'] - 1800)]) ?>
+        </p>
+      <?php endif; ?>
+      <?php if ($requests): ?>
+        <a class="attendance-quick-date attendance-review-link" href="#shift-reviews"><?= te(!empty($row['awaiting_reply']) ? 'Reply to your supervisor' : 'Attendance reviews') ?></a>
       <?php endif; ?>
       <?php if ($canCheckIn || $canCheckOut): ?>
         <div class="attendance-workflow">
@@ -146,7 +177,7 @@ head('My Attendance');
             <li data-attendance-step="location" <?= $canCheckOut ? 'aria-current="step"' : '' ?>><?= te('Confirm location') ?></li>
             <li data-attendance-step="submit"><?= te('Submit attendance') ?></li>
           </ol>
-          <p class="attendance-location-note"><?= te('MyPark asks your device for its current location when you submit a check-in or check-out.') ?></p>
+          <p class="attendance-location-note"><?= te($nextStep) ?></p>
       <?php endif; ?>
       <?php if ($canCheckIn): ?>
         <form id="attendance-action" tabindex="-1" method="post" class="attendance-controls" data-attendance-camera data-attendance-location data-location-accuracy="<?= e($locationAccuracy) ?>"
@@ -213,7 +244,19 @@ head('My Attendance');
         </details>
       <?php endif; ?>
     <?php elseif ($error === ''): ?>
-      <p><?= e(date('d M Y', $now)) ?> · <?= attendance_badge(!empty($todayHoliday) ? 'holiday' : 'rest') ?></p><p><?= !empty($todayHoliday) ? e($todayHoliday) . ' · ' . te('Staff are off on public holidays.') : te('You have no scheduled shift today.') ?></p>
+      <p class="attendance-workflow-feedback">
+        <?= !empty($todayHoliday) ? e($todayHoliday) . ' · ' . te('Staff are off on public holidays.') : te('You have no scheduled shift today.') ?>
+      </p>
+      <?php if ($nextShift): ?>
+        <div class="attendance-heading">
+          <div>
+            <h3><?= te('Next scheduled shift') ?></h3>
+            <p><?= e($nextShift['lot_name']) ?> · <?= e(date('D, j M Y', $nextShift['starts_at'])) ?>
+              · <?= e(attendance_break_label($nextShift['starts_at'], $nextShift['ends_at'], $nextShift['starts_at'])) ?></p>
+          </div>
+          <a class="btn btn-secondary" href="staff-attendance.php?shift=<?= e($nextShift['id']) ?>#shift-attendance"><?= te('View shift') ?></a>
+        </div>
+      <?php endif; ?>
     <?php endif; ?>
   </section>
 

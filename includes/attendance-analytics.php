@@ -73,6 +73,25 @@ function attendance_save_report_policy(PDO $db, array $actor, array $fields): st
     });
 }
 
+function attendance_public_holiday_preview(PDO $db, array $fields, string $today): array {
+    $date = $fields['holiday_date'] ?? '';
+    $name = trim($fields['holiday_name'] ?? '');
+    $remove = ($fields['action'] ?? '') === 'preview_remove_public_holiday';
+    if (!attendance_date($date) || $date < $today || $date > '9998-12-31'
+        || (!$remove && preg_match('/\A.{1,100}\z/u', $name) !== 1)) {
+        throw new RuntimeException('Enter a valid holiday date and name of up to 100 characters.', 422);
+    }
+    $previous = operational_holidays($db, $date, $date);
+    if ($remove && !isset($previous[$date])) throw new RuntimeException('Public holiday not found.', 404);
+    $start = strtotime($date);
+    $end = strtotime($date . ' +1 day');
+    $shifts = attendance_query($db, 'SELECT lot_name, COUNT(*) AS shift_count FROM attendance_shifts
+        WHERE scope = ? AND shift_date BETWEEN ? AND ? AND starts_at < ? AND ends_at > ?
+        GROUP BY lot_name ORDER BY lot_name', [vehicle_account_scope(), date('Y-m-d', $start - 86400), $date, $end, $start])->fetchAll();
+    return ['date' => $date, 'name' => $remove ? $previous[$date] : $name, 'remove' => $remove,
+        'already_free' => isset($previous[$date]), 'shifts' => $shifts];
+}
+
 function attendance_save_holiday(PDO $db, array $actor, array $fields): string {
     if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Super Admin can change reporting settings.', 403);
     $date = $fields['holiday_date'] ?? '';

@@ -62,6 +62,7 @@
           <span class="active-parking__plate"><span class="validation-sr-only"><?= te('Vehicle plate') ?> </span><?= e($session['plate']) ?></span>
           <span class="muted"><?= te(PARKING_BAY_TYPES[$bayType]) ?></span>
         </p>
+        <p class="muted"><?= te('Parking fee') ?> · RM <?= e(number_format((float)$session['fee'], 2)) ?></p>
       </div>
       <div class="active-parking__actions">
         <a class="btn" href="ticket.php?id=<?= e($session['id']) ?>"><?= te('View ticket') ?> <span aria-hidden="true">→</span></a>
@@ -73,14 +74,8 @@
             <?php endif; ?>
             <div class="active-parking__control-row">
               <?php if ($canCancel): ?>
-                <form method="post" action="dashboard.php#active-parking-title">
-                  <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
-                  <input type="hidden" name="manage_session" value="1">
-                  <input type="hidden" name="id" value="<?= e($session['id']) ?>">
-                  <button type="submit" name="action" value="cancel" class="active-parking__cancel"
-                          data-cancel-deadline="<?= e($deadline) ?>" aria-describedby="<?= e($cancelHintId) ?>"
-                          data-confirm="<?= te('Cancel parking for {plate}?', ['plate' => $session['plate']]) ?>"><?= te('Cancel session') ?></button>
-                </form>
+                <a class="btn btn-secondary active-parking__cancel" href="dashboard.php?cancel_session=<?= e($session['id']) ?>#cancel-parking"
+                   data-cancel-deadline="<?= e($deadline) ?>" aria-describedby="<?= e($cancelHintId) ?>"><?= te('Cancel session') ?></a>
               <?php endif; ?>
               <?php if ($end !== null && !$needsApproval && !parking_requires_new_booking($session, $destination)): ?>
                 <form method="post" action="dashboard.php#active-parking-title">

@@ -199,6 +199,17 @@
   const parkingTable = document.querySelector('[data-ajax-table="parking-sessions"]');
   const hasNotificationCenter = Boolean(document.querySelector('[data-notification-menu]'));
 
+  const cancelReview = document.querySelector('[data-cancel-review-deadline]');
+  if (cancelReview) {
+    const responseTime = performance.getEntriesByType('navigation')[0]?.responseStart ?? performance.now();
+    const remaining = Number(cancelReview.dataset.cancelReviewDeadline) - Number(cancelReview.dataset.serverTime);
+    setTimeout(() => {
+      if (document.activeElement === cancelReview) document.querySelector('[data-keep-parking]').focus();
+      cancelReview.disabled = true;
+      document.querySelector('[data-cancel-review-status]').textContent = translate('The 3-minute cancellation window has closed.');
+    }, Math.max(0, remaining * 1000 - (performance.now() - responseTime)));
+  }
+
   // Parking countdown timers
   const activeParking = document.querySelector('[data-active-parking]');
   const dashboardSessions = Array.from(activeParking?.querySelectorAll('[data-dashboard-parking-session]') ?? []);
@@ -246,9 +257,8 @@
       dashboardCount.textContent = translate('{count} active sessions', { count: available.length });
     }
     const cancel = next?.querySelector('[data-cancel-deadline]');
-    if (cancel && !cancel.disabled && now >= Number(cancel.dataset.cancelDeadline)) {
+    if (cancel && !cancel.hidden && now >= Number(cancel.dataset.cancelDeadline)) {
       if (document.activeElement === cancel) next.querySelector('summary').focus();
-      cancel.disabled = true;
       cancel.hidden = true;
       next.querySelector('[data-cancellation-policy]').textContent = translate('The 3-minute cancellation window has closed.');
     }
@@ -302,10 +312,9 @@
       }
 
       const cancel = parkingRow?.querySelector('[data-cancel-deadline]');
-      if (cancel && !cancel.disabled && now >= Number(cancel.dataset.cancelDeadline)) {
+      if (cancel && !cancel.hidden && now >= Number(cancel.dataset.cancelDeadline)) {
         if (document.activeElement === cancel) parkingRow.querySelector('.btn')?.focus();
-        cancel.disabled = true;
-        cancel.removeAttribute('title');
+        cancel.hidden = true;
         const policy = parkingRow.querySelector('[data-cancellation-policy]');
         policy.textContent = translate('The 3-minute cancellation window has closed.');
         policy.classList.remove('validation-sr-only');

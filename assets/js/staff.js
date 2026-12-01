@@ -207,11 +207,25 @@
       Object.entries(statuses(kind)).forEach(([value, label]) => this.status.add(new Option(translate(label), value)));
       this.status.value = this.state.status;
       this.status.addEventListener('change', () => { this.state.status = this.status.value; this.resetPage(); });
+      let maintenanceFocus;
       const clear = button(translate('Clear filters'), () => {
+        if (maintenanceFocus) maintenanceFocus.value = this.state.focus = '';
         this.state.q = this.state.status = this.search.value = this.status.value = '';
         this.resetPage(); this.search.focus();
       });
-      tools.append(this.search, this.status, clear);
+      tools.append(this.search, this.status);
+      if (kind === 'maintenance') {
+        const focus = maintenanceFocus = el('select');
+        focus.setAttribute('aria-label', translate('Maintenance follow-up'));
+        [['', 'All maintenance records'], ['urgent', 'Urgent open issues'], ['unassigned', 'Unassigned open issues']]
+          .forEach(([value,label]) => focus.add(new Option(translate(label), value)));
+        const requested = new URLSearchParams(location.search).get('focus');
+        focus.value = ['urgent', 'unassigned'].includes(requested) ? requested : '';
+        this.state.focus = focus.value;
+        focus.addEventListener('change', () => { this.state.focus = focus.value; this.resetPage(); });
+        tools.append(focus);
+      }
+      tools.append(clear);
       this.output = el('div');
       this.loading = el('p', 'staff-request-status'); this.loading.setAttribute('role', 'status'); this.loading.hidden = true;
       this.error = el('div', 'staff-error-banner'); this.error.hidden = true; this.error.setAttribute('role', 'alert');
@@ -564,6 +578,9 @@
     }
     if (evidence.status === 'no_active_session') {
       panel.append(el('p', 'staff-muted', translate('Verify the plate, location and any other parking proof before issuing a fine.')));
+    }
+    if (['active_unconfirmed', 'unverifiable'].includes(evidence.status)) {
+      panel.append(el('p', 'staff-lookup-warning', translate('Payment is unverified. Recheck the plate and location or ask a supervisor before issuing a fine.')));
     }
     return panel;
   }
@@ -967,8 +984,13 @@
     if (check.status === 'no_active_session') {
       card.append(el('p', 'staff-help', translate('Verify the plate, location and any other parking proof before issuing a fine.')));
     }
-    const create = button(translate('New Fine'), () => editRecord('fine', null, create, check.plate, check.lot_id));
-    card.append(create);
+    const unverified = ['active_unconfirmed', 'unverifiable'].includes(check.status);
+    if (unverified) {
+      card.append(el('p', 'staff-lookup-warning', translate('Payment is unverified. Recheck the plate and location or ask a supervisor before issuing a fine.')));
+    } else {
+      const create = button(translate('New Fine'), () => editRecord('fine', null, create, check.plate, check.lot_id));
+      card.append(create);
+    }
     host.append(card);
     const history = el('details', 'staff-card staff-lookup-history');
     history.append(el('summary', '', translate('View vehicle history')));

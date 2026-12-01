@@ -5,9 +5,11 @@ $currentWeek = attendance_roster_week($today, $today);
 $site = $activeLocations[$rosterLot];
 $shiftsByDay = [];
 foreach ($rosterShifts as $shift) $shiftsByDay[$shift['shift_date']][] = $shift;
-$approvedLeave = array_filter(MyParkData::$records['staff_leave_requests'] ?? [], static fn($request) =>
+$coverageShifts = array_filter($rosterShifts, static fn($shift) => isset($activeEmployees[$shift['staff_id']])
+    && !shift_operational_holiday($rosterHolidays, $shift['starts_at'], $shift['ends_at']) && !attendance_leave($shift));
+$approvedLeave = $super ? array_filter(MyParkData::$records['staff_leave_requests'] ?? [], static fn($request) =>
     $request['status'] === 'approved' && $request['start_date'] <= $weekEnd && $request['end_date'] >= $rosterWeek
-    && isset($activeEmployees[$request['staff_id']]));
+    && isset($activeEmployees[$request['staff_id']])) : [];
 ?>
 <section class="ops-panel attendance-panel weekly-roster" id="weekly-roster" aria-labelledby="weekly-roster-title">
   <div class="attendance-heading">
@@ -17,11 +19,13 @@ $approvedLeave = array_filter(MyParkData::$records['staff_leave_requests'] ?? []
     </div>
     <?php if ($canSchedule && $weekEnd >= $today): ?>
       <div class="attendance-actions">
-        <a class="btn" href="<?= e($rosterUrl . '&assign=1#shift-planner') ?>"><?= te('Add shifts') ?></a>
-        <form method="post" action="<?= e($rosterUrl) ?>#shift-plan-preview">
-          <?= attendance_fields('copy_week') ?>
-          <button class="btn btn-secondary"><?= te('Copy last week') ?></button>
-        </form>
+        <a class="btn" href="<?= e($rosterUrl . '&assign=1#shift-planner') ?>"><?= te($super ? 'Add shifts' : 'Add shift') ?></a>
+        <?php if ($super): ?>
+          <form method="post" action="<?= e($rosterUrl) ?>#shift-plan-preview">
+            <?= attendance_fields('copy_week') ?>
+            <button class="btn btn-secondary"><?= te('Copy last week') ?></button>
+          </form>
+        <?php endif; ?>
       </div>
     <?php endif; ?>
   </div>
@@ -45,7 +49,13 @@ $approvedLeave = array_filter(MyParkData::$records['staff_leave_requests'] ?? []
         href="<?= e(attendance_roster_url($page, $week, $rosterLot)) ?>#weekly-roster"><?= te($label) ?></a>
     <?php endforeach; ?>
   </nav>
-  <p class="muted"><?= te('Approved leave is shown across all locations.') ?></p>
+  <div class="roster-guide">
+    <p><strong><?= te('Needs staff') ?></strong> · <?= te('At least part of the remaining standard hours has no one scheduled to work. Open Coverage details to see which periods.') ?></p>
+    <details>
+      <summary><?= te('How coverage is checked') ?></summary>
+      <p><?= te('We check Mon–Fri 08:00–17:00 and Sat 08:00–13:00 MYT. A period is covered when at least one employee is scheduled to work throughout. Lunch breaks and approved leave do not count as work time. Sundays and public holidays are excluded.') ?></p>
+    </details>
+  </div>
   <div class="roster-day-grid">
     <?php foreach (ATTENDANCE_PLANNER_DAYS as $index => $weekday):
         $day = date('Y-m-d', strtotime($rosterWeek . " +$index days"));
@@ -55,20 +65,52 @@ $approvedLeave = array_filter(MyParkData::$records['staff_leave_requests'] ?? []
         foreach ($approvedLeave as $request) {
             if ($request['start_date'] <= $day && $request['end_date'] >= $day) $leave[$request['staff_id']] = true;
         }
-        $scheduled = 0;
-        foreach ($shifts as $shift) {
-            if (!shift_operational_holiday($rosterHolidays, $shift['starts_at'], $shift['ends_at']) && !attendance_leave($shift)) $scheduled++;
+        $scheduled = count(array_filter($coverageShifts, static fn($shift) => $shift['shift_date'] === $day));
+        $periods = [];
+        if ($day >= $today && $holiday === null && $index < 6) {
+            $hours = ['Morning' => ['08:00', '12:00'], 'Lunch period' => ['12:00', '13:00']];
+            if ($index < 5) $hours['Afternoon'] = ['13:00', '17:00'];
+            foreach ($hours as $label => [$from, $to]) {
+                $end = strtotime("$day $to");
+                if ($end <= $now) continue;
+                $start = max($now, strtotime("$day $from"));
+                $periods[] = [
+                    'label' => $label, 'from' => date('H:i', $start), 'to' => $to,
+                    'staff' => attendance_coverage_minimum($coverageShifts, $start, $end),
+                ];
+            }
         }
+        $needsStaff = in_array(0, array_column($periods, 'staff'), true);
     ?>
-      <article class="roster-day<?= $day === $today ? ' roster-day--today' : '' ?>" aria-labelledby="roster-day-<?= e($day) ?>">
+      <article id="roster-date-<?= e($day) ?>" class="roster-day<?= $day === $today ? ' roster-day--today' : '' ?>" aria-labelledby="roster-day-<?= e($day) ?>">
         <div class="roster-day-heading">
           <h3 id="roster-day-<?= e($day) ?>"><?= te($weekday) ?> <time datetime="<?= e($day) ?>"><?= e(date('j M', strtotime($day))) ?></time></h3>
-          <span class="muted"><?= te($scheduled === 1 ? '1 scheduled' : '{count} scheduled', ['count' => $scheduled]) ?></span>
+          <?php if ($day === $today): ?><span class="attendance-badge attendance-scheduled"><?= te('Today') ?></span><?php endif; ?>
         </div>
         <?php if ($holiday !== null): ?>
           <p class="roster-holiday"><?= te('Public holiday') ?> · <?= e($holiday) ?></p>
-        <?php elseif (!$shifts): ?>
-          <p class="muted"><?= te('No shifts scheduled') ?></p>
+        <?php else: ?>
+          <p class="muted"><?= te(match ($scheduled) {
+              0 => 'No shifts scheduled', 1 => '1 scheduled shift', default => '{count} scheduled shifts',
+          }, ['count' => $scheduled]) ?></p>
+          <?php if ($periods): ?>
+            <p class="roster-coverage-status<?= $needsStaff ? ' roster-coverage-status--gap' : '' ?>">
+              <?= te($needsStaff ? 'Needs staff' : 'Staff scheduled throughout') ?>
+            </p>
+            <details class="roster-coverage-details">
+              <summary><?= te('Coverage details') ?></summary>
+              <ul class="roster-coverage">
+                <?php foreach ($periods as $period): ?>
+                  <li>
+                    <span><?= te($period['label']) ?> <small><?= e($period['from'] . ' – ' . $period['to']) ?></small></span>
+                    <strong data-coverage="<?= $period['staff'] === 0 ? 'gap' : 'covered' ?>">
+                      <?= $period['staff'] === 0 ? te('Needs staff') : te('Staff scheduled throughout') ?>
+                    </strong>
+                  </li>
+                <?php endforeach; ?>
+              </ul>
+            </details>
+          <?php endif; ?>
         <?php endif; ?>
         <?php if ($shifts): ?>
           <ul class="roster-shifts">
@@ -84,7 +126,7 @@ $approvedLeave = array_filter(MyParkData::$records['staff_leave_requests'] ?? []
                 <?php endif; ?>
                 <?php if ($shiftHoliday !== null || $onLeave): ?>
                   <small><?= $shiftHoliday !== null ? te('Public holiday') . ' · ' . e($shiftHoliday) : te('Approved leave') ?></small>
-                <?php elseif (attendance_roster_editable($shift, $now) && isset($activeEmployees[$shift['staff_id']])): ?>
+                <?php elseif ($canSchedule && attendance_roster_editable($shift, $now) && isset($activeEmployees[$shift['staff_id']])): ?>
                   <a href="<?= e(attendance_roster_url($page, $rosterWeek, $rosterLot, ['edit_shift' => $shift['id']])) ?>#roster-edit"><?= te('Edit shift') ?></a>
                 <?php else: ?>
                   <a href="<?= e($page) ?>?tab=records&amp;shift=<?= e($shift['id']) ?>#record"><?= te('View shift') ?></a>
@@ -103,7 +145,7 @@ $approvedLeave = array_filter(MyParkData::$records['staff_leave_requests'] ?? []
         <?php endif; ?>
         <?php if ($canSchedule && $day >= $today && $holiday === null): ?>
           <a class="roster-day-add" href="<?= e(attendance_roster_url($page, $rosterWeek, $rosterLot, ['new_day' => $day])) ?>#shift-planner"
-            aria-label="<?= te('Add staff on {date}', ['date' => date('D, j M', strtotime($day))]) ?>"><?= te('Add staff') ?> <span aria-hidden="true">+</span></a>
+            aria-label="<?= te('Add a shift on {date}', ['date' => date('D, j M', strtotime($day))]) ?>"><?= te('Add shift') ?> <span aria-hidden="true">+</span></a>
         <?php endif; ?>
       </article>
     <?php endforeach; ?>
@@ -138,12 +180,21 @@ $approvedLeave = array_filter(MyParkData::$records['staff_leave_requests'] ?? []
       </select>
     </label>
     <div class="attendance-fields">
-      <?php foreach (['start_time' => 'Start time', 'end_time' => 'End time', 'break_start' => 'Lunch starts', 'break_end' => 'Lunch ends'] as $key => $label): ?>
+      <?php
+        $timeFields = ['start_time' => 'Start time', 'end_time' => 'End time'];
+        if ($super) $timeFields += ['break_start' => 'Lunch starts', 'break_end' => 'Lunch ends'];
+        foreach ($timeFields as $key => $label):
+      ?>
         <label><?= te($label) ?><input type="time" name="<?= e($key) ?>" value="<?= e($editInput[$key]) ?>"
           <?= str_starts_with($key, 'break') ? '' : 'required' ?>></label>
       <?php endforeach; ?>
     </div>
-    <p class="muted"><?= te('Leave both lunch fields empty when there is no scheduled break.') ?></p>
+    <?php if ($super): ?>
+      <p class="muted"><?= te('Leave both lunch fields empty when there is no scheduled break.') ?></p>
+    <?php elseif ($rosterEdit['break_starts_at'] !== null): ?>
+      <p class="muted"><?= te('Scheduled lunch break') ?> · <?= e(attendance_break_label($rosterEdit['break_starts_at'],
+          $rosterEdit['break_ends_at'], $rosterEdit['starts_at'])) ?></p>
+    <?php endif; ?>
     <button class="btn"><?= te('Save changes') ?></button>
   </form>
 </section>

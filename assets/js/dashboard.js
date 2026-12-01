@@ -116,6 +116,13 @@
   function renderAttention() {
     if (!attention) return;
     const rows = [];
+    const exceptionCount = data.summary.attendance_exceptions_today ?? 0;
+    if (exceptionCount > 0) rows.push({
+      title: translate('Attendance exceptions'),
+      detail: translate('{count} shifts need attention today', { count: exceptionCount }),
+      action: translate('Review today’s exceptions'),
+      href: 'admin/employee-attendance.php?tab=exceptions#report-rows'
+    });
     const pendingReviews = data.summary.pending_oku_reviews ?? 0;
     if (pendingReviews > 0) {
       rows.push({
@@ -425,6 +432,12 @@
       if (this.kind === 'reservations') fields.push({ key: 'city', label: 'City' }, { key: 'slot', label: 'Space' },
         { key: 'bay_label', label: translate('Parking bay type') });
       fields.forEach(c => { const value = c.key === 'fee' ? money(record.fee) : c.key === 'hours' ? duration(record.hours) : c.key === 'created_ts' ? record.created_at : record[c.key]; dl.append(el('dt', '', c.label), el('dd', '', value == null || value === '' ? '—' : value)); });
+      if (this.kind === 'accounts' && data.can_manage_accounts) {
+        const locations = record.role === 'superadmin' ? translate('All locations')
+          : (record.attendance_locations || []).join(', ') || translate('No assigned locations');
+        dl.append(el('dt', '', translate('OKU review access')), el('dd', '', translate(record.oku_review_access ? 'Granted' : 'No access')),
+          el('dt', '', translate('Attendance locations')), el('dd', '', locations));
+      }
       openDialog(this.kind === 'accounts' ? translate('Account details') : 'Reservation #' + record.id, dl, null, origin);
     }
     loadingState(value) { this.pageBusy = value; this.updateLoading(); }

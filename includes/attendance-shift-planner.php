@@ -19,14 +19,41 @@ function attendance_roster_url(string $page, string $week, int $lotId, array $ex
     return $page . '?' . http_build_query(['tab' => 'schedule', 'roster_week' => $week, 'roster_lot' => $lotId] + $extra);
 }
 
-function attendance_roster_shifts(PDO $db, int $lotId, string $week): array {
+function attendance_roster_shifts(PDO $db, int $lotId, string $week, bool $includeCarryIn = false): array {
+    $from = $includeCarryIn ? date('Y-m-d', strtotime($week . ' -1 day')) : $week;
     return attendance_query($db, 'SELECT s.id, s.staff_id, s.lot_id, s.lot_name, s.shift_date,
         s.starts_at, s.ends_at, s.break_starts_at, s.break_ends_at,
         EXISTS (SELECT 1 FROM attendance_records r WHERE r.shift_id = s.id) AS has_attendance
         FROM attendance_shifts s WHERE s.scope = ? AND s.lot_id = ? AND s.shift_date BETWEEN ? AND ?
         ORDER BY s.shift_date, s.starts_at, s.staff_id', [
-        vehicle_account_scope(), $lotId, $week, date('Y-m-d', strtotime($week . ' +6 days')),
+        vehicle_account_scope(), $lotId, $from, date('Y-m-d', strtotime($week . ' +6 days')),
     ])->fetchAll();
+}
+
+/** Minimum simultaneous staff in the period, excluding scheduled lunch. */
+function attendance_coverage_minimum(array $shifts, int $start, int $end): int {
+    $counts = [$start => 0, $end => 0];
+    foreach ($shifts as $shift) {
+        $intervals = $shift['break_starts_at'] === null ? [[$shift['starts_at'], $shift['ends_at']]] : [
+            [$shift['starts_at'], $shift['break_starts_at']], [$shift['break_ends_at'], $shift['ends_at']],
+        ];
+        foreach ($intervals as [$from, $to]) {
+            $from = max($from, $start);
+            $to = min($to, $end);
+            if ($from >= $to) continue;
+            $counts[$from] = ($counts[$from] ?? 0) + 1;
+            $counts[$to] = ($counts[$to] ?? 0) - 1;
+        }
+    }
+    ksort($counts, SORT_NUMERIC);
+    $active = 0;
+    $minimum = count($shifts);
+    foreach ($counts as $at => $change) {
+        if ($at >= $end) break;
+        $active += $change;
+        $minimum = min($active, $minimum);
+    }
+    return $minimum;
 }
 
 function attendance_roster_time_fields(array $shift): array {
@@ -48,8 +75,9 @@ function attendance_roster_editable(array $shift, int $now): bool {
 }
 
 function attendance_edit_roster_shift(PDO $db, array $actor, array $fields, int $now): string {
-    if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Super Admin can assign shifts in bulk.', 403);
+    // attendance_row limits Admins to their assigned locations. The save also checks the destination.
     $shift = attendance_row($db, $actor, attendance_int($fields['shift_id'] ?? null), evidence: false);
+    if ($actor['role'] === 'admin') unset($fields['break_start'], $fields['break_end']);
     if ($shift['starts_at'] <= $now) throw new RuntimeException('Only upcoming shifts can be edited.', 409);
     $input = ['staff_id' => $shift['staff_id'], 'shift_date' => $shift['shift_date']] + $fields;
     [$start] = attendance_shift_times($input);

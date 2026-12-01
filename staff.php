@@ -50,6 +50,13 @@ head($pages[$page]);
   </div>
   <?php if ($page === 'dashboard'): ?>
     <?php require __DIR__ . '/includes/staff-dashboard-shift.php'; ?>
+    <section class="staff-card staff-maintenance-attention" aria-labelledby="maintenance-attention">
+      <h2 id="maintenance-attention"><?= te('Maintenance follow-up') ?></h2>
+      <div class="staff-section-heading">
+        <a class="staff-button staff-secondary" href="staff.php?page=maintenance&amp;focus=urgent"><?= te('Urgent: {count}', ['count' => $snapshot['summary']['urgent_maintenance']]) ?></a>
+        <a class="staff-button staff-secondary" href="staff.php?page=maintenance&amp;focus=unassigned"><?= te('Unassigned: {count}', ['count' => $snapshot['summary']['unassigned_maintenance']]) ?></a>
+      </div>
+    </section>
     <section class="staff-stats" aria-label="Staff statistics">
       <article><span><?= te('Total fines') ?></span><strong><?= $snapshot['summary']['total_fines'] ?></strong><small><?= te('All fine records, including voids') ?></small></article>
       <article><span><?= te('Unpaid fines') ?></span><strong><?= $snapshot['summary']['unpaid_fines'] ?></strong><small><?= te('Awaiting payment') ?></small></article>

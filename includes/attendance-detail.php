@@ -14,6 +14,9 @@
   <div><dt><?= te('Working duration') ?></dt><dd><?= e(attendance_duration($row)) ?></dd></div>
 </dl>
 <?php endif; ?>
+<?php if (isset($showAttendanceEvidence) && !$showAttendanceEvidence): ?>
+  <p class="attendance-workflow-feedback"><?= te('Only supervisors assigned to this location can open the photos, GPS details, and review requests.') ?></p>
+<?php endif; ?>
 <?php if ($showAttendanceEvidence ?? true): ?>
 <?php if (!empty($staffAttendanceSummaryShown)): ?>
 <details class="attendance-details" id="attendance-locations">
@@ -92,7 +95,7 @@
 </details>
 <?php endif; ?>
 <?php if ($requests): ?>
-  <section class="attendance-reviews" aria-label="<?= te('Attendance reviews') ?>">
+  <section class="attendance-reviews" id="shift-reviews" aria-label="<?= te('Attendance reviews') ?>">
     <h3><?= te('Attendance reviews') ?></h3>
     <?php foreach ($requests as $request):
       $waiting = $request['status'] === 'pending' && $request['clarified_at'] !== null && $request['replied_at'] === null;

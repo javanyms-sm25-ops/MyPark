@@ -1,0 +1,47 @@
+<?php
+$cancelId = filter_var($_GET['cancel_session'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$cancelBooking = null;
+if ($cancelId !== false && can_cancel_own_parking()) {
+    foreach (MyParkData::$records['demo_bookings'] as $candidate) {
+        if ($candidate['id'] === $cancelId && $candidate['user_id'] === $userId) {
+            $cancelBooking = $candidate;
+            break;
+        }
+    }
+}
+$cancelDeadline = $cancelBooking === null ? null : booking_cancellation_deadline($cancelBooking);
+$cancelError = match (true) {
+    $cancelBooking === null => 'Booking not found.',
+    $cancelBooking['status'] !== 'active' => 'Only active bookings can be cancelled.',
+    $cancelDeadline === null || $cancelDeadline <= time() => PARKING_CANCELLATION_CLOSED,
+    default => '',
+};
+if ($cancelError !== '') http_response_code($cancelBooking === null ? 404 : 409);
+?>
+<section class="card parking-cancellation-review" id="cancel-parking" aria-labelledby="cancel-parking-title" tabindex="-1">
+  <h2 id="cancel-parking-title"><?= te('Review parking cancellation') ?></h2>
+  <?php if ($cancelError !== ''): ?>
+    <p role="alert"><?= te($cancelError) ?></p>
+    <a class="btn btn-secondary" href="<?= e($cancelReturn) ?>"><?= te('Back to parking') ?></a>
+  <?php else: ?>
+    <dl>
+      <div><dt><?= te('Vehicle plate') ?></dt><dd><?= e($cancelBooking['plate']) ?></dd></div>
+      <div><dt><?= te('Location') ?></dt><dd><?= e($cancelBooking['lot']) ?></dd></div>
+    </dl>
+    <p><?= te('Cancelling ends this parking session immediately.') ?></p>
+    <?php if (($cancelBooking['paid_amount_cents'] ?? round((float)$cancelBooking['fee'] * 100)) > 0): ?>
+      <p><strong><?= te('The parking fee stays charged. Your wallet balance will stay the same.') ?></strong></p>
+    <?php endif; ?>
+    <p data-cancel-review-status aria-live="polite"><?= te('You can cancel until {time}.', [
+        'time' => date('j M, g:i:s A', $cancelDeadline) . ' MYT',
+    ]) ?></p>
+    <form class="parking-cancellation-actions" method="post" action="<?= e($cancelReturn) ?>">
+      <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+      <input type="hidden" name="id" value="<?= e($cancelId) ?>">
+      <?php if (!empty($cancelFromDashboard)): ?><input type="hidden" name="manage_session" value="1"><?php endif; ?>
+      <a class="btn btn-secondary" href="<?= e($cancelReturn) ?>" data-keep-parking><?= te('Keep parking') ?></a>
+      <button type="submit" name="action" value="cancel" class="danger" data-cancel-review-deadline="<?= e($cancelDeadline) ?>"
+        data-server-time="<?= time() ?>"><?= te('Confirm cancellation') ?></button>
+    </form>
+  <?php endif; ?>
+</section>

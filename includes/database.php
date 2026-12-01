@@ -42,13 +42,15 @@ function mypark_database_error(): void {
     header_remove('Content-Disposition');
     header_remove('Content-Length');
     header('Cache-Control: no-store');
-    $message = 'MyPark could not save or load records. Check the XAMPP database and try again.';
-    if (str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/api/')) {
+    require_once __DIR__ . '/localization.php';
+    $message = t('MyPark could not connect to its records. Wait a moment and try again.');
+    if (defined('MYPARK_JSON_REQUEST') || str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/api/')) {
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['ok' => false, 'error' => $message, 'message' => $message]);
     } else {
-        header('Content-Type: text/plain; charset=utf-8');
-        echo $message;
+        header('Content-Type: text/html; charset=utf-8');
+        header('Content-Language: ' . current_language());
+        require __DIR__ . '/database-recovery.php';
     }
 }
 

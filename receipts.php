@@ -40,7 +40,9 @@ $userId = me()['id'];
 $showDetails = isset($_GET['id']);
 $showParking = !$showDetails && $category === 'parking';
 $showParkingActions = !$showDetails && in_array($category, ['all', 'parking'], true);
-$parkingUrl = $listUrl . ($showParking ? '#parking-sessions' : '#receipt-results-title');
+$parkingFilters = array_filter(ajax_table_query(), static fn(string $key): bool => str_starts_with($key, 'parking-sessions_'), ARRAY_FILTER_USE_KEY);
+$parkingListUrl = $listUrl . ($showParking && $parkingFilters ? '&' . http_build_query($parkingFilters) : '');
+$parkingUrl = $parkingListUrl . ($showParking ? '#parking-sessions' : '#receipt-results-title');
 $bayError = '';
 $from = $start->getTimestamp();
 $until = $end->modify('+1 day')->getTimestamp();
@@ -59,6 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($id === false) throw new RuntimeException('Booking not found.', 404);
         if ($action === 'cancel') {
             cancel_booking($id, $userId);
+            flash(['message' => 'Booking cancelled.', 'type' => 'success']);
         } else {
             change_parking_bay(me(), $id, $_POST['bay_type'] ?? '');
             flash('Parking bay type updated.');
@@ -95,6 +98,10 @@ head('Digital receipts');
 ?>
 <link rel="stylesheet" href="assets/css/receipts.css?v=<?= filemtime(__DIR__ . '/assets/css/receipts.css') ?>">
 <div class="receipts-page">
+  <?php if ($showParkingActions && isset($_GET['cancel_session']) && ajax_table_fragment() === null) {
+      $cancelReturn = $parkingUrl;
+      require __DIR__ . '/includes/parking-cancellation-review.php';
+  } ?>
   <?php if (!$showDetails): ?>
     <div class="receipts-hero">
       <h1><?= te('Digital receipts') ?></h1>

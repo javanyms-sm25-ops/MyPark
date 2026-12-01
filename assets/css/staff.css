@@ -201,6 +201,16 @@
 }
 .staff-field { margin-bottom: 18px; }
 .staff-help { margin: 8px 0 0; color: var(--muted-text); font-size: 11px; line-height: 18px; }
+.staff-maintenance-attention h2 { margin-top: 0; }
+.staff-maintenance-attention .staff-section-heading { justify-content: flex-start; flex-wrap: wrap; }
+.staff-lookup-warning {
+  margin-block: .65rem;
+  padding: .6rem .85rem;
+  border-inline-start: 3px solid var(--glass-warning-text);
+  border-radius: .5rem;
+  background: var(--glass-warning-bg);
+  color: var(--glass-warning-text);
+}
 .staff-field-error { margin: 6px 0 0; color: var(--red); font-size: 12px; line-height: 18px; }
 .staff-form-error, .staff-error-banner { padding: 12px; border: 1px solid var(--red); border-radius: 8px; color: var(--red); background: var(--glass-error-bg); font-size: 13px; }
 .staff-error-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
@@ -245,7 +255,17 @@
 .staff-checkbox { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; column-gap: 9px; }
 .staff-checkbox label { grid-column: 2; grid-row: 1; margin: 0; font-weight: 400; }
 .staff-checkbox input { grid-column: 1; grid-row: 1; width: 18px; height: 18px; min-height: 18px; padding: 0; margin-top: 2px; accent-color: var(--navy); }
-.staff-checkbox .staff-field-error { grid-column: 2; }
+.staff-checkbox .staff-maintenance-attention h2 { margin-top: 0; }
+.staff-maintenance-attention .staff-section-heading { justify-content: flex-start; flex-wrap: wrap; }
+.staff-lookup-warning {
+  margin-block: .65rem;
+  padding: .6rem .85rem;
+  border-inline-start: 3px solid var(--glass-warning-text);
+  border-radius: .5rem;
+  background: var(--glass-warning-bg);
+  color: var(--glass-warning-text);
+}
+.staff-field-error { grid-column: 2; }
 .staff-detail-grid { display: grid; grid-template-columns: 135px minmax(0, 1fr); gap: 12px; font-size: 13px; }
 .staff-detail-grid dt { color: var(--muted-text); }
 .staff-detail-grid dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -18,6 +18,7 @@ if ($bookingKey === null) {
 
 $booking = MyParkData::$records['demo_bookings'][$bookingKey];
 $receipt = null;
+$end = booking_expiry($booking);
 if ($booking['user_id'] === $user['id'] && $user['role'] !== 'staff') {
     require_once __DIR__ . '/includes/receipt-data.php';
     receipt_sync();
@@ -29,14 +30,16 @@ head('Parking e-ticket');
 ?>
 <div class="card ticket">
   <p class="eyebrow">MyPark SABAH</p>
-  <h1>Parking e-ticket #<?= e($booking['id']) ?></h1>
+  <h1><?= te('Parking e-ticket') ?> #<?= e($booking['id']) ?></h1>
   <div id="qr" data-text="<?= e('MyPark-SABAH|' . $booking['id'] . '|' . $booking['plate'] . '|' . $booking['lot']) ?>"></div>
   <p><b>Location:</b> <?= e($booking['lot']) ?>, <?= e($booking['city']) ?></p>
   <p><b><?= te('Parking bay type') ?></b> <?= te(PARKING_BAY_TYPES[parking_booking_bay_type($booking)]) ?></p>
-  <p><b>Vehicle:</b> <?= e($booking['plate']) ?></p>
+  <p><b><?= te('Vehicle plate') ?></b> · <?= e($booking['plate']) ?></p>
   <p><b>Member:</b> <?= e($booking['user']) ?></p>
   <p><b><?= te('Duration') ?>:</b> <?= e(parking_duration_label($booking['hours'])) ?> · <?= e($booking['created_at']) ?></p>
-  <p><b>Fee:</b> RM <?= number_format($booking['fee'], 2) ?> · <?= e($booking['status']) ?></p>
+  <p><b><?= te('Scheduled end') ?></b> · <?php if ($end !== null): ?><time datetime="<?= e(date(DATE_ATOM, $end)) ?>"><?= e(date('d M Y, H:i', $end)) ?> MYT</time><?php else: ?><?= te('End time unavailable') ?><?php endif; ?></p>
+  <p><b><?= te('Parking fee') ?></b> · RM <?= e(number_format($booking['fee'], 2)) ?></p>
+  <p><b><?= te('Status') ?></b> · <?= te(ucfirst($booking['status'])) ?></p>
   <div class="ticket-actions">
     <?php if ($receipt): ?>
       <a class="btn" href="<?= e(receipt_url($receipt)) ?>"><?= te('View receipt') ?></a>

@@ -248,6 +248,16 @@ function staff_fine_payment_record(array $fine, array $actor): ?array {
         'time' => strtotime($paidAt), 'reference' => $fine['payment_reference'] ?? '', 'void' => $fine['status'] === 'void'];
 }
 
+function staff_matches_maintenance_focus(array $record, string $focus): bool {
+    if ($focus === '') return true;
+    if ($record['status'] === 'completed') return false;
+    return match ($focus) {
+        'urgent' => ($record['priority'] ?? '') === 'urgent',
+        'unassigned' => empty($record['assignee_id']),
+        default => true,
+    };
+}
+
 function staff_snapshot(array $actor): array {
     staff_store();
     $fines = array_values(MyParkData::$records['staff_fines']);
@@ -289,6 +299,8 @@ function staff_snapshot(array $actor): array {
         'csrf' => csrf(), 'revision' => MyParkData::$records['staff_revision'],
         'summary' => ['total_fines' => count($fines), 'unpaid_fines' => count($unpaid),
             'outstanding_cents' => array_sum(array_column($unpaid, 'amount_cents')),
+            'urgent_maintenance' => count(array_filter($maintenance, static fn($r) => staff_matches_maintenance_focus($r, 'urgent'))),
+            'unassigned_maintenance' => count(array_filter($maintenance, static fn($r) => staff_matches_maintenance_focus($r, 'unassigned'))),
             'open_maintenance' => count(array_filter($maintenance, static fn($r) => $r['status'] !== 'completed'))]];
 }
 
@@ -337,6 +349,7 @@ function staff_table_page(array $snapshot, string $page, array $query): array {
         if ($plate !== '' && $record['plate_key'] !== $plate) continue;
         $total++;
         if ($status !== '' && $record['status'] !== $status) continue;
+        if ($kind === 'maintenance' && !staff_matches_maintenance_focus($record, $query['focus'] ?? '')) continue;
         if ($search !== '') {
             $searchText = match ($kind) {
                 'maintenance' => $record['code'] . ' ' . $record['title'] . ' ' . $record['location'] . ' ' . ($record['assignee_name'] ?? ''),

@@ -312,7 +312,7 @@ function foot(bool $showChatbot = true): void {
       <?php locale_client_scripts(); ?>
       <script src="assets/js/ajax-tables.js"></script>
       <script src="assets/js/toasts.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/toasts.js') ?>"></script>
-      <script src="assets/js/app.js"></script>
+      <script src="assets/js/app.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/app.js') ?>"></script>
       <?php if (me()): ?><script src="assets/js/notifications.js"></script><?php endif; ?>
       <?php if ($showChatbot): ?>
         <script src="https://cdn.botpress.cloud/webchat/v5.0/inject.js"></script>

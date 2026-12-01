@@ -549,6 +549,42 @@ button:hover,
 
 .btn.btn-secondary:hover { background: var(--light-blue); }
 
+.parking-cancellation-review {
+  max-width: 44rem;
+  margin: 0 auto 1.25rem;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  scroll-margin-top: 6rem;
+  overflow-wrap: anywhere;
+}
+.parking-cancellation-review h2 { margin-top: 0; }
+.parking-cancellation-review dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 2rem;
+  padding: .85rem 1rem;
+  background: var(--glass-control, var(--light-blue));
+  border-radius: .75rem;
+}
+.parking-cancellation-review dt { color: var(--muted-text); }
+.parking-cancellation-review dd { margin: 0; font-weight: 600; }
+.parking-cancellation-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+.parking-cancellation-actions .danger:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+body.database-recovery {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 1rem;
+}
+.database-recovery .database-recovery-card {
+  width: min(100%, 36rem);
+  margin: 0;
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+}
+.database-recovery-card h1 { margin: .45rem 0 1rem; }
+.database-recovery-brand { margin: 0; font-weight: 700; color: var(--navy); }
+.database-recovery-card .btn { margin-top: .5rem; }
+
 button:focus-visible,
 .btn:focus-visible,
 a:focus-visible {

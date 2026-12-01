@@ -42,25 +42,34 @@ try {
 $fields = ['name' => '', 'city' => '', 'address' => '', 'capacity' => '', 'zone' => $selected === null ? 'regular' : parking_lot_zone($selected),
     'oku_capacity' => 0, 'lat' => '', 'lng' => ''];
 if ($selected !== null) $fields = array_replace($fields, array_intersect_key($selected, $fields));
-if ($isPost) $fields = array_replace($fields, array_intersect_key($_POST, $fields));
+if ($isPost) $fields = array_replace($fields, array_intersect_key(array_filter($_POST, 'is_string'), $fields));
 $capacityMessage = t(OPS_PARKING_SPACES_ERROR, ['max' => number_format(OPS_MAX_PARKING_SPACES)]);
 $capacityError = $errorMessage === $capacityMessage;
 $okuCapacityError = $errorMessage === OPS_OKU_CAPACITY_ERROR;
 $zoneError = $errorMessage === OPS_LOCATION_ZONE_ERROR;
+$coordinateError = in_array($errorMessage, [OPS_LOCATION_LATITUDE_ERROR, OPS_LOCATION_LONGITUDE_ERROR], true);
+$coordinateFields = [
+    'lat' => ['Latitude', 90, OPS_LOCATION_LATITUDE_ERROR],
+    'lng' => ['Longitude', 180, OPS_LOCATION_LONGITUDE_ERROR],
+];
 $title = $editing ? 'Edit parking location' : 'Add parking location';
 $photo = $selected === null ? null : parking_location_photo_src($selected);
+$upcomingShifts = $selected === null ? 0 : (int)attendance_query(mypark_database(), 'SELECT COUNT(*) FROM attendance_shifts
+    WHERE scope = ? AND lot_id = ? AND ends_at > ?', [vehicle_account_scope(), $selected['id'], time()])->fetchColumn();
+$currentBays = $selected === null ? [] : parking_bay_counts($selected,
+    parking_occupancy_by_lot(MyParkData::$records['demo_bookings'])[$selected['id']] ?? []);
 $mapsPath = dirname(__DIR__) . '/config/maps.local.php';
 $mapsConfig = is_file($mapsPath) ? require $mapsPath : [];
 head($title);
 ?>
-<link rel="stylesheet" href="assets/css/dashboard.css">
+<link rel="stylesheet" href="assets/css/dashboard.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/dashboard.css') ?>">
 <link rel="stylesheet" href="assets/css/profile.css">
 <div class="operations-page">
   <div class="ops-location-page-links">
     <a class="btn btn-secondary" href="admin/parking-locations.php"><?= te('Back to parking locations') ?></a>
   </div>
   <h1><?= te($title) ?></h1>
-  <?php if ($errorMessage !== '' && !$capacityError && !$okuCapacityError && !$zoneError): ?><p class="error" role="alert"><?= te($errorMessage) ?></p><?php endif; ?>
+  <?php if ($errorMessage !== '' && !$capacityError && !$okuCapacityError && !$zoneError && !$coordinateError): ?><p class="error" role="alert"><?= te($errorMessage) ?></p><?php endif; ?>
   <?php if ($showForm): ?>
     <form class="card ops-location-form" id="location-form" method="post" action="<?= e($page) ?>" enctype="multipart/form-data"
           data-maps-key="<?= e(trim((string)($mapsConfig['api_key'] ?? ''))) ?>"
@@ -68,8 +77,6 @@ head($title);
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <input type="hidden" name="action" value="<?= $editing ? 'update_lot' : 'add_lot' ?>">
       <?php if ($editing): ?><input type="hidden" name="id" value="<?= e($id) ?>"><?php endif; ?>
-      <input type="hidden" name="lat" value="<?= e($fields['lat']) ?>">
-      <input type="hidden" name="lng" value="<?= e($fields['lng']) ?>">
       <section class="profile-photo-editor ops-location-photo" data-photo-drop aria-labelledby="location-photo-heading">
         <div class="profile-avatar-frame">
           <img class="profile-avatar" data-photo-preview alt="<?= te('Parking location photo') ?>"
@@ -126,21 +133,52 @@ head($title);
              data-message="<?= te(OPS_OKU_CAPACITY_ERROR) ?>"><?= $okuCapacityError ? te(OPS_OKU_CAPACITY_ERROR) : '' ?></p>
         </div>
       </div>
+      <section class="card" data-location-impact aria-labelledby="location-impact-title"
+        data-current-zone="<?= e($selected === null ? '' : parking_lot_zone($selected)) ?>"
+        data-paid-occupied="<?= e(array_sum(array_column(array_diff_key($currentBays, ['oku' => true]), 'occupied'))) ?>"
+        data-oku-occupied="<?= e($currentBays['oku']['occupied'] ?? 0) ?>">
+        <h2 id="location-impact-title"><?= te('Before you save') ?></h2>
+        <?php if ($selected !== null): ?>
+          <p><?= te('Current paid bays available: {count}', ['count' => parking_paid_bays_available($currentBays) ?? t('Capacity unavailable')]) ?>
+            · <?= te('Current OKU bays available: {count}', ['count' => $currentBays['oku']['available'] ?? t('Capacity unavailable')]) ?></p>
+        <?php endif; ?>
+        <p data-impact-availability role="status"></p>
+        <p class="hint"><?= te('Availability uses the active sessions at page load. The server checks again when you save.') ?></p>
+        <p class="hint"><?= te('Zone rates apply to new parking sessions. Existing charges stay recorded.') ?></p>
+        <?php if ($upcomingShifts): ?><p><?= te('{count} active or upcoming shifts keep their original assignment and check-in location.', ['count' => $upcomingShifts]) ?></p><?php endif; ?>
+      </section>
       <section aria-labelledby="location-position-heading">
         <h2 id="location-position-heading"><?= te('Map position') ?></h2>
         <div class="ops-place-search" data-place-search hidden>
           <div data-place-search-input></div>
           <p class="hint" data-place-search-status role="status"></p>
         </div>
-        <p class="hint" data-location-map-status role="status"><?= te('Choose a location on the map.') ?></p>
+        <p class="hint" data-location-map-status role="status"><?= te('Choose a pin on the map or enter the coordinates below.') ?></p>
         <div class="ops-location-map" data-location-map role="region" aria-label="<?= te('Parking map') ?>" hidden></div>
+        <fieldset class="ops-location-coordinates" aria-describedby="location-coordinates-help">
+          <legend><?= te('Location coordinates') ?></legend>
+          <p class="hint" id="location-coordinates-help"><?= te('Both coordinates are required. Use decimal degrees and check that they match the parking address.') ?></p>
+          <div class="ops-coordinate-fields">
+            <?php foreach ($coordinateFields as $field => [$label, $limit, $message]): ?>
+              <?php $invalid = $errorMessage === $message; ?>
+              <div>
+                <label for="location-<?= e($field) ?>"><?= te($label) ?></label>
+                <input id="location-<?= e($field) ?>" name="<?= e($field) ?>" type="number" inputmode="decimal"
+                  min="<?= -$limit ?>" max="<?= $limit ?>" step="any" value="<?= e($fields[$field]) ?>" required
+                  aria-describedby="location-coordinates-help<?= $invalid ? ' location-' . e($field) . '-error' : '' ?>"
+                  <?= $invalid ? 'aria-invalid="true"' : '' ?>>
+                <?php if ($invalid): ?><p class="field-feedback" id="location-<?= e($field) ?>-error" role="alert"><?= te($message) ?></p><?php endif; ?>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        </fieldset>
       </section>
       <div class="ops-location-submit">
         <?php if ($editing): ?><a class="btn btn-secondary" href="admin/parking-locations.php"><?= te('Cancel') ?></a><?php endif; ?>
-        <button type="submit"<?= $fields['lat'] === '' || $fields['lng'] === '' ? ' disabled' : '' ?>><?= te($editing ? 'Save changes' : 'Add location') ?></button>
+        <button type="submit"><?= te($editing ? 'Save changes' : 'Add location') ?></button>
       </div>
     </form>
   <?php endif; ?>
 </div>
-<script src="assets/js/add-parking-location.js" defer></script>
+<script src="assets/js/add-parking-location.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/add-parking-location.js') ?>" defer></script>
 <?php foot(); ?>
