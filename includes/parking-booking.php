@@ -76,7 +76,7 @@ function validate_parking_draft(array $actor, array $draft, ?int $start = null):
     $plate = null;
     if ($manual) {
         $plate = normalize_vehicle_plate($draft['plate']);
-        if ($plate === null) $errors['plate'] = 'Enter a valid plate number, for example SAB 1234.';
+        if ($plate === null) $errors['plate'] = VEHICLE_PLATE_ERROR;
     } else {
         $selected = $vehicles[$draft['vehicle_id']] ?? null;
         $plate = $selected === null ? null : normalize_vehicle_plate($selected['plate']);

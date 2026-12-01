@@ -2964,7 +2964,7 @@ body:has(> main > .faq-page) > .site-header { width: 100%; }
   text-shadow: 0 2px 12px rgb(6 18 33 / 75%);
 }
 .faq-content {
-  width: min(56rem, calc(100% - 32px));
+  width: min(90rem, calc(100% - max(32px, 8vw)));
   margin: clamp(20px, 3.5vw, 40px) auto 0;
 }
 .faq-hero__content .faq-help-title {

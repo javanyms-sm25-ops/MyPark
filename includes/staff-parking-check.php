@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/public-holidays.php';
+require_once __DIR__ . '/vehicles.php';
 
 const STAFF_FINE_REASONS = [
     'no_active_session' => 'No active parking session',
@@ -19,17 +20,15 @@ const STAFF_PARKING_CHECK_LABELS = [
 ];
 
 function staff_parking_check(mixed $plate, mixed $lotId, int $now): array {
-    $plate = is_string($plate) ? strtoupper(trim($plate)) : '';
-    $key = staff_plate_key($plate);
+    $plate = vehicle_plate_text($plate);
     $lotId = filter_var($lotId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $lot = array_column(active_parking_locations(), null, 'id')[$lotId] ?? null;
     $errors = [];
-    if (!preg_match('/\A[A-Z0-9][A-Z0-9 -]{1,14}\z/', $plate) || strlen($key) < 2) {
-        $errors['plate'] = 'Enter a valid vehicle plate.';
-    }
+    if ($plate === null) $errors['plate'] = VEHICLE_PLATE_ERROR;
     if (!$lot) $errors['lot_id'] = 'Select an existing parking location.';
     if ($errors) throw new StaffValidationException($errors);
 
+    $key = staff_plate_key($plate);
     $match = $latest = null;
     $unverifiable = false;
     foreach (MyParkData::$records['bookings'] as $booking) {

@@ -188,8 +188,10 @@
   form.addEventListener('submit', event => {
     const locationMessage = location.value ? '' : translate('Select a parking location.');
     const vehicleMessage = vehicle && !vehicle.value ? translate('Choose a saved vehicle from your account before reviewing parking.') : '';
-    const plateMessage = !manual.disabled && !/^[A-Z]{1,3}\d{1,4}[A-Z]?$/.test(plate.value.toUpperCase().replace(/\s+/g, ''))
-      ? translate('Enter a valid plate number, for example SAB 1234.') : '';
+    const manualPlate = plate.value.trim().replace(/\s+/g, ' ');
+    const validPlate = manualPlate.length <= plate.maxLength && /^[A-Za-z0-9][A-Za-z0-9 -]*$/.test(manualPlate);
+    const plateMessage = !manual.disabled && !validPlate
+      ? translate('Enter a plate of up to 20 characters using letters, numbers, spaces or hyphens.') : '';
     const hoursMessage = validHours() ? '' : document.getElementById('durationHint').textContent;
     setError('location', location, locationMessage);
     setError('vehicle', vehicleControl, vehicleMessage);

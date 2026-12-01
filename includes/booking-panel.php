@@ -110,7 +110,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     <?php endif; ?>
     <fieldset id="manualVehicle" class="manual-vehicle" <?= !$manualVehicle ? 'hidden disabled' : '' ?>>
       <?php if ($vehicles): ?><label for="plate"><?= te('Vehicle plate') ?></label><?php endif; ?>
-      <input name="plate" id="plate" value="<?= e($draft['plate']) ?>" placeholder="SAB 1234" maxlength="10" autocapitalize="characters"
+      <input name="plate" id="plate" value="<?= e($draft['plate']) ?>" placeholder="SAB 1234" maxlength="<?= VEHICLE_PLATE_MAX_LENGTH ?>" autocapitalize="characters"
         aria-describedby="bookingPlateError bookingVehicleError" <?= isset($errors['plate']) ? 'aria-invalid="true"' : '' ?> required>
       <p class="booking-error" id="bookingPlateError" <?= !isset($errors['plate']) ? 'hidden' : '' ?>><?= te($errors['plate'] ?? '') ?></p>
       <?php if ($customer): ?>
@@ -195,7 +195,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
         <input type="hidden" name="bay_type" value="<?= e($bookingContext['bay_type'] ?? '') ?>">
         <?php if ($addVehicleError): ?><p class="booking-error" role="alert"><?= te($addVehicleError) ?></p><?php endif; ?>
         <label for="booking-new-plate"><?= te('Vehicle plate') ?></label>
-        <input id="booking-new-plate" name="plate" value="<?= e($addVehicleError ? ($_POST['plate'] ?? '') : '') ?>" placeholder="SAB 1234" maxlength="20" required>
+        <input id="booking-new-plate" name="plate" value="<?= e($addVehicleError ? ($_POST['plate'] ?? '') : '') ?>" placeholder="SAB 1234" maxlength="<?= VEHICLE_PLATE_MAX_LENGTH ?>" required>
         <label for="booking-new-name"><?= te('Vehicle name (optional)') ?></label>
         <input id="booking-new-name" name="vehicle_name" value="<?= e($addVehicleError ? ($_POST['vehicle_name'] ?? '') : '') ?>" maxlength="40">
         <div class="parking-actions">

@@ -225,7 +225,7 @@ head($editingProfile ? 'Edit profile' : 'Profile');
         <input type="hidden" name="vehicle_action" value="<?= $editVehicle === null ? 'add' : 'edit' ?>">
         <?php if ($editVehicle !== null): ?><input type="hidden" name="vehicle_id" value="<?= e($editor) ?>"><?php endif; ?>
         <label for="profile-vehicle-plate"><?= te('Vehicle plate') ?></label>
-        <input id="profile-vehicle-plate" name="plate" value="<?= e($initialVehicle['plate']) ?>" placeholder="SAB 1234" maxlength="20" autocapitalize="characters" required>
+        <input id="profile-vehicle-plate" name="plate" value="<?= e($initialVehicle['plate']) ?>" placeholder="SAB 1234" maxlength="<?= VEHICLE_PLATE_MAX_LENGTH ?>" autocapitalize="characters" required>
         <label for="profile-vehicle-name"><?= te('Vehicle name (optional)') ?></label>
         <input id="profile-vehicle-name" name="vehicle_name" value="<?= e($initialVehicle['name']) ?>" maxlength="40">
         <div class="parking-actions">

@@ -44,7 +44,7 @@ if (in_array($page, ['maintenance', 'fines', 'vehicles'], true)) header('Permiss
 head($pages[$page]);
 ?>
 <div id="staff-app" data-page="<?= e($page) ?>" data-photo-max-bytes="<?= STAFF_RECORD_PHOTO_LIMIT ?>"
-     data-fine-min-cents="<?= STAFF_FINE_MIN_CENTS ?>" data-fine-max-cents="<?= STAFF_FINE_MAX_CENTS ?>">
+     data-fine-min-cents="<?= STAFF_FINE_MIN_CENTS ?>" data-fine-max-cents="<?= STAFF_FINE_MAX_CENTS ?>" data-plate-max-length="<?= VEHICLE_PLATE_MAX_LENGTH ?>">
   <div class="staff-page-heading"><div><p class="staff-eyebrow">MY PARK · SABAH</p><h1 id="staff-page-title" tabindex="-1"><?= te($page === 'dashboard' ? 'Staff dashboard' : $pages[$page]) ?></h1>
     <p class="staff-muted"><?= e(['dashboard' => 'An overview of your parking records and outstanding work.', 'fines' => 'Create and manage private parking fine records.', 'vehicles' => 'Find fine and parking records for a vehicle plate.', 'maintenance' => 'Track parking location issues from report to completion.'][$page]) ?></p></div>
   </div>
@@ -106,7 +106,7 @@ head($pages[$page]);
         <div>
           <label for="lookup-plate"><?= te('Vehicle plate') ?></label>
           <div class="table-search-field">
-            <input id="lookup-plate" name="plate" maxlength="15" autocapitalize="characters" spellcheck="false"
+            <input id="lookup-plate" name="plate" maxlength="<?= VEHICLE_PLATE_MAX_LENGTH ?>" autocapitalize="characters" spellcheck="false"
               placeholder="<?= te('Enter vehicle plate') ?>" aria-describedby="lookup-hint lookup-error"
               value="<?= e(is_string($_GET['plate'] ?? null) ? $_GET['plate'] : '') ?>" required>
           </div>

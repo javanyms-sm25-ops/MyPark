@@ -52,8 +52,8 @@ function staff_text(array $input, string $key, string $label, int $max, array &$
 
 function staff_fine_fields(array $input, ?int $existingAmountCents = null): array {
     $errors = [];
-    $plate = strtoupper(staff_text($input, 'plate', 'Vehicle plate', 15, $errors));
-    if ($plate !== '' && !preg_match('/^[A-Z0-9][A-Z0-9 -]{1,14}$/', $plate)) $errors['plate'] = 'Enter a valid vehicle plate using letters, numbers, spaces or hyphens.';
+    $plate = vehicle_plate_text($input['plate'] ?? null);
+    if ($plate === null) $errors['plate'] = VEHICLE_PLATE_ERROR;
     $violation = staff_text($input, 'violation', 'Violation type', 100, $errors);
     $notes = staff_text($input, 'notes', 'Notes', 2000, $errors, false);
     $amount = trim($input['amount'] ?? '');
@@ -337,8 +337,9 @@ function staff_table_page(array $snapshot, string $page, array $query): array {
     };
     $plate = '';
     if ($page === 'vehicles') {
-        $plate = staff_plate_key($query['plate'] ?? '');
-        if (!preg_match('/\A[A-Z0-9]{1,15}\z/', $plate)) throw new RuntimeException('Enter a valid vehicle plate.', 422);
+        $plateText = vehicle_plate_text($query['plate'] ?? null);
+        if ($plateText === null) throw new RuntimeException(VEHICLE_PLATE_ERROR, 422);
+        $plate = staff_plate_key($plateText);
     }
     $search = ajax_table_fold(trim($query['q'] ?? ''));
     $searchKey = staff_plate_key($search);

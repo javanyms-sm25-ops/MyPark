@@ -1,13 +1,31 @@
 <?php
 
-function normalize_vehicle_plate(string $value): ?string {
-    $compact = preg_replace('/\\s+/u', '', strtoupper(trim($value)));
-    if ($compact === null || !preg_match('/^([A-Z]{1,3})(\\d{1,4})([A-Z]?)$/D', $compact, $parts)) return null;
-    return $parts[1] . ' ' . $parts[2] . $parts[3];
+const VEHICLE_PLATE_MAX_LENGTH = 20;
+const VEHICLE_PLATE_ERROR = 'Enter a plate of up to 20 characters using letters, numbers, spaces or hyphens.';
+
+function vehicle_plate_text(mixed $value): ?string {
+    if (!is_string($value)) return null;
+    $plate = preg_replace('/\s+/u', ' ', strtoupper($value));
+    if ($plate === null) return null;
+    $plate = trim($plate, ' ');
+    return strlen($plate) <= VEHICLE_PLATE_MAX_LENGTH && preg_match('/\A[A-Z0-9][A-Z0-9 -]*\z/', $plate) === 1
+        ? $plate
+        : null;
+}
+
+function normalize_vehicle_plate(mixed $value): ?string {
+    $plate = vehicle_plate_text($value);
+    if ($plate === null) return null;
+
+    // Keep the display spacing used for standard plates already saved by members.
+    if (preg_match('/\A([A-Z]{1,3})([0-9]{1,4})([A-Z]?)\z/', str_replace(' ', '', $plate), $parts)) {
+        return $parts[1] . ' ' . $parts[2] . $parts[3];
+    }
+    return $plate;
 }
 
 function vehicle_plate_key(string $plate): string {
-    return preg_replace('/\\s+/u', '', strtoupper(trim($plate))) ?? '';
+    return preg_replace('/[\s-]+/u', '', strtoupper(trim($plate))) ?? '';
 }
 
 function vehicle_account_scope(): string {
@@ -92,8 +110,8 @@ function change_saved_vehicle(int $userId, array $input): array {
                 if ($selected === $id) $selected = $default;
                 $message = 'Vehicle removed.';
             } else {
-                $plate = is_string($input['plate'] ?? null) ? normalize_vehicle_plate($input['plate']) : null;
-                if ($plate === null) throw new InvalidArgumentException('Enter a valid plate number, for example SAB 1234.', 422);
+                $plate = normalize_vehicle_plate($input['plate'] ?? null);
+                if ($plate === null) throw new InvalidArgumentException(VEHICLE_PLATE_ERROR, 422);
                 $name = is_string($input['vehicle_name'] ?? '') ? trim($input['vehicle_name'] ?? '') : '';
                 $nameLength = preg_match_all('/./us', $name);
                 if ($nameLength === false || $nameLength > 40 || preg_match('/[\\x00-\\x1F\\x7F]/', $name)) {

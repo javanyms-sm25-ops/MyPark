@@ -75,7 +75,7 @@
   if (!bootstrap) return;
   let data = JSON.parse(bootstrap.textContent);
   const { create: tableRequest, pageLabel, setSearchLoading } = window.MyParkTableRequest;
-  const { page, fineMinCents, fineMaxCents } = document.getElementById('staff-app').dataset;
+  const { page, fineMinCents, fineMaxCents, plateMaxLength } = document.getElementById('staff-app').dataset;
   const money = cents => 'RM ' + (Number(cents) / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const dateFormat = new Intl.DateTimeFormat(document.documentElement.lang, { timeZone: 'Asia/Kuala_Lumpur', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
   const dateText = value => { const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date); };
@@ -632,7 +632,7 @@
       return panel;
     });
     const [vehicle, issue, evidence, review] = panels;
-    const plate = field(vehicle, 'plate', translate('Vehicle plate'), { value: plateValue, maxLength: 15, placeholder: 'SAB 1234' });
+    const plate = field(vehicle, 'plate', translate('Vehicle plate'), { value: plateValue, maxLength: Number(plateMaxLength), placeholder: 'SAB 1234' });
     plate.autocapitalize = 'characters';
     plate.spellcheck = false;
     const lots = data.locations.filter(location => !location.archived);
@@ -822,7 +822,7 @@
         fields.append(parkingEvidencePanel(record.parking_evidence));
         fields.append(el('p', '', translate(record.violation)));
       } else {
-        field(fields, 'plate', translate('Vehicle plate'), { value: record.plate, maxLength: 15 });
+        field(fields, 'plate', translate('Vehicle plate'), { value: record.plate, maxLength: Number(plateMaxLength) });
         field(fields, 'violation', translate('Violation type'), { value: record.violation, maxLength: 100 });
         field(fields, 'occurred_at', translate('Date and time (Malaysia)'), { type: 'datetime-local', value: record.occurred_at, max: localNow() });
       }

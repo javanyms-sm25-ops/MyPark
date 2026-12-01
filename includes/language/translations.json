@@ -467,7 +467,7 @@
   "Vehicle removed.": {"zh-Hans":"车辆已删除。","ms":"Kenderaan telah dibuang."},
   "Default vehicle updated.": {"zh-Hans":"默认车辆已更新。","ms":"Kenderaan lalai telah dikemas kini."},
   "Vehicle not found.": {"zh-Hans":"找不到车辆。","ms":"Kenderaan tidak ditemui."},
-  "Enter a valid plate number, for example SAB 1234.": {"zh-Hans":"请输入有效车牌，例如 SAB 1234。","ms":"Masukkan nombor plat yang sah, contohnya SAB 1234."},
+  "Enter a plate of up to 20 characters using letters, numbers, spaces or hyphens.": {"zh-Hans":"请输入最多 20 个字符的车牌，可用英文字母、数字、空格或连字符。","ms":"Masukkan nombor plat sehingga 20 aksara menggunakan huruf, nombor, ruang atau tanda sempang."},
   "Enter a vehicle name of up to 40 characters.": {"zh-Hans":"请输入不超过 40 个字符的车辆名称。","ms":"Masukkan nama kenderaan sehingga 40 aksara."},
   "This plate is already saved.": {"zh-Hans":"此车牌已保存。","ms":"Nombor plat ini sudah disimpan."},
   "Saving vehicle…": {"zh-Hans":"正在保存车辆…","ms":"Sedang menyimpan kenderaan…"},
