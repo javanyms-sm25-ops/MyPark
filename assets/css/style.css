@@ -2240,6 +2240,10 @@ main > table {
   color: var(--text);
 }
 
+.page-loading #bookingPanel > .parking-vehicle-dialog:modal {
+  visibility: visible;
+}
+
 .booking-vehicle-sheet:modal {
   overscroll-behavior: contain;
 }
@@ -2263,16 +2267,35 @@ button.ghost.booking-vehicle-sheet__close {
   font-size: 1.25rem;
 }
 
+.booking-vehicle-sheet__location {
+  margin: 4px 0;
+  font-weight: 600;
+}
+
 .booking-vehicle-sheet__help {
   margin: 4px 0 16px;
   color: var(--muted-text);
   font-size: 0.87rem;
 }
 
+.booking-vehicle-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--glass-rim);
+  border-radius: 12px;
+  background: var(--glass-control);
+  overflow-wrap: anywhere;
+}
+.booking-vehicle-summary > strong { font-size: 1.35rem; }
+.booking-vehicle-summary > small { flex-basis: 100%; color: var(--muted-text); }
+
 .booking-vehicle-choices {
   display: grid;
   gap: 8px;
-  margin: 0;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -2337,51 +2360,28 @@ button.ghost.booking-vehicle-choice[aria-pressed="true"] {
   color: var(--muted-text);
 }
 
-.booking-vehicle-preference {
-  display: flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 14px 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
+.booking-vehicle-choices[hidden],
+.booking-vehicle-summary > [hidden] {
+  display: none;
 }
 
-.booking-vehicle-preference input {
-  display: inline-grid;
-  flex: 0 0 44px;
-  align-items: center;
-  width: 44px;
-  height: 25px;
-  min-height: 0;
-  margin: 0;
-  padding: 2px;
-  background: var(--muted-text);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  appearance: none;
-  cursor: pointer;
-}
-
-.booking-vehicle-preference input:checked {
-  background: var(--navy);
-}
-
-.booking-vehicle-preference input::before {
-  width: 19px;
-  height: 19px;
-  background: var(--card);
-  border-radius: 50%;
-  content: "";
-}
-
-.booking-vehicle-preference input:checked::before {
-  justify-self: end;
-}
-
-.booking-vehicle-add {
+.booking-vehicle-continue {
   width: 100%;
+  min-height: 44px;
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+
+.booking-vehicle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.booking-vehicle-actions button {
+  flex: 1 1 auto;
+  min-height: 44px;
 }
 
 @media (max-width: 600px) {
@@ -2530,6 +2530,7 @@ button.ghost.booking-vehicle-choice[aria-pressed="true"] {
 /* Native radio controls keep duration selection keyboard accessible. */
 .duration-picker {
   min-width: 0;
+  scroll-margin-top: 7rem;
   margin: 16px 0;
   padding: 0;
   border: 0;

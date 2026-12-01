@@ -91,7 +91,8 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       <select id="savedVehicle" name="vehicle_id" aria-describedby="bookingVehicleError" <?= isset($errors['vehicle']) ? 'aria-invalid="true"' : '' ?> required>
         <option value=""><?= te('Select a saved vehicle') ?></option>
         <?php foreach ($vehicles as $vehicleId => $vehicle): ?>
-          <option value="<?= e($vehicleId) ?>" <?= (string)$vehicleId === $draft['vehicle_id'] ? 'selected' : '' ?>>
+          <option value="<?= e($vehicleId) ?>" data-plate="<?= e($vehicle['plate']) ?>" data-vehicle-name="<?= e($vehicle['name']) ?>"
+            <?= (string)$vehicleId === $defaultVehicle ? 'data-default-vehicle' : '' ?> <?= (string)$vehicleId === $draft['vehicle_id'] ? 'selected' : '' ?>>
             <?= e($vehicle['plate']) ?><?= $vehicle['name'] !== '' ? ' · ' . e($vehicle['name']) : '' ?><?= (string)$vehicleId === $defaultVehicle ? ' (' . te('Default') . ')' : '' ?>
           </option>
         <?php endforeach; ?>
@@ -145,21 +146,28 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     ?></b></p>
     <p class="hint" id="bookingHolidayHint" <?= $selectedLot && !empty($draftQuote['public_holiday']) ? '' : 'hidden' ?>>
       <?= te('Parking is free during public holiday hours.') ?></p>
-    <button type="submit"<?= $review ? ' disabled' : '' ?>><?= te('Submit') ?></button>
+    <button type="submit"<?= $review ? ' disabled' : '' ?>><?= te('Review parking details') ?></button>
   </form>
 
   <?php if ($customer): ?>
     <dialog class="parking-vehicle-dialog booking-vehicle-sheet" id="chooseVehicleDialog"
-            aria-labelledby="chooseVehicleTitle" aria-describedby="chooseVehicleHelp"
-            data-preference-key="mypark:prompt-for-vehicle:<?= e($userId) ?>"
-            <?= $_SERVER['REQUEST_METHOD'] === 'GET' && !isset($_GET['step']) && $requestedVehicle === '' && !$bookingError ? 'data-auto-prompt' : '' ?>>
+            aria-labelledby="chooseVehicleTitle" aria-describedby="chooseVehicleLocation chooseVehicleHelp"
+            <?= $_SERVER['REQUEST_METHOD'] === 'GET' && !isset($_GET['step']) && !$bookingError ? 'data-auto-prompt' : '' ?>>
       <div class="booking-vehicle-sheet__heading">
-        <h2 id="chooseVehicleTitle"><?= te('Select your vehicle') ?></h2>
+        <h2 id="chooseVehicleTitle"><?= te($vehicles ? 'Confirm your vehicle' : 'Add your vehicle') ?></h2>
         <button type="button" class="ghost booking-vehicle-sheet__close" data-close-picker aria-label="<?= te('Close') ?>">×</button>
       </div>
-      <p class="booking-vehicle-sheet__help" id="chooseVehicleHelp"><?= te('Choose the vehicle you parked at this location.') ?></p>
+      <p class="booking-vehicle-sheet__location" id="chooseVehicleLocation" hidden></p>
+      <p class="booking-vehicle-sheet__help" id="chooseVehicleHelp"><?= te($vehicles
+          ? 'Choose the vehicle you parked at this location.' : 'Save the vehicle you want to park, then confirm its plate.') ?></p>
       <?php if ($vehicles): ?>
-        <ul class="booking-vehicle-choices">
+        <div class="booking-vehicle-summary">
+          <strong data-candidate-plate></strong>
+          <span data-candidate-default class="booking-vehicle-choice__default" hidden><?= te('Default vehicle') ?></span>
+          <small data-candidate-name hidden></small>
+        </div>
+        <?php if (count($vehicles) > 1): ?>
+        <ul class="booking-vehicle-choices" id="bookingVehicleChoices" aria-label="<?= te('Saved vehicles') ?>" hidden>
           <?php foreach ($vehicles as $vehicleId => $saved): ?>
             <?php $isDefault = (string)$vehicleId === $defaultVehicle; ?>
             <li><button type="button" class="ghost booking-vehicle-choice"
@@ -176,14 +184,17 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
             </button></li>
           <?php endforeach; ?>
         </ul>
+        <?php endif; ?>
+        <button type="button" class="booking-vehicle-continue" data-confirm-vehicle><?= te('Continue') ?></button>
+        <div class="booking-vehicle-actions">
+          <?php if (count($vehicles) > 1): ?>
+            <button type="button" class="ghost" data-change-vehicle aria-expanded="false" aria-controls="bookingVehicleChoices"><?= te('Change vehicle') ?></button>
+          <?php endif; ?>
+          <button type="button" class="ghost" data-add-from-picker><?= te('Add vehicle') ?></button>
+        </div>
       <?php else: ?>
-        <p><?= te('Add your vehicle to start parking') ?></p>
+        <button type="button" class="booking-vehicle-continue" data-add-from-picker><?= te('Add vehicle') ?></button>
       <?php endif; ?>
-      <label class="booking-vehicle-preference">
-        <?= te('Always prompt me to choose a vehicle') ?>
-        <input type="checkbox" role="switch" data-prompt-for-vehicle checked>
-      </label>
-      <button type="button" class="booking-vehicle-add" data-add-from-picker><span aria-hidden="true">+</span> <?= te('Add vehicle') ?></button>
     </dialog>
     <dialog class="parking-vehicle-dialog" id="bookingVehicleDialog" aria-labelledby="bookingVehicleDialogTitle" <?= $addVehicleError ? 'data-reopen' : '' ?>>
       <h2 id="bookingVehicleDialogTitle"><?= te('Add vehicle') ?></h2>

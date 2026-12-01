@@ -52,6 +52,7 @@
   const bayAvailability = document.getElementById('bookingBayAvailability');
   const vehicle = document.getElementById('savedVehicle');
   let vehicleControl = vehicle;
+  let confirmVehicleBeforeSubmit;
   const manual = document.getElementById('manualVehicle');
   const plate = document.getElementById('plate');
   const saveVehicle = manual.querySelector('[name="save_vehicle"]');
@@ -186,6 +187,10 @@
   updateVehicleFields();
 
   form.addEventListener('submit', event => {
+    if (confirmVehicleBeforeSubmit?.()) {
+      event.preventDefault();
+      return;
+    }
     const locationMessage = location.value ? '' : translate('Select a parking location.');
     const vehicleMessage = vehicle && !vehicle.value ? translate('Choose a saved vehicle from your account before reviewing parking.') : '';
     const manualPlate = plate.value.trim().replace(/\s+/g, ' ');
@@ -225,24 +230,39 @@
     const picker = document.getElementById('chooseVehicleDialog');
     const trigger = document.getElementById('chooseBookingVehicle');
     const choiceText = trigger.querySelector('#bookingVehicleValue');
-    const prompt = picker.querySelector('[data-prompt-for-vehicle]');
     const choices = picker.querySelectorAll('[data-select-vehicle]');
+    const choiceList = picker.querySelector('#bookingVehicleChoices');
+    const changeChoice = picker.querySelector('[data-change-vehicle]');
+    const confirmChoice = picker.querySelector('[data-confirm-vehicle]');
+    const addChoice = picker.querySelector('[data-add-from-picker]');
+    const locationText = picker.querySelector('#chooseVehicleLocation');
+    const candidatePlate = picker.querySelector('[data-candidate-plate]');
+    const candidateDefault = picker.querySelector('[data-candidate-default]');
+    const candidateName = picker.querySelector('[data-candidate-name]');
     const placeholder = choiceText.textContent;
-    const preferenceKey = picker.dataset.preferenceKey;
-
-    try {
-      prompt.checked = localStorage.getItem(preferenceKey) !== 'off';
-    } catch (_) { /* The switch still works for this page. */ }
-
-    prompt.addEventListener('change', () => {
-      try {
-        localStorage.setItem(preferenceKey, prompt.checked ? 'on' : 'off');
-      } catch (_) { /* The switch still works for this page. */ }
-    });
+    let candidate = '';
+    let returnToPicker = dialog.hasAttribute('data-reopen') && Boolean(location.value);
+    let needsConfirmation = Boolean(location.value) && (picker.hasAttribute('data-auto-prompt') || returnToPicker);
 
     function renderVehicleChoice() {
       choiceText.textContent = vehicle.value ? vehicle.selectedOptions[0].textContent.trim() : placeholder;
-      choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice.dataset.selectVehicle === vehicle.value)));
+    }
+
+    function showChoices(visible) {
+      if (!choiceList) return;
+      choiceList.hidden = !visible;
+      changeChoice.setAttribute('aria-expanded', String(visible));
+    }
+
+    function previewVehicle(id) {
+      candidate = id;
+      const option = Array.from(vehicle.options).find(entry => entry.value === id);
+      candidatePlate.textContent = option.dataset.plate;
+      candidateDefault.hidden = !option.hasAttribute('data-default-vehicle');
+      candidateName.hidden = !option.dataset.vehicleName;
+      candidateName.textContent = option.dataset.vehicleName;
+      confirmChoice.textContent = translate('Continue with {plate}', { plate: option.dataset.plate });
+      choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice.dataset.selectVehicle === candidate)));
     }
 
     vehicleControl = trigger;
@@ -256,26 +276,63 @@
     renderVehicleChoice();
     vehicle.addEventListener('change', renderVehicleChoice);
 
-    function promptForVehicle() {
-      if (prompt.checked && location.value && !reviewDialog && !dialog.open && !picker.open) picker.showModal();
+    function openPicker() {
+      if (reviewDialog || dialog.open || picker.open) return false;
+      locationText.hidden = !location.value;
+      locationText.textContent = location.value
+        ? translate('Parking at {location}', { location: location.selectedOptions[0].textContent.trim() }) : '';
+      showChoices(false);
+      if (confirmChoice) {
+        const firstVehicle = vehicle.options[1].value;
+        previewVehicle(vehicle.value || firstVehicle);
+      }
+      picker.showModal();
+      (confirmChoice ?? addChoice).focus();
+      return true;
     }
 
-    trigger.addEventListener('click', () => picker.showModal());
+    confirmVehicleBeforeSubmit = () => needsConfirmation && openPicker();
+    trigger.addEventListener('click', openPicker);
     picker.querySelector('[data-close-picker]').addEventListener('click', () => picker.close());
-    picker.querySelector('[data-add-from-picker]').addEventListener('click', () => {
+    addChoice.addEventListener('click', () => {
+      returnToPicker = true;
       picker.close();
       openAddVehicle();
     });
+    dialog.addEventListener('close', () => {
+      if (returnToPicker) openPicker();
+      returnToPicker = false;
+    });
+    changeChoice?.addEventListener('click', () => {
+      const visible = choiceList.hidden;
+      showChoices(visible);
+      if (visible) choiceList.querySelector('[aria-pressed="true"]').focus();
+    });
     choices.forEach(choice => {
       choice.addEventListener('click', () => {
-        vehicle.value = choice.dataset.selectVehicle;
-        vehicle.dispatchEvent(new Event('change', { bubbles: true }));
-        picker.close();
-        trigger.focus();
+        previewVehicle(choice.dataset.selectVehicle);
+        showChoices(false);
+        confirmChoice.focus();
       });
     });
-    location.addEventListener('change', promptForVehicle);
-    if (picker.hasAttribute('data-auto-prompt')) promptForVehicle();
+    confirmChoice?.addEventListener('click', () => {
+      vehicle.value = candidate;
+      vehicle.dispatchEvent(new Event('change', { bubbles: true }));
+      needsConfirmation = false;
+      picker.close();
+      if (location.value) {
+        const duration = usingCustom ? hours : durationPicker.querySelector('input:checked');
+        duration?.focus({ preventScroll: true });
+        durationPicker.scrollIntoView({ block: 'start' });
+      } else {
+        location.focus();
+      }
+    });
+    location.addEventListener('change', () => {
+      needsConfirmation = Boolean(location.value);
+      if (needsConfirmation) openPicker();
+    });
+    if (needsConfirmation) openPicker();
   }
 
   if (!summaryError.hidden) {
