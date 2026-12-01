@@ -599,7 +599,7 @@
       const session = evidence.session;
       panel.append(el('p', '', translate('Related parking session') + ' #' + session.id + ' · '
         + translate(session.status) + ' · ' + dateText(session.start * 1000) + ' – ' + dateText(session.end * 1000) + ' MYT'));
-      if (session.paid_cents != null) panel.append(el('p', '', translate('Parking payment recorded') + ' · ' + money(session.paid_cents)));
+      if (session.paid_cents != null && !session.covered_by_pass) panel.append(el('p', '', translate('Parking payment recorded') + ' · ' + money(session.paid_cents)));
     }
     if (evidence.status === 'no_active_session') {
       panel.append(el('p', 'staff-muted', translate('Verify the plate, location and any other parking proof before issuing a fine.')));
@@ -1000,7 +1000,7 @@
       ['Checked at', dateText(check.checked_at * 1000) + ' MYT'],
       ['Unpaid fines', String(unpaid.count)]
     ];
-    if (['paid', 'oku', 'active_unconfirmed'].includes(check.status) && check.session) {
+    if (['paid', 'oku', 'parking_pass', 'active_unconfirmed'].includes(check.status) && check.session) {
       fields.push(['Parking ends', dateText(check.session.end * 1000) + ' MYT']);
     }
     fields.forEach(([label, value]) => facts.append(el('dt', '', translate(label)), el('dd', '', value)));

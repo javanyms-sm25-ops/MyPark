@@ -12,6 +12,14 @@ const MYPARK_TABLES = [
         'number' => 'hours fee',
         'text' => 'user lot city slot plate vehicle_id bay_type booked_bay_type status created_at receipt_id',
     ]],
+    'parking_pass_plan' => ['parking_pass_plan', 'plan_key', null, null, [
+        'int' => 'price_cents revision updated_at updated_by',
+        'bool' => 'on_sale',
+    ]],
+    'parking_passes' => ['parking_passes', 'pass_id', null, null, [
+        'int' => 'user_id price_cents purchased_at starts_at ends_at',
+        'text' => 'plate',
+    ]],
     'wallets' => ['wallets', 'user_id', null, null, [
         'number' => 'balance',
         'text' => 'pin_hash',
@@ -85,6 +93,7 @@ const MYPARK_TABLES = [
 const MYPARK_NATURAL_KEYS = [
     'lots' => ['id', 'int'],
     'bookings' => ['id', 'int'],
+    'parking_passes' => ['id', 'text'],
     'staff_fines' => ['id', 'int'],
     'staff_maintenance' => ['id', 'int'],
     'staff_leave_requests' => ['id', 'int'],
@@ -288,9 +297,11 @@ function mypark_wallet_fields(array $wallets, string $field): array {
 }
 
 function mypark_wallet_main(array $wallets): array {
-    foreach ($wallets as &$wallet) unset($wallet['transactions'], $wallet['pin_attempts']);
-    unset($wallet);
-    return $wallets;
+    $main = [];
+    foreach ($wallets as $userId => $wallet) {
+        $main[$userId] = array_diff_key($wallet, ['transactions' => true, 'pin_attempts' => true]);
+    }
+    return $main;
 }
 
 function mypark_location_main(array $locations): array {
@@ -330,4 +341,3 @@ function mypark_collection_save(PDO $db, string $workspace, string $collection, 
         }
     }
 }
-

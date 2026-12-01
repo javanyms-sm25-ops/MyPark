@@ -4,6 +4,7 @@ const RECEIPT_TYPES = [
     'parking' => 'Parking',
     'compound' => 'Compounds',
     'topup' => 'Wallet top-ups',
+    'parking_pass' => 'Parking passes',
 ];
 
 const RECEIPT_WINDOW_DAYS = 30;
@@ -66,7 +67,7 @@ function receipt_money(int $cents): string {
 function receipt_amount_label(array $receipt): string {
     return match ($receipt['type']) {
         'parking' => isset($receipt['details']['Payment method']) ? 'Amount paid' : 'Parking fee',
-        'compound' => 'Amount paid',
+        'compound', 'parking_pass' => 'Amount paid',
         'topup' => 'Amount added',
     };
 }
@@ -75,7 +76,9 @@ function receipt_payment_note(array $receipt): string {
     $method = $receipt['details']['Payment method'] ?? null;
     $paid = $method !== null;
     return match ($receipt['type']) {
-        'parking' => $paid ? 'Paid with MyPark wallet.' : 'No payment was collected.',
+        'parking' => $method === 'Monthly parking pass' ? 'Covered by monthly parking pass'
+            : ($paid ? 'Paid with MyPark wallet.' : 'No payment was collected.'),
+        'parking_pass' => 'Paid with MyPark wallet.',
         'topup' => match ($method) {
             'Demo credit or debit card', 'Simulated credit or debit card' => 'Simulated card top-up. No money was charged.',
             null => 'Test transaction.',
@@ -91,6 +94,7 @@ function receipt_title(array $receipt): string {
         'parking' => 'Parking booking',
         'compound' => 'Compound payment',
         'topup' => 'Wallet top-up',
+        'parking_pass' => 'Monthly parking pass',
     };
 }
 
@@ -164,6 +168,7 @@ function receipt_sync(): void {
             'Duration' => (float)$booking['hours'] === 0.5 ? '30 minutes' : $booking['hours'] . ($booking['hours'] === 1 ? ' hour' : ' hours'),
         ];
         if (($booking['paid_amount_cents'] ?? 0) > 0) $details['Payment method'] = 'MyPark wallet';
+        if (!empty($booking['parking_pass_id'])) $details['Payment method'] = 'Monthly parking pass';
         receipt_add($booking, $booking['user_id'], 'parking', (int) round($booking['fee'] * 100), $details, $oldest);
     }
     unset($booking);
@@ -172,7 +177,8 @@ function receipt_sync(): void {
     foreach (MyParkData::$records['wallets'] as $userId => &$wallet) {
         foreach ($wallet['transactions'] as &$transaction) {
             if (($transaction['status'] ?? '') !== 'paid' || ($transaction['type'] ?? '') === 'parking') continue;
-            $type = ($transaction['type'] ?? 'topup') === 'compound' ? 'compound' : 'topup';
+            $type = $transaction['type'] ?? 'topup';
+            if (!isset(RECEIPT_TYPES[$type])) $type = 'topup';
             $details = $type === 'compound' ? [
                 'Compound number' => $transaction['compound'],
                 'Payment reference' => $transaction['reference'],
@@ -182,6 +188,11 @@ function receipt_sync(): void {
                 'Payment method' => in_array($transaction['method'] ?? null, ['simulated_card', 'demo_card'], true)
                     ? 'Simulated credit or debit card' : 'PayPal Sandbox',
             ] : []);
+            if ($type === 'parking_pass') {
+                $details = ['Payment reference' => $transaction['reference'], 'Vehicle plate' => $transaction['plate'],
+                    'Payment method' => 'MyPark wallet', 'Valid from' => receipt_time($transaction['starts_at']),
+                    'Valid until' => receipt_time($transaction['ends_at'])];
+            }
             if ($type === 'compound' && !empty($transaction['plate'])) {
                 $details['Vehicle plate'] = $transaction['plate'];
             }

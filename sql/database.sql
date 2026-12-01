@@ -155,6 +155,35 @@ CREATE TABLE IF NOT EXISTS bookings (
     FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS parking_pass_plan (
+    plan_key VARBINARY(32) NOT NULL,
+    price_cents INT UNSIGNED NOT NULL,
+    on_sale TINYINT UNSIGNED NOT NULL CHECK (on_sale IN (0, 1)),
+    revision BIGINT UNSIGNED NOT NULL,
+    updated_at BIGINT NOT NULL,
+    updated_by BIGINT UNSIGNED NOT NULL,
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    position INT UNSIGNED NOT NULL,
+    metadata JSON NULL,
+    PRIMARY KEY (workspace_id, plan_key),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS parking_passes (
+    pass_id VARBINARY(32) NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
+    plate VARCHAR(128) NOT NULL,
+    price_cents INT UNSIGNED NOT NULL,
+    purchased_at BIGINT NOT NULL,
+    starts_at BIGINT NOT NULL,
+    ends_at BIGINT NOT NULL CHECK (ends_at > starts_at),
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    position INT UNSIGNED NOT NULL,
+    metadata JSON NULL,
+    PRIMARY KEY (workspace_id, pass_id),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS parking_notifications (
     `notification_id` VARBINARY(32) NOT NULL,
     `user_id` BIGINT UNSIGNED NOT NULL,

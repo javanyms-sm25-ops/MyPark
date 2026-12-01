@@ -39,6 +39,7 @@ head('Parking e-ticket');
   <p><b><?= te('Duration') ?>:</b> <?= e(parking_duration_label($booking['hours'])) ?> · <?= e($booking['created_at']) ?></p>
   <p><b><?= te('Scheduled end') ?></b> · <?php if ($end !== null): ?><time datetime="<?= e(date(DATE_ATOM, $end)) ?>"><?= e(date('d M Y, H:i', $end)) ?> MYT</time><?php else: ?><?= te('End time unavailable') ?><?php endif; ?></p>
   <p><b><?= te('Parking fee') ?></b> · RM <?= e(number_format($booking['fee'], 2)) ?></p>
+  <?php if (!empty($booking['parking_pass_id'])): ?><p><b><?= te('Covered by monthly parking pass') ?></b></p><?php endif; ?>
   <p><b><?= te('Status') ?></b> · <?= te(ucfirst($booking['status'])) ?></p>
   <div class="ticket-actions">
     <?php if ($receipt): ?>

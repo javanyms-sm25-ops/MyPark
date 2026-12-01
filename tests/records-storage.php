@@ -22,17 +22,25 @@ try {
     $id = str_repeat('a', 32);
     $proof = str_repeat('P', 400000);
     $photo = 'data:image/png;base64,' . str_repeat('A', 1500000);
+    $passId = 'MP-0123456789ABCDEF';
+    $pass = ['id' => $passId, 'user_id' => 4, 'plate' => 'TEST 1', 'price_cents' => 20000,
+        'purchased_at' => 1796101200, 'starts_at' => 1796101200, 'ends_at' => 1798693200];
+    $passPlan = ['price_cents' => 28000, 'on_sale' => false, 'revision' => 1, 'updated_at' => 1796104800, 'updated_by' => 1];
     $booking = [
         'id' => 41, 'user_id' => 4, 'lot_id' => 7, 'plate' => 'TEST 1', 'lot' => 'Example lot',
         'hours' => 0.5, 'fee' => 0.5, 'paid_amount_cents' => 50, 'status' => 'active',
         'created_at' => '2026-12-01 21:00', 'expires_at' => 1796122800,
     ];
+    $coveredBooking = array_replace($booking, ['id' => 42, 'fee' => 0.0, 'paid_amount_cents' => 0,
+        'parking_pass_id' => $passId, 'status' => 'completed']);
     $wallet = [
         'balance' => 29.50, 'pin_hash' => password_hash('123456', PASSWORD_DEFAULT),
         'pin_attempts' => ['payment' => ['count' => 1, 'until' => 1796122800]],
         'transactions' => [
             ['type' => 'topup', 'amount' => 10.50, 'status' => 'paid', 'reference' => 'example-topup'],
             ['type' => 'parking', 'amount' => 0.50, 'status' => 'paid', 'booking_id' => 41],
+            ['type' => 'parking_pass', 'amount' => 200.00, 'status' => 'paid', 'reference' => $passId,
+                'starts_at' => $pass['starts_at'], 'ends_at' => $pass['ends_at']],
         ],
     ];
     $receipt = ['id' => 'DEMO', 'type' => 'parking', 'at' => 1796122800, 'amount_cents' => 50, 'details' => ['Vehicle plate' => 'TEST 1']];
@@ -43,6 +51,9 @@ try {
     $legacy = [
         ['demo_lots', 'lot-key', $location],
         ['demo_bookings', '0', $booking],
+        ['demo_bookings', '1', $coveredBooking],
+        ['parking_pass_plan', 'current', $passPlan],
+        ['parking_passes', $passId, $pass],
         ['demo_wallets', '4', $wallet],
         ['demo_receipts', '4', ['DEMO' => $receipt]],
         ['demo_reviews', '0', ['user_id' => 4, 'rating' => 5, 'review' => '测试资料']],
@@ -82,20 +93,30 @@ try {
     expect_record((int)$db->query("SELECT COUNT(*) FROM mypark_record_parts WHERE workspace_id = 'records-fixture'")->fetchColumn() === 0, 'Migration left old split payloads.');
     expect_record(mypark_collection_load($db, $workspace, 'lots')[7] == $location, 'Location photo or metadata changed.');
     expect_record(mypark_collection_load($db, $workspace, 'wallets')[4] == $wallet, 'Wallet did not round-trip.');
+    expect_record(mypark_collection_load($db, $workspace, 'parking_pass_plan')['current'] == $passPlan, 'Pass plan did not round-trip.');
+    expect_record(mypark_collection_load($db, $workspace, 'parking_passes')[$passId] == $pass, 'Paid pass did not round-trip.');
+    expect_record(mypark_collection_load($db, $workspace, 'bookings')[42]['parking_pass_id'] === $passId, 'Booking lost its pass reference.');
     expect_record(mypark_collection_load($db, $workspace, 'receipts')[4]['DEMO'] == $receipt, 'Receipt did not round-trip.');
     expect_record(mypark_table_load($db, $workspace, 'workspace_counters')['last_booking_id'] === 41, 'Booking counter lost.');
-    expect_record((int)$db->query("SELECT COUNT(*) FROM wallet_transactions WHERE workspace_id = 'records-fixture' AND user_id = 4")->fetchColumn() === 2, 'Wallet transactions must be recorded individually.');
+    expect_record((int)$db->query("SELECT COUNT(*) FROM wallet_transactions WHERE workspace_id = 'records-fixture' AND user_id = 4")->fetchColumn() === 3, 'Wallet transactions must be recorded individually.');
     expect_record((int)$db->query("SELECT SUM(OCTET_LENGTH(bytes)) FROM oku_proof_photos WHERE workspace_id = 'records-fixture'")->fetchColumn() === strlen($proof), 'OKU proof did not move.');
     expect_record($db->query("SELECT account_email FROM pending_registrations WHERE workspace_id = 'records-fixture'")->fetchColumn() === 'fixture@example.test', 'Pending registration columns not populated.');
     echo 'PASS all legacy collections migrate and dedicated tables preserve data.' . PHP_EOL;
 
     $old = mypark_collection_load($db, $workspace, 'wallets');
     $new = $old;
-    $new[4]['balance'] -= 1;
-    $new[4]['transactions'][] = ['type' => 'parking', 'amount' => 1, 'status' => 'paid', 'booking_id' => 42];
-    unset($new[4]['pin_attempts']);
+    // Wallet pages keep a reference while reading the balance and issuing receipts.
+    $currentWallet =& $new[4];
+    $currentWallet['balance'] -= 1;
+    $currentWallet['transactions'][] = ['type' => 'parking', 'amount' => 1, 'status' => 'paid', 'booking_id' => 43];
+    unset($currentWallet['pin_attempts']);
+    $expectedTransactions = $currentWallet['transactions'];
     mypark_collection_save($db, $workspace, 'wallets', $old, $new);
-    expect_record(mypark_collection_load($db, $workspace, 'wallets') == $new, 'Wallet change or PIN counter reset was lost.');
+    expect_record($currentWallet['transactions'] === $expectedTransactions, 'Saving removed transactions from the referenced wallet.');
+    $savedWallets = mypark_collection_load($db, $workspace, 'wallets');
+    expect_record($savedWallets[4]['transactions'] == $expectedTransactions, 'Existing wallet entries were lost.');
+    expect_record($savedWallets == $new, 'Wallet change or PIN counter reset was lost.');
+    unset($currentWallet);
     mypark_collection_save($db, $workspace, 'lots', ['lot-key' => $location], []);
     expect_record((int)$db->query("SELECT COUNT(*) FROM parking_location_photo_parts WHERE workspace_id = 'records-fixture'")->fetchColumn() === 0, 'Deleting a location left photo data.');
     echo 'PASS new writes update the ledger and photo cleanup works.' . PHP_EOL;

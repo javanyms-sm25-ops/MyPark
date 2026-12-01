@@ -1,0 +1,186 @@
+<?php
+require __DIR__ . '/includes/bootstrap.php';
+require_customer_wallet();
+require_once __DIR__ . '/includes/parking-pass.php';
+require_once __DIR__ . '/includes/receipt-data.php';
+
+header('Cache-Control: private, no-store');
+$actor = me();
+$userId = $actor['id'];
+$wallet = wallet();
+$plan = parking_pass_plan();
+$now = time();
+$error = '';
+$review = parking_pass_pending_review($userId, $now);
+$showReview = ($_GET['review'] ?? '') === '1';
+$selection = '';
+
+try {
+    $vehicles = saved_vehicle_state($userId);
+    $selection = $vehicles['selected_id'] ?? '';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        check_csrf();
+        $action = $_POST['action'] ?? '';
+        if ($action === 'review_pass') {
+            unset($_SESSION['parking_pass_reviews'][$userId]);
+            $selection = $_POST['vehicle_id'] ?? '';
+            $quote = parking_pass_quote($actor, $selection, $now);
+            $_SESSION['parking_pass_reviews'][$userId] = [
+                'vehicle_id' => $selection, 'quote' => $quote, 'token' => bin2hex(random_bytes(32)),
+                'expires_at' => $now + PARKING_PASS_REVIEW_SECONDS,
+            ];
+            header('Location: parking-pass.php?review=1#pass-purchase', true, 303);
+            exit;
+        }
+        if ($action !== 'buy_pass') throw new RuntimeException('Invalid request.', 400);
+        $showReview = true;
+        if (!$review || !hash_equals($review['token'], $_POST['review_token'] ?? '')) {
+            throw new RuntimeException('Your pass review expired. Review the purchase again.', 409);
+        }
+        $pass = parking_pass_purchase($actor, $review, $_POST['wallet_pin'] ?? '');
+        unset($_SESSION['parking_pass_reviews'][$userId]);
+        flash(['message' => $pass['starts_at'] > $now ? 'Your monthly pass renewal is confirmed.' : 'Your monthly parking pass is active.', 'type' => 'success']);
+        header('Location: parking-pass.php#my-parking-pass', true, 303);
+        exit;
+    } elseif ($showReview) {
+        if (!$review) throw new RuntimeException('Your pass review expired. Review the purchase again.', 409);
+        if (parking_pass_quote($actor, $review['vehicle_id'], $now) !== $review['quote']) {
+            throw new RuntimeException(PARKING_PASS_REVIEW_CHANGED, 409);
+        }
+    }
+} catch (RuntimeException $failure) {
+    http_response_code($failure->getCode());
+    $error = $failure->getMessage();
+    if (!$failure instanceof WalletPinException) $showReview = false;
+}
+$quote = $showReview ? ($review['quote'] ?? null) : null;
+$terms = parking_pass_member_terms($userId);
+$active = $upcoming = null;
+foreach ($terms as $term) {
+    $status = parking_pass_status($term, $now);
+    if ($status === 'active') $active = $term;
+    if ($status === 'upcoming') $upcoming = $term;
+}
+$options = $vehicles['vehicles'] ?? [];
+if ($active) {
+    $options = array_filter($options, static fn(array $vehicle): bool =>
+        vehicle_plate_key($vehicle['plate']) === vehicle_plate_key($active['plate']));
+}
+$balanceCents = (int)round($wallet['balance'] * 100);
+$shortfall = $quote ? max(0, $quote['price_cents'] - $balanceCents) : 0;
+receipt_sync();
+$passReceipts = [];
+foreach (MyParkData::$records['receipts'][$userId] ?? [] as $receipt) {
+    if ($receipt['type'] === 'parking_pass') $passReceipts[$receipt['details']['Payment reference']] = $receipt;
+}
+head('Monthly parking pass');
+?>
+<link rel="stylesheet" href="assets/css/parking-pass.css?v=<?= filemtime(__DIR__ . '/assets/css/parking-pass.css') ?>">
+<div class="parking-pass-page">
+  <header class="parking-pass-hero card">
+    <div>
+      <h1><?= te('Monthly parking pass') ?></h1>
+      <p><?= te('Park at any MyPark location for one upfront payment with a saved vehicle.') ?></p>
+    </div>
+    <?php if ($plan['on_sale']): ?>
+      <div class="pass-hero-price"><strong><?= e(receipt_money($plan['price_cents'])) ?></strong><span><?= te('per 30 days') ?></span></div>
+    <?php endif; ?>
+  </header>
+
+  <div class="pass-panels">
+    <section class="card pass-panel" id="my-parking-pass" aria-labelledby="my-pass-title">
+      <h2 id="my-pass-title"><?= te('My parking pass') ?></h2>
+      <?php if ($active): ?>
+        <span class="pass-badge" data-pass-status="active"><?= te('Active') ?></span>
+        <dl class="pass-summary">
+          <div><dt><?= te('Vehicle plate') ?></dt><dd><?= e($active['plate']) ?></dd></div>
+          <div><dt><?= te('Covered until') ?></dt><dd><?= e(parking_pass_time($upcoming['ends_at'] ?? $active['ends_at'])) ?></dd></div>
+        </dl>
+        <?php if ($upcoming): ?>
+          <p class="pass-note"><?= te('Your next 30 days are paid for. Renewal starts on {start}.', ['start' => parking_pass_time($upcoming['starts_at'])]) ?></p>
+        <?php endif; ?>
+        <a href="find_parking.php" class="btn"><?= te('Find parking') ?></a>
+      <?php else: ?>
+        <p class="muted"><?= te('You have no active parking pass.') ?></p>
+      <?php endif; ?>
+      <h3><?= te('How it works') ?></h3>
+      <ul class="pass-benefits">
+        <li><?= te('Use available Zone A or Zone B bays at any MyPark location.') ?></li>
+        <li><?= te('Start a session each time you park. The session must finish before your pass expires.') ?></li>
+        <li><?= te('Renew when you’re ready. Passes never renew automatically.') ?></li>
+      </ul>
+    </section>
+
+    <section class="card pass-panel" id="pass-purchase" aria-labelledby="pass-purchase-title">
+      <h2 id="pass-purchase-title"><?= te($quote ? 'Review pass purchase' : ($active ? 'Renew parking pass' : 'Buy a parking pass')) ?></h2>
+      <?php if ($error !== ''): ?><p class="error" role="alert" id="pass-error"><?= te($error) ?></p><?php endif; ?>
+      <?php if ($quote): ?>
+        <dl class="pass-summary pass-summary--review">
+          <div><dt><?= te('Vehicle plate') ?></dt><dd><?= e($quote['plate']) ?></dd></div>
+          <div><dt><?= te('Pass starts') ?></dt><dd><?= $quote['renewal_at'] ? e(parking_pass_time($quote['renewal_at'])) : te('As soon as you pay') ?></dd></div>
+          <div><dt><?= te('Valid for') ?></dt><dd><?= te('30 days') ?></dd></div>
+          <div><dt><?= te('Wallet balance') ?></dt><dd><?= e(receipt_money($balanceCents)) ?></dd></div>
+          <div class="pass-summary__total"><dt><?= te('Total to pay') ?></dt><dd><?= e(receipt_money($quote['price_cents'])) ?></dd></div>
+        </dl>
+        <?php if ($shortfall): ?>
+          <p class="pass-note" role="status"><?= te('You need RM {amount} more', ['amount' => number_format($shortfall / 100, 2)]) ?></p>
+          <a class="btn" href="wallet.php?return=pass#bookingTopup"><?= te('Top up wallet') ?></a>
+        <?php elseif (!wallet_pin_is_set($wallet)): ?>
+          <a class="btn" href="<?= e(wallet_pin_settings_url(['return' => 'pass'])) ?>"><?= te('Set up wallet PIN') ?></a>
+        <?php else: ?>
+          <form method="post" action="parking-pass.php?review=1#pass-purchase" class="pass-form">
+            <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+            <input type="hidden" name="action" value="buy_pass">
+            <input type="hidden" name="review_token" value="<?= e($review['token']) ?>">
+            <label for="pass-pin"><?= te('6-digit wallet PIN') ?></label>
+            <input id="pass-pin" name="wallet_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6"
+              <?= $error !== '' ? 'aria-invalid="true" aria-describedby="pass-error"' : '' ?> required>
+            <button><?= te('Pay {amount} from wallet', ['amount' => receipt_money($quote['price_cents'])]) ?></button>
+          </form>
+        <?php endif; ?>
+        <a class="pass-back" href="parking-pass.php#pass-purchase"><?= te('Back to parking pass') ?></a>
+      <?php elseif (!$plan['on_sale']): ?>
+        <p class="pass-note"><?= te('Pass purchases and renewals are paused. Current passes stay valid until they expire.') ?></p>
+      <?php elseif ($upcoming): ?>
+        <p class="muted"><?= te('Your next 30-day pass is already paid for.') ?></p>
+      <?php elseif (!$options): ?>
+        <p class="muted"><?= te($active ? 'Add the vehicle on your current pass to your saved vehicles to renew.' : 'Add a vehicle to your account to buy a pass.') ?></p>
+        <a href="profile.php?vehicle_edit=new#vehicle-editor" class="btn"><?= te('Add vehicle') ?></a>
+      <?php else: ?>
+        <p class="muted"><?= te($active ? 'Renew for the same vehicle. The next 30 days begin when your current pass ends.' : 'Choose the one vehicle you want to cover for the full 30 days.') ?></p>
+        <form method="post" action="parking-pass.php#pass-purchase" class="pass-form">
+          <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+          <input type="hidden" name="action" value="review_pass">
+          <label for="pass-vehicle"><?= te('Vehicle plate') ?></label>
+          <select id="pass-vehicle" name="vehicle_id" required>
+            <?php foreach ($options as $id => $vehicle): ?>
+              <option value="<?= e($id) ?>" <?= (string)$id === (string)$selection ? 'selected' : '' ?>><?= e($vehicle['plate'] . (!empty($vehicle['name']) ? ' · ' . $vehicle['name'] : '')) ?></option>
+            <?php endforeach; ?>
+          </select>
+          <button><?= te('Review purchase') ?></button>
+        </form>
+      <?php endif; ?>
+    </section>
+  </div>
+  <?php if ($terms): ?>
+    <section class="card pass-panel" aria-labelledby="pass-history-title">
+      <div class="pass-heading"><h2 id="pass-history-title"><?= te('Recent pass purchases') ?></h2>
+        <a href="receipts.php?type=parking_pass"><?= te('View recent receipts') ?></a></div>
+      <div class="pass-history">
+        <?php foreach (array_slice($terms, 0, 3) as $term):
+            $status = parking_pass_status($term, $now);
+            $receipt = $passReceipts[$term['id']] ?? null; ?>
+          <div class="pass-history-row">
+            <div><strong><?= e($term['plate']) ?> · <?= e(receipt_money($term['price_cents'])) ?></strong>
+              <small><?= e($term['id']) ?></small></div>
+            <div><small><?= te('Valid from') ?> · <?= e(parking_pass_time($term['starts_at'])) ?></small>
+              <small><?= te('Valid until') ?> · <?= e(parking_pass_time($term['ends_at'])) ?></small></div>
+            <span class="pass-badge" data-pass-status="<?= e($status) ?>"><?= te(PARKING_PASS_STATUSES[$status]) ?></span>
+            <?php if ($receipt): ?><a href="<?= e(receipt_url($receipt)) ?>"><?= te('View receipt') ?></a><?php endif; ?>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    </section>
+  <?php endif; ?>
+</div>
+<?php foot(); ?>
