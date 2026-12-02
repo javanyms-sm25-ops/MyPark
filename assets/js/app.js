@@ -91,7 +91,7 @@
   // Responsive navigation and current-page indicator
   const navigation = document.getElementById('site-navigation');
   const logo = document.querySelector('.site-header .logo');
-  if (navigation && logo) {
+  if (navigation && logo && !navigation.closest('.site-header--superadmin')) {
     const profileMenu = navigation.querySelector('[data-profile-nav-menu]');
     const menuButton = document.createElement('button');
     menuButton.type = 'button';
@@ -110,16 +110,7 @@
       menuButton.innerHTML = isOpen ? '×' : '☰';
     });
 
-    const pagePath = pathname => pathname.replace(/\/index\.php$/, '/').replace(/\/$/, '');
-    const currentPage = pagePath(window.location.pathname)
-      .replace(/\/admin\/add-parking-location\.php$/, '/admin/parking-locations.php');
     navigation.querySelectorAll('a[href]').forEach(function (link) {
-      const destination = new URL(link.href);
-      if (destination.origin === window.location.origin &&
-          pagePath(destination.pathname) === currentPage) {
-        link.classList.add('nav-active');
-        link.setAttribute('aria-current', 'page');
-      }
       link.addEventListener('click', function () {
         navigation.classList.remove('is-open');
         if (profileMenu) profileMenu.open = false;
@@ -129,48 +120,63 @@
     });
   }
 
-  document.querySelectorAll('[data-profile-nav-menu]').forEach(profileMenu => {
-    const trigger = profileMenu.querySelector('summary');
+  if (navigation) {
+    const pagePath = pathname => pathname.replace(/\/index\.php$/, '/').replace(/\/$/, '');
+    const currentPage = pagePath(window.location.pathname)
+      .replace(/\/admin\/add-parking-location\.php$/, '/admin/parking-locations.php');
+    const currentPageLinks = document.querySelectorAll('#site-navigation a[href], .site-header--superadmin > .profile-nav-menu a[href]');
+    currentPageLinks.forEach(function (link) {
+      const destination = new URL(link.href);
+      if (destination.origin === window.location.origin &&
+          pagePath(destination.pathname) === currentPage) {
+        link.classList.add('nav-active');
+        link.setAttribute('aria-current', 'page');
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-profile-nav-menu], [data-nav-overflow]').forEach(menu => {
+    const trigger = menu.querySelector('summary');
     let openedByHover = false;
     let hoverCloseTimer;
 
-    function closeProfileMenu() {
+    function closeMenu() {
       clearTimeout(hoverCloseTimer);
       openedByHover = false;
-      profileMenu.open = false;
+      menu.open = false;
     }
 
-    profileMenu.addEventListener('pointerenter', event => {
+    menu.addEventListener('pointerenter', event => {
       if (event.pointerType !== 'mouse') return;
       clearTimeout(hoverCloseTimer);
-      if (!profileMenu.open) {
+      if (!menu.open) {
         openedByHover = true;
-        profileMenu.open = true;
+        menu.open = true;
       }
     });
-    profileMenu.addEventListener('pointerleave', event => {
+    menu.addEventListener('pointerleave', event => {
       if (event.pointerType === 'mouse' && openedByHover) {
         hoverCloseTimer = setTimeout(() => {
-          if (!profileMenu.contains(document.activeElement)) closeProfileMenu();
+          if (!menu.contains(document.activeElement)) closeMenu();
         }, 180);
       }
     });
     trigger.addEventListener('click', event => {
       clearTimeout(hoverCloseTimer);
-      if (openedByHover && profileMenu.open && event.detail > 0) event.preventDefault();
+      if (openedByHover && menu.open && event.detail > 0) event.preventDefault();
       openedByHover = false;
     });
-    profileMenu.addEventListener('focusout', event => {
-      if (event.relatedTarget && !profileMenu.contains(event.relatedTarget)) closeProfileMenu();
+    menu.addEventListener('focusout', event => {
+      if (event.relatedTarget && !menu.contains(event.relatedTarget)) closeMenu();
     });
-    profileMenu.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || !profileMenu.open) return;
+    menu.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !menu.open) return;
       event.preventDefault();
-      closeProfileMenu();
+      closeMenu();
       trigger.focus();
     });
     document.addEventListener('pointerdown', event => {
-      if (profileMenu.open && !profileMenu.contains(event.target)) closeProfileMenu();
+      if (menu.open && !menu.contains(event.target)) closeMenu();
     });
   });
 

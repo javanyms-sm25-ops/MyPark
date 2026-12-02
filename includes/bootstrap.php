@@ -217,16 +217,20 @@ function head(string $title, string $bodyClass = ''): void {
     } else {
         $links = ['pages/login.php' => 'Login', 'pages/register.php' => 'Register'];
     }
+    $isSuperAdmin = ($user['role'] ?? '') === 'superadmin';
+    $overflowLinks = [];
     if (in_array($user['role'] ?? '', ['admin', 'superadmin'], true)) {
         unset($links['dashboard.php']);
-        $links = [
+        $primaryLinks = [
             'admin/dashboard.php' => 'Dashboard',
             'admin/parking-locations.php' => 'Parking',
             'admin/reservations.php' => 'Reservation',
             'admin/accounts.php' => 'Account',
-            'admin/parking-passes.php' => 'Parking passes',
-        ] + $links;
-        $links['admin/employee-attendance.php'] = 'Attendance';
+        ];
+        $secondaryLinks = ['admin/parking-passes.php' => 'Parking passes'] + $links;
+        $secondaryLinks['admin/employee-attendance.php'] = 'Attendance';
+        $links = $isSuperAdmin ? $primaryLinks : $primaryLinks + $secondaryLinks;
+        if ($isSuperAdmin) $overflowLinks = $secondaryLinks;
     }
     header('Content-Language: ' . current_language());
     ?>
@@ -251,13 +255,25 @@ function head(string $title, string $bodyClass = ''): void {
       <?php endif; ?>
     </head>
     <body<?= $bodyClass !== '' ? ' class="' . e($bodyClass) . '"' : '' ?>>
-      <header class="site-header">
+      <header class="site-header<?= $isSuperAdmin ? ' site-header--superadmin' : '' ?>">
         <a class="logo" href="index.php" aria-label="MyPark Sabah"></a>
         <nav class="site-nav" id="site-navigation" aria-label="<?= te('Main menu') ?>">
           <div class="nav-pages">
             <?php foreach ($links as $href => $label): ?><a href="<?= e($href) ?>"><?= te($label) ?></a><?php endforeach; ?>
+            <?php if ($overflowLinks): ?>
+              <details class="nav-overflow" data-nav-overflow>
+                <summary class="nav-overflow-trigger" aria-label="<?= te('More navigation links') ?>">
+                  <span class="nav-overflow-icon" aria-hidden="true">
+                    <span class="nav-overflow-icon__middle"></span>
+                  </span>
+                </summary>
+                <div class="nav-overflow-links">
+                  <?php foreach ($overflowLinks as $href => $label): ?><a href="<?= e($href) ?>"><?= te($label) ?></a><?php endforeach; ?>
+                </div>
+              </details>
+            <?php endif; ?>
           </div>
-          <?php if ($user): ?>
+          <?php if ($user && !$isSuperAdmin): ?>
             <div class="nav-account">
               <?php profile_nav($user); ?>
             </div>
@@ -269,6 +285,7 @@ function head(string $title, string $bodyClass = ''): void {
         </nav>
         <?php if ($user): ?>
           <?php require __DIR__ . '/notification-menu.php'; ?>
+          <?php if ($isSuperAdmin) profile_nav($user); ?>
         <?php endif; ?>
       </header>
       <main>
