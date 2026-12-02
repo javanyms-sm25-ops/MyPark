@@ -639,7 +639,6 @@
 }
 
 .driver-header .notification-trigger { color: var(--navy); }
-.driver-notification-icon { width: 21px; height: 21px; }
 .driver-header .profile-nav-avatar { width: 34px; height: 34px; }
 
 .driver-header .profile-nav-options { inset-block-start: calc(100% + 12px); }
@@ -710,6 +709,16 @@
     from { opacity: 0; transform: translateY(-4px); }
     to { opacity: 1; transform: translateY(0); }
   }
+}
+
+@media (width > 700px) {
+  .site-header.driver-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+  }
+  .driver-header > .logo { justify-self: start; }
+  .driver-nav { margin-inline-start: 0; }
+  .driver-header__utilities { justify-self: end; }
 }
 
 @media (max-width: 700px) {

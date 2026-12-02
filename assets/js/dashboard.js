@@ -152,9 +152,12 @@
     const link = event.target.closest('[data-ops-jump-target]');
     const section = document.getElementById(link?.dataset.opsJumpTarget ?? '');
     if (!section) return;
+    event.preventDefault();
     jumpMenu.open = false;
     section.tabIndex = -1;
     section.focus({ preventScroll: true });
+    if (window.location.hash === link.hash) section.scrollIntoView();
+    else window.location.hash = link.hash;
   });
   jumpMenu?.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !jumpMenu.open) return;
@@ -174,6 +177,14 @@
   function renderAttention() {
     if (!attention) return;
     const rows = [];
+    const pendingLeave = data.summary.pending_leave_requests ?? 0;
+    if (pendingLeave > 0) rows.push({
+      title: translate('Pending leave requests'),
+      detail: translate(pendingLeave === 1 ? '1 leave request awaiting review' : '{count} leave requests awaiting review',
+        { count: pendingLeave }),
+      action: translate('Review leave requests'),
+      href: 'admin/attendance.php?leave-review_filter=pending#attendance-management'
+    });
     const exceptionCount = data.summary.attendance_exceptions_today ?? 0;
     if (exceptionCount > 0) rows.push({
       title: translate('Attendance exceptions'),
@@ -230,7 +241,7 @@
     attentionList.hidden = !rows.length;
     attention.querySelector('[data-attention-empty]').hidden = Boolean(rows.length);
     attention.hidden = false;
-    jumpMenu.querySelector('[data-attention-jump]').hidden = false;
+    jumpMenu?.querySelector('[data-attention-jump]')?.removeAttribute('hidden');
     if (focused) {
       const heading = attention.querySelector('h2');
       heading.tabIndex = -1;

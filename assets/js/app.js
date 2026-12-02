@@ -184,8 +184,11 @@
             destination.pathname === window.location.pathname && destination.search === window.location.search) {
           const section = document.getElementById(destination.hash.slice(1));
           if (section) {
+            event.preventDefault();
             section.tabIndex = -1;
             section.focus({ preventScroll: true });
+            if (window.location.hash === destination.hash) section.scrollIntoView();
+            else window.location.hash = destination.hash;
           }
         }
       });

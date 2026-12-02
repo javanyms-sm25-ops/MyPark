@@ -264,15 +264,17 @@ function head(string $title, string $bodyClass = ''): void {
                 <?php foreach ($links as $href => $label): ?><a href="<?= e($href) ?>"><?= te($label) ?></a><?php endforeach; ?>
               </div>
             <?php endif; ?>
-            <?php if ($user): ?>
-              <div class="nav-account">
-                <?php profile_nav($user); ?>
+            <?php if ($isManagement): ?><div class="management-nav-controls"><?php endif; ?>
+              <?php if ($user): ?>
+                <div class="nav-account">
+                  <?php profile_nav($user); ?>
+                </div>
+              <?php endif; ?>
+              <div class="nav-preferences">
+                <?php language_switcher(); ?>
+                <?php require __DIR__ . '/theme-toggle.php'; ?>
               </div>
-            <?php endif; ?>
-            <div class="nav-preferences">
-              <?php language_switcher(); ?>
-              <?php require __DIR__ . '/theme-toggle.php'; ?>
-            </div>
+            <?php if ($isManagement): ?></div><?php endif; ?>
           </nav>
           <?php if ($user): ?>
             <?php require __DIR__ . '/notification-menu.php'; ?>

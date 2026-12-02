@@ -93,7 +93,9 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
           <?= te(OPS_ROLES[$actor['role']]) ?><?php if ($isSuperAdmin): ?> <span aria-hidden="true">·</span> <?= te('All locations') ?><?php endif; ?>
         </p>
         <h1><?= te('Operations overview') ?></h1>
-        <p class="ops-overview-intro"><?= te('Manage parking, staff attendance, and payments.') ?></p>
+        <p class="ops-overview-intro"><?= te($isSuperAdmin
+            ? 'Manage parking, staff attendance, and payments.'
+            : 'Manage parking, shifts, and staff leave.') ?></p>
       <?php else: ?>
         <h1><?= te('Dashboard') ?></h1>
         <p class="ops-overview-intro"><?= te('Manage reservations and member access.') ?></p>
@@ -114,7 +116,7 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
       </div>
     <?php endif; ?>
   </div>
-  <?php if ($isSuperAdmin): ?>
+  <?php if ($isManagement): ?>
     <section class="ops-panel ops-attention" id="needs-attention" aria-labelledby="needs-attention-heading" hidden>
       <div class="ops-panel-heading">
         <h2 id="needs-attention-heading"><?= te('Needs attention') ?></h2>
@@ -125,6 +127,54 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
       <ul class="ops-attention-list" data-attention-list></ul>
     </section>
     <noscript><p class="ops-caption"><?= te('Enable JavaScript to see dashboard alerts.') ?></p></noscript>
+    <?php
+    $quickActions = $isSuperAdmin ? [
+        ['admin/reservations.php', 'View parking sessions', 'Find active and past sessions.'],
+        ['admin/employee-attendance.php?tab=schedule', 'Open shift roster', 'See who is scheduled this week.'],
+        [$dashboardUrl . '#payment-summary', 'View payment summary', 'See monthly and yearly totals.'],
+    ] : [
+        ['admin/parking-locations.php', 'Parking locations', 'Update site details and bay capacity.'],
+        ['admin/reservations.php?status=active', 'View active parking sessions', 'Find parking sessions in progress.'],
+        ['admin/employee-attendance.php?tab=schedule', 'Open shift roster', 'See who is scheduled this week.'],
+        ['admin/attendance.php#attendance-management', 'Review leave requests', 'Approve or decline staff leave.'],
+    ];
+    ?>
+    <section class="ops-quick-actions" aria-labelledby="quick-actions-heading">
+      <div class="ops-quick-actions__heading">
+        <h2 id="quick-actions-heading"><?= te('Quick actions') ?></h2>
+        <nav class="ops-jump" aria-label="<?= te('Dashboard sections') ?>">
+          <details data-ops-jump>
+            <summary><?= te('Jump to') ?></summary>
+            <ul>
+              <li hidden data-attention-jump><a href="<?= e($dashboardUrl . '#needs-attention') ?>" data-ops-jump-target="needs-attention"><?= te('Needs attention') ?></a></li>
+              <?php if ($isSuperAdmin): ?>
+                <li><a href="<?= e($dashboardUrl . '#payment-summary') ?>" data-ops-jump-target="payment-summary"><?= te('Payment summary') ?></a></li>
+              <?php endif; ?>
+              <li><a href="<?= e($dashboardUrl . '#reservation-status') ?>" data-ops-jump-target="reservation-status"><?= te('Parking sessions by status') ?></a></li>
+              <?php if ($availability !== null): ?>
+                <li><a href="<?= e($dashboardUrl . '#parking-availability') ?>" data-ops-jump-target="parking-availability"><?= te('Parking Availability Map') ?></a></li>
+              <?php endif; ?>
+              <li><a href="admin/reservations.php"><?= te('Parking sessions') ?></a></li>
+              <?php if ($canReviewOku): ?>
+                <li><a href="<?= e($dashboardUrl . '#oku-verification') ?>" data-ops-jump-target="oku-verification"><?= te('OKU Verification') ?></a></li>
+              <?php endif; ?>
+              <li><a href="compound.php"><?= te('Compound overview') ?></a></li>
+              <li><a href="admin/accounts.php"><?= te('Account Management') ?></a></li>
+            </ul>
+          </details>
+        </nav>
+      </div>
+      <ul class="ops-quick-actions__links<?= $isSuperAdmin ? '' : ' ops-quick-actions__links--admin' ?>">
+        <?php foreach ($quickActions as [$url, $label, $description]): ?>
+          <li>
+            <a href="<?= e($url) ?>">
+              <strong><?= te($label) ?></strong>
+              <span><?= te($description) ?></span>
+            </a>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    </section>
   <?php endif; ?>
   <div class="stats ops-overview-stats">
     <div class="card"><small><?= te('Parking locations') ?></small><b data-ops-stat="lots"><?= $snapshot['summary']['lots'] ?></b></div>
@@ -132,60 +182,6 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
     <div class="card"><small><?= te('Active sessions') ?></small><b data-ops-stat="active"><?= $snapshot['summary']['active'] ?></b></div>
     <div class="card"><small><?= te('Parking payments recorded') ?></small><b data-ops-stat="revenue">RM <?= number_format($snapshot['summary']['revenue'], 2) ?></b></div>
   </div>
-  <?php if ($isManagement): ?>
-    <section class="ops-quick-actions" aria-labelledby="quick-actions-heading">
-      <div class="ops-quick-actions__heading">
-        <h2 id="quick-actions-heading"><?= te('Quick actions') ?></h2>
-        <?php if ($isSuperAdmin): ?>
-          <nav class="ops-jump" aria-label="<?= te('Dashboard sections') ?>">
-            <details data-ops-jump>
-              <summary><?= te('Jump to') ?></summary>
-              <ul>
-                <li hidden data-attention-jump><a href="<?= e($dashboardUrl . '#needs-attention') ?>" data-ops-jump-target="needs-attention"><?= te('Needs attention') ?></a></li>
-                <li><a href="<?= e($dashboardUrl . '#payment-summary') ?>" data-ops-jump-target="payment-summary"><?= te('Payment summary') ?></a></li>
-                <li><a href="<?= e($dashboardUrl . '#reservation-status') ?>" data-ops-jump-target="reservation-status"><?= te('Parking sessions by status') ?></a></li>
-                <?php if ($availability !== null): ?>
-                  <li><a href="<?= e($dashboardUrl . '#parking-availability') ?>" data-ops-jump-target="parking-availability"><?= te('Parking Availability Map') ?></a></li>
-                <?php endif; ?>
-                <li><a href="admin/reservations.php"><?= te('Parking sessions') ?></a></li>
-                <?php if ($canReviewOku): ?>
-                  <li><a href="<?= e($dashboardUrl . '#oku-verification') ?>" data-ops-jump-target="oku-verification"><?= te('OKU Verification') ?></a></li>
-                <?php endif; ?>
-                <li><a href="admin/accounts.php"><?= te('Account Management') ?></a></li>
-              </ul>
-            </details>
-          </nav>
-        <?php endif; ?>
-      </div>
-      <ul class="ops-quick-actions__links">
-        <li>
-          <a href="admin/reservations.php">
-            <strong><?= te('View parking sessions') ?></strong>
-            <span><?= te('Find active and past sessions.') ?></span>
-          </a>
-        </li>
-        <li>
-          <a href="admin/employee-attendance.php?tab=schedule">
-            <strong><?= te('Open shift roster') ?></strong>
-            <span><?= te('See who is scheduled this week.') ?></span>
-          </a>
-        </li>
-        <li>
-          <?php if ($isSuperAdmin): ?>
-            <a href="<?= e($dashboardUrl . '#payment-summary') ?>">
-              <strong><?= te('View payment summary') ?></strong>
-              <span><?= te('See monthly and yearly totals.') ?></span>
-            </a>
-          <?php else: ?>
-            <a href="compound.php">
-              <strong><?= te('Compound overview') ?></strong>
-              <span><?= te('Review paid and outstanding compounds.') ?></span>
-            </a>
-          <?php endif; ?>
-        </li>
-      </ul>
-    </section>
-  <?php endif; ?>
   <?php if ($isSuperAdmin && ajax_table_fragment() === null) require dirname(__DIR__) . '/includes/payment-summary.php'; ?>
   <?php if ($isManagement): ?>
     <?php $reservationStatuses = ['active' => 'Active', 'completed' => 'Completed', 'cancelled' => 'Cancelled']; ?>
