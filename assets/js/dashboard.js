@@ -146,31 +146,6 @@
     chartDates.hidden = false;
     renderReservationChart();
   }
-  const jumpMenu = document.querySelector('[data-ops-jump]');
-  jumpMenu?.addEventListener('click', event => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    const link = event.target.closest('[data-ops-jump-target]');
-    const section = document.getElementById(link?.dataset.opsJumpTarget ?? '');
-    if (!section) return;
-    event.preventDefault();
-    jumpMenu.open = false;
-    section.tabIndex = -1;
-    section.focus({ preventScroll: true });
-    if (window.location.hash === link.hash) section.scrollIntoView();
-    else window.location.hash = link.hash;
-  });
-  jumpMenu?.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !jumpMenu.open) return;
-    event.preventDefault();
-    jumpMenu.open = false;
-    jumpMenu.querySelector('summary').focus();
-  });
-  if (jumpMenu) {
-    document.addEventListener('pointerdown', event => {
-      if (!jumpMenu.contains(event.target)) jumpMenu.open = false;
-    });
-  }
-
   const attention = document.getElementById('needs-attention');
   const attentionList = attention?.querySelector('[data-attention-list]');
   let lastAttention = '';
@@ -241,7 +216,6 @@
     attentionList.hidden = !rows.length;
     attention.querySelector('[data-attention-empty]').hidden = Boolean(rows.length);
     attention.hidden = false;
-    jumpMenu?.querySelector('[data-attention-jump]')?.removeAttribute('hidden');
     if (focused) {
       const heading = attention.querySelector('h2');
       heading.tabIndex = -1;
@@ -297,7 +271,7 @@
       let prefs = {}; try { prefs = JSON.parse(localStorage.getItem(this.storageKey) || '{}') || {}; } catch (_) { /* Optional storage. */ }
       const dated = kind === 'reservations' && data.reservations.some(r => r.created_ts != null);
       const location = host.dataset.initialLocation || '';
-      this.state = { q: '', status: host.dataset.initialStatus || '', role: '', location, from: '', to: '', sort: dated ? 'created_ts' : 'id', dir: kind === 'accounts' ? 'asc' : 'desc', page: 1, size: [10, 25, 50].includes(prefs.size) ? prefs.size : 10 };
+      this.state = { q: '', status: host.dataset.initialStatus || '', role: '', location, payment: host.dataset.initialPayment || '', from: '', to: '', sort: dated ? 'created_ts' : 'id', dir: kind === 'accounts' ? 'asc' : 'desc', page: 1, size: [10, 25, 50].includes(prefs.size) ? prefs.size : 10 };
       this.request = tableRequest();
       this.build(); this.updateOptions(); this.load();
     }
@@ -361,6 +335,7 @@
       this.clearSearch.setAttribute('aria-label', translate('Clear search')); this.searchWrap.append(icon(true), this.search, this.clearSearch); toolbar.append(this.searchWrap);
       this.filters = {};
       const filters = this.kind === 'accounts' ? [['role', translate('Role')], ['status', translate('Status')]] : [['status', translate('Status')], ['location', translate('Location')]];
+      if (this.kind === 'reservations' && data.can_export) filters.push(['payment', translate('Payment status')]);
       filters.forEach(([key, label]) => {
         const input = el('select'); input.setAttribute('aria-label', label);
         input.addEventListener('change', () => { this.state[key] = input.value; this.changed(true); });
@@ -415,9 +390,10 @@
               ...(parkingAvailability?.locations ?? []).map(lot => [String(lot.id), lot.name])
             ])]
           };
+      if (this.filters.payment) values.payment = [['paid', translate('Paid')]];
       Object.entries(values).forEach(([key, options]) => {
         const control = this.filters[key], current = this.state[key];
-        const emptyOption = { status: translate('All statuses'), role: translate('All roles'), location: translate('All locations') }[key];
+        const emptyOption = { status: 'All statuses', role: 'All roles', location: 'All locations', payment: 'All payments' }[key];
         control.replaceChildren(new Option(translate(emptyOption), ''));
         options.forEach(([v, t]) => control.add(new Option(key === 'role' ? translate(t) : t, v)));
         if (current && !options.some(([v]) => v === current)) control.add(new Option(current + ' (unavailable)', current)); control.value = current;
@@ -431,7 +407,7 @@
     renderTags() {
       this.syncDateRange?.();
       this.tags.replaceChildren();
-      const labels = { q: translate('Search'), role: translate('Role'), status: translate('Status'), location: translate('Location'), from: translate('Created from'), to: translate('Created to') };
+      const labels = { q: translate('Search'), role: translate('Role'), status: translate('Status'), location: translate('Location'), payment: translate('Payment status'), from: translate('Created from'), to: translate('Created to') };
       Object.keys(labels).forEach(key => {
         if (!this.state[key].trim()) return;
         const control = this.filters[key], value = control?.selectedOptions ? control.selectedOptions[0]?.textContent : this.state[key].trim();
@@ -511,6 +487,9 @@
       if (this.kind === 'reservations') fields.push({ key: 'city', label: 'City' }, { key: 'slot', label: 'Space' },
         { key: 'bay_label', label: translate('Parking bay type') });
       fields.forEach(c => { const value = c.key === 'fee' ? money(record.fee) : c.key === 'hours' ? duration(record.hours) : c.key === 'created_ts' ? record.created_at : record[c.key]; dl.append(el('dt', '', c.label), el('dd', '', value == null || value === '' ? '—' : value)); });
+      if (this.kind === 'reservations' && data.can_export) {
+        dl.append(el('dt', '', translate('Amount paid')), el('dd', '', money(record.paid_amount)));
+      }
       if (this.kind === 'accounts' && data.can_manage_accounts) {
         const locations = record.role === 'superadmin' ? translate('All locations')
           : (record.attendance_locations || []).join(', ') || translate('No assigned locations');
@@ -533,7 +512,7 @@
     error(message, retry) { this.notice.replaceChildren(el('span', '', message)); if (retry) this.notice.append(btn('Retry', retry)); this.notice.hidden = false; }
     async exportRows() {
       this.export.disabled = true; this.export.textContent = translate('Exporting…');
-      const params = new URLSearchParams({ table: this.kind }); ['q', 'role', 'status', 'location', 'from', 'to', 'sort', 'dir'].forEach(k => params.set(k, this.state[k]));
+      const params = new URLSearchParams({ table: this.kind }); ['q', 'role', 'status', 'location', 'payment', 'from', 'to', 'sort', 'dir'].forEach(k => params.set(k, this.state[k]));
       try {
         const response = await fetch('api/export.php?' + params, { credentials: 'same-origin', cache: 'no-store' });
         if (!response.ok) throw new Error((await response.text()).slice(0, 240) || translate('Export failed.'));

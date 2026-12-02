@@ -1,5 +1,6 @@
 /* Shared navigation for Admin and Super Admin. */
 .management-header {
+  --management-control-gap: 8px;
   gap: clamp(12px, 2vw, 28px);
   max-width: min(1296px, calc(100% - 32px));
   min-height: 68px;
@@ -20,9 +21,15 @@
 }
 
 .management-nav-controls { display: contents; }
+.management-header-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--management-control-gap);
+}
 .management-nav__group { position: relative; }
 
-.management-header .site-nav .management-nav__overview,
+.management-header .site-nav .management-nav__link,
 .management-nav__trigger {
   display: flex;
   align-items: center;
@@ -142,7 +149,6 @@
 @supports (grid-template-columns: subgrid) {
   @media (width > 1120px) {
     .site-header.management-header {
-      --management-control-gap: 8px;
       display: grid;
       grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
     }
@@ -161,17 +167,16 @@
       display: flex;
       align-items: center;
       justify-self: end;
-      gap: var(--management-control-gap);
-      margin-inline-end: calc(44px + var(--management-control-gap));
+      margin-inline-end: calc(2 * (44px + var(--management-control-gap)));
     }
-    .management-header > .notification-menu { grid-area: 1 / 3; justify-self: end; }
+    .management-header-actions { grid-area: 1 / 3; justify-self: end; }
     .management-header .language-switcher__trigger { width: 44px; justify-content: center; padding: 0; }
     .management-header .language-switcher__trigger :is(.language-switcher__value, .language-switcher__chevron) { display: none; }
   }
 
   @media (1120px < width <= 1320px) {
     .site-header.management-header { gap: 10px; }
-    .management-header .site-nav .management-nav__overview,
+    .management-header .site-nav .management-nav__link,
     .management-header .management-nav__trigger { padding-inline: 9px; font-size: .825rem; }
     .management-header .management-nav__trigger { gap: 7px; }
   }
@@ -197,12 +202,8 @@
     box-shadow: none;
   }
 
-  .management-header .nav-account {
-    padding-block-start: 6px;
-    border-top: 1px solid var(--glass-rim);
-  }
-
   .management-header .nav-preferences { padding-block-start: 8px; }
+  .management-header-actions .notification-preview { inset-inline-end: calc(-44px - var(--management-control-gap)); }
 
   .management-header:not(:has(.nav-toggle)) { position: relative; flex-wrap: wrap; }
   .management-header:not(:has(.nav-toggle)) .site-nav {

@@ -10,7 +10,11 @@ function ops_table_fallback(string $kind, array $rows, string $heading, array $c
         <tbody>
           <?php foreach ($view['rows'] as $row): ?>
             <tr><?php foreach (array_keys($columns) as $field): ?>
-              <td><?= in_array($field, ['role_label', 'status'], true) ? te($row[$field]) : e($row[$field]) ?></td>
+              <td><?= match ($field) {
+                  'role_label', 'status' => te($row[$field]),
+                  'paid_amount' => e('RM ' . number_format($row[$field], 2)),
+                  default => e($row[$field]),
+              } ?></td>
             <?php endforeach; ?></tr>
           <?php endforeach; ?>
           <?php ajax_table_empty($view); ?>

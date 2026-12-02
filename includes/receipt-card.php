@@ -12,11 +12,12 @@ $duration = isset($item['details']['Duration']) ? t($item['details']['Duration']
 <li class="card receipt-row<?= $isParking ? ' receipt-row--parking' : '' ?>"<?php if ($booking): ?> data-parking-session data-status="<?= e($status) ?>" data-plate="<?= e($summary) ?>"<?php endif; ?>>
   <div>
     <h3><?= te($title) ?><?= $summary !== '' ? ' · ' . e($summary) : '' ?></h3>
+    <?php if (isset($item['driver_id'])): ?><p><?= te('Driver') ?> · <?= e($driverNames[$item['driver_id']]) ?></p><?php endif; ?>
     <p><?php if ($at): ?><time datetime="<?= e(date(DATE_ATOM, $at)) ?>"><?= e(receipt_time($at)) ?></time><?php else: ?>—<?php endif; ?></p>
   </div>
   <p class="receipt-row-amount"><?= e(receipt_money($amount)) ?></p>
   <?php if ($item): ?>
-    <a class="btn" href="<?= e($parkingListUrl . '&id=' . $item['id']) ?>"><?= te('View receipt') ?><span class="receipt-sr-only"> <?= e($item['number']) ?></span></a>
+    <a class="btn" href="<?= e($parkingListUrl . '&id=' . $item['id'] . (isset($item['driver_id']) ? '&driver=' . $item['driver_id'] : '')) ?>"><?= te('View receipt') ?><span class="receipt-sr-only"> <?= e($item['number']) ?></span></a>
   <?php endif; ?>
   <?php if ($isParking): ?>
     <div class="receipt-parking-info">

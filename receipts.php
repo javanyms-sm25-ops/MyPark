@@ -13,6 +13,13 @@ if (me()['role'] === 'staff') {
     http_response_code(403);
     exit(te('Personal receipts are unavailable to staff accounts.'));
 }
+$manageReceipts = in_array(me()['role'], ['admin', 'superadmin'], true);
+if ($manageReceipts && !in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
+    http_response_code(405);
+    header('Allow: GET, HEAD');
+    exit(te('Invalid request.'));
+}
+$pageTitle = $manageReceipts ? 'Receipt' : 'Digital receipts';
 
 [$firstDay, $today] = receipt_window();
 $minDate = $firstDay->format('Y-m-d');
@@ -37,9 +44,12 @@ $filters = ['type' => $category, 'start' => $start->format('Y-m-d'), 'end' => $e
 $dateQuery = $datesApplied ? ['start' => $filters['start'], 'end' => $filters['end']] : [];
 $listUrl = 'receipts.php?' . http_build_query(['type' => $category] + $dateQuery);
 $userId = me()['id'];
+$driverNames = $manageReceipts ? array_column(array_filter(MyParkData::$records['users'],
+    static fn(array $account): bool => $account['role'] === 'user'), 'name', 'id') : [];
 $showDetails = isset($_GET['id']);
-$showParking = !$showDetails && $category === 'parking';
-$showParkingActions = !$showDetails && in_array($category, ['all', 'parking'], true);
+$showParking = !$manageReceipts && !$showDetails && $category === 'parking';
+$showParkingActions = !$manageReceipts && !$showDetails && in_array($category, ['all', 'parking'], true);
+$requestedPage = $manageReceipts ? max(1, (int)filter_var($_GET['page'] ?? null, FILTER_VALIDATE_INT)) : 1;
 $parkingFilters = array_filter(ajax_table_query(), static fn(string $key): bool => str_starts_with($key, 'parking-sessions_'), ARRAY_FILTER_USE_KEY);
 $parkingListUrl = $listUrl . ($category === 'parking' && $parkingFilters ? '&' . http_build_query($parkingFilters) : '');
 $parkingUrl = $parkingListUrl . ($showParking ? '#parking-sessions' : '#receipt-results-title');
@@ -75,20 +85,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 receipt_sync();
-$receipts = MyParkData::$records['receipts'][$userId] ?? [];
+$receipts = [];
 $receipt = null;
+$driverId = null;
 
 if ($showDetails) {
-    $receipt = receipt_for_owner($userId, $_GET['id']);
+    if ($manageReceipts) {
+        $driverId = filter_var($_GET['driver'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($driverId !== false && isset($driverNames[$driverId])) $receipt = receipt_for_owner($driverId, $_GET['id']);
+    } else {
+        $receipt = receipt_for_owner($userId, $_GET['id']);
+    }
     if (!$receipt) http_response_code(404);
 } else {
-    $receipts = array_filter($receipts, static fn($item) =>
+    $matches = static fn(array $item): bool =>
         $item['at'] >= $from
         && $item['at'] < $until
-        && ($category === 'all' || $item['type'] === $category)
-    );
+        && ($category === 'all' || $item['type'] === $category);
+    if ($manageReceipts) {
+        foreach (array_keys($driverNames) as $ownerId) {
+            foreach (MyParkData::$records['receipts'][$ownerId] ?? [] as $item) {
+                if ($matches($item)) $receipts[] = $item + ['driver_id' => $ownerId];
+            }
+        }
+    } else {
+        $receipts = array_filter(MyParkData::$records['receipts'][$userId] ?? [], $matches);
+    }
     usort($receipts, static fn($a, $b) => $b['at'] <=> $a['at']);
 }
+$receiptPage = $manageReceipts ? ajax_table_page($receipts, $requestedPage, 25) : null;
+$receiptCount = $receiptPage['total'] ?? count($receipts);
+$returnPage = $showDetails ? $requestedPage : ($receiptPage['page'] ?? 1);
+if ($returnPage > 1) $parkingListUrl .= '&page=' . $returnPage;
 $parkingRows = $showParking ? receipt_parking_rows($userId, $receipts, $datesApplied ? $from : null, $until) : [];
 $bookingsByReceipt = $showParkingActions && !$showParking
     ? array_column(array_filter(MyParkData::$records['bookings'], static fn($booking) =>
@@ -97,7 +125,7 @@ $bookingsByReceipt = $showParkingActions && !$showParking
 $pageFragment = $_SERVER['REQUEST_METHOD'] === 'GET' && ajax_table_fragment() === null
     && ($_SERVER['HTTP_X_MYPARK_PAGE'] ?? '') === 'receipts';
 if ($pageFragment) header('X-MyPark-Page: receipts');
-else head('Digital receipts');
+else head($pageTitle);
 ?>
 <?php if (!$pageFragment): ?>
 <link rel="stylesheet" href="assets/css/receipts.css?v=<?= filemtime(__DIR__ . '/assets/css/receipts.css') ?>">
@@ -110,7 +138,8 @@ else head('Digital receipts');
   } ?>
   <?php if (!$showDetails): ?>
     <div class="receipts-hero">
-      <h1><?= te('Digital receipts') ?></h1>
+      <h1><?= te($pageTitle) ?></h1>
+      <?php if ($manageReceipts): ?><p><?= te('View receipts from all drivers.') ?></p><?php endif; ?>
       <p><?= te('Receipts are available for the last {days} days, including today. Save a PDF if you need a copy for later.', [
           'days' => RECEIPT_WINDOW_DAYS,
       ]) ?></p>
@@ -149,8 +178,8 @@ else head('Digital receipts');
     <?php if ($showParking): ?>
       <?php require __DIR__ . '/includes/parking-receipts.php'; ?>
     <?php else: ?>
-      <section aria-labelledby="receipt-results-title">
-        <h2 id="receipt-results-title"><?= count($receipts) ?> <?= count($receipts) === 1 ? 'receipt' : 'receipts' ?> found</h2>
+      <section aria-labelledby="receipt-results-title"<?= $manageReceipts ? ' data-page-result' : '' ?>>
+        <h2 id="receipt-results-title"><?= te($receiptCount === 1 ? '{count} receipt found' : '{count} receipts found', ['count' => $receiptCount]) ?></h2>
         <?php if ($bayError): ?>
           <p class="booking-error" role="alert">
             <?= te($bayError) ?>
@@ -165,7 +194,7 @@ else head('Digital receipts');
         <?php endif; ?>
 
         <ul class="receipt-list">
-          <?php foreach ($receipts as $item): ?>
+          <?php foreach ($receiptPage['rows'] ?? $receipts as $item): ?>
             <?php
             $booking = $bookingsByReceipt[$item['id']] ?? null;
             $at = $item['at'];
@@ -173,12 +202,15 @@ else head('Digital receipts');
             ?>
           <?php endforeach; ?>
         </ul>
+        <?php if ($receiptPage && $receiptPage['pages'] > 1) pagination_nav($receiptPage['page'], $receiptPage['pages'],
+            static fn(int $page): string => $listUrl . '&page=' . $page . '#receipt-results-title'); ?>
       </section>
     <?php endif; ?>
   <?php elseif (!$receipt): ?>
     <section class="card">
       <h1><?= te('Receipt unavailable') ?></h1>
-      <p><?= te('Only receipts from your account and from the past 30 days are available.') ?></p>
+      <p><?= te($manageReceipts ? 'Only driver receipts from the past 30 days are available.'
+          : 'Only receipts from your account and from the past 30 days are available.') ?></p>
       <a class="btn" href="<?= e($parkingListUrl) ?>"><?= te('Back to receipts') ?></a>
     </section>
   <?php else: ?>
@@ -187,6 +219,7 @@ else head('Digital receipts');
       <p class="receipt-brand">MyPark Sabah</p>
       <h1 id="receipt-title"><?= te(receipt_title($receipt)) ?></h1>
       <dl class="receipt-details">
+        <?php if ($manageReceipts): ?><div><dt><?= te('Driver') ?></dt><dd><?= e($driverNames[$driverId]) ?></dd></div><?php endif; ?>
         <div><dt><?= te('Receipt number') ?></dt><dd><?= e($receipt['number']) ?></dd></div>
         <div><dt><?= te('Date (Malaysia time)') ?></dt><dd><time datetime="<?= e(date(DATE_ATOM, $receipt['at'])) ?>"><?= e(receipt_time($receipt['at'])) ?></time></dd></div>
         <?php foreach ($receipt['details'] as $label => $value): ?>

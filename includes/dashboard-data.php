@@ -74,7 +74,8 @@ function ops_snapshot(array $actor): array {
         'oku_review_access' => $user['role'] === 'superadmin' || ($user['role'] === 'admin' && !empty($user['can_review_oku'])),
         'attendance_locations' => $grantedSites[$user['id']] ?? [],
     ] : []), MyParkData::$records['users']);
-    $reservations = array_map(static function ($booking) {
+    $canExport = in_array($actor['role'], ['admin', 'superadmin'], true);
+    $reservations = array_map(static function ($booking) use ($canExport) {
         $created = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $booking['created_at'] ?? '');
         return [
             'id' => (int)$booking['id'], 'user' => (string)$booking['user'], 'lot' => (string)$booking['lot'],
@@ -84,7 +85,7 @@ function ops_snapshot(array $actor): array {
             'hours' => (float)$booking['hours'], 'fee' => (float)$booking['fee'], 'status' => $booking['status'],
             'created_at' => $booking['created_at'] ?? '', 'created_ts' => $created ? $created->getTimestamp() : null,
             'created_day' => $created ? $created->format('Y-m-d') : '',
-        ];
+        ] + ($canExport ? ['paid_amount' => (int)($booking['paid_amount_cents'] ?? 0) / 100] : []);
     }, MyParkData::$records['bookings']);
     $active = array_filter($reservations, static fn($b) => $b['status'] === 'active');
     $lots = active_parking_locations();
@@ -93,7 +94,7 @@ function ops_snapshot(array $actor): array {
         'roles' => OPS_ROLES, 'reservation_statuses' => OPS_RESERVATION_STATUSES,
         'account_statuses' => ['active', 'blocked'], 'csrf' => csrf(), 'actor_id' => $actor['id'],
         'can_manage_accounts' => $actor['role'] === 'superadmin',
-        'can_export' => in_array($actor['role'], ['admin', 'superadmin'], true),
+        'can_export' => $canExport,
         'revision' => MyParkData::$records['ops_revision'] ?? 0,
         'summary' => [
             'lots' => count($lots), 'reservations' => count($reservations),
@@ -311,6 +312,7 @@ function ops_filter_sort(array $rows, string $table, array $query): array {
         if ($q !== '' && !str_contains($fold(implode(' ', array_map(static fn($key) => $row[$key], $textKeys))), $fold($q))) return false;
         foreach (['status', 'role'] as $key) if (!empty($query[$key]) && ($row[$key] ?? '') !== $query[$key]) return false;
         if ($table === 'reservations') {
+            if (($query['payment'] ?? '') === 'paid' && ($row['paid_amount'] ?? 0) <= 0) return false;
             if (!empty($query['location']) && (string)$row['lot_id'] !== (string)$query['location']) return false;
             if (!empty($query['from']) && (!$row['created_day'] || $row['created_day'] < $query['from'])) return false;
             if (!empty($query['to']) && (!$row['created_day'] || $row['created_day'] > $query['to'])) return false;

@@ -23,10 +23,12 @@ fwrite($out, "\xEF\xBB\xBF");
 $columns = $table === 'accounts'
     ? ['id' => 'ID', 'name' => 'Name', 'email' => 'Email', 'role_label' => 'Role', 'status' => 'Status']
     : ['id' => 'ID', 'user' => 'Member', 'lot' => 'Location', 'city' => 'City', 'plate' => 'Plate', 'hours' => 'Duration (hours)', 'fee' => 'Fee MYR', 'status' => 'Status', 'created_at' => 'Created'];
+if ($table === 'reservations' && ($_GET['payment'] ?? '') === 'paid') $columns['paid_amount'] = 'Amount paid MYR';
 fputcsv($out, array_values($columns), ',', '"', '');
 foreach ($rows as $row) {
     $values = [];
-    foreach ($columns as $key => $label) $values[] = ops_csv_cell($key === 'fee' ? number_format($row[$key], 2, '.', '') : $row[$key]);
+    foreach ($columns as $key => $label) $values[] = ops_csv_cell(in_array($key, ['fee', 'paid_amount'], true)
+        ? number_format($row[$key], 2, '.', '') : $row[$key]);
     fputcsv($out, $values, ',', '"', '');
 }
 fclose($out);

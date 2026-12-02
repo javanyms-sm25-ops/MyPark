@@ -193,8 +193,6 @@ function profile_nav(array $account): void {
         <a href="profile.php"<?= $profilePage === 'profile.php' ? ' aria-current="page"' : '' ?>><?= te('Profile') ?></a>
         <?php if ($isDriver): ?>
           <a href="oku-verification.php"<?= $profilePage === 'oku-verification.php' ? ' aria-current="page"' : '' ?>><?= te('OKU Parking Verification') ?></a>
-        <?php elseif (in_array($account['role'], ['admin', 'superadmin'], true)): ?>
-          <a href="receipts.php"><?= te('My receipts') ?></a>
         <?php endif; ?>
         <a href="logout.php"><?= te('Logout') ?></a>
       </div>
@@ -265,7 +263,7 @@ function head(string $title, string $bodyClass = ''): void {
               </div>
             <?php endif; ?>
             <?php if ($isManagement): ?><div class="management-nav-controls"><?php endif; ?>
-              <?php if ($user): ?>
+              <?php if ($user && !$isManagement): ?>
                 <div class="nav-account">
                   <?php profile_nav($user); ?>
                 </div>
@@ -276,7 +274,12 @@ function head(string $title, string $bodyClass = ''): void {
               </div>
             <?php if ($isManagement): ?></div><?php endif; ?>
           </nav>
-          <?php if ($user): ?>
+          <?php if ($isManagement): ?>
+            <div class="management-header-actions">
+              <?php require __DIR__ . '/notification-menu.php'; ?>
+              <?php profile_nav($user); ?>
+            </div>
+          <?php elseif ($user): ?>
             <?php require __DIR__ . '/notification-menu.php'; ?>
           <?php endif; ?>
         </header>

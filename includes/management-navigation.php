@@ -11,7 +11,6 @@ $managementGroups = [
     'Parking' => [
         'admin/parking-locations.php' => 'Parking locations',
         'admin/reservations.php' => 'Parking sessions',
-        $overviewSections . '#parking-availability' => 'Parking Availability Map',
     ],
     'Staff & attendance' => [
         'admin/employee-attendance.php' => 'Attendance Overview',
@@ -37,7 +36,7 @@ if ($currentAccount !== null && oku_can_review($currentAccount)) {
 }
 ?>
 <div class="management-nav" data-management-pages>
-  <a class="management-nav__overview" href="<?= e($overviewPath) ?>"><?= te('Overview') ?></a>
+  <a class="management-nav__link" href="<?= e($overviewPath) ?>"><?= te('Overview') ?></a>
   <?php foreach ($managementGroups as $label => $links): ?>
     <details class="management-nav__group" name="management-sections">
       <summary class="management-nav__trigger"><?= te($label) ?></summary>
@@ -48,4 +47,5 @@ if ($currentAccount !== null && oku_can_review($currentAccount)) {
       </ul>
     </details>
   <?php endforeach; ?>
+  <a class="management-nav__link" href="receipts.php"<?= basename($_SERVER['SCRIPT_NAME'] ?? '') === 'receipts.php' ? ' aria-current="page"' : '' ?>><?= te('Receipt') ?></a>
 </div>

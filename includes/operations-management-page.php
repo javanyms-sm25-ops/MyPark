@@ -20,6 +20,7 @@ $isReservations = $managementTable === 'reservations';
 $location = $isReservations ? filter_var($_GET['location'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
 $status = $isReservations ? ($_GET['status'] ?? '') : '';
 if (!in_array($status, OPS_RESERVATION_STATUSES, true)) $status = '';
+$payment = $isReservations && in_array($actor['role'], ['admin', 'superadmin'], true) && ($_GET['payment'] ?? '') === 'paid' ? 'paid' : '';
 $heading = $isReservations ? 'Parking sessions' : 'Account Management';
 $panelId = $isReservations ? 'reservation-management' : 'account-management';
 head($heading);
@@ -35,7 +36,7 @@ head($heading);
       <p class="ops-caption"><?= te('Only Super Admin can block or unblock accounts.') ?></p>
     <?php endif; ?>
     <div data-table-host="<?= $managementTable ?>" data-initial-location="<?= e($location === false ? '' : $location) ?>"
-         data-initial-status="<?= e($status) ?>">
+         data-initial-status="<?= e($status) ?>" data-initial-payment="<?= e($payment) ?>">
       <p class="ops-initial"><?= te($isReservations ? 'Preparing parking sessions…' : 'Preparing account table…') ?></p>
     </div>
     <noscript>
@@ -43,8 +44,9 @@ head($heading);
       require_once __DIR__ . '/operations-table-fallback.php';
       $rows = $snapshot[$managementTable];
       if ($isReservations) {
-          $rows = ops_filter_sort($rows, $managementTable, ['location' => $location, 'status' => $status]);
+          $rows = ops_filter_sort($rows, $managementTable, ['location' => $location, 'status' => $status, 'payment' => $payment]);
           $columns = ['user' => 'Member', 'lot' => 'Location', 'plate' => 'Plate', 'status' => 'Status'];
+          if ($payment) $columns['paid_amount'] = 'Amount paid';
       } else {
           $columns = ['name' => 'Name', 'email' => 'Email', 'role_label' => 'Role', 'status' => 'Status'];
       }

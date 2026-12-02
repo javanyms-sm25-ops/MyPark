@@ -73,8 +73,15 @@ if ($canReviewOku || $actor['role'] === 'admin') header('Cache-Control: private,
 $availability = $snapshot['parking_availability'] ?? null;
 $isSuperAdmin = $actor['role'] === 'superadmin';
 $isManagement = in_array($actor['role'], ['admin', 'superadmin'], true);
-$dashboardQuery = http_build_query($_GET);
-$dashboardUrl = 'admin/dashboard.php' . ($dashboardQuery !== '' ? '?' . $dashboardQuery : '');
+$paymentQuery = http_build_query(array_intersect_key(ajax_table_query(), array_flip(['payment_year', 'payment_month', 'payment_history'])));
+$statCards = [
+    'lots' => ['Parking locations', 'admin/parking-locations.php'],
+    'reservations' => ['Parking sessions', 'admin/reservations.php'],
+    'active' => ['Active sessions', 'admin/reservations.php?status=active'],
+    'revenue' => ['Parking payments recorded', $isSuperAdmin
+        ? 'admin/dashboard.php' . ($paymentQuery === '' ? '' : '?' . $paymentQuery) . '#payment-summary'
+        : 'admin/reservations.php?payment=paid'],
+];
 $mapsApiKey = $mapsId = '';
 if ($availability !== null) {
     $mapsConfigPath = dirname(__DIR__) . '/config/maps.local.php';
@@ -127,60 +134,15 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
       <ul class="ops-attention-list" data-attention-list></ul>
     </section>
     <noscript><p class="ops-caption"><?= te('Enable JavaScript to see dashboard alerts.') ?></p></noscript>
-    <?php
-    $quickActions = $isSuperAdmin ? [
-        ['admin/reservations.php', 'View parking sessions', 'Find active and past sessions.'],
-        ['admin/employee-attendance.php?tab=schedule', 'Open shift roster', 'See who is scheduled this week.'],
-        [$dashboardUrl . '#payment-summary', 'View payment summary', 'See monthly and yearly totals.'],
-    ] : [
-        ['admin/parking-locations.php', 'Parking locations', 'Update site details and bay capacity.'],
-        ['admin/reservations.php?status=active', 'View active parking sessions', 'Find parking sessions in progress.'],
-        ['admin/employee-attendance.php?tab=schedule', 'Open shift roster', 'See who is scheduled this week.'],
-        ['admin/attendance.php#attendance-management', 'Review leave requests', 'Approve or decline staff leave.'],
-    ];
-    ?>
-    <section class="ops-quick-actions" aria-labelledby="quick-actions-heading">
-      <div class="ops-quick-actions__heading">
-        <h2 id="quick-actions-heading"><?= te('Quick actions') ?></h2>
-        <nav class="ops-jump" aria-label="<?= te('Dashboard sections') ?>">
-          <details data-ops-jump>
-            <summary><?= te('Jump to') ?></summary>
-            <ul>
-              <li hidden data-attention-jump><a href="<?= e($dashboardUrl . '#needs-attention') ?>" data-ops-jump-target="needs-attention"><?= te('Needs attention') ?></a></li>
-              <?php if ($isSuperAdmin): ?>
-                <li><a href="<?= e($dashboardUrl . '#payment-summary') ?>" data-ops-jump-target="payment-summary"><?= te('Payment summary') ?></a></li>
-              <?php endif; ?>
-              <li><a href="<?= e($dashboardUrl . '#reservation-status') ?>" data-ops-jump-target="reservation-status"><?= te('Parking sessions by status') ?></a></li>
-              <?php if ($availability !== null): ?>
-                <li><a href="<?= e($dashboardUrl . '#parking-availability') ?>" data-ops-jump-target="parking-availability"><?= te('Parking Availability Map') ?></a></li>
-              <?php endif; ?>
-              <li><a href="admin/reservations.php"><?= te('Parking sessions') ?></a></li>
-              <?php if ($canReviewOku): ?>
-                <li><a href="<?= e($dashboardUrl . '#oku-verification') ?>" data-ops-jump-target="oku-verification"><?= te('OKU Verification') ?></a></li>
-              <?php endif; ?>
-              <li><a href="compound.php"><?= te('Compound overview') ?></a></li>
-              <li><a href="admin/accounts.php"><?= te('Account Management') ?></a></li>
-            </ul>
-          </details>
-        </nav>
-      </div>
-      <ul class="ops-quick-actions__links<?= $isSuperAdmin ? '' : ' ops-quick-actions__links--admin' ?>">
-        <?php foreach ($quickActions as [$url, $label, $description]): ?>
-          <li>
-            <a href="<?= e($url) ?>">
-              <strong><?= te($label) ?></strong>
-              <span><?= te($description) ?></span>
-            </a>
-          </li>
-        <?php endforeach; ?>
-      </ul>
-    </section>
   <?php endif; ?>
   <div class="stats ops-overview-stats">
-    <div class="card"><small><?= te('Parking locations') ?></small><b data-ops-stat="lots"><?= $snapshot['summary']['lots'] ?></b></div>
-    <div class="card"><small><?= te('Parking sessions') ?></small><b data-ops-stat="reservations"><?= $snapshot['summary']['reservations'] ?></b></div>
-    <div class="card"><small><?= te('Active sessions') ?></small><b data-ops-stat="active"><?= $snapshot['summary']['active'] ?></b></div>
-    <div class="card"><small><?= te('Parking payments recorded') ?></small><b data-ops-stat="revenue">RM <?= number_format($snapshot['summary']['revenue'], 2) ?></b></div>
+    <?php foreach ($statCards as $key => [$label, $url]): ?>
+      <?php $value = $key === 'revenue' ? 'RM ' . number_format($snapshot['summary'][$key], 2) : $snapshot['summary'][$key]; ?>
+      <?php if ($isManagement): ?><a class="card ops-stat-link" href="<?= e($url) ?>">
+      <?php else: ?><div class="card"><?php endif; ?>
+        <small><?= te($label) ?></small><b data-ops-stat="<?= e($key) ?>"><?= e($value) ?></b>
+      <?php if ($isManagement): ?></a><?php else: ?></div><?php endif; ?>
+    <?php endforeach; ?>
   </div>
   <?php if ($isSuperAdmin && ajax_table_fragment() === null) require dirname(__DIR__) . '/includes/payment-summary.php'; ?>
   <?php if ($isManagement): ?>
