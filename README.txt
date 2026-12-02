@@ -27,6 +27,9 @@ For an existing installation, back up the database, then run:
     C:\xampp\php\php.exe scripts/migrate-records.php
 The script upgrades older dedicated tables to the current column names, then
 migrates any remaining records from mypark_records across all workspaces.
+It also installs the protected payment history and copies existing recorded
+parking, compound and pass payments into it. Run this migration before using
+Payment summary on an existing installation.
 Location, booking, receipt, user and staff IDs stay the same. Money columns
 store decimal amounts, and account login keys and photo chunks are retained.
 Conflicting rows stop migration. The script can be run again. Existing legacy

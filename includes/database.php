@@ -4,6 +4,7 @@
 const MYPARK_DATABASE_PART_BYTES = 256 * 1024;
 require_once __DIR__ . '/database-users.php';
 require_once __DIR__ . '/database-tables.php';
+require_once __DIR__ . '/payment-records.php';
 
 function mypark_database(): PDO {
     static $database;
@@ -330,6 +331,7 @@ final class MyParkData {
             if ($collection === 'users') continue;
             mypark_collection_save($database, $workspace, $collection, $original[$collection] ?? [], self::$records[$collection] ?? []);
         }
+        mypark_archive_payments($database, $workspace, $original, self::$records);
         $keys = array_fill_keys(MYPARK_WORKSPACE_COUNTERS, true);
         mypark_table_save($database, $workspace, 'workspace_counters',
             array_intersect_key($original, $keys), array_intersect_key(self::$records, $keys));

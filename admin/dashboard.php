@@ -102,6 +102,7 @@ head('Dashboard');
         <ul>
           <?php foreach ([
               'needs-attention' => 'Needs attention',
+              'payment-summary' => 'Payment summary',
               'reservation-status' => 'Reservations by status',
               'parking-availability' => 'Parking Availability Map',
               'reservation-management' => 'Reservation Management',
@@ -135,6 +136,7 @@ head('Dashboard');
     <div class="card"><small><?= te('Active stays') ?></small><b data-ops-stat="active"><?= $snapshot['summary']['active'] ?></b></div>
     <div class="card"><small><?= te('Parking payments recorded') ?></small><b data-ops-stat="revenue">RM <?= number_format($snapshot['summary']['revenue'], 2) ?></b></div>
   </div>
+  <?php if ($isSuperAdmin && ajax_table_fragment() === null) require dirname(__DIR__) . '/includes/payment-summary.php'; ?>
   <?php if (in_array($actor['role'], ['admin', 'superadmin'], true)): ?>
     <?php $reservationStatuses = ['active' => 'Active', 'completed' => 'Completed', 'cancelled' => 'Cancelled']; ?>
     <section class="ops-panel ops-reservation-chart" id="reservation-status" aria-labelledby="reservation-status-heading">

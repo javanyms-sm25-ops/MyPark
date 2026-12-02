@@ -149,6 +149,7 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
     if ($feeCents > 0) wallet_pin_verify($wallet, $walletPin);
 
     $bookingId = max(MyParkData::$records['last_booking_id'] ?? 0, max(array_column(MyParkData::$records['bookings'], 'id') ?: [0])) + 1;
+    MyParkData::$records['last_booking_id'] = $bookingId;
     MyParkData::$records['bookings'][] = [
         'id' => $bookingId,
         'user_id' => $actor['id'],

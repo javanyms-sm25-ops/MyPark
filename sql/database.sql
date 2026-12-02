@@ -605,6 +605,25 @@ CREATE TABLE IF NOT EXISTS workspace_counters (
     FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Keep payment history independently of booking, pass and compound status.
+CREATE TABLE IF NOT EXISTS payment_records (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    payment_type ENUM('parking', 'compound', 'pass') NOT NULL,
+    source_id VARBINARY(80) NOT NULL,
+    reference_label VARCHAR(128) NOT NULL,
+    amount_cents BIGINT UNSIGNED NOT NULL CHECK (amount_cents > 0),
+    paid_at BIGINT NULL,
+    PRIMARY KEY (workspace_id, payment_type, source_id),
+    INDEX payment_records_by_date (workspace_id, paid_at),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TRIGGER IF NOT EXISTS payment_records_no_update BEFORE UPDATE ON payment_records
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Recorded payments cannot be edited';
+
+CREATE TRIGGER IF NOT EXISTS payment_records_no_delete BEFORE DELETE ON payment_records
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Recorded payments cannot be deleted';
+
 -- Add newer attendance fields on existing installations.
 ALTER TABLE attendance_shifts
     ADD COLUMN IF NOT EXISTS break_starts_at BIGINT NULL,

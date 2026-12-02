@@ -117,6 +117,48 @@
 }
 .operations-page .ops-subtitle { color: var(--glass-hero-muted); font-size: 14px; }
 .operations-page .ops-panel { margin: 28px 0; border: 1px solid var(--glass-rim); border-radius: 18px; background: var(--glass-panel); color: var(--text); box-shadow: var(--glass-elevation); min-width: 0; }
+.ops-payments {
+  padding: clamp(16px, 3vw, 26px);
+  display: grid;
+  gap: 16px;
+}
+.ops-payments :is(h2, h3, p, dl, dd) { margin: 0; }
+.ops-payments__header, .ops-payments__footer {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px;
+}
+.ops-payments__header p { margin-top: 4px; }
+.ops-payments__filters { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
+.ops-payments__filters label { display: grid; gap: 4px; font-size: .9rem; flex: 1 1 8rem; }
+.ops-payments__filters button { min-height: 44px; }
+.ops-payments__totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.ops-payments__totals > div {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--glass-rim);
+  border-radius: 12px;
+  background: var(--glass-control);
+}
+.ops-payments__totals dt { color: var(--muted-text); }
+.ops-payments__amount { font-weight: 700; font-size: clamp(1.3rem, 3.7vw, 2rem); overflow-wrap: anywhere; }
+.ops-payments__table { overflow: auto; border: 1px solid var(--glass-rim); border-radius: 10px; }
+.ops-payments__table table { width: 100%; margin: 0; border: 0; font-size: .9rem; }
+.ops-payments__table th, .ops-payments__table td { padding: .7rem; text-transform: none; }
+.ops-payments__table thead th { background: var(--glass-control); }
+.ops-payments__table tbody th { background: transparent; color: var(--text); font-weight: 500; }
+.ops-payments__table :is(th, td):last-child,
+.ops-payments__table :is(th, td):nth-child(2):nth-last-child(2) { text-align: end; }
+.ops-payments__table td:last-child, .ops-payments__amount { font-variant-numeric: tabular-nums; }
+.ops-payments__history { display: grid; gap: 10px; scroll-margin-top: 9rem; }
+.ops-payments__history .ops-payments__table table { min-width: 32rem; }
+.ops-payments__empty { padding: 12px; background: var(--glass-control); border-radius: 10px; }
+.ops-payments__note, .ops-payments__footer { font-size: .86rem; }
+@media (max-width: 380px) {
+  .ops-payments__totals { grid-template-columns: minmax(0, 1fr); }
+}
 .ops-panel-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 20px 20px 14px; }
 .operations-page .ops-panel h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; color: var(--text); }
 .ops-count { font-size: 12px; color: var(--muted-text); background: var(--glass-control); padding: 3px 8px; border-radius: 6px; }
