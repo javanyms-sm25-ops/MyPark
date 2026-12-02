@@ -28,6 +28,53 @@
     });
   }
 
+  const payments = document.querySelector('[data-payment-refresh-url]');
+  if (payments) {
+    const results = payments.querySelector('[data-payment-results]');
+    const lastChecked = payments.querySelector('[data-payment-last-checked]');
+    const error = payments.querySelector('[data-payment-refresh-error]');
+    payments.querySelector('[data-payment-refresh-status]').hidden = false;
+    let refreshing = false;
+
+    async function refreshPayments() {
+      if (refreshing || document.hidden) return;
+      refreshing = true;
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 10000);
+      try {
+        const response = await fetch(payments.dataset.paymentRefreshUrl, {
+          credentials: 'same-origin', cache: 'no-store', signal: controller.signal
+        });
+        if (!response.ok) throw new Error('Payment refresh failed.');
+        const fragment = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const updated = fragment.querySelector('[data-payment-results]');
+        if (!updated?.dataset.checkedAt) throw new Error('Missing payment summary.');
+
+        if (results.innerHTML !== updated.innerHTML) {
+          // Keep keyboard focus in the history table or its pagination.
+          if (results.contains(document.activeElement)) return;
+          const table = '#payment-history .ops-payments__table';
+          const scrollLeft = results.querySelector(table)?.scrollLeft ?? 0;
+          results.replaceChildren(...updated.childNodes);
+          const historyTable = results.querySelector(table);
+          if (historyTable) historyTable.scrollLeft = scrollLeft;
+        }
+        lastChecked.dateTime = updated.dataset.checkedAt;
+        lastChecked.textContent = updated.dataset.checkedTime;
+        error.hidden = true;
+      } catch (_) {
+        error.hidden = false;
+      } finally {
+        window.clearTimeout(timeout);
+        refreshing = false;
+      }
+    }
+
+    window.setInterval(refreshPayments, 60000);
+    document.addEventListener('visibilitychange', refreshPayments);
+    window.addEventListener('online', refreshPayments);
+  }
+
   const bootstrap = document.getElementById('operations-data');
   if (!bootstrap) return;
   const fastAvailability = bootstrap.dataset.fastAvailability === 'true';

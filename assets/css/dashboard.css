@@ -127,6 +127,9 @@
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px;
 }
 .ops-payments__header p { margin-top: 4px; }
+.ops-payments__results { display: grid; min-width: 0; gap: 16px; }
+.ops-payments__refresh { display: grid; justify-items: start; gap: 4px; }
+.ops-payments__refresh small { color: var(--muted-text); font-variant-numeric: tabular-nums; }
 .ops-payments__filters { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
 .ops-payments__filters label { display: grid; gap: 4px; font-size: .9rem; flex: 1 1 8rem; }
 .ops-payments__filters button { min-height: 44px; }

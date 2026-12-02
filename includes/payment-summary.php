@@ -48,6 +48,10 @@ try {
     $payments = $query->fetchAll();
 } catch (PDOException $error) {
     error_log('MyPark payment summary error: ' . $error->getCode());
+    if ($paymentFragment) {
+        http_response_code(503);
+        return;
+    }
     echo '<section class="ops-panel ops-payments" id="payment-summary"><h2>' . te('Payment summary')
         . '</h2><p role="alert">' . te('Payment records are temporarily unavailable.') . '</p></section>';
     return;
@@ -58,14 +62,21 @@ $monthLabel = static fn(DateTimeImmutable $date): string => t($date->format('F')
 $monthPeriod = $monthLabel($monthStart) . ' ' . $year;
 $historyPeriod = $yearlyHistory ? (string)$year : $monthPeriod;
 $paymentOptions = ['payment_year' => $year, 'payment_month' => $month, 'payment_history' => $yearlyHistory ? 'year' : 'month'];
+$refreshQuery = http_build_query($paymentOptions + ['payment_fragment' => '1', 'payment_page' => $page]);
+$checkedAt = new DateTimeImmutable();
 ?>
-<section class="ops-panel ops-payments" id="payment-summary" aria-labelledby="payment-summary-heading">
+<?php if (!$paymentFragment): ?>
+<section class="ops-panel ops-payments" id="payment-summary" aria-labelledby="payment-summary-heading"
+  data-payment-refresh-url="<?= e('admin/dashboard.php?' . $refreshQuery) ?>">
   <div class="ops-payments__header">
     <div>
       <h2 id="payment-summary-heading"><?= te('Payment summary') ?></h2>
       <p class="muted"><?= te('See how much MyPark recorded from parking, compounds and passes.') ?></p>
     </div>
-    <span class="ops-count"><?= te('Malaysia time') ?> · MYT</span>
+    <div class="ops-payments__refresh" data-payment-refresh-status hidden>
+      <span class="ops-count"><?= te('Updates every minute') ?></span>
+      <small><?= te('Last checked') ?> <time data-payment-last-checked datetime="<?= e($checkedAt->format(DATE_ATOM)) ?>"><?= e($checkedAt->format('H:i:s')) ?></time> MYT</small>
+    </div>
   </div>
 
   <form class="ops-payments__filters" method="get" action="admin/dashboard.php#payment-summary">
@@ -91,7 +102,11 @@ $paymentOptions = ['payment_year' => $year, 'payment_month' => $month, 'payment_
     </label>
     <button type="submit"><?= te('Update summary') ?></button>
   </form>
+  <p class="ops-payments__note" data-payment-refresh-error role="status" hidden><?= te('Could not refresh payments. Showing the last available totals.') ?></p>
+<?php endif; ?>
 
+<div class="ops-payments__results" data-payment-results data-checked-at="<?= e($checkedAt->format(DATE_ATOM)) ?>"
+  data-checked-time="<?= e($checkedAt->format('H:i:s')) ?>">
   <dl class="ops-payments__totals">
     <div><dt><?= te('Monthly total') ?></dt><dd class="ops-payments__amount"><?= e($money($monthTotal)) ?></dd>
       <dd class="muted"><?= e($monthPeriod) ?></dd></div>
@@ -147,4 +162,7 @@ $paymentOptions = ['payment_year' => $year, 'payment_month' => $month, 'payment_
       </div>
     <?php endif; ?>
   </div>
+</div>
+<?php if (!$paymentFragment): ?>
 </section>
+<?php endif; ?>

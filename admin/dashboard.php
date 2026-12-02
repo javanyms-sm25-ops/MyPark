@@ -1,5 +1,8 @@
 <?php
 const MYPARK_ADMIN_PAGE = true;
+$paymentFragment = !defined('MYPARK_JSON_REQUEST') && $_SERVER['REQUEST_METHOD'] === 'GET'
+    && ($_GET['payment_fragment'] ?? '') === '1';
+if ($paymentFragment) define('MYPARK_DASHBOARD_BACKGROUND', true);
 require dirname(__DIR__) . '/includes/bootstrap.php';
 require dirname(__DIR__) . '/includes/dashboard-data.php';
 $isJson = defined('MYPARK_JSON_REQUEST') || ($_GET['format'] ?? '') === 'json';
@@ -14,6 +17,13 @@ $redirect = match (true) {
 };
 try {
     $actor = ops_actor();
+    if ($paymentFragment) {
+        if ($actor['role'] !== 'superadmin') throw new RuntimeException('You do not have permission to access the Dashboard.', 403);
+        header('Cache-Control: private, no-store');
+        header('Content-Type: text/html; charset=utf-8');
+        require dirname(__DIR__) . '/includes/payment-summary.php';
+        exit;
+    }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         foreach ($_POST as $value) if (!is_string($value) || str_contains($value, "\0")) throw new RuntimeException('Invalid request fields.', 400);
         $message = ops_mutate($actor, $_POST);
@@ -41,6 +51,11 @@ try {
 } catch (RuntimeException $error) {
     $status = in_array($error->getCode(), [400, 401, 403, 404, 409, 422, 503], true) ? $error->getCode() : 500;
     if ($isJson) ops_json(['error' => $error->getMessage()], $status);
+    if ($paymentFragment) {
+        header('Cache-Control: private, no-store');
+        http_response_code($status);
+        exit;
+    }
     if ($status === 401) { header('Location: ../pages/login.php'); exit; }
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($status !== 403 || !($okuReviewAction || $leaveReviewAction))) {
         flash($okuReviewAction || $okuCapacityAction || $leaveReviewAction ? $error->getMessage() : 'Operation failed: ' . $error->getMessage());
