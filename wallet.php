@@ -60,6 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $hasWalletPin = wallet_pin_is_set($wallet);
 $transactions = array_reverse($wallet['transactions']);
 $reward = wallet_reward_status($wallet);
+$rewardProgress = min($reward['available'], WALLET_REWARD_POINTS);
 $userId = me()['id'];
 $topupResult = $_GET['topup'] ?? null;
 $latestCheckout = $_SESSION['paypal_checkout'] ?? null;
@@ -83,12 +84,8 @@ head('Wallet');
 
 <div class="wallet-page">
 <div class="wallet-page__heading">
-  <div>
-    <p class="eyebrow"><?= te('MyPark WALLET') ?></p>
-    <h1><?= te('My wallet') ?></h1>
-    <p class="wallet-page__intro"><?= te('Manage your balance and review recent wallet activity.') ?></p>
-  </div>
-  <a class="btn btn-secondary wallet-page__receipts" href="receipts.php?type=topup"><?= te('View wallet top-up receipts') ?></a>
+  <h1><?= te('My wallet') ?></h1>
+  <p class="wallet-page__intro"><?= te('Manage your balance and review recent wallet activity.') ?></p>
 </div>
 <?php if ($topupReceiptUrl): ?>
   <div class="payment-confirmation" id="topup-result">
@@ -106,9 +103,8 @@ head('Wallet');
       <span class="wallet-balance__icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 9h18M16 14h2"/><path d="M6 6V4h12"/></svg>
       </span>
-      <span class="wallet-balance__account"><?= te('MyPark wallet') ?></span>
+      <h2 id="wallet-balance-title"><?= te('Available balance') ?></h2>
     </div>
-    <small id="wallet-balance-title"><?= te('Available balance') ?></small>
     <div class="wallet-balance__row">
       <b id="wallet-balance-amount" data-wallet-amount aria-live="polite" aria-atomic="true">RM ••••</b>
       <button type="button" class="dashboard-wallet__toggle" aria-label="<?= te('Show wallet balance') ?>" aria-controls="wallet-balance-amount" hidden>
@@ -119,7 +115,9 @@ head('Wallet');
         </svg>
       </button>
     </div>
-    <span><?= te('Use your wallet balance to') ?> <a href="compound.php"><?= te('pay compounds') ?></a>.</span>
+    <div class="wallet-balance__actions">
+      <a href="compound.php"><?= te('Pay compounds') ?> <span aria-hidden="true">→</span></a>
+    </div>
   </section>
 
   <section class="card wallet-topup" id="bookingTopup" aria-labelledby="wallet-topup-title">
@@ -150,41 +148,45 @@ head('Wallet');
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <?php if ($parking): ?><input type="hidden" name="parking" value="<?= e($parking['topup']) ?>"><?php endif; ?>
       <?php if ($passReview): ?><input type="hidden" name="return" value="pass"><?php endif; ?>
-      <div class="topup-options">
+      <div class="topup-options" role="group" aria-label="<?= te('Choose amount') ?>" hidden>
         <?php foreach ([10, 30, 50, 100] as $amount): ?>
-          <button type="button" class="topup-choice" data-topup="<?= $amount ?>">RM <?= $amount ?></button>
+          <button type="button" class="topup-choice" data-topup="<?= $amount ?>" aria-pressed="false">RM <?= $amount ?></button>
         <?php endforeach; ?>
+        <button type="button" class="topup-choice topup-choice--custom" data-topup-custom
+                aria-pressed="false" aria-controls="topup-custom-amount"><?= te('Other amount') ?></button>
       </div>
-      <div class="wallet-topup-amount">
+      <div class="wallet-topup-amount" id="topup-custom-amount">
         <label for="topupAmount"><?= te('Custom amount (RM)') ?></label>
-        <input id="topupAmount" type="number" name="amount" min="1" max="500" step="0.01" placeholder="1.00"
+        <input id="topupAmount" type="number" name="amount" min="1" max="500" step="0.01" inputmode="decimal" placeholder="1.00"
           value="<?= e($invalidAmount ?? $suggested) ?>" aria-describedby="topupAmountFeedback"
           <?= $invalidAmount !== null ? 'aria-invalid="true"' : '' ?> required>
         <p class="field-feedback" id="topupAmountFeedback" aria-live="polite" aria-atomic="true"
           data-message="<?= $amountError ?>"><?= $invalidAmount !== null ? $amountError : '' ?></p>
       </div>
-      <button><?= te('Top up now') ?></button>
+      <button type="submit" class="wallet-topup__submit"><?= te('Top up now') ?></button>
     </form>
     <?php endif; ?>
   </section>
 </div>
 
 <section class="card wallet-rewards" id="rewards" aria-labelledby="wallet-rewards-title">
-  <div class="wallet-rewards__intro">
+  <div class="wallet-rewards__heading">
     <h2 id="wallet-rewards-title"><?= te('Wallet rewards') ?></h2>
-    <p><?= te('Earn 1 point for every RM1 in completed wallet top-ups. Redeem 100 points for RM10 in wallet credit.') ?></p>
-  </div>
-  <div class="wallet-rewards__balance">
-    <strong><?= e($reward['available']) ?></strong>
-    <span><?= te('Available points') ?></span>
+    <?php if ($reward['available'] > $rewardProgress): ?>
+      <span class="wallet-rewards__balance"><?= te('{count} available points', ['count' => number_format($reward['available'])]) ?></span>
+    <?php endif; ?>
   </div>
   <div class="wallet-rewards__progress">
-    <label for="reward-progress"><?= te('Progress towards your next reward') ?></label>
-    <progress id="reward-progress" value="<?= e(min($reward['available'], WALLET_REWARD_POINTS)) ?>" max="<?= WALLET_REWARD_POINTS ?>"></progress>
-    <p><?= $reward['needed'] === 0 ? te('Your RM10 reward is ready to claim.') : te(
-        $reward['needed'] === 1 ? '{count} point to your next reward' : '{count} points to your next reward',
-        ['count' => $reward['needed']]
-    ) ?></p>
+    <div class="wallet-rewards__goal" id="reward-goal">
+      <strong><?= te('{current} / {target} points', ['current' => $rewardProgress, 'target' => WALLET_REWARD_POINTS]) ?></strong>
+      <span><?= $reward['needed'] === 0 ? te('Your RM10 reward is ready to claim.') : te(
+          '{points} points unlock {amount} in wallet credit.',
+          ['points' => WALLET_REWARD_POINTS, 'amount' => receipt_money(WALLET_REWARD_CENTS)]
+      ) ?></span>
+    </div>
+    <progress id="reward-progress" value="<?= e($rewardProgress) ?>" max="<?= WALLET_REWARD_POINTS ?>"
+              aria-label="<?= te('Progress towards your next reward') ?>" aria-describedby="reward-goal"></progress>
+    <p><?= te('Earn 1 point for every RM1 in completed wallet top-ups.') ?></p>
   </div>
   <?php if ($rewardError !== ''): ?>
     <p class="field-feedback" role="alert"><?= te($rewardError) ?></p>
@@ -199,47 +201,13 @@ head('Wallet');
   <?php endif; ?>
 </section>
 
-<details class="card wallet-pin-settings" id="wallet-pin" <?= $pinError !== '' || ($_GET['pin'] ?? '') === '1' ? 'open' : '' ?>>
-  <summary class="wallet-pin-settings__summary">
-    <span class="wallet-pin-settings__icon" aria-hidden="true">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
-      </svg>
-    </span>
-    <span class="wallet-pin-settings__title"><?= te($hasWalletPin ? 'Manage wallet PIN' : 'Set up wallet PIN') ?></span>
-    <svg class="wallet-pin-settings__chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="m6 9 6 6 6-6"/>
-    </svg>
-  </summary>
-  <form class="wallet-pin-settings__form" method="post" action="<?= e(wallet_pin_settings_url($pinContext)) ?>">
-    <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
-    <input type="hidden" name="action" value="save_wallet_pin">
-    <p class="wallet-pin-settings__description"><?= te('Use a 6-digit PIN for wallet payments.') ?></p>
-    <?php if ($pinError !== ''): ?><p class="field-feedback" role="alert"><?= te($pinError) ?></p><?php endif; ?>
-    <div class="wallet-pin-fields">
-      <label><?= te('Current password') ?>
-        <input id="wallet-pin-password" name="current_password" type="password" autocomplete="current-password" required>
-      </label>
-      <label class="wallet-pin-field"><?= te($hasWalletPin ? 'New wallet PIN' : '6-digit wallet PIN') ?>
-        <input name="wallet_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
-      </label>
-      <label class="wallet-pin-field"><?= te('Confirm wallet PIN') ?>
-        <input name="confirm_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
-      </label>
-    </div>
-    <div class="wallet-pin-settings__actions">
-      <?php if ($pinReturnUrl !== null): ?><a class="btn btn-secondary" href="<?= e($pinReturnUrl) ?>"><?= te('Back to payment') ?></a><?php endif; ?>
-      <button type="submit"><?= te('Save wallet PIN') ?></button>
-    </div>
-  </form>
-</details>
-
 <section class="wallet-activity" aria-labelledby="wallet-activity-title">
   <div class="wallet-activity__heading">
     <div>
       <h2 id="wallet-activity-title"><?= te('Recent activity') ?></h2>
       <p class="muted"><?= te('Review wallet top-ups, payments and rewards.') ?></p>
     </div>
+    <a class="btn btn-secondary wallet-activity__receipts" href="receipts.php?type=topup"><?= te('Top-up receipts') ?></a>
   </div>
 <?php
 $transactionTypes = ['topup' => 'Top up', 'parking' => 'Parking booking', 'compound' => 'Compounds',
@@ -303,5 +271,40 @@ ajax_table_begin($view);
 
 <?php ajax_table_end($view); ?>
 </section>
+
+<details class="card wallet-pin-settings" id="wallet-pin" <?= $pinError !== '' || ($_GET['pin'] ?? '') === '1' ? 'open' : '' ?>>
+  <summary class="wallet-pin-settings__summary">
+    <span class="wallet-pin-settings__icon" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
+      </svg>
+    </span>
+    <span class="wallet-pin-settings__title"><?= te($hasWalletPin ? 'Manage wallet PIN' : 'Set up wallet PIN') ?></span>
+    <svg class="wallet-pin-settings__chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m6 9 6 6 6-6"/>
+    </svg>
+  </summary>
+  <form class="wallet-pin-settings__form" method="post" action="<?= e(wallet_pin_settings_url($pinContext)) ?>">
+    <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+    <input type="hidden" name="action" value="save_wallet_pin">
+    <p class="wallet-pin-settings__description"><?= te('Use a 6-digit PIN for wallet payments.') ?></p>
+    <?php if ($pinError !== ''): ?><p class="field-feedback" role="alert"><?= te($pinError) ?></p><?php endif; ?>
+    <div class="wallet-pin-fields">
+      <label><?= te('Current password') ?>
+        <input id="wallet-pin-password" name="current_password" type="password" autocomplete="current-password" required>
+      </label>
+      <label class="wallet-pin-field"><?= te($hasWalletPin ? 'New wallet PIN' : '6-digit wallet PIN') ?>
+        <input name="wallet_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
+      </label>
+      <label class="wallet-pin-field"><?= te('Confirm wallet PIN') ?>
+        <input name="confirm_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
+      </label>
+    </div>
+    <div class="wallet-pin-settings__actions">
+      <?php if ($pinReturnUrl !== null): ?><a class="btn btn-secondary" href="<?= e($pinReturnUrl) ?>"><?= te('Back to payment') ?></a><?php endif; ?>
+      <button type="submit"><?= te('Save wallet PIN') ?></button>
+    </div>
+  </form>
+</details>
 </div>
 <?php foot(); ?>

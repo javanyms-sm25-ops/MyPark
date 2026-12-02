@@ -3,7 +3,8 @@ require_once __DIR__ . '/attendance-actions.php';
 
 $now = time();
 $today = date('Y-m-d', $now);
-$shift = null;
+$shift = $nextShift = $todayHoliday = $status = null;
+$isDayOff = true;
 $shiftUnavailable = false;
 try {
     $db = mypark_database();
@@ -13,71 +14,110 @@ try {
         [$today, $today, $now, $now - 86400], evidence: false);
     foreach ($shifts as $candidate) {
         if ($candidate['shift_date'] === $today) $shift = $candidate;
-        // An unfinished overnight shift still needs a check-out.
+        // An unfinished overnight shift can still need a check-out.
         if (attendance_can_check_out($candidate, $now)
             || ($candidate['shift_date'] !== $today && $candidate['ends_at'] > $now)) {
             $shift = $candidate;
             break;
         }
     }
+    $status = $shift !== null ? attendance_status($shift, $now) : null;
+    $isDayOff = $shift === null || in_array($status, ['leave', 'holiday'], true);
+    if ($isDayOff) $nextShift = attendance_next_shift($db, $actor, $now);
 } catch (PDOException $error) {
     $shiftUnavailable = true;
     error_log('MyPark could not load the staff dashboard shift.');
 }
 
+$canCheckOut = $shift !== null && attendance_can_check_out($shift, $now);
+$canCheckIn = !$canCheckOut && $shift !== null && attendance_can_check_in($shift, $now);
+$hasAttendanceAction = $canCheckIn || $canCheckOut;
 $attendanceUrl = 'staff-attendance.php';
-$attendanceAction = 'Open My Attendance';
-$attendanceAnchor = '#shift-attendance';
+$attendanceAction = 'View schedule';
+if ($shift !== null) {
+    $statusLabel = in_array($status, ['on_time', 'late'], true) ? 'Checked in' : ATTENDANCE_LABELS[$status];
+}
+if (!$isDayOff) {
+    [$checkedIn, $checkedOut] = attendance_times($shift);
+    $attendanceAction = $canCheckOut ? 'Check Out' : ($canCheckIn ? 'Check In' : 'View Attendance Details');
+    $attendanceUrl .= '?shift=' . $shift['id'] . ($hasAttendanceAction ? '#attendance-action' : '#shift-attendance');
+} elseif ($shiftUnavailable) {
+    $attendanceAction = 'Open My Attendance';
+    $attendanceUrl .= '#shift-attendance';
+} else {
+    $calendarQuery = ['view' => 'calendar'];
+    if ($nextShift !== null) {
+        $calendarQuery += ['month' => substr($nextShift['shift_date'], 0, 7), 'workday' => $nextShift['shift_date']];
+    }
+    $attendanceUrl .= '?' . http_build_query($calendarQuery) . '#attendance-calendar';
+}
+
+$displayShift = $isDayOff ? $nextShift : $shift;
+$holidayName = $shift['operational_holiday'] ?? $todayHoliday;
+if ($displayShift !== null) {
+    $startFormat = date('Y-m-d', $displayShift['starts_at']) === date('Y-m-d', $displayShift['ends_at']) ? 'H:i' : 'j M, H:i';
+    $shiftHours = date($startFormat, $displayShift['starts_at']) . ' – ' . date($startFormat, $displayShift['ends_at']) . ' MYT';
+}
 ?>
 <div class="staff-dashboard-top">
   <section class="staff-card staff-shift-card" aria-labelledby="staff-shift-title">
     <div class="staff-shift-heading">
       <h2 id="staff-shift-title"><?= te($shift !== null && $shift['shift_date'] !== $today ? 'Previous shift' : 'Today’s shift') ?></h2>
-      <?php if ($shift !== null):
-          [$checkedIn, $checkedOut] = attendance_times($shift);
-          $status = attendance_status($shift, $now);
-          $statusLabel = in_array($status, ['on_time', 'late'], true) ? 'Checked in' : ATTENDANCE_LABELS[$status];
-          $attendanceUrl .= '?shift=' . (int)$shift['id'];
-          if (attendance_can_check_out($shift, $now)) {
-              $attendanceAction = 'Check Out';
-          } elseif (attendance_can_check_in($shift, $now)) {
-              $attendanceAction = 'Check In';
-          } else {
-              $attendanceAction = 'View Attendance Details';
-          }
-          if (in_array($attendanceAction, ['Check In', 'Check Out'], true)) $attendanceAnchor = '#attendance-action';
-          $startFormat = date('Y-m-d', $shift['starts_at']) === date('Y-m-d', $shift['ends_at']) ? 'H:i' : 'd M, H:i';
-      ?>
+      <?php if ($shift !== null): ?>
         <span class="staff-badge staff-shift-status staff-shift-status--<?= e($status) ?>"><?= te($statusLabel) ?></span>
       <?php endif; ?>
     </div>
-    <?php if ($shift !== null): ?>
+    <?php if ($isDayOff): ?>
+      <p class="staff-shift-message">
+        <?php if ($shiftUnavailable): ?>
+          <?= te('Attendance is temporarily unavailable. Please try again.') ?>
+        <?php elseif ($status === 'leave'): ?>
+          <?= te('Your leave is approved for this shift.') ?>
+        <?php elseif ($holidayName !== null): ?>
+          <?= e($holidayName) ?> · <?= te('Staff are off on public holidays.') ?>
+        <?php else: ?>
+          <?= te('You have no scheduled shift today.') ?>
+        <?php endif; ?>
+      </p>
+      <?php if ($nextShift !== null): ?>
+        <h3 class="staff-next-shift">
+          <?= te('Next scheduled shift') ?>
+          <time datetime="<?= e($nextShift['shift_date']) ?>"><?= e(date('D, j M Y', $nextShift['starts_at'])) ?></time>
+        </h3>
+      <?php endif; ?>
+    <?php endif; ?>
+    <?php if ($displayShift !== null): ?>
       <dl class="staff-shift-facts">
-        <div><dt><?= te('Assigned Location') ?></dt><dd><?= e($shift['lot_name']) ?></dd></div>
-        <div><dt><?= te('Scheduled shift') ?></dt><dd><?= e(date($startFormat, $shift['starts_at'])) ?> – <?= e(date($startFormat, $shift['ends_at'])) ?> MYT</dd></div>
-        <?php if ($shift['break_starts_at'] !== null): ?>
-          <div><dt><?= te('Lunch break') ?></dt><dd><?= e(attendance_break_label($shift['break_starts_at'], $shift['break_ends_at'], $shift['starts_at'])) ?></dd></div>
+        <div><dt><?= te('Assigned Location') ?></dt><dd><?= e($displayShift['lot_name']) ?></dd></div>
+        <div><dt><?= te('Scheduled shift') ?></dt><dd><?= e($shiftHours) ?></dd></div>
+        <?php if ($displayShift['break_starts_at'] !== null && $displayShift['break_ends_at'] !== null): ?>
+          <div><dt><?= te('Lunch break') ?></dt><dd><?= e(attendance_break_label($displayShift['break_starts_at'], $displayShift['break_ends_at'], $displayShift['starts_at'])) ?></dd></div>
         <?php endif; ?>
-        <?php if ($checkedIn !== null): ?>
-          <div><dt><?= te('Check In') ?></dt><dd><?= e(date('d M, H:i', $checkedIn)) ?> MYT</dd></div>
+        <?php if (($checkedIn ?? null) !== null): ?>
+          <div><dt><?= te('Check In') ?></dt><dd><time datetime="<?= e(date(DATE_ATOM, $checkedIn)) ?>"><?= e(date('j M, H:i', $checkedIn)) ?> MYT</time></dd></div>
         <?php endif; ?>
-        <?php if ($checkedOut !== null): ?>
-          <div><dt><?= te('Check Out') ?></dt><dd><?= e(date('d M, H:i', $checkedOut)) ?> MYT</dd></div>
+        <?php if (($checkedOut ?? null) !== null): ?>
+          <div><dt><?= te('Check Out') ?></dt><dd><time datetime="<?= e(date(DATE_ATOM, $checkedOut)) ?>"><?= e(date('j M, H:i', $checkedOut)) ?> MYT</time></dd></div>
         <?php endif; ?>
       </dl>
-      <?php if ($status === 'scheduled' && $now < $shift['starts_at'] - 1800): ?>
-        <p><?= te('Check-in opens at {time} MYT.', ['time' => date('d M, H:i', $shift['starts_at'] - 1800)]) ?></p>
+      <?php if ($shift !== null && $status === 'scheduled' && $now < $shift['starts_at'] - 1800): ?>
+        <p class="staff-shift-message"><?= te('Check-in opens at {time} MYT.', ['time' => date('j M, H:i', $shift['starts_at'] - 1800)]) ?></p>
       <?php endif; ?>
-    <?php elseif (!empty($todayHoliday)): ?>
-      <p><?= e($todayHoliday) ?> · <?= te('Staff are off on public holidays.') ?></p>
-    <?php else: ?>
-      <p><?= te($shiftUnavailable ? 'Attendance is temporarily unavailable. Please try again.' : 'You have no scheduled shift today.') ?></p>
     <?php endif; ?>
-    <a class="staff-button<?= $attendanceAnchor === '#shift-attendance' ? ' staff-secondary' : '' ?>" href="<?= e($attendanceUrl . $attendanceAnchor) ?>"><?= te($attendanceAction) ?></a>
+    <div class="staff-shift-actions">
+      <a class="staff-button<?= $hasAttendanceAction ? '' : ' staff-secondary' ?>" href="<?= e($attendanceUrl) ?>"><?= te($attendanceAction) ?></a>
+      <a class="staff-shift-leave" href="#leave-requests"><?= te('Leave requests') ?></a>
+    </div>
   </section>
   <section class="staff-card staff-dashboard-actions" aria-labelledby="staff-quick-actions">
     <h2 id="staff-quick-actions"><?= te('Quick actions') ?></h2>
-    <a class="staff-button staff-secondary" href="staff.php?page=vehicles#lookup-plate"><?= te('Look up a vehicle') ?></a>
-    <a class="staff-button staff-secondary" href="staff.php?page=maintenance#staff-new"><?= te('Report a parking issue') ?></a>
+    <a class="staff-button<?= $hasAttendanceAction ? ' staff-secondary' : '' ?>" href="staff.php?page=vehicles#lookup-plate">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+      <?= te('Look up a vehicle') ?>
+    </a>
+    <a class="staff-button staff-secondary" href="staff.php?page=maintenance#staff-new">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.6a2 2 0 0 1 3.4 0l7 12.1a2 2 0 0 1-1.7 3H5a2 2 0 0 1-1.7-3zM12 9v4m0 3h.01"/></svg>
+      <?= te('Report a parking issue') ?>
+    </a>
   </section>
 </div>

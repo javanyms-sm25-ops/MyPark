@@ -167,13 +167,15 @@ function flash(string|array|null $message = null): string|array|null {
 }
 function profile_nav(array $account): void {
     $photo = $account['photo'] ?? '';
+    $isDriver = $account['role'] === 'user';
+    $profilePage = $isDriver ? basename($_SERVER['SCRIPT_NAME'] ?? '') : '';
     $role = match ($account['role']) {
         'user' => 'Member',
         'superadmin' => 'Super Admin',
         default => ucfirst($account['role']),
     };
     ?>
-    <details class="profile-nav-menu" data-profile-nav-menu>
+    <details class="profile-nav-menu" data-profile-nav-menu<?= $isDriver ? ' name="driver-header-panels"' : '' ?>>
       <summary class="profile-nav-trigger" aria-label="<?= te('Profile') ?>">
         <?php if ($photo): ?>
           <img class="profile-nav-avatar" src="<?= e($photo) ?>" alt="" width="32" height="32">
@@ -188,9 +190,11 @@ function profile_nav(array $account): void {
           <strong><?= e($account['name']) ?></strong>
           <small><?= te($role) ?></small>
         </div>
-        <a href="profile.php"><?= te('Profile') ?></a>
-        <?php if ($account['role'] === 'user'): ?>
-          <a href="oku-verification.php"><?= te('OKU Parking Verification') ?></a>
+        <a href="profile.php"<?= $profilePage === 'profile.php' ? ' aria-current="page"' : '' ?>><?= te('Profile') ?></a>
+        <?php if ($isDriver): ?>
+          <a href="oku-verification.php"<?= $profilePage === 'oku-verification.php' ? ' aria-current="page"' : '' ?>><?= te('OKU Parking Verification') ?></a>
+        <?php elseif (in_array($account['role'], ['admin', 'superadmin'], true)): ?>
+          <a href="receipts.php"><?= te('My receipts') ?></a>
         <?php endif; ?>
         <a href="logout.php"><?= te('Logout') ?></a>
       </div>
@@ -206,27 +210,17 @@ function head(string $title, string $bodyClass = ''): void {
         return;
     }
     $user = me();
+    $isManagement = in_array($user['role'] ?? '', ['admin', 'superadmin'], true);
+    $isDriver = ($user['role'] ?? '') === 'user';
+    $hasSkipLink = $isManagement || $isDriver;
     $message = flash();
-    if ($user) {
-        $links = ['dashboard.php' => 'Parking'];
-        if ($user['role'] === 'user') $links['find_parking.php'] = 'Find parking';
-        $links['receipts.php'] = 'Receipts';
-        if (can_use_customer_wallet($user)) $links['wallet.php'] = 'Wallet';
-        $links['compound.php'] = 'Compounds';
-        if (can_use_customer_wallet($user)) $links['parking-pass.php'] = 'Parking pass';
+    if ($isManagement) $bodyClass = trim($bodyClass . ' management-portal');
+    if ($hasSkipLink) {
+        $currentUrl = '/' . ltrim(str_replace('\\', '%5C', $_SERVER['REQUEST_URI'] ?? '/'), '/');
     } else {
-        $links = ['pages/login.php' => 'Login', 'pages/register.php' => 'Register'];
-    }
-    if (in_array($user['role'] ?? '', ['admin', 'superadmin'], true)) {
-        unset($links['dashboard.php']);
-        $links = [
-            'admin/dashboard.php' => 'Dashboard',
-            'admin/parking-locations.php' => 'Parking',
-            'admin/reservations.php' => 'Reservation',
-            'admin/accounts.php' => 'Account',
-            'admin/parking-passes.php' => 'Parking passes',
-        ] + $links;
-        $links['admin/employee-attendance.php'] = 'Attendance';
+        $links = $user
+            ? ['dashboard.php' => 'Parking', 'receipts.php' => 'Receipts', 'compound.php' => 'Compounds']
+            : ['pages/login.php' => 'Login', 'pages/register.php' => 'Register'];
     }
     header('Content-Language: ' . current_language());
     ?>
@@ -246,32 +240,48 @@ function head(string $title, string $bodyClass = ''): void {
       <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/style.css') ?>">
       <link rel="stylesheet" href="assets/css/glass.css">
       <link rel="stylesheet" href="assets/css/ajax-tables.css">
-      <?php if (($user['role'] ?? '') === 'user'): ?>
+      <?php if ($isManagement): ?>
+        <link rel="stylesheet" href="assets/css/management.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/management.css') ?>">
+      <?php elseif ($isDriver): ?>
         <link rel="stylesheet" href="assets/css/customer.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/customer.css') ?>">
       <?php endif; ?>
     </head>
     <body<?= $bodyClass !== '' ? ' class="' . e($bodyClass) . '"' : '' ?>>
-      <header class="site-header">
-        <a class="logo" href="index.php" aria-label="MyPark Sabah"></a>
-        <nav class="site-nav" id="site-navigation" aria-label="<?= te('Main menu') ?>">
-          <div class="nav-pages">
-            <?php foreach ($links as $href => $label): ?><a href="<?= e($href) ?>"><?= te($label) ?></a><?php endforeach; ?>
-          </div>
+      <?php if ($hasSkipLink): ?>
+        <a class="<?= $isDriver ? 'driver-skip-link' : 'management-skip-link' ?>"
+           href="<?= e($currentUrl . '#main-content') ?>"><?= te('Skip to content') ?></a>
+      <?php endif; ?>
+      <?php if ($isDriver): ?>
+        <?php require __DIR__ . '/driver-navigation.php'; ?>
+      <?php else: ?>
+        <header class="site-header<?= $isManagement ? ' management-header' : '' ?>">
+          <a class="logo" href="index.php" aria-label="MyPark Sabah"></a>
+          <nav class="site-nav" id="site-navigation" aria-label="<?= te('Main menu') ?>">
+            <?php if ($isManagement): ?>
+              <?php require __DIR__ . '/management-navigation.php'; ?>
+            <?php else: ?>
+              <div class="nav-pages">
+                <?php foreach ($links as $href => $label): ?><a href="<?= e($href) ?>"><?= te($label) ?></a><?php endforeach; ?>
+              </div>
+            <?php endif; ?>
+            <?php if ($isManagement): ?><div class="management-nav-controls"><?php endif; ?>
+              <?php if ($user): ?>
+                <div class="nav-account">
+                  <?php profile_nav($user); ?>
+                </div>
+              <?php endif; ?>
+              <div class="nav-preferences">
+                <?php language_switcher(); ?>
+                <?php require __DIR__ . '/theme-toggle.php'; ?>
+              </div>
+            <?php if ($isManagement): ?></div><?php endif; ?>
+          </nav>
           <?php if ($user): ?>
-            <div class="nav-account">
-              <?php profile_nav($user); ?>
-            </div>
+            <?php require __DIR__ . '/notification-menu.php'; ?>
           <?php endif; ?>
-          <div class="nav-preferences">
-            <?php language_switcher(); ?>
-            <?php require __DIR__ . '/theme-toggle.php'; ?>
-          </div>
-        </nav>
-        <?php if ($user): ?>
-          <?php require __DIR__ . '/notification-menu.php'; ?>
-        <?php endif; ?>
-      </header>
-      <main>
+        </header>
+      <?php endif; ?>
+      <main<?= $hasSkipLink ? ' id="main-content" tabindex="-1"' : '' ?>>
       <?php localized_flash($message ?? ''); ?>
     <?php
 }

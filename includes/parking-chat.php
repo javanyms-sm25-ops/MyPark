@@ -24,7 +24,7 @@ $chatExtraHelp = [
     'receipts' => ['Where can I find my receipts?', [['Open Receipts for your last 30 days.']]],
     'oku' => ['How do I use OKU parking?', [['Apply under OKU Parking Verification. Once approved, you can use OKU bays.']]],
     'topup' => ['How do I top up my wallet?', [
-        ['In Wallet, choose RM {min}–{max} and tap Top up now.', [
+        ['In Wallet, pick a preset or choose Other amount (RM {min}–{max}), then tap the top-up button.', [
             'min' => number_format(PAYPAL_TOPUP_MIN_CENTS / 100, 2),
             'max' => number_format(PAYPAL_TOPUP_MAX_CENTS / 100, 2),
         ]],

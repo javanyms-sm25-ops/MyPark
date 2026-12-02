@@ -20,7 +20,7 @@ $isReservations = $managementTable === 'reservations';
 $location = $isReservations ? filter_var($_GET['location'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
 $status = $isReservations ? ($_GET['status'] ?? '') : '';
 if (!in_array($status, OPS_RESERVATION_STATUSES, true)) $status = '';
-$heading = $isReservations ? 'Reservation Management' : 'Account Management';
+$heading = $isReservations ? 'Parking sessions' : 'Account Management';
 $panelId = $isReservations ? 'reservation-management' : 'account-management';
 head($heading);
 ?>
@@ -36,7 +36,7 @@ head($heading);
     <?php endif; ?>
     <div data-table-host="<?= $managementTable ?>" data-initial-location="<?= e($location === false ? '' : $location) ?>"
          data-initial-status="<?= e($status) ?>">
-      <p class="ops-initial"><?= te($isReservations ? 'Preparing reservation table…' : 'Preparing account table…') ?></p>
+      <p class="ops-initial"><?= te($isReservations ? 'Preparing parking sessions…' : 'Preparing account table…') ?></p>
     </div>
     <noscript>
       <?php
@@ -48,7 +48,7 @@ head($heading);
       } else {
           $columns = ['name' => 'Name', 'email' => 'Email', 'role_label' => 'Role', 'status' => 'Status'];
       }
-      ops_table_fallback($managementTable, $rows, $heading, $columns, $isReservations ? 'No reservations yet' : 'No accounts yet');
+      ops_table_fallback($managementTable, $rows, $heading, $columns, $isReservations ? 'No parking sessions yet' : 'No accounts yet');
       ?>
     </noscript>
   </section>

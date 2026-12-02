@@ -3,7 +3,7 @@ require __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/staff-data.php';
 $json = defined('MYPARK_JSON_REQUEST') || ($_GET['format'] ?? '') === 'json';
 $page = $_GET['page'] ?? 'dashboard';
-$pages = ['dashboard' => 'Staff Dashboard', 'fines' => 'Fine Management', 'vehicles' => 'Vehicle Lookup', 'maintenance' => 'Parking Maintenance'];
+$pages = ['dashboard' => 'Staff dashboard', 'fines' => 'Fine Management', 'vehicles' => 'Vehicle Lookup', 'maintenance' => 'Parking Maintenance'];
 $leaveError = '';
 try {
     $actor = staff_actor();
@@ -45,23 +45,43 @@ head($pages[$page]);
 ?>
 <div id="staff-app" data-page="<?= e($page) ?>" data-photo-max-bytes="<?= STAFF_RECORD_PHOTO_LIMIT ?>"
      data-fine-min-cents="<?= STAFF_FINE_MIN_CENTS ?>" data-fine-max-cents="<?= STAFF_FINE_MAX_CENTS ?>" data-plate-max-length="<?= VEHICLE_PLATE_MAX_LENGTH ?>">
-  <div class="staff-page-heading"><div><p class="staff-eyebrow">MY PARK · SABAH</p><h1 id="staff-page-title" tabindex="-1"><?= te($page === 'dashboard' ? 'Staff dashboard' : $pages[$page]) ?></h1>
-    <p class="staff-muted"><?= e(['dashboard' => 'An overview of your parking records and outstanding work.', 'fines' => 'Create and manage private parking fine records.', 'vehicles' => 'Find fine and parking records for a vehicle plate.', 'maintenance' => 'Track parking location issues from report to completion.'][$page]) ?></p></div>
+  <div class="staff-page-heading">
+    <div>
+      <h1 id="staff-page-title" tabindex="-1"><?= te($pages[$page]) ?></h1>
+      <?php if ($page !== 'dashboard'): ?>
+        <p class="staff-muted"><?= te([
+          'fines' => 'Create and manage private parking fine records.',
+          'vehicles' => 'Find fine and parking records for a vehicle plate.',
+          'maintenance' => 'Track parking location issues from report to completion.',
+        ][$page]) ?></p>
+      <?php endif; ?>
+    </div>
+    <?php if ($page === 'dashboard'): ?>
+      <time class="staff-dashboard-date" datetime="<?= e(date('Y-m-d')) ?>"><?= e(t(date('D')) . ', ' . date('j') . ' ' . t(date('F')) . ' ' . date('Y')) ?> · MYT</time>
+    <?php endif; ?>
   </div>
   <?php if ($page === 'dashboard'): ?>
     <?php require __DIR__ . '/includes/staff-dashboard-shift.php'; ?>
+    <?php
+      $urgentMaintenance = $snapshot['summary']['urgent_maintenance'];
+      $unassignedMaintenance = $snapshot['summary']['unassigned_maintenance'];
+    ?>
     <section class="staff-card staff-maintenance-attention" aria-labelledby="maintenance-attention">
-      <h2 id="maintenance-attention"><?= te('Maintenance follow-up') ?></h2>
       <div class="staff-section-heading">
-        <a class="staff-button staff-secondary" href="staff.php?page=maintenance&amp;focus=urgent"><?= te('Urgent: {count}', ['count' => $snapshot['summary']['urgent_maintenance']]) ?></a>
-        <a class="staff-button staff-secondary" href="staff.php?page=maintenance&amp;focus=unassigned"><?= te('Unassigned: {count}', ['count' => $snapshot['summary']['unassigned_maintenance']]) ?></a>
+        <h2 id="maintenance-attention"><?= te('Needs attention') ?></h2>
+        <?php if (!$urgentMaintenance && !$unassignedMaintenance): ?>
+          <p class="staff-attention-clear"><span aria-hidden="true">✓</span><?= te('No urgent or unassigned maintenance issues.') ?></p>
+        <?php else: ?>
+          <div class="staff-attention-links">
+            <?php if ($urgentMaintenance): ?>
+              <a class="staff-button staff-secondary staff-attention-urgent" href="staff.php?page=maintenance&amp;focus=urgent"><?= te('Urgent: {count}', ['count' => $urgentMaintenance]) ?> <span aria-hidden="true">→</span></a>
+            <?php endif; ?>
+            <?php if ($unassignedMaintenance): ?>
+              <a class="staff-button staff-secondary" href="staff.php?page=maintenance&amp;focus=unassigned"><?= te('Unassigned: {count}', ['count' => $unassignedMaintenance]) ?> <span aria-hidden="true">→</span></a>
+            <?php endif; ?>
+          </div>
+        <?php endif; ?>
       </div>
-    </section>
-    <section class="staff-stats" aria-label="Staff statistics">
-      <article><span><?= te('Total fines') ?></span><strong><?= $snapshot['summary']['total_fines'] ?></strong><small><?= te('All fine records, including voids') ?></small></article>
-      <article><span><?= te('Unpaid fines') ?></span><strong><?= $snapshot['summary']['unpaid_fines'] ?></strong><small><?= te('Awaiting payment') ?></small></article>
-      <article><span><?= te('Outstanding amount') ?></span><strong><?= staff_money($snapshot['summary']['outstanding_cents']) ?></strong><small><?= te('Unpaid records only') ?></small></article>
-      <article><span><?= te('Open maintenance') ?></span><strong><?= $snapshot['summary']['open_maintenance'] ?></strong><small><?= te('Open or in progress') ?></small></article>
     </section>
     <?php $recentFines = array_slice(staff_table_page($snapshot, 'dashboard', ['table' => 'recent-fines'])['rows'], 0, 4); ?>
     <section class="staff-card" aria-labelledby="staff-recent-heading">
@@ -92,6 +112,15 @@ head($pages[$page]);
           <a class="staff-button staff-secondary" href="staff.php?page=fines#staff-new"><?= te('New Fine') ?></a>
         </div>
       <?php endif; ?>
+    </section>
+    <section class="staff-work-summary" aria-labelledby="staff-summary-heading">
+      <h2 id="staff-summary-heading"><?= te('Work summary') ?></h2>
+      <div class="staff-stats">
+        <article><span><?= te('Total fines') ?></span><strong><?= $snapshot['summary']['total_fines'] ?></strong><small><?= te('All fine records, including voids') ?></small></article>
+        <article><span><?= te('Unpaid fines') ?></span><strong><?= $snapshot['summary']['unpaid_fines'] ?></strong><small><?= te('Awaiting payment') ?></small></article>
+        <article><span><?= te('Outstanding amount') ?></span><strong><?= staff_money($snapshot['summary']['outstanding_cents']) ?></strong><small><?= te('Unpaid records only') ?></small></article>
+        <article><span><?= te('Open maintenance') ?></span><strong><?= $snapshot['summary']['open_maintenance'] ?></strong><small><?= te('Open or in progress') ?></small></article>
+      </div>
     </section>
     <?php require __DIR__ . '/includes/staff-leave-panel.php'; ?>
   <?php elseif ($page === 'fines' || $page === 'maintenance'): ?>

@@ -236,6 +236,15 @@ function attendance_status(array $row, int $now): string {
     };
 }
 
+function attendance_next_shift(PDO $db, array $actor, int $now): ?array {
+    $shifts = attendance_rows($db, $actor, 's.shift_date > ? AND s.shift_date <= ?',
+        [date('Y-m-d', $now), date('Y-m-d', strtotime('+30 days', $now))], evidence: false);
+    foreach (array_reverse($shifts) as $shift) {
+        if (attendance_status($shift, $now) === 'scheduled') return $shift;
+    }
+    return null;
+}
+
 function attendance_duration(array $row): string {
     [$in, $out] = attendance_times($row);
     if ($in === null || $out === null) return '—';

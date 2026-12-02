@@ -122,7 +122,7 @@
     const total = String(counts.reservations);
     if (reservationTotal.textContent !== total) reservationTotal.textContent = total;
     reservationPie.toggleAttribute('data-empty', counts.reservations === 0);
-    reservationEmpty.textContent = translate(filtered ? 'No reservations in this date range.' : 'No reservations yet');
+    reservationEmpty.textContent = translate(filtered ? 'No parking sessions in this date range.' : 'No parking sessions yet');
     reservationEmpty.hidden = counts.reservations > 0;
     clearChartDates.hidden = !filtered;
   }
@@ -152,10 +152,24 @@
     const link = event.target.closest('[data-ops-jump-target]');
     const section = document.getElementById(link?.dataset.opsJumpTarget ?? '');
     if (!section) return;
+    event.preventDefault();
     jumpMenu.open = false;
     section.tabIndex = -1;
     section.focus({ preventScroll: true });
+    if (window.location.hash === link.hash) section.scrollIntoView();
+    else window.location.hash = link.hash;
   });
+  jumpMenu?.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !jumpMenu.open) return;
+    event.preventDefault();
+    jumpMenu.open = false;
+    jumpMenu.querySelector('summary').focus();
+  });
+  if (jumpMenu) {
+    document.addEventListener('pointerdown', event => {
+      if (!jumpMenu.contains(event.target)) jumpMenu.open = false;
+    });
+  }
 
   const attention = document.getElementById('needs-attention');
   const attentionList = attention?.querySelector('[data-attention-list]');
@@ -163,6 +177,14 @@
   function renderAttention() {
     if (!attention) return;
     const rows = [];
+    const pendingLeave = data.summary.pending_leave_requests ?? 0;
+    if (pendingLeave > 0) rows.push({
+      title: translate('Pending leave requests'),
+      detail: translate(pendingLeave === 1 ? '1 leave request awaiting review' : '{count} leave requests awaiting review',
+        { count: pendingLeave }),
+      action: translate('Review leave requests'),
+      href: 'admin/attendance.php?leave-review_filter=pending#attendance-management'
+    });
     const exceptionCount = data.summary.attendance_exceptions_today ?? 0;
     if (exceptionCount > 0) rows.push({
       title: translate('Attendance exceptions'),
@@ -195,7 +217,7 @@
       if (!full && !labels.length) continue;
       rows.push({
         title: lot.name, detail: full ? translate('Location full') : labels.join(' · '),
-        action: translate('View active reservations'),
+        action: translate('View active parking sessions'),
         href: 'admin/reservations.php?' + new URLSearchParams({ location: lot.id, status: 'active' })
       });
     }
@@ -219,7 +241,7 @@
     attentionList.hidden = !rows.length;
     attention.querySelector('[data-attention-empty]').hidden = Boolean(rows.length);
     attention.hidden = false;
-    jumpMenu.querySelector('[data-attention-jump]').hidden = false;
+    jumpMenu?.querySelector('[data-attention-jump]')?.removeAttribute('hidden');
     if (focused) {
       const heading = attention.querySelector('h2');
       heading.tabIndex = -1;
@@ -270,7 +292,7 @@
   class ManagementTable {
     constructor(host, kind) {
       this.host = host; this.kind = kind; this.panel = host.closest('.ops-panel'); this.columns = columns[kind];
-      this.heading = kind === 'accounts' ? translate('Account Management') : translate('Reservation Management');
+      this.heading = kind === 'accounts' ? translate('Account Management') : translate('Parking sessions');
       this.storageKey = 'MyPark:operations:preferences:' + data.actor_id + ':' + kind;
       let prefs = {}; try { prefs = JSON.parse(localStorage.getItem(this.storageKey) || '{}') || {}; } catch (_) { /* Optional storage. */ }
       const dated = kind === 'reservations' && data.reservations.some(r => r.created_ts != null);
@@ -454,8 +476,8 @@
       if (!page.total) {
         const tr = el('tr'), td = el('td', 'ops-empty'); td.colSpan = visible.length;
         const emptyText = data[this.kind].length
-          ? (this.kind === 'reservations' ? translate('No matching reservations') : translate('No matching accounts'))
-          : (this.kind === 'reservations' ? translate('No reservations yet') : translate('No accounts yet'));
+          ? (this.kind === 'reservations' ? translate('No matching parking sessions') : translate('No matching accounts'))
+          : (this.kind === 'reservations' ? translate('No parking sessions yet') : translate('No accounts yet'));
         td.append(el('strong', '', translate(emptyText)));
         if (data[this.kind].length) td.append(btn(translate('Clear filters'), () => { this.clear(); this.search.focus(); })); tr.append(td); body.append(tr);
       } this.tbody.replaceChildren(body); this.counter.textContent = pageLabel(page);
@@ -466,7 +488,11 @@
     }
     actions(record) {
       const group = el('div', 'ops-row-actions'), key = this.kind + ':' + record.id;
-      const view = btn(translate('View details'), () => this.details(record, view)); view.setAttribute('aria-label', 'View details for ' + (this.kind === 'accounts' ? record.name : 'reservation ' + record.id)); group.append(view);
+      const view = btn(translate('View details'), () => this.details(record, view));
+      view.setAttribute('aria-label', this.kind === 'accounts'
+        ? translate('View details for {name}', { name: record.name })
+        : translate('View details for parking session {id}', { id: record.id }));
+      group.append(view);
       if (this.kind === 'accounts' && data.can_manage_accounts) {
         const block = record.status === 'active', lastSuper = record.role === 'superadmin' && data.accounts.filter(u => u.role === 'superadmin' && u.status === 'active').length <= 1;
         const action = btn(pending.has(key) ? translate('Saving…') : block ? translate('Block') : translate('Unblock'), async () => {
@@ -491,7 +517,7 @@
         dl.append(el('dt', '', translate('OKU review access')), el('dd', '', translate(record.oku_review_access ? 'Granted' : 'No access')),
           el('dt', '', translate('Attendance locations')), el('dd', '', locations));
       }
-      openDialog(this.kind === 'accounts' ? translate('Account details') : 'Reservation #' + record.id, dl, null, origin);
+      openDialog(this.kind === 'accounts' ? translate('Account details') : translate('Parking session #{id}', { id: record.id }), dl, null, origin);
     }
     loadingState(value) {
       this.pageBusy = value;

@@ -9,6 +9,9 @@
   <svg class="theme-toggle__moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
     <path d="M20.9 13.4A9 9 0 0 1 10.6 3.1a9 9 0 1 0 10.3 10.3Z" />
   </svg>
-  <span class="theme-toggle__light"><?= te('Light mode') ?></span>
-  <span class="theme-toggle__dark"><?= te('Dark mode') ?></span>
+  <?php if (!empty($showThemeLabel)): ?>
+    <span class="theme-toggle__label"><?= te('Appearance') ?></span>
+  <?php endif; ?>
+  <span class="theme-toggle__light"><?= te(!empty($showThemeLabel) ? 'Light' : 'Light mode') ?></span>
+  <span class="theme-toggle__dark"><?= te(!empty($showThemeLabel) ? 'Dark' : 'Dark mode') ?></span>
 </button>

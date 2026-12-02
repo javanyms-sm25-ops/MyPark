@@ -109,8 +109,14 @@ function ops_snapshot(array $actor): array {
             'refreshed_at' => date(DATE_ATOM),
         ];
     }
-    if ($actor['role'] === 'superadmin') {
+    if (oku_can_review($actor)) {
         $snapshot['summary']['pending_oku_reviews'] = count(oku_review_rows($actor, 'pending'));
+    }
+    if ($actor['role'] === 'admin') {
+        $snapshot['summary']['pending_leave_requests'] = count(array_filter(staff_leave_rows($actor),
+            static fn(array $leave) => $leave['status'] === 'pending'));
+    }
+    if ($super) {
         $now = time();
         $today = date('Y-m-d', $now);
         $db = mypark_database();

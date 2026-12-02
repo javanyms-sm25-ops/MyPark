@@ -59,7 +59,7 @@ function te(string $source, array $params = []): string {
     return e(t($source, $params));
 }
 
-function language_switcher(): void {
+function language_switcher(bool $showLabel = false): void {
     $selected = current_language();
     ?>
     <form class="language-switcher" method="get">
@@ -75,7 +75,10 @@ function language_switcher(): void {
             <ellipse cx="12" cy="12" rx="4" ry="9"></ellipse>
             <path d="M3 12h18"></path>
           </svg>
-          <span lang="<?= e($selected) ?>"><?= e(MYPARK_LANGUAGES[$selected]) ?></span>
+          <?php if ($showLabel): ?>
+            <span class="language-switcher__label"><?= te('Language') ?></span>
+          <?php endif; ?>
+          <span class="language-switcher__value" lang="<?= e($selected) ?>"><?= e(MYPARK_LANGUAGES[$selected]) ?></span>
           <svg class="language-switcher__chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false">
             <path d="m4 6 4 4 4-4" stroke-linecap="round" stroke-linejoin="round"></path>
           </svg>

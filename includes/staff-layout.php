@@ -2,7 +2,7 @@
 require_once __DIR__ . '/staff-data.php';
 
 function staff_head(string $title): void {
-    try { $actor = staff_actor(); }
+    try { staff_actor(); }
     catch (RuntimeException $error) { http_response_code($error->getCode()); exit(e($error->getMessage())); }
     $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
     $profilePreferences = $script === 'profile.php' && ($_GET['edit'] ?? '') !== '1'
@@ -13,9 +13,14 @@ function staff_head(string $title): void {
         default => is_string($_GET['page'] ?? null) ? $_GET['page'] : 'dashboard',
     };
     $profile = $page === 'profile';
-    $links = ['dashboard' => ['Dashboard', 'staff.php'], 'fines' => ['Fine Management', 'staff.php?page=fines'],
-        'vehicles' => ['Vehicle Lookup', 'staff.php?page=vehicles'], 'maintenance' => ['Parking Maintenance', 'staff.php?page=maintenance'],
-        'attendance' => ['My Attendance', 'staff-attendance.php'], 'profile' => ['My Profile', 'profile.php']];
+    $links = [
+        'dashboard' => ['Dashboard', 'staff.php', 'M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z'],
+        'fines' => ['Fines', 'staff.php?page=fines', 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7'],
+        'vehicles' => ['Vehicle lookup', 'staff.php?page=vehicles', 'M16 11a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-1 4 5 5'],
+        'maintenance' => ['Maintenance', 'staff.php?page=maintenance', 'M20 5a5 5 0 0 1-6.4 6.4L6 19a1.4 1.4 0 0 1-2-2l7.6-7.6A5 5 0 0 1 18 3l-3 3 3 3z'],
+        'attendance' => ['Attendance', 'staff-attendance.php', 'M4 6h16v14H4zM8 3v5m8-5v5M4 10h16m-11 5 2 2 4-4'],
+        'profile' => ['My profile', 'profile.php', 'M16 8a4 4 0 1 0-8 0 4 4 0 0 0 8 0ZM5 21v-2a7 7 0 0 1 14 0v2'],
+    ];
     $message = flash();
     header('Content-Language: ' . current_language());
     ?>
@@ -37,19 +42,21 @@ function staff_head(string $title): void {
       <button type="button" class="staff-sidebar-close staff-button staff-secondary"><?= te('Close menu') ?></button>
       <a class="staff-brand" href="staff.php">
         <span class="logo" role="img" aria-label="MyPark Sabah"></span>
-        <small><?= te('Staff workspace') ?></small>
       </a>
-      <p class="staff-nav-label"><?= te('WORKSPACE') ?></p>
       <nav aria-label="<?= te('Staff pages') ?>">
-        <?php foreach ($links as $key => [$label, $href]): ?><a href="<?= e($href) ?>" <?= $page === $key ? 'aria-current="page"' : '' ?>><?= te($label) ?></a><?php endforeach; ?>
+        <?php foreach ($links as $key => [$label, $href, $iconPath]): ?>
+          <a href="<?= e($href) ?>"<?= $page === $key ? ' aria-current="page"' : '' ?>>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="<?= e($iconPath) ?>"/></svg>
+            <?= te($label) ?>
+          </a>
+        <?php endforeach; ?>
       </nav>
       <div class="staff-sidebar-bottom"><strong><?= e(me()['name']) ?></strong><span><?= te('Staff') ?> · Sabah</span><?php if (!$profilePreferences) language_switcher(); ?></div>
     </aside>
     <div class="staff-workspace">
       <header class="staff-topbar">
         <button type="button" class="staff-menu-toggle" aria-controls="staff-sidebar" aria-expanded="false"><?= te('Menu') ?></button>
-        <span><?= te($links[$page][0] ?? $title) ?></span>
-        <span class="staff-context"><?= te('Private parking · Staff portal') ?></span>
+        <span class="staff-topbar__title"><?= te('Staff workspace') ?></span>
         <?php if (!$profilePreferences) require __DIR__ . '/theme-toggle.php'; ?>
         <?php profile_nav(me()); ?>
       </header>
@@ -70,7 +77,7 @@ function staff_foot(bool $showChatbot = true): void {
     <div id="toast-alert" class="pe-toast-announcer" role="alert" aria-live="assertive" aria-atomic="true"></div>
     <?php locale_client_scripts(); ?>
     <script src="assets/js/ajax-tables.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/ajax-tables.js') ?>"></script>
-    <script src="assets/js/toasts.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/toasts.js') ?>"></script><script src="assets/js/app.js"></script>
+    <script src="assets/js/toasts.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/toasts.js') ?>"></script><script src="assets/js/app.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/app.js') ?>"></script>
     <script src="assets/js/dashboard-table.js"></script><script src="assets/js/staff.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/staff.js') ?>"></script>
     </body></html>
     <?php
