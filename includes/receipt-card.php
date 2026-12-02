@@ -16,7 +16,7 @@ $duration = isset($item['details']['Duration']) ? t($item['details']['Duration']
   </div>
   <p class="receipt-row-amount"><?= e(receipt_money($amount)) ?></p>
   <?php if ($item): ?>
-    <a class="btn" href="<?= e($listUrl . '&id=' . $item['id']) ?>"><?= te('View receipt') ?><span class="receipt-sr-only"> <?= e($item['number']) ?></span></a>
+    <a class="btn" href="<?= e($parkingListUrl . '&id=' . $item['id']) ?>"><?= te('View receipt') ?><span class="receipt-sr-only"> <?= e($item['number']) ?></span></a>
   <?php endif; ?>
   <?php if ($isParking): ?>
     <div class="receipt-parking-info">

@@ -88,11 +88,11 @@ head('Wallet');
   <p class="wallet-page__intro"><?= te('Manage your balance and review recent wallet activity.') ?></p>
 </div>
 <?php if ($topupReceiptUrl): ?>
-  <div class="payment-confirmation" id="topup-result">
-    <p role="status"><?= !empty($latestCheckout['demo_card_reference'])
+  <div class="payment-confirmation" id="topup-result" data-toast-type="success" data-toast-title="<?= te('Top-up complete') ?>">
+    <p data-toast-message role="status"><?= !empty($latestCheckout['demo_card_reference'])
         ? te('{amount} was added to your wallet as test credit.', ['amount' => receipt_money($latestCheckout['cents'])])
         : te('Your top-up is in your wallet.') ?></p>
-    <a class="btn" href="<?= e($topupReceiptUrl) ?>"><?= te('View receipt') ?></a>
+    <a class="btn" href="<?= e($topupReceiptUrl) ?>" data-toast-action><?= te('View receipt') ?></a>
   </div>
 <?php endif; ?>
 

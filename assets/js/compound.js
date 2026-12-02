@@ -10,16 +10,26 @@
     const cancel = paymentDialog.querySelector('[data-cancel-payment]');
     let paymentForm;
 
-    document.querySelectorAll('[data-compound-payment]').forEach((form) => {
-      form.querySelector('[data-compound-pin]').hidden = true;
-      form.elements.wallet_pin.disabled = true;
-      form.addEventListener('submit', (event) => {
-        event.preventDefault();
-        if (paymentDialog.open) return;
-        paymentForm = form;
-        message.textContent = form.dataset.compoundPayment;
-        paymentDialog.showModal();
+    function mountPayments(root) {
+      root.querySelectorAll('[data-compound-payment]').forEach(form => {
+        form.querySelector('[data-compound-pin]').hidden = true;
+        form.elements.wallet_pin.disabled = true;
       });
+    }
+    mountPayments(document);
+    document.addEventListener('mypark:page-updated', event => {
+      if (paymentDialog.open) paymentDialog.close();
+      mountPayments(event.detail.root);
+    });
+    document.addEventListener('submit', event => {
+      const form = event.target;
+      if (!form.matches('[data-compound-payment]')) return;
+      event.preventDefault();
+      if (paymentDialog.open) return;
+      paymentForm = form;
+      message.textContent = form.dataset.compoundPayment;
+      paymentDialog.querySelector('.hint a').href = form.querySelector('[data-compound-pin] a').href;
+      paymentDialog.showModal();
     });
 
     cancel.addEventListener('click', () => paymentDialog.close());
@@ -28,7 +38,7 @@
     });
     paymentDialog.addEventListener('submit', (event) => {
       event.preventDefault();
-      if (!paymentForm || pay.disabled) return;
+      if (!paymentForm?.isConnected || pay.disabled) return;
       const pin = paymentForm.elements.wallet_pin;
       pin.value = pinInput.value;
       pin.disabled = false;
@@ -50,12 +60,8 @@
     });
   }
 
-  const form = document.getElementById('compound-lookup');
-  const input = document.getElementById('compound-query');
-  const button = document.getElementById('compound-scan');
   const dialog = document.getElementById('compound-camera');
   const video = dialog.querySelector('video');
-  const status = document.getElementById('compound-scan-status');
   const cameraStatus = document.getElementById('compound-camera-status');
   let scan = null;
 
@@ -77,6 +83,8 @@
 
       const match = codes.find((code) => /^[a-z0-9][a-z0-9 -]{0,23}$/i.test(code.rawValue.trim()));
       if (match) {
+        const form = document.getElementById('compound-lookup');
+        const input = document.getElementById('compound-query');
         input.value = match.rawValue.trim();
         stop();
         dialog.close();
@@ -93,8 +101,19 @@
     }
   }
 
-  button.hidden = false;
-  button.addEventListener('click', async function () {
+  function mountScanner(root) {
+    root.querySelector('#compound-scan').hidden = false;
+  }
+  mountScanner(document);
+  document.addEventListener('mypark:page-updated', event => {
+    if (dialog.open) dialog.close();
+    stop();
+    mountScanner(event.detail.root);
+  });
+  document.addEventListener('click', async function (event) {
+    if (!event.target.closest('#compound-scan')) return;
+    const input = document.getElementById('compound-query');
+    const status = document.getElementById('compound-scan-status');
     if (typeof window.BarcodeDetector !== 'function' || !navigator.mediaDevices?.getUserMedia || !dialog.showModal) {
       status.textContent = translate('Camera scanning is unavailable here. Enter the compound number or plate above.');
       input.focus();

@@ -1961,13 +1961,6 @@ button.ghost {
   min-width: 170px;
 }
 
-.map {
-  width: 100%;
-  height: 360px;
-  border: 0;
-  border-radius: 12px;
-}
-
 /* Dashboard hero wallet: scoped to this component, with no overlay positioning. */
 .dashboard-hero {
   display: grid;
@@ -3458,10 +3451,6 @@ tr[hidden] {
 @media (max-width: 680px) {
   .hero {
     padding: 32px 20px;
-  }
-
-  .map {
-    height: 280px;
   }
 
   .booking-steps {

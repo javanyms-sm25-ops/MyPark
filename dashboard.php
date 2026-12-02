@@ -241,8 +241,6 @@ head('MyPark', 'member-home');
 </section>
 
 <p class="section-link"><a class="btn" href="receipts.php?type=parking#parking-sessions"><?= te('View parking sessions') ?></a></p>
-<h2><?= te('Sabah parking map') ?></h2>
-<iframe class="map" loading="lazy" src="https://maps.google.com/maps?q=Sabah%20Malaysia&amp;t=&amp;z=7&amp;ie=UTF8&amp;iwloc=&amp;output=embed" title="Map of Sabah"></iframe>
 
 <script src="assets/js/parking-favourites.js" defer></script>
 <?php foot(); ?>

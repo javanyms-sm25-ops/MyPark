@@ -23,6 +23,8 @@ if (!$canPay) {
     require __DIR__ . '/includes/admin-compounds.php';
     exit;
 }
+$pageFragment = !$isPaymentRequest && ($_SERVER['HTTP_X_MYPARK_PAGE'] ?? '') === 'compound';
+header('Cache-Control: private, no-store');
 if ($canPay) {
     $wallet =& wallet();
     $balanceCents = (int) round($wallet['balance'] * 100);
@@ -124,10 +126,14 @@ if (!$isPaymentRequest && $canPay && ($payment['user_id'] ?? null) === $actor['i
 
 $lookupUrl = 'compound.php?q=' . rawurlencode($query);
 $walletPinUrl = wallet_pin_settings_url(['return' => 'compound', 'q' => $query]);
-head($title);
+if ($pageFragment) header('X-MyPark-Page: compound');
+else head($title);
 ?>
+<?php if (!$pageFragment): ?>
 <link rel="stylesheet" href="assets/css/compound.css">
-<div class="compound-page">
+<?php require __DIR__ . '/includes/page-navigation-status.php'; ?>
+<?php endif; ?>
+<div class="compound-page" data-ajax-page="compound">
   <?php if ($paidReceipt): ?>
     <div class="payment-confirmation">
       <p role="status"><strong><?= te('Payment confirmed') ?></strong><br><?= e($paymentMessage) ?></p>
@@ -163,7 +169,7 @@ head($title);
   <?php if ($error): ?><p class="error" role="alert"><?= te($error) ?></p><?php endif; ?>
 
   <?php if ($query !== ''): ?>
-    <section aria-labelledby="compound-results-title">
+    <section aria-labelledby="compound-results-title" data-page-result>
       <h2 id="compound-results-title"><?= te('Search results') ?></h2>
       <?php if (!$results): ?><p class="card">No compounds found for <?= e($query) ?>. Check the number and try again.</p><?php endif; ?>
       <div class="compound-results">
@@ -207,6 +213,7 @@ head($title);
     </section>
   <?php endif; ?>
 </div>
+<?php if ($pageFragment) exit; ?>
 
 <?php if ($canPay && $hasWalletPin): ?>
   <dialog id="compound-payment" class="compound-payment-dialog" aria-labelledby="compound-payment-title" aria-describedby="compound-payment-message">
@@ -231,5 +238,6 @@ head($title);
   <video muted playsinline aria-label="Barcode camera preview"></video>
   <form method="dialog"><button type="submit"><?= te('Close camera') ?></button></form>
 </dialog>
-<script src="assets/js/compound.js" defer></script>
+<script src="assets/js/compound.js?v=<?= filemtime(__DIR__ . '/assets/js/compound.js') ?>" defer></script>
+<script src="assets/js/page-navigation.js?v=<?= filemtime(__DIR__ . '/assets/js/page-navigation.js') ?>" defer></script>
 <?php foot(); ?>

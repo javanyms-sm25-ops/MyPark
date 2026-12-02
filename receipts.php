@@ -41,7 +41,7 @@ $showDetails = isset($_GET['id']);
 $showParking = !$showDetails && $category === 'parking';
 $showParkingActions = !$showDetails && in_array($category, ['all', 'parking'], true);
 $parkingFilters = array_filter(ajax_table_query(), static fn(string $key): bool => str_starts_with($key, 'parking-sessions_'), ARRAY_FILTER_USE_KEY);
-$parkingListUrl = $listUrl . ($showParking && $parkingFilters ? '&' . http_build_query($parkingFilters) : '');
+$parkingListUrl = $listUrl . ($category === 'parking' && $parkingFilters ? '&' . http_build_query($parkingFilters) : '');
 $parkingUrl = $parkingListUrl . ($showParking ? '#parking-sessions' : '#receipt-results-title');
 $bayError = '';
 $from = $start->getTimestamp();
@@ -94,10 +94,16 @@ $bookingsByReceipt = $showParkingActions && !$showParking
     ? array_column(array_filter(MyParkData::$records['bookings'], static fn($booking) =>
         $booking['user_id'] === $userId && isset($booking['receipt_id'])), null, 'receipt_id')
     : [];
-head('Digital receipts');
+$pageFragment = $_SERVER['REQUEST_METHOD'] === 'GET' && ajax_table_fragment() === null
+    && ($_SERVER['HTTP_X_MYPARK_PAGE'] ?? '') === 'receipts';
+if ($pageFragment) header('X-MyPark-Page: receipts');
+else head('Digital receipts');
 ?>
+<?php if (!$pageFragment): ?>
 <link rel="stylesheet" href="assets/css/receipts.css?v=<?= filemtime(__DIR__ . '/assets/css/receipts.css') ?>">
-<div class="receipts-page">
+<?php require __DIR__ . '/includes/page-navigation-status.php'; ?>
+<?php endif; ?>
+<div class="receipts-page" data-ajax-page="receipts">
   <?php if ($showParkingActions && isset($_GET['cancel_session']) && ajax_table_fragment() === null) {
       $cancelReturn = $parkingUrl;
       require __DIR__ . '/includes/parking-cancellation-review.php';
@@ -173,10 +179,10 @@ head('Digital receipts');
     <section class="card">
       <h1><?= te('Receipt unavailable') ?></h1>
       <p><?= te('Only receipts from your account and from the past 30 days are available.') ?></p>
-      <a class="btn" href="<?= e($listUrl) ?>"><?= te('Back to receipts') ?></a>
+      <a class="btn" href="<?= e($parkingListUrl) ?>"><?= te('Back to receipts') ?></a>
     </section>
   <?php else: ?>
-    <a class="receipts-link receipt-back" href="<?= e($listUrl) ?>"><?= te('Back to receipts') ?></a>
+    <a class="receipts-link receipt-back" href="<?= e($parkingListUrl) ?>"><?= te('Back to receipts') ?></a>
     <article class="card receipt-detail" aria-labelledby="receipt-title">
       <p class="receipt-brand">MyPark Sabah</p>
       <h1 id="receipt-title"><?= te(receipt_title($receipt)) ?></h1>
@@ -203,5 +209,7 @@ head('Digital receipts');
     </article>
   <?php endif; ?>
 </div>
-<?php if (!$showDetails) require __DIR__ . '/includes/date-range-dialog.php'; ?>
+<?php if ($pageFragment) exit; ?>
+<?php require __DIR__ . '/includes/date-range-dialog.php'; ?>
+<script src="assets/js/page-navigation.js?v=<?= filemtime(__DIR__ . '/assets/js/page-navigation.js') ?>" defer></script>
 <?php foot(false); ?>

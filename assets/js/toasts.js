@@ -16,7 +16,7 @@
     const title = options.title || titles[type];
     const key = options.key || type + ':' + message;
     if (active.has(key)) return;
-    const duration = options.parkingNotice ? 8000 : durations[type];
+    const duration = options.parkingNotice && type !== 'success' ? 8000 : durations[type];
     const origin = document.activeElement;
     const toast = document.createElement('section');
     toast.className = 'pe-toast pe-toast--' + type;
@@ -29,10 +29,11 @@
     const text = document.createElement('p');
     text.textContent = translate(message);
     body.append(heading, text);
-    if (options.details) {
+    if (options.action || options.details) {
       const link = document.createElement('a');
-      link.href = 'receipts.php?type=parking#parking-sessions';
-      link.textContent = translate('View parking details');
+      link.href = options.action?.href ?? 'receipts.php?type=parking#parking-sessions';
+      link.textContent = options.action?.textContent.trim() ?? translate('View parking details');
+      if (options.action) link.className = 'btn btn-secondary';
       body.append(link);
     }
     const close = document.createElement('button');
@@ -96,13 +97,14 @@
   window.MyParkToast = { show };
 
   // Keep server-rendered errors visible as a durable explanation and JS fallback.
-  document.querySelectorAll('main .flash, main .error').forEach(function (element) {
-    const message = element.textContent.trim();
+  document.querySelectorAll('main .flash, main .error, main [data-toast-type]').forEach(function (element) {
+    if (element.closest('[hidden]')) return;
+    const message = (element.querySelector('[data-toast-message]') ?? element).textContent.trim();
     if (!message) return;
     const failure = element.classList.contains('error') || /not found|must be|enter a valid|use jpg|invalid|failed|cannot|can be cancelled|location is full/i.test(message);
     const success = /updated|created|reserved|cancelled|added|topped up|registered/i.test(message);
     const type = element.dataset.toastType || (failure ? 'error' : success ? 'success' : 'info');
-    show(message, type, { title: element.dataset.toastTitle });
+    show(message, type, { title: element.dataset.toastTitle, action: element.querySelector('a[data-toast-action][href]') });
     if (type !== 'error') element.hidden = true;
   });
 }());

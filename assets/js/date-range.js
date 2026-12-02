@@ -343,4 +343,5 @@
   }
   mountDateFields(document);
   document.addEventListener('mypark:attendance-updated', event => mountDateFields(event.detail.root));
+  document.addEventListener('mypark:page-updated', event => mountDateFields(event.detail.root));
 })();

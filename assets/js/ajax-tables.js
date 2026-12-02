@@ -202,7 +202,7 @@
         clearTimeout(timer);
         request.cancel();
         setSearchLoading(search, false);
-        setBusy(!event.defaultPrevented, true);
+        queueMicrotask(() => setBusy(!event.defaultPrevented, true));
         return;
       }
       const page = event.target.closest('[data-table-page]');
@@ -220,6 +220,7 @@
   const mountTables = root => root.querySelectorAll('[data-ajax-table]').forEach(enhanceTable);
   mountTables(document);
   document.addEventListener('mypark:attendance-updated', event => mountTables(event.detail.root));
+  document.addEventListener('mypark:page-updated', event => mountTables(event.detail.root));
   window.addEventListener('pageshow', event => {
     if (event.persisted) document.querySelectorAll('[data-ajax-table]').forEach(table => resetTableBusy.get(table)?.());
   });

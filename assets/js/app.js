@@ -322,19 +322,21 @@
     if (control) control.addEventListener(control.tagName === 'INPUT' ? 'input' : 'change', filterLocations);
   });
 
-  const parkingTable = document.querySelector('[data-ajax-table="parking-sessions"]');
+  let parkingTable = document.querySelector('[data-ajax-table="parking-sessions"]');
   const hasNotificationCenter = Boolean(document.querySelector('[data-notification-menu]'));
 
-  const cancelReview = document.querySelector('[data-cancel-review-deadline]');
-  if (cancelReview) {
-    const responseTime = performance.getEntriesByType('navigation')[0]?.responseStart ?? performance.now();
+  function startCancellationTimer(root, responseTime) {
+    const cancelReview = root.querySelector('[data-cancel-review-deadline]');
+    if (!cancelReview) return;
     const remaining = Number(cancelReview.dataset.cancelReviewDeadline) - Number(cancelReview.dataset.serverTime);
     setTimeout(() => {
-      if (document.activeElement === cancelReview) document.querySelector('[data-keep-parking]').focus();
+      if (!cancelReview.isConnected) return;
+      if (document.activeElement === cancelReview) root.querySelector('[data-keep-parking]').focus();
       cancelReview.disabled = true;
-      document.querySelector('[data-cancel-review-status]').textContent = translate('The 3-minute cancellation window has closed.');
+      root.querySelector('[data-cancel-review-status]').textContent = translate('The 3-minute cancellation window has closed.');
     }, Math.max(0, remaining * 1000 - (performance.now() - responseTime)));
   }
+  startCancellationTimer(document, performance.getEntriesByType('navigation')[0]?.responseStart ?? performance.now());
 
   // Parking countdown timers
   const activeParking = document.querySelector('[data-active-parking]');
@@ -470,11 +472,20 @@
     if (statusChanged) parkingTable?.dispatchEvent(new Event('mypark:table-refresh'));
   }
 
-  if (parkingTable || dashboardSessions.length || document.querySelector('.parking-timer')) {
+  if (parkingTable || dashboardSessions.length || document.querySelector('.parking-timer, [data-ajax-page="receipts"]')) {
     updateParkingTimers();
     window.setInterval(updateParkingTimers, 1000);
   }
-  parkingTable?.addEventListener('mypark:table-updated', updateParkingTimers);
+  document.addEventListener('mypark:table-updated', event => {
+    if (event.target === parkingTable) updateParkingTimers();
+  });
+  document.addEventListener('mypark:page-updated', event => {
+    const { root } = event.detail;
+    if (root.dataset.ajaxPage !== 'receipts') return;
+    parkingTable = root.querySelector('[data-ajax-table="parking-sessions"]');
+    startCancellationTimer(root, event.detail.responseTime);
+    updateParkingTimers();
+  });
   if (activeParking) {
     activeParking.querySelector('[data-parking-action-error]')?.focus();
     window.addEventListener('pageshow', event => {
