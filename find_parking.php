@@ -90,6 +90,7 @@ head('Find parking');
       <div class="find-parking-tool-actions">
         <noscript><button type="submit" class="btn btn-secondary" form="find-parking-filters"><?= te('Apply filters') ?></button></noscript>
         <button type="button" class="btn btn-secondary" data-use-location aria-controls="find-parking-map find-parking-list" hidden><?= te('Use my location') ?></button>
+        <button type="button" class="btn btn-secondary" data-clear-location aria-controls="find-parking-map find-parking-list" hidden><?= te('Clear my location') ?></button>
       </div>
     </div>
     <p class="find-parking-note parking-search-status" data-parking-search-status role="status"></p>

@@ -26,6 +26,7 @@ $requestedVehicle = $_GET['vehicle_id'] ?? '';
 $draft = [
     'lot_id' => (string)($resume['lot_id'] ?? ''),
     'bay_type' => $resume['bay_type'] ?? 'regular',
+    'space_id' => $resume['space_id'] ?? '',
     'hours' => (string)($resume['hours'] ?? 1),
     'vehicle_id' => $customer ? ($selectedVehicle ?? '') : 'manual',
     'plate' => '',
@@ -75,6 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 http_response_code($error->getCode() ?: 422);
             }
         } elseif ($action === 'review_parking') {
+            parking_release_review($confirmation, $userId);
             unset($_SESSION['parking_reviews'][$userId]);
             $draft = parking_draft_from_post($_POST);
             $checked = validate_parking_draft(me(), $draft);
@@ -83,15 +85,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 http_response_code(422);
             } else {
                 if ($customer) change_saved_vehicle($userId, ['vehicle_action' => 'select', 'vehicle_id' => $draft['vehicle_id']]);
-                $_SESSION['parking_reviews'][$userId] = [
-                    'draft' => $draft,
-                    'review' => $checked['details'] + ['token' => bin2hex(random_bytes(32)), 'reviewed_at' => time()],
-                ];
+                $newReview = parking_create_review(me(), $draft, $checked['details']);
+                $_SESSION['parking_reviews'][$userId] = ['draft' => $draft, 'review' => $newReview];
                 header('Location: parking-details.php?step=review#parkingReview', true, 303);
                 exit;
             }
         } elseif ($action === 'top_up_parking') {
-            if (!isset($pendingReview['token']) || !hash_equals($pendingReview['token'], $_POST['review_token'] ?? '')) {
+            if (!isset($pendingReview['token']) || !is_string($_POST['review_token'] ?? null)
+                || !hash_equals($pendingReview['token'], $_POST['review_token'])) {
                 throw new RuntimeException('This review is no longer valid. Check your parking details again.', 409);
             }
             $draft = $pending['draft'];
@@ -99,8 +100,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors = $checked['errors'];
             if ($errors) {
                 http_response_code(409);
+            } elseif (!parking_review_hold_valid($pendingReview, $userId, time())) {
+                throw new RuntimeException(PARKING_HOLD_EXPIRED, 409);
+            } elseif (!parking_review_matches($checked['details'], $pendingReview)) {
+                throw new RuntimeException(PARKING_REVIEW_CHANGED, 409);
             } else {
-                $pending['review'] = $checked['details'] + ['token' => bin2hex(random_bytes(32)), 'reviewed_at' => time()];
                 $pending['topup'] ??= bin2hex(random_bytes(16));
                 $_SESSION['parking_reviews'][$userId] = $pending;
                 $wallet = wallet();
@@ -111,7 +115,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 exit;
             }
         } elseif ($action === 'start_parking' || $action === 'edit_parking') {
-            if (!isset($confirmation['token']) || !hash_equals($confirmation['token'], $_POST['review_token'] ?? '')) {
+            if (!isset($confirmation['token']) || !is_string($_POST['review_token'] ?? null)
+                || !hash_equals($confirmation['token'], $_POST['review_token'])) {
                 http_response_code(409);
                 $bookingError = 'This review is no longer valid. Check your parking details again.';
             } else {
@@ -123,6 +128,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     http_response_code(422);
                     $bookingError = 'Review your changes before starting parking.';
                 } elseif ($action === 'edit_parking') {
+                    parking_release_review($confirmation, $userId);
                     $_SESSION['parking_reviews'][$userId] = ['draft' => $draft];
                     header('Location: parking-details.php?step=edit#bookingPanel', true, 303);
                     exit;
@@ -130,7 +136,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     http_response_code(409);
                     $bookingError = 'Review the parking fee before confirming payment.';
                 } else {
-                    if (time() - $confirmation['reviewed_at'] >= 600) {
+                    if (!parking_review_hold_valid($confirmation, $userId, time())) {
+                        $bookingError = PARKING_HOLD_EXPIRED;
+                    } elseif (time() - $confirmation['reviewed_at'] >= 600) {
                         $bookingError = 'This review has expired. Review your parking details again.';
                     } else {
                         $checked = validate_parking_draft(me(), $draft);
@@ -141,20 +149,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 $bookingError = PARKING_REVIEW_CHANGED;
                             } else {
                                 try {
-                                    $bookingId = start_parking(me(), $details, $_POST['wallet_pin'] ?? '');
+                                    $pin = $_POST['wallet_pin'] ?? '';
+                                    $bookingId = start_parking(me(), $details + $confirmation, is_string($pin) ? $pin : '');
                                     if ($details['fee'] <= 0) flash('Parking session created. Your e-ticket is ready.');
                                     header('Location: ticket.php?id=' . $bookingId, true, 303);
                                     exit;
                                 } catch (WalletPinException $error) {
                                     // Keep this review available for a PIN retry without starting a session.
-                                    $review = $details + ['token' => $confirmation['token'], 'reviewed_at' => $confirmation['reviewed_at']];
+                                    $review = $confirmation;
                                     $pending['review'] = $review;
                                     $_SESSION['parking_reviews'][$userId] = $pending;
                                     $walletPinError = $error->getMessage();
                                     http_response_code($error->getCode());
                                 } catch (RuntimeException $error) {
                                     if ($error->getMessage() === PARKING_WALLET_INSUFFICIENT) {
-                                        $pending['review'] = $details + ['token' => bin2hex(random_bytes(32)), 'reviewed_at' => time()];
                                         $_SESSION['parking_reviews'][$userId] = $pending;
                                         header('Location: parking-details.php?step=review#parkingReview', true, 303);
                                         exit;
@@ -166,6 +174,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     if ($walletPinError === '') http_response_code(409);
                 }
+                if ($review === null) parking_release_review($confirmation, $userId);
             }
         } else {
             http_response_code(400);
@@ -189,10 +198,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $bookingError = 'Your saved booking needs attention. Check the highlighted details.';
         } else {
             // A top-up can outlast the old quote. Use a fresh review and confirmation token.
-            $saved['review'] = $checked['details'] + ['token' => bin2hex(random_bytes(32)), 'reviewed_at' => time()];
-            $_SESSION['parking_reviews'][$userId] = $saved;
-            header('Location: parking-details.php?step=review#parkingReview', true, 303);
-            exit;
+            try {
+                $saved['review'] = parking_create_review(me(), $draft, $checked['details']);
+                $saved['draft'] = $draft;
+                $_SESSION['parking_reviews'][$userId] = $saved;
+                header('Location: parking-details.php?step=review#parkingReview', true, 303);
+                exit;
+            } catch (InvalidArgumentException | RuntimeException $error) {
+                http_response_code(409);
+                $errors['space'] = $error->getMessage();
+            }
         }
     }
 } elseif ($step === 'edit' && isset($pending['draft']) && !isset($confirmation['token'])) {
@@ -201,16 +216,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($pendingReview === null) {
         http_response_code(409);
         $bookingError = 'This review is no longer valid. Check your parking details again.';
-    } elseif (time() - $pendingReview['reviewed_at'] >= 600) {
+    } elseif (time() - $pendingReview['reviewed_at'] >= 600 || !parking_review_hold_valid($pendingReview, $userId, time())) {
+        parking_release_review($pendingReview, $userId);
         unset($_SESSION['parking_reviews'][$userId]);
         http_response_code(409);
         $draft = $pending['draft'];
-        $bookingError = 'This review has expired. Review your parking details again.';
+        $bookingError = isset($pendingReview['space_id']) ? PARKING_HOLD_EXPIRED : 'This review has expired. Review your parking details again.';
     } else {
         $draft = $pending['draft'];
         $checked = validate_parking_draft(me(), $draft);
         $errors = $checked['errors'];
         if ($errors || !parking_review_matches($checked['details'], $pendingReview)) {
+            parking_release_review($pendingReview, $userId);
             unset($_SESSION['parking_reviews'][$userId]);
             http_response_code(409);
             $bookingError = PARKING_REVIEW_CHANGED;

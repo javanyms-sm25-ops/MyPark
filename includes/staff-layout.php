@@ -10,11 +10,13 @@ function staff_head(string $title): void {
     $page = match ($script) {
         'profile.php', 'change-email.php', 'change-password.php' => 'profile', 'staff-fine-payment.php' => 'fines', 'staff-attendance.php' => 'attendance',
         'support.php' => 'support',
+        'parking-monitor.php' => 'live-parking',
         default => is_string($_GET['page'] ?? null) ? $_GET['page'] : 'dashboard',
     };
     $profile = $page === 'profile';
     $links = [
         'dashboard' => ['Dashboard', 'staff.php', 'M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z'],
+        'live-parking' => ['Live parking', 'parking-monitor.php', 'M3 5h7v14H3zM14 5h7v14h-7zM6.5 8v8m11-8v8'],
         'fines' => ['Fines', 'staff.php?page=fines', 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7'],
         'vehicles' => ['Vehicle lookup', 'staff.php?page=vehicles', 'M16 11a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-1 4 5 5'],
         'maintenance' => ['Maintenance', 'staff.php?page=maintenance', 'M20 5a5 5 0 0 1-6.4 6.4L6 19a1.4 1.4 0 0 1-2-2l7.6-7.6A5 5 0 0 1 18 3l-3 3 3 3z'],

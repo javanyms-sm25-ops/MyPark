@@ -17,6 +17,7 @@
   const locationList = finder.querySelector('#find-parking-list');
   const locationsHeading = finder.querySelector('#find-parking-heading');
   const locate = finder.querySelector('[data-use-location]');
+  const clearLocation = finder.querySelector('[data-clear-location]');
   const locationStatus = finder.querySelector('[data-location-status]');
   const empty = finder.querySelector('[data-parking-empty]');
   const emptyDefault = finder.querySelector('[data-parking-empty-default]');
@@ -88,7 +89,7 @@
     return 12742 * Math.asin(Math.sqrt(Math.min(1, arc)));
   }
 
-  function sortByDistance() {
+  function sortByDistance(resetScroll = false) {
     if (!mapped.length) return;
     const format = new Intl.NumberFormat(document.documentElement.lang || 'en', { maximumFractionDigits: 1 });
     const ranked = mapped.map(location => ({ location, distance: distanceInKm(userPosition, location.position) }));
@@ -100,11 +101,12 @@
     }
     locations.filter(location => !location.position).forEach(location => locationList.append(location.card));
     locationsHeading.textContent = translate('Nearest parking locations');
-    list.scrollTop = 0;
+    if (resetScroll) list.scrollTop = 0;
   }
 
   locate.hidden = !mapped.length;
-  locate.addEventListener('click', () => {
+  function findLocation(manual) {
+    if (locate.disabled || !mapped.length) return;
     if (!window.isSecureContext || !navigator.geolocation) {
       locationStatus.textContent = translate('Location access requires HTTPS or localhost. You can still search for parking.');
       return;
@@ -113,17 +115,46 @@
     locationStatus.textContent = translate('Finding your location…');
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       locate.disabled = false;
-      locationStatus.textContent = '';
+      if (!Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude)
+          || !Number.isFinite(coords.accuracy) || coords.accuracy > 1000) {
+        locationStatus.textContent = translate('Your location is too approximate to sort nearby parking. Try again or search by name.');
+        return;
+      }
       userPosition = { lat: coords.latitude, lng: coords.longitude };
-      sortByDistance();
-      centerUserPosition();
+      locationStatus.textContent = translate('Showing parking nearest to your approximate location. Choose the site you want.');
+      clearLocation.hidden = false;
+      sortByDistance(manual);
+      if (manual) centerUserPosition();
     }, error => {
       locate.disabled = false;
       locationStatus.textContent = translate(error.code === 1
         ? 'Location access was denied. You can still search for parking.'
         : 'Your location could not be found. Try again or search for parking.');
-    }, { timeout: 10000, maximumAge: 30000 });
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: manual ? 0 : 30000 });
+  }
+
+  locate.addEventListener('click', () => findLocation(true));
+  clearLocation.addEventListener('click', () => {
+    userPosition = null;
+    if (userMarker) userMarker.map = null;
+    userMarker = null;
+    for (const location of locations) {
+      location.distanceLabel.hidden = true;
+      locationList.append(location.card);
+    }
+    locationsHeading.textContent = translate('Parking locations');
+    locationStatus.textContent = '';
+    clearLocation.hidden = true;
+    locate.focus();
+    updateMarkers();
   });
+
+  if (mapped.length && window.isSecureContext && navigator.geolocation && navigator.permissions) {
+    // Let the driver initiate the permission prompt. Subsequent visits can show nearby parking immediately.
+    navigator.permissions.query({ name: 'geolocation' }).then(permission => {
+      if (permission.state === 'granted' && !userPosition) findLocation(false);
+    }).catch(() => {});
+  }
 
   function selectLocation(location, pan = true) {
     if (selected) {

@@ -15,6 +15,7 @@
 <details class="ops-panel attendance-panel" id="access" <?= in_array($_POST['action'] ?? '', ['grant_scope', 'revoke_scope'], true) ? 'open' : '' ?>>
   <summary><?= te('Admin Location Access') ?></summary>
   <p><?= te('These assignments control where Admins can schedule shifts, review evidence, and export attendance.') ?></p>
+  <p><?= te('Admins can also monitor live parking and manage bay availability at these locations.') ?></p>
   <?php if ($admins && $locations): ?>
     <form method="post" action="<?= e($page) ?>?tab=settings#access" class="attendance-controls">
       <?= attendance_fields('grant_scope') ?>

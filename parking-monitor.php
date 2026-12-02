@@ -1,0 +1,350 @@
+<?php
+
+require __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/includes/parking-monitor-data.php';
+require_once __DIR__ . '/includes/parking-space-view.php';
+require_once __DIR__ . '/includes/staff-data.php';
+
+require_login();
+header('Cache-Control: private, no-store');
+$actor = me();
+if (!in_array($actor['role'], PARKING_MONITOR_ROLES, true)) {
+    http_response_code(403);
+    exit(te('You do not have access to live parking.'));
+}
+
+$staff = $actor['role'] === 'staff';
+$super = $actor['role'] === 'superadmin';
+$canManageBays = !$staff;
+$now = time();
+$title = $super ? 'Central parking monitor' : 'Live parking';
+$isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+$error = '';
+$formSection = '';
+$csv = '';
+$payload = null;
+$lotId = null;
+$lot = null;
+$lots = [];
+$layout = null;
+$action = '';
+
+try {
+    $lots = parking_monitor_locations(mypark_database(), MyParkData::workspace(), $actor, MyParkData::$records['lots'], $now);
+    $requested = $isPost ? ($_POST['lot_id'] ?? '') : ($_GET['lot_id'] ?? null);
+    $lotId = $requested === null ? array_key_first($lots) : parking_monitor_location_id($requested);
+    if ($requested !== null && !isset($lots[$lotId])) {
+        throw new RuntimeException('This parking location is unavailable or outside your access.', 404);
+    }
+    if ($lotId !== null) {
+        $lot = $lots[$lotId];
+        $layout = parking_spaces_layout($lot);
+        $payload = parking_monitor_payload($lots, MyParkData::$records['bookings'], $lotId, $actor, $now);
+        $csv = parking_monitor_layout_csv($layout);
+    }
+
+    if ($isPost) {
+        check_csrf();
+        $action = $_POST['action'] ?? '';
+        $formSection = $action === 'update_bay' ? 'manage-bay' : 'manage-layout';
+        if (!$canManageBays || (!$super && $action !== 'update_bay')) {
+            throw new RuntimeException('You do not have permission to change this parking layout.', 403);
+        }
+        $revision = filter_var($_POST['revision'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        if ($revision === false) throw new RuntimeException('Reload live parking before saving this change.', 409);
+        $bookings = MyParkData::$records['bookings'];
+
+        switch ($action) {
+            case 'update_bay':
+                $bayId = parking_space_id($_POST['space_id'] ?? null);
+                $desired = $_POST['state'] ?? '';
+                if ($bayId === null || !in_array($desired, ['unavailable', 'available'], true)) {
+                    throw new RuntimeException('Choose a bay and its new status.', 422);
+                }
+                $before = array_column($layout['bays'] ?? [], null, 'id')[$bayId] ?? null;
+                $reason = trim($_POST['reason'] ?? '');
+                if ($reason === '' || preg_match('/\A.{1,200}\z/us', $reason) !== 1) {
+                    throw new RuntimeException('Enter a reason of no more than 200 characters.', 422);
+                }
+                $updated = parking_spaces_set_unavailable($lot, $bookings, $bayId, $desired === 'unavailable', $revision, $now);
+                $after = array_column($updated['bays'], null, 'id')[$bayId];
+                $auditAction = $desired === 'unavailable' ? 'Bay made unavailable' : 'Bay reopened';
+                $success = 'Parking bay status saved.';
+                break;
+
+            case 'publish_layout':
+            case 'clear_layout':
+                $clear = $action === 'clear_layout';
+                if (!$clear) $csv = $_POST['layout_csv'] ?? '';
+                if (($_POST['confirm'] ?? '') !== '1') {
+                    throw new RuntimeException($clear ? 'Confirm that you want to remove numbering.' : 'Confirm that you checked the layout against the site.', 422);
+                }
+                $bays = $clear ? [] : parking_monitor_read_layout($csv, $layout);
+                $updated = parking_spaces_publish($lot, $bookings, $bays, $revision, $now);
+                $before = $layout;
+                $after = $updated;
+                $reason = '';
+                $auditAction = $clear ? 'Bay layout removed' : 'Bay layout published';
+                $success = $clear ? 'Bay layout removed. Drivers can still choose the location.' : 'Bay layout published.';
+                break;
+
+            default:
+                throw new RuntimeException('Unknown operation.', 400);
+        }
+
+        foreach (MyParkData::$records['lots'] as &$record) {
+            if ((int)$record['id'] !== $lotId) continue;
+            if ($updated !== ($record['parking_layout'] ?? null)) {
+                $record['parking_layout'] = $updated;
+                staff_store();
+                staff_audit('parking-bay-layout', $lotId, $auditAction, $actor, $before, $after, $reason);
+            }
+            break;
+        }
+        unset($record);
+        flash(['message' => $success, 'type' => 'success']);
+        header('Location: parking-monitor.php?lot_id=' . $lotId . '#' . $formSection, true, 303);
+        exit;
+    }
+} catch (RuntimeException $failure) {
+    if ($failure instanceof PDOException) {
+        error_log('MyPark parking monitor failed: ' . $failure->getMessage());
+        http_response_code(503);
+        $error = 'Live parking is temporarily unavailable. Try refreshing the page.';
+        $payload = null;
+    } else {
+        http_response_code(in_array($failure->getCode(), [400, 403, 404, 409, 422, 503], true) ? $failure->getCode() : 422);
+        $error = $failure->getMessage();
+    }
+}
+
+$statusLabels = parking_space_status_labels();
+$site = $payload['location'] ?? null;
+$portfolio = $payload['operations']['locations'] ?? [];
+$sessions = $payload['operations']['sessions'] ?? [];
+$sessionCount = $payload['operations']['sessionCount'] ?? 0;
+$overallUsage = $payload['operations']['overallUsage'] ?? null;
+$usage = $site['usage'] ?? null;
+$manageAction = $site ? 'parking-monitor.php?lot_id=' . $lotId : '';
+$layoutRevision = $lot ? parking_spaces_revision($lot) : 0;
+$audit = $super && $site ? array_slice(array_reverse(MyParkData::$records['staff_audit']['parking-bay-layout:' . $lotId] ?? []), 0, 20) : [];
+$bayValue = parking_space_id($isPost && $action === 'update_bay' ? ($_POST['space_id'] ?? null) : null);
+$backLink = $staff ? 'staff-attendance.php' : 'admin/parking-locations.php';
+$bayStatus = array_column($payload['layout']['bays'] ?? [], 'status', 'id');
+$currentBayState = $bayStatus[$bayValue] ?? '';
+head($title);
+?>
+<link rel="stylesheet" href="assets/css/parking-monitor.css?v=<?= filemtime(__DIR__ . '/assets/css/parking-monitor.css') ?>">
+<script src="assets/js/parking-monitor.js?v=<?= filemtime(__DIR__ . '/assets/js/parking-monitor.js') ?>" defer></script>
+<div class="parking-monitor" data-parking-monitor>
+  <header class="parking-monitor-heading">
+    <div>
+      <h1><?= te($title) ?></h1>
+      <p><?= te($super ? 'See how parking locations are being used and manage numbered bays.'
+          : ($staff ? 'Check bays and active sessions during your assigned shift.'
+          : 'Monitor active parking and manage bay availability at your assigned locations.')) ?></p>
+    </div>
+    <a class="btn ghost" href="<?= e($backLink) ?>"><?= te($staff ? 'My attendance' : 'Parking locations') ?></a>
+  </header>
+
+  <?php if ($error !== '' && $formSection === ''): ?><p class="error" role="alert"><?= te($error) ?></p><?php endif; ?>
+  <?php if ($site === null): ?>
+    <section class="card parking-monitor-panel">
+      <?php if ($lots): ?>
+        <h2><?= te('Choose an available location') ?></h2>
+        <ul class="parking-monitor-links"><?php foreach ($lots as $location): ?>
+          <li><a href="parking-monitor.php?lot_id=<?= e($location['id']) ?>"><?= e($location['name']) ?></a></li>
+        <?php endforeach; ?></ul>
+      <?php elseif ($error === ''): ?>
+        <h2><?= te($staff ? 'No active shift assignment' : 'No parking locations assigned') ?></h2>
+        <p><?= te($staff ? 'This view opens during your scheduled shift. Check My attendance for your assigned location and time.'
+            : ($super ? 'Add a parking location to start monitoring availability.'
+            : 'Ask a Super Admin to grant location access in Attendance settings.')) ?></p>
+      <?php endif; ?>
+    </section>
+  <?php else: ?>
+    <p class="parking-monitor-access" role="alert" data-monitor-restricted hidden>
+      <?= te('Live parking access changed. Reload to see your assigned locations.') ?>
+      <a href="parking-monitor.php"><?= te('Reload live parking') ?></a>
+    </p>
+    <div class="parking-monitor-data" data-monitor-data>
+      <form method="get" action="parking-monitor.php" class="card parking-monitor-location">
+        <label><?= te('Parking location') ?>
+          <select name="lot_id">
+            <?php foreach ($lots as $location): ?>
+              <option value="<?= e($location['id']) ?>" <?= (int)$location['id'] === $lotId ? 'selected' : '' ?>><?= e($location['name']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <button type="submit" class="btn ghost"><?= te('View location') ?></button>
+      </form>
+
+      <section aria-labelledby="monitor-site-title">
+        <div class="parking-monitor-section-head">
+          <div><h2 id="monitor-site-title"><?= e($site['name']) ?></h2>
+          <?php if ($site['city'] !== ''): ?><p><?= e($site['city']) ?></p><?php endif; ?></div>
+          <div class="parking-monitor-usage">
+            <strong data-monitor-metric="usage"><?= $usage === null ? '—' : e($usage . '%') ?></strong>
+            <?= te('Occupancy') ?>
+          </div>
+        </div>
+        <dl class="parking-monitor-metrics">
+          <?php foreach ($statusLabels as $metric => $label): ?>
+            <div class="card" data-monitor-status="<?= e($metric) ?>">
+              <dt><?= te($label) ?></dt><dd data-monitor-metric="<?= e($metric) ?>"><?= e($site[$metric] ?? '—') ?></dd>
+            </div>
+          <?php endforeach; ?>
+        </dl>
+      </section>
+
+      <?php if (!$staff && count($portfolio) > 1): ?>
+        <details class="card parking-monitor-panel parking-monitor-portfolio" <?= $super ? 'open' : '' ?>>
+          <summary><?= te($super ? 'All locations' : 'Assigned locations') ?></summary>
+          <p class="parking-monitor-overall">
+            <span><?= te('Overall occupancy') ?></span>
+            <strong data-monitor-overall><?= $overallUsage === null ? '—' : e($overallUsage . '%') ?></strong>
+            <small data-monitor-partial-capacity <?= !($payload['operations']['missingCapacity'] ?? false) ? 'hidden' : '' ?>>
+              <?= te('Locations with capacity set') ?>
+            </small>
+          </p>
+          <ul>
+            <?php foreach ($portfolio as $row): ?>
+              <li>
+                <a href="parking-monitor.php?lot_id=<?= e($row['id']) ?>" data-monitor-site="<?= e($row['id']) ?>"
+                   <?= $row['id'] === $lotId ? 'aria-current="page"' : '' ?>>
+                  <strong><?= e($row['name']) ?></strong>
+                  <span><b data-site-usage><?= $row['usage'] === null ? '—' : e($row['usage'] . '%') ?></b>
+                    <small data-site-busy <?= ($row['usage'] ?? 0) < 85 ? 'hidden' : '' ?>><?= te('High occupancy') ?></small></span>
+                  <span class="parking-monitor-site-available"><?= te('Available') ?> <b data-site-available><?= e($row['available'] ?? '—') ?></b></span>
+                </a>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        </details>
+      <?php endif; ?>
+
+      <div class="parking-monitor-stage<?= $layout === null ? ' parking-monitor-stage--summary' : '' ?>">
+        <?php parking_space_view_render($lot, MyParkData::$records['bookings'], monitor: true); ?>
+        <section class="card parking-monitor-panel parking-monitor-inspection" data-monitor-inspection <?= $layout === null ? 'hidden' : '' ?> aria-labelledby="monitor-bay-title">
+          <h2 id="monitor-bay-title"><?= te('Bay details') ?></h2>
+          <p data-inspect-empty><?= te('Choose a bay on the map or in the list to inspect it.') ?></p>
+          <div data-inspect-detail hidden>
+            <span class="parking-monitor-bay" data-inspect-id></span>
+            <span class="parking-monitor-state" data-inspect-status></span>
+            <dl>
+              <div><dt><?= te('Row') ?></dt><dd data-inspect-row></dd></div>
+              <div><dt><?= te('Parking bay type') ?></dt><dd data-inspect-type></dd></div>
+              <div data-inspect-session hidden><dt><?= te('Vehicle plate') ?></dt><dd data-inspect-plate></dd></div>
+              <div data-inspect-session hidden><dt><?= te('Scheduled end') ?></dt><dd data-inspect-end></dd></div>
+              <div data-inspect-session hidden><dt><?= te('Session reference') ?></dt><dd data-inspect-reference></dd></div>
+            </dl>
+            <?php if ($canManageBays): ?><a href="#manage-bay" data-monitor-maintenance-link><?= te('Manage bay availability') ?></a><?php endif; ?>
+          </div>
+        </section>
+      </div>
+
+      <section class="card parking-monitor-panel" aria-labelledby="monitor-sessions-title">
+        <div class="parking-monitor-section-head"><h2 id="monitor-sessions-title"><?= te('Active parking sessions') ?></h2>
+           <strong class="parking-monitor-session-count" data-monitor-session-count><?= e($sessionCount) ?></strong></div>
+        <p data-monitor-empty <?= $sessions ? 'hidden' : '' ?>><?= te('No active MyPark sessions at this location.') ?></p>
+        <p data-monitor-limit <?= $sessionCount <= PARKING_MONITOR_SESSIONS_LIMIT ? 'hidden' : '' ?>>
+          <?= te('Showing the 50 most recent active sessions. Choose a numbered bay to inspect its session.') ?>
+        </p>
+        <div class="parking-monitor-table" role="region" aria-labelledby="monitor-sessions-title" tabindex="0" data-monitor-table <?= !$sessions ? 'hidden' : '' ?>>
+          <table>
+            <thead><tr><th scope="col"><?= te('Parking bay') ?></th><th scope="col"><?= te('Vehicle plate') ?></th>
+              <th scope="col"><?= te('Scheduled end') ?></th><th scope="col"><?= te('Session reference') ?></th></tr></thead>
+            <tbody data-monitor-sessions>
+              <?php foreach ($sessions as $row): ?>
+                <tr><th scope="row"><?= e($row['spaceId'] ?? '—') ?><small><?= te(PARKING_BAY_TYPES[$row['type']]) ?></small></th>
+                    <td><?= e($row['plate']) ?></td><td><?= e($row['endsAt'] ? (new DateTimeImmutable($row['endsAt']))->format('d M Y, H:i') . ' MYT' : '—') ?></td>
+                    <td>#<?= e($row['id']) ?></td></tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <?php if ($canManageBays && $layout !== null): ?>
+        <details class="card parking-monitor-panel" id="manage-bay" <?= $formSection === 'manage-bay' ? 'open' : '' ?>>
+          <summary><?= te('Manage bay availability') ?></summary>
+          <p><?= te('Close a free bay for maintenance or reopen it. Active sessions and reservations keep their bay.') ?></p>
+          <?php if ($error !== '' && $formSection === 'manage-bay'): ?><p class="error" role="alert"><?= te($error) ?></p><?php endif; ?>
+          <form method="post" action="<?= e($manageAction) ?>#manage-bay" class="parking-monitor-form" data-monitor-maintenance>
+            <input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="action" value="update_bay">
+            <input type="hidden" name="lot_id" value="<?= e($lotId) ?>"><input type="hidden" name="revision" value="<?= e($layoutRevision) ?>">
+            <label><?= te('Parking bay') ?><select name="space_id" required>
+              <option value=""><?= te('Choose a bay') ?></option>
+              <?php foreach ($layout['bays'] as $bay): ?>
+                <option value="<?= e($bay['id']) ?>" <?= $bayValue === $bay['id'] ? 'selected' : '' ?>>
+                  <?= e($bay['id'] . ' · ' . t($statusLabels[$bayStatus[$bay['id']]])) ?>
+                </option>
+              <?php endforeach; ?>
+            </select></label>
+            <label><?= te('New status') ?><select name="state" required>
+                <option value="unavailable" <?= ($isPost ? ($_POST['state'] ?? '') === 'unavailable' : $currentBayState !== 'unavailable') ? 'selected' : '' ?>><?= te('Unavailable') ?></option>
+                <option value="available" <?= ($isPost ? ($_POST['state'] ?? '') === 'available' : $currentBayState === 'unavailable') ? 'selected' : '' ?>><?= te('Available') ?></option>
+            </select></label>
+            <label class="parking-monitor-reason"><?= te('Reason') ?><input name="reason" maxlength="200" type="text" required
+              value="<?= e($action === 'update_bay' && is_string($_POST['reason'] ?? null) ? $_POST['reason'] : '') ?>"></label>
+            <p class="hint" data-monitor-maintenance-hint hidden><?= te('This bay has an active session or reservation. Wait for it to end.') ?></p>
+            <button class="btn"><?= te('Save bay status') ?></button>
+          </form>
+        </details>
+      <?php endif; ?>
+
+      <?php if ($super): ?>
+        <details class="card parking-monitor-panel" id="manage-layout" <?= $layout === null || $formSection === 'manage-layout' ? 'open' : '' ?>>
+          <summary><?= te('Manage numbered bay layout') ?></summary>
+          <p><?= te('Set the labels, rows and positions to match this site. Drivers can select numbered bays once the layout is published.') ?></p>
+          <?php if ($error !== '' && $formSection === 'manage-layout'): ?><p class="error" role="alert"><?= te($error) ?></p><?php endif; ?>
+          <?php if ($layout === null): ?><p class="hint"><?= te('This location currently uses capacity totals. Drivers can still start parking here.') ?></p><?php endif; ?>
+          <div class="parking-monitor-csv-help">
+            <p><?= te('Enter one line per bay in the order below. Use regular for Zone A, zone_b for Zone B or oku for an accessible bay.') ?></p>
+            <code><?= e(PARKING_MONITOR_CSV_HEADER) ?></code>
+            <p><?= te('Use a 1000 × 1000 grid with X and Y from the top left. Rotation is measured in degrees. Bay counts must match the location settings.') ?></p>
+          </div>
+          <form method="post" action="<?= e($manageAction) ?>#manage-layout" data-monitor-layout-form>
+            <input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="action" value="publish_layout">
+            <input type="hidden" name="lot_id" value="<?= e($lotId) ?>"><input type="hidden" name="revision" value="<?= e($layoutRevision) ?>">
+            <label for="parking-layout-csv"><?= te('Bay layout CSV') ?></label>
+            <textarea id="parking-layout-csv" name="layout_csv" rows="8" maxlength="300000" spellcheck="false" required><?= e($csv) ?></textarea>
+            <?php if ($layout === null && $site['capacity'] > 0): ?>
+              <button type="button" class="btn ghost" data-monitor-template
+                data-capacity="<?= e($site['capacity']) ?>" data-oku="<?= e(parking_bay_counts($lot, [])['oku']['capacity']) ?>"
+                data-zone="<?= e(parking_lot_zone($lot)) ?>" hidden><?= te('Generate a draft grid') ?></button>
+              <p class="hint" data-monitor-template-note hidden><?= te('Draft grid added. Check and edit the labels and positions before publishing.') ?></p>
+            <?php endif; ?>
+            <label class="parking-monitor-check"><input type="checkbox" name="confirm" value="1" required>
+              <?= te('I checked that this layout matches the parking site.') ?></label>
+            <button class="btn"><?= te('Publish bay layout') ?></button>
+          </form>
+          <?php if ($layout !== null): ?>
+            <form method="post" action="<?= e($manageAction) ?>#manage-layout" class="parking-monitor-remove">
+              <input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="action" value="clear_layout">
+              <input type="hidden" name="lot_id" value="<?= e($lotId) ?>"><input type="hidden" name="revision" value="<?= e($layoutRevision) ?>">
+              <label class="parking-monitor-check"><input type="checkbox" name="confirm" value="1" required>
+                <?= te('Remove bay numbering and return to capacity-only booking.') ?></label>
+              <button class="btn ghost"><?= te('Remove bay layout') ?></button>
+            </form>
+          <?php endif; ?>
+        </details>
+
+        <details class="card parking-monitor-panel parking-monitor-audit">
+          <summary><?= te('Recent layout and bay changes') ?></summary>
+          <?php if (!$audit): ?><p><?= te('No layout or bay changes have been recorded.') ?></p><?php else: ?>
+            <ol>
+              <?php foreach ($audit as $entry): ?>
+                <li><strong><?= te($entry['action']) ?><?= isset($entry['after']['id']) ? ' · ' . e($entry['after']['id']) : '' ?></strong>
+                  <small><?= e((new DateTimeImmutable($entry['at']))->format('d M Y, H:i')) ?> MYT · <?= e($entry['actor_name']) ?></small>
+                  <?php if ($entry['reason'] !== ''): ?><span><?= e($entry['reason']) ?></span><?php endif; ?>
+                </li>
+              <?php endforeach; ?>
+            </ol>
+          <?php endif; ?>
+        </details>
+      <?php endif; ?>
+    </div>
+  <?php endif; ?>
+</div>
+<?php foot(false); ?>

@@ -9,6 +9,7 @@ if (str_ends_with($_SERVER['SCRIPT_NAME'] ?? '', '/' . $overviewPath) && $_GET) 
 
 $managementGroups = [
     'Parking' => [
+        'parking-monitor.php' => 'Live parking',
         'admin/parking-locations.php' => 'Parking locations',
         'admin/reservations.php' => 'Parking sessions',
     ],

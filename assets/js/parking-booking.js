@@ -34,6 +34,19 @@
     const topupForm = document.getElementById('parkingTopupForm');
     guardSubmission(reviewForm, translate('Starting parking…'));
     guardSubmission(topupForm, translate('Opening wallet…'));
+    const hold = reviewDialog.querySelector('[data-parking-hold-seconds]');
+    if (hold) {
+      const endsAt = Date.now() + Number(hold.dataset.parkingHoldSeconds) * 1000;
+      const updateHold = () => {
+        if (Date.now() < endsAt) return;
+        hold.textContent = translate('Your bay hold ended. Review your parking details to hold an available bay again.');
+        reviewForm?.querySelector('button').setAttribute('disabled', '');
+        topupForm?.querySelector('button').setAttribute('disabled', '');
+      };
+      setTimeout(updateHold, Math.max(0, endsAt - Date.now()));
+      window.addEventListener('pageshow', updateHold);
+      document.addEventListener('visibilitychange', updateHold);
+    }
     if (typeof reviewDialog.showModal === 'function') {
       reviewDialog.addEventListener('cancel', event => {
         event.preventDefault();
@@ -48,6 +61,7 @@
   if (!form) return;
   const location = document.getElementById('lot_id');
   const okuChoice = document.getElementById('bay_type');
+  const space = document.getElementById('parking-space-select');
   const locationZone = document.getElementById('bookingLocationZone');
   const bayAvailability = document.getElementById('bookingBayAvailability');
   const vehicle = document.getElementById('savedVehicle');
@@ -66,6 +80,7 @@
   const summaryError = document.getElementById('bookingError');
   const manage = document.getElementById('manageBookingVehicles');
   const profileLink = document.getElementById('manageVehiclesInProfile');
+  const okuLink = document.querySelector('#booking-oku-help a');
   const dialog = document.getElementById('bookingVehicleDialog');
   const addForm = document.getElementById('addBookingVehicleForm');
   const fieldErrors = {
@@ -81,6 +96,8 @@
     return value === 0.5 || (Number.isInteger(value) && value >= 1 && value <= 24);
   }
 
+  let hasLayout = location.selectedOptions[0]?.hasAttribute('data-numbered-bays');
+
   function updateParkingContext() {
     const selected = location.selectedOptions[0]?.dataset;
     const useOku = okuChoice?.checked === true;
@@ -89,7 +106,7 @@
     const status = statuses[useOku ? 'oku' : selected?.zone] ?? '';
     locationZone.hidden = !zoneRate;
     if (locationZone.textContent.trim() !== zoneRate) locationZone.textContent = zoneRate;
-    bayAvailability.hidden = !status;
+    bayAvailability.hidden = !status || hasLayout;
     if (bayAvailability.textContent !== status) bayAvailability.textContent = status;
     let estimate = translate('Select a location to calculate the fee');
     holidayHint.hidden = true;
@@ -108,18 +125,22 @@
     }
     if (fee.textContent.trim() !== estimate) fee.textContent = estimate;
 
-    if (!manage) return;
-    const url = new URL(manage.href);
-    url.searchParams.delete('lot_id');
-    url.searchParams.delete('hours');
-    url.searchParams.delete('bay_type');
-    if (location.value) url.searchParams.set('lot_id', location.value);
-    if (validHours()) url.searchParams.set('hours', hours.value);
-    if (useOku) url.searchParams.set('bay_type', 'oku');
-    manage.href = profileLink.href = url.href;
-    addForm.elements.namedItem('lot_id').value = location.value;
-    addForm.elements.namedItem('hours').value = validHours() ? hours.value : '';
-    addForm.elements.namedItem('bay_type').value = useOku ? 'oku' : '';
+    const context = {
+      lot_id: location.value, hours: validHours() ? hours.value : '',
+      bay_type: useOku ? 'oku' : '', space_id: space?.value || '',
+    };
+    for (const link of [manage, profileLink, okuLink]) {
+      if (!link) continue;
+      const url = new URL(link.href);
+      for (const [key, value] of Object.entries(context)) {
+        if (value) url.searchParams.set(key, value);
+        else url.searchParams.delete(key);
+      }
+      link.href = url.href;
+    }
+    if (addForm) {
+      for (const [key, value] of Object.entries(context)) addForm.elements.namedItem(key).value = value;
+    }
   }
 
   function setError(name, input, message = '') {
@@ -139,10 +160,16 @@
   }
 
   location.addEventListener('change', () => {
+    hasLayout = location.selectedOptions[0]?.hasAttribute('data-numbered-bays');
     setError('location', location);
     setError('bay', okuChoice);
     updateParkingContext();
   });
+  form.addEventListener('parking:layout', event => {
+    hasLayout = event.detail.hasLayout;
+    updateParkingContext();
+  });
+  space?.addEventListener('change', updateParkingContext);
   okuChoice?.addEventListener('change', () => {
     setError('bay', okuChoice);
     updateParkingContext();
@@ -187,6 +214,7 @@
   updateVehicleFields();
 
   form.addEventListener('submit', event => {
+    if (event.defaultPrevented) return;
     if (confirmVehicleBeforeSubmit?.()) {
       event.preventDefault();
       return;
@@ -330,9 +358,9 @@
     });
     location.addEventListener('change', () => {
       needsConfirmation = Boolean(location.value);
-      if (needsConfirmation) openPicker();
+      if (needsConfirmation && !hasLayout) openPicker();
     });
-    if (needsConfirmation) openPicker();
+    if (needsConfirmation && (!hasLayout || returnToPicker)) openPicker();
   }
 
   if (!summaryError.hidden) {

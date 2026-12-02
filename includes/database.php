@@ -282,7 +282,7 @@ final class MyParkData {
     }
 
     /** Read committed parking records without taking the workspace write lock. */
-    public static function readParkingState(array $session): array {
+    public static function readParkingState(array $session, bool $withPhotos = true): array {
         $database = mypark_database();
         $workspace = self::sessionWorkspace($session);
         $collections = ['users', 'lots', 'bookings'];
@@ -293,7 +293,8 @@ final class MyParkData {
         $database->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
         $database->beginTransaction();
         try {
-            $data = self::load($database, $workspace, $collections, $key);
+            $data = self::load($database, $workspace, $withPhotos ? $collections : ['users', 'bookings'], $key);
+            if (!$withPhotos) $data['lots'] = mypark_table_load($database, $workspace, 'lots');
             $accounts = $data['users'] ?? [];
             if ($key !== null && ($accounts[$key]['id'] ?? null) !== $user['id']) {
                 $accounts = self::load($database, $workspace, ['users'])['users'] ?? [];
@@ -302,7 +303,8 @@ final class MyParkData {
                 if ($account['id'] === $user['id'] && $account['role'] === $user['role'] && !$account['blocked']
                     && account_login_matches_password($session, $account['password'])) {
                     $database->commit();
-                    return ['role' => $account['role'], 'lots' => array_values($data['lots'] ?? []),
+                    return ['role' => $account['role'], 'account_id' => $account['id'], 'workspace' => $workspace,
+                        'lots' => array_values($data['lots'] ?? []),
                         'bookings' => $data['bookings'] ?? []];
                 }
             }

@@ -61,6 +61,9 @@
         <p>
           <span class="active-parking__plate"><span class="validation-sr-only"><?= te('Vehicle plate') ?> </span><?= e($session['plate']) ?></span>
           <span class="muted"><?= te(PARKING_BAY_TYPES[$bayType]) ?></span>
+          <?php if (isset($session['space_id'])): ?>
+            <span class="muted">· <?= te('Bay {bay}', ['bay' => $session['space_id']]) ?></span>
+          <?php endif; ?>
         </p>
         <p class="muted"><?= te('Parking fee') ?> · RM <?= e(number_format((float)$session['fee'], 2)) ?></p>
       </div>

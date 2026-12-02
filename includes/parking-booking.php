@@ -9,6 +9,7 @@ require_once __DIR__ . '/parking-pass.php';
 
 const PARKING_WALLET_INSUFFICIENT = 'Your wallet balance is too low. Top up your wallet and try again.';
 const PARKING_REVIEW_CHANGED = 'The parking details or price changed. Review them before starting.';
+const PARKING_HOLD_EXPIRED = 'Your bay hold ended. Review your parking details to hold an available bay again.';
 
 /** Carry the booking choices that can be shared in links. */
 function parking_resume_fields(array $query): array {
@@ -18,21 +19,24 @@ function parking_resume_fields(array $query): array {
     if ($lotId !== false) $fields['lot_id'] = $lotId;
     if ($hours !== false) $fields['hours'] = $hours;
     if (($query['bay_type'] ?? null) === 'oku') $fields['bay_type'] = 'oku';
+    $space = parking_space_id($query['space_id'] ?? null);
+    if ($lotId !== false && $space !== null) $fields['space_id'] = $space;
     return $fields;
 }
 
 function parking_draft_from_post(array $input): array {
     return [
         'lot_id' => $input['lot_id'] ?? '',
-        'bay_type' => $input['bay_type'] ?? 'regular',
-        'vehicle_id' => $input['vehicle_id'] ?? '',
-        'plate' => trim($input['plate'] ?? ''),
+        'bay_type' => is_string($input['bay_type'] ?? null) ? $input['bay_type'] : 'regular',
+        'space_id' => $input['space_id'] ?? '',
+        'vehicle_id' => is_string($input['vehicle_id'] ?? null) ? $input['vehicle_id'] : '',
+        'plate' => is_string($input['plate'] ?? null) ? trim($input['plate']) : '',
         'hours' => $input['hours'] ?? '',
         'save_vehicle' => ($input['save_vehicle'] ?? '') === '1',
     ];
 }
 
-function parking_bay_error(array $actor, ?array $lot, string $bayType): ?string {
+function parking_bay_error(array $actor, ?array $lot, string $bayType, bool $checkCapacity = true): ?string {
     if (!isset(PARKING_BAY_TYPES[$bayType])) return 'Choose a valid parking bay type.';
     if ($bayType === 'oku' && ($actor['role'] !== 'user' || !oku_is_approved($actor['id']))) {
         return OKU_APPROVAL_REQUIRED;
@@ -41,6 +45,7 @@ function parking_bay_error(array $actor, ?array $lot, string $bayType): ?string 
     if ($bayType !== 'oku' && $bayType !== parking_lot_zone($lot)) {
         return 'This location no longer offers your original parking zone.';
     }
+    if (!$checkCapacity) return null;
 
     // Every stay begins immediately, so every active stay overlaps the requested start.
     $occupied = parking_occupancy_by_lot(MyParkData::$records['bookings']);
@@ -60,14 +65,33 @@ function validate_parking_draft(array $actor, array $draft, ?int $start = null):
     $lotId = filter_var($draft['lot_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $lots = array_column(active_parking_locations(), null, 'id');
     $lot = $lots[$lotId] ?? null;
+    $numbered = $lot !== null && parking_spaces_layout($lot) !== null;
+    $requestedSpace = $draft['space_id'] ?? '';
+    $space = parking_space_id($requestedSpace);
+    $bay = $numbered && $space !== null ? parking_spaces_find($lot, $space) : null;
     $requestedType = $draft['bay_type'] ?? 'regular';
     $bayType = $lot && in_array($requestedType, ['regular', 'zone_b'], true)
         ? parking_lot_zone($lot) : $requestedType;
     if ($lot === null) {
         $errors['location'] = 'Select a parking location.';
     }
-    $bayError = parking_bay_error($actor, $lot, $bayType);
-    if ($bayError !== null) $errors['bay_type'] = $bayError;
+    $bayType = $bay['type'] ?? $bayType;
+    $bayError = parking_bay_error($actor, $lot, $bayType, !$numbered);
+    if ($bayError !== null) $errors[$numbered && $bay ? 'space' : 'bay_type'] = $bayError;
+    $spaceId = null;
+    if ($numbered && $requestedSpace === '') {
+        $errors['space'] = 'Choose an available parking bay.';
+    } elseif ($lot && ($numbered || $requestedSpace !== '')) {
+        if ($space === null || !$bay) {
+            $errors['space'] = 'That bay is no longer listed for this location. Choose another bay.';
+        } elseif ($bayError === null) {
+            try {
+                $spaceId = parking_spaces_select($lot, MyParkData::$records['bookings'], $bayType, $actor['id'], $space, $start);
+            } catch (InvalidArgumentException | RuntimeException $error) {
+                $errors['space'] = $error->getMessage();
+            }
+        }
+    }
 
     $hours = parking_duration_hours($draft['hours']);
     if ($hours === false) $errors['hours'] = PARKING_DURATION_HINT;
@@ -110,6 +134,7 @@ function validate_parking_draft(array $actor, array $draft, ?int $start = null):
         'details' => $errors ? null : [
             'lot' => $lot,
             'bay_type' => $bayType,
+            'space_id' => $spaceId,
             'plate' => $plate,
             'vehicle_id' => $manual ? null : $draft['vehicle_id'],
             'hours' => $hours,
@@ -120,9 +145,39 @@ function validate_parking_draft(array $actor, array $draft, ?int $start = null):
 
 function parking_review_matches(array $details, array $review): bool {
     return $details['bay_type'] === ($review['bay_type'] ?? 'regular')
+        && ($details['space_id'] ?? null) === ($review['space_id'] ?? null)
         && $details['fee'] === $review['fee'] && $details['plate'] === $review['plate']
         && $details['public_holiday'] === ($review['public_holiday'] ?? false)
         && ($details['parking_pass_id'] ?? null) === ($review['parking_pass_id'] ?? null);
+}
+
+function parking_create_review(array $actor, array &$draft, array $details): array {
+    $now = time();
+    $review = $details + ['token' => bin2hex(random_bytes(32)), 'reviewed_at' => $now];
+    // The review only needs the site's display data. Hold ownership lives in location records.
+    $review['lot'] = array_intersect_key($details['lot'], array_flip(['id', 'name', 'city']));
+    if ($details['space_id'] !== null) {
+        $hold = parking_spaces_hold(MyParkData::$records['lots'], MyParkData::$records['bookings'],
+            $details['lot']['id'], $actor['id'], $details['space_id'], $now);
+        $draft['space_id'] = $hold['space_id'];
+        $draft['bay_type'] = $details['bay_type'];
+        $review['hold_token'] = $hold['token'];
+        $review['hold_expires_at'] = $hold['expires_at'];
+    }
+    return $review;
+}
+
+function parking_release_review(?array $review, int $userId): void {
+    if (isset($review['space_id'], $review['hold_token'])) {
+        parking_spaces_release(MyParkData::$records['lots'], $userId, $review['lot']['id'], $review['space_id'], $review['hold_token']);
+    }
+}
+
+function parking_review_hold_valid(array $review, int $userId, int $now): bool {
+    if (!isset($review['space_id'])) return true;
+    $lot = array_column(MyParkData::$records['lots'], null, 'id')[$review['lot']['id']] ?? null;
+    return $lot !== null && isset($review['hold_token'])
+        && parking_spaces_verify_hold($lot, $userId, $review['space_id'], $review['hold_token'], $now);
 }
 
 function start_parking(array $actor, array $details, string $walletPin = ''): int {
@@ -133,6 +188,7 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
     $checked = validate_parking_draft($actor, [
         'lot_id' => (string)$details['lot']['id'],
         'bay_type' => $details['bay_type'],
+        'space_id' => $details['space_id'] ?? '',
         'vehicle_id' => $details['vehicle_id'] ?? 'manual',
         'plate' => $details['plate'],
         'hours' => (string)$details['hours'],
@@ -141,6 +197,9 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
     if ($checked['errors']) throw new RuntimeException(reset($checked['errors']), 409);
     if (!parking_review_matches($checked['details'], $details)) {
         throw new RuntimeException(PARKING_REVIEW_CHANGED, 409);
+    }
+    if (!parking_review_hold_valid($details, $actor['id'], $start)) {
+        throw new RuntimeException(PARKING_HOLD_EXPIRED, 409);
     }
     $wallet =& wallet();
     $balanceCents = (int) round($wallet['balance'] * 100);
@@ -159,7 +218,7 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
         'booked_bay_type' => $details['bay_type'],
         'lot' => $details['lot']['name'],
         'city' => $details['lot']['city'],
-        'slot' => 'P' . str_pad((string)$bookingId, 2, '0', STR_PAD_LEFT),
+        'slot' => $details['space_id'] ?? 'P' . str_pad((string)$bookingId, 2, '0', STR_PAD_LEFT),
         'plate' => $details['plate'],
         'vehicle_id' => $details['vehicle_id'] ?? null,
         'hours' => $details['hours'],
@@ -169,7 +228,7 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
         'status' => 'active',
         'created_at' => date('Y-m-d H:i', $start),
         'expires_at' => $start + (int)($details['hours'] * 3600),
-    ];
+    ] + (isset($details['space_id']) ? ['space_id' => $details['space_id']] : []);
     if ($feeCents > 0) {
         $wallet['balance'] = ($balanceCents - $feeCents) / 100;
         $wallet['transactions'][] = [
@@ -179,6 +238,7 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
         ];
         parking_payment_notice($actor['id'], $feeCents, $details['lot']['name']);
     }
+    parking_release_review($details, $actor['id']);
     MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
     return $bookingId;
 }
@@ -223,8 +283,14 @@ function change_parking_bay(array $member, int $id, string $bayType): void {
         }
         $lot = $lots[$booking['lot_id']] ?? null;
         if ($lot === null) throw new RuntimeException('Parking location unavailable.', 409);
-        $error = parking_bay_error($member, $lot, $bayType);
+        $numbered = parking_spaces_layout($lot) !== null;
+        $error = parking_bay_error($member, $lot, $bayType, !$numbered);
         if ($error !== null) throw new RuntimeException($error, $error === OKU_APPROVAL_REQUIRED ? 403 : 422);
+        if ($numbered) {
+            $spaceId = parking_spaces_select($lot, MyParkData::$records['bookings'], $bayType, $member['id'], null, null, $id);
+            $booking['slot'] = $booking['space_id'] = $spaceId;
+            parking_spaces_release(MyParkData::$records['lots'], $member['id'], $lot['id'], $spaceId);
+        }
 
         // The location, original start, remaining time and fee stay the same.
         $booking['booked_bay_type'] ??= parking_booked_bay_type($booking);

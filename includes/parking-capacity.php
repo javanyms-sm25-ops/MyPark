@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/parking-pricing.php';
+require_once __DIR__ . '/parking-spaces.php';
 
 // Keep the existing regular key so older records and booking links work as Zone A.
 const PARKING_BAY_TYPES = [
@@ -44,8 +45,9 @@ function parking_booking_bay_type(array $booking): string {
 
 function parking_occupancy_by_lot(array $bookings): array {
     $occupied = [];
+    $now = time();
     foreach ($bookings as $booking) {
-        if ($booking['status'] !== 'active') continue;
+        if (!parking_booking_is_live($booking, $now)) continue;
         $lotId = $booking['lot_id'];
         $type = parking_booking_bay_type($booking);
         $occupied[$lotId][$type] = ($occupied[$lotId][$type] ?? 0) + 1;
@@ -65,13 +67,24 @@ function parking_bay_counts(array $lot, array $occupied): array {
         'zone_b' => $zone === 'zone_b' ? $paidCapacity : 0,
         'oku' => $reserved,
     ];
+    $holds = parking_spaces_active_holds($lot);
+    $held = $unavailable = [];
+    foreach (parking_spaces_layout($lot)['bays'] ?? [] as $space) {
+        $type = $space['type'];
+        if ($space['unavailable']) {
+            $unavailable[$type] = ($unavailable[$type] ?? 0) + 1;
+        } elseif (isset($holds[$space['id']])) {
+            $held[$type] = ($held[$type] ?? 0) + 1;
+        }
+    }
     $bays = [];
     foreach ($capacity as $type => $count) {
         $used = $type === 'oku' ? ($occupied['oku'] ?? 0) : ($type === $zone ? $paidOccupied : 0);
+        $blocked = ($held[$type] ?? 0) + ($unavailable[$type] ?? 0);
         $bays[$type] = [
             'capacity' => $count,
             'occupied' => $used,
-            'available' => $count === null ? null : max(0, $count - $used),
+            'available' => $count === null ? null : max(0, $count - $used - $blocked),
         ];
     }
     return $bays;

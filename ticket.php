@@ -33,6 +33,9 @@ head('Parking e-ticket');
   <h1><?= te('Parking e-ticket') ?> #<?= e($booking['id']) ?></h1>
   <div id="qr" data-text="<?= e('MyPark-SABAH|' . $booking['id'] . '|' . $booking['plate'] . '|' . $booking['lot']) ?>"></div>
   <p><b>Location:</b> <?= e($booking['lot']) ?>, <?= e($booking['city']) ?></p>
+  <?php if (isset($booking['space_id'])): ?>
+    <p><b><?= te('Parking bay') ?></b> · <?= e($booking['space_id']) ?></p>
+  <?php endif; ?>
   <p><b><?= te('Parking bay type') ?></b> <?= te(PARKING_BAY_TYPES[parking_booking_bay_type($booking)]) ?></p>
   <p><b><?= te('Vehicle plate') ?></b> · <?= e($booking['plate']) ?></p>
   <p><b>Member:</b> <?= e($booking['user']) ?></p>

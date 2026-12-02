@@ -8,7 +8,7 @@ require_once __DIR__ . '/attendance-report.php';
 // The Dashboard reads from the current database workspace.
 const OPS_ROLES = ['superadmin' => 'Super Admin', 'admin' => 'Admin', 'staff' => 'Staff', 'user' => 'Member'];
 const OPS_RESERVATION_STATUSES = ['active', 'completed', 'cancelled'];
-const OPS_MAX_PARKING_SPACES = 2500;
+const OPS_MAX_PARKING_SPACES = PARKING_MAX_SPACES;
 const OPS_PARKING_SPACES_ERROR = 'Enter a whole number from 1 to {max}.';
 const OPS_OKU_CAPACITY_ERROR = 'Enter an OKU bay count between zero and total capacity.';
 const OPS_LOCATION_ZONE_ERROR = 'Select Zone A or Zone B for this location.';
@@ -148,6 +148,15 @@ function ops_validate_parking_allocations(array $lot, array $occupied = []): voi
     }
 }
 
+function ops_validate_numbered_layout_settings(array $current, array $updated): void {
+    if (parking_spaces_layout($current) === null) return;
+    if (parking_lot_capacity($current) !== parking_lot_capacity($updated)
+        || (int)($current['oku_capacity'] ?? 0) !== (int)($updated['oku_capacity'] ?? 0)
+        || parking_lot_zone($current) !== parking_lot_zone($updated)) {
+        throw new RuntimeException('Clear the numbered layout in Live parking before changing capacity, the paid zone or the OKU bay count.', 409);
+    }
+}
+
 function ops_parking_location_fields(array $input, ?array $photoFile = null): array {
     $name = trim($input['name'] ?? '');
     $city = trim($input['city'] ?? '');
@@ -218,6 +227,7 @@ function ops_change_parking_location(array $actor, string $action, int|false $id
         $occupied = parking_occupancy_by_lot(MyParkData::$records['bookings'])[$id] ?? [];
         if ($action === 'delete_lot') {
             if ($occupied) throw new RuntimeException('End all active parking sessions at this location before deleting it.', 409);
+            if (parking_spaces_active_holds($lots[$index])) throw new RuntimeException('Wait for pending parking reviews to expire before deleting this location.', 409);
             // Keep the original ID and details for historical reports.
             $lots[$index]['deleted_at'] = date(DATE_ATOM);
             $lots[$index]['deleted_by'] = $actor['id'];
@@ -230,6 +240,7 @@ function ops_change_parking_location(array $actor, string $action, int|false $id
                 throw new RuntimeException('Wait until active parking sessions end before changing the location zone.', 409);
             }
             $updated = array_replace($lots[$index], $fields, ['rate' => parking_hourly_cents($fields['zone']) / 100]);
+            ops_validate_numbered_layout_settings($lots[$index], $updated);
             ops_validate_parking_allocations($updated, $occupied);
             $lots[$index] = $updated;
             $message = 'Parking location updated.';
@@ -269,6 +280,7 @@ function ops_mutate(array $actor, array $input, ?array $photoFile = null): strin
             $total = parking_lot_capacity($lot);
             $reserved = ops_parking_oku_capacity($input['oku_capacity'] ?? null, $total);
             $updated = array_replace($lot, ['zone' => parking_lot_zone($lot), 'oku_capacity' => $reserved]);
+            ops_validate_numbered_layout_settings($lot, $updated);
             ops_validate_parking_allocations($updated, $occupied[$id] ?? []);
             $lot = $updated;
             MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
