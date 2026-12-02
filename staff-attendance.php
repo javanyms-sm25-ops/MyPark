@@ -61,16 +61,7 @@ try {
                     break;
                 }
             }
-            if (!$selected && !$calendarView) {
-                $upcoming = attendance_rows($db, $actor, 's.shift_date > ? AND s.shift_date <= ?',
-                    [$today, date('Y-m-d', strtotime('+30 days', $now))], evidence: false);
-                foreach (array_reverse($upcoming) as $shift) {
-                    if (attendance_status($shift, $now) === 'scheduled') {
-                        $nextShift = $shift;
-                        break;
-                    }
-                }
-            }
+            if (!$selected && !$calendarView) $nextShift = attendance_next_shift($db, $actor, $now);
         }
     }
     if ($calendarView) {

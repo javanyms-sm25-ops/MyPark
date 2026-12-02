@@ -32,10 +32,11 @@
   sidebar.querySelector('.staff-sidebar-close').addEventListener('click', () => setMenu(false));
   backdrop.addEventListener('click', () => setMenu(false));
   document.addEventListener('keydown', event => {
-    if (!body.classList.contains('staff-menu-open')) return;
+    if (event.defaultPrevented || !body.classList.contains('staff-menu-open')) return;
     if (event.key === 'Escape') { event.preventDefault(); setMenu(false); }
     if (event.key === 'Tab') {
-      const focusable = [...sidebar.querySelectorAll('a[href], button:not([disabled]), select:not([disabled])')];
+      const focusable = [...sidebar.querySelectorAll('a[href], button:not([disabled]), select:not([disabled]), summary')]
+        .filter(control => control.getClientRects().length > 0);
       const first = focusable[0], last = focusable.at(-1);
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
