@@ -11,6 +11,7 @@
 /config/maps.local.php
 /config/paypal.local.php
 /config/smtp.local.php
+/config/chatbot.local.php
 .env
 .env.*
 !.env.example

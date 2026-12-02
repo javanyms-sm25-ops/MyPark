@@ -72,10 +72,6 @@ function staff_foot(bool $showChatbot = true): void {
     <script src="assets/js/ajax-tables.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/ajax-tables.js') ?>"></script>
     <script src="assets/js/toasts.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/toasts.js') ?>"></script><script src="assets/js/app.js"></script>
     <script src="assets/js/dashboard-table.js"></script><script src="assets/js/staff.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/staff.js') ?>"></script>
-    <?php if ($showChatbot): ?>
-      <script src="https://cdn.botpress.cloud/webchat/v5.0/inject.js"></script>
-      <script src="https://files.bpcontent.cloud/2026/11/13/14/20261113143638-NZ5LEIAP.js" defer></script>
-    <?php endif; ?>
     </body></html>
     <?php
 }

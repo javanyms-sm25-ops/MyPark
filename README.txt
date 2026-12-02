@@ -127,7 +127,7 @@ fee from the wallet and starts parking immediately. Future reservations are
 not supported. Successful parking payments and top-ups appear in Notifications.
 SMS and live support are not connected.
 Photo rotation is a preview; saving keeps the original image.
-Third-party fonts, chatbot and ticket QR library require Internet access.
+Third-party fonts and the ticket QR library require Internet access.
 
 PayPal Sandbox setup
 In the PayPal Developer Dashboard, open Apps & Credentials, select Sandbox,
