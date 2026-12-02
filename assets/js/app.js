@@ -88,6 +88,55 @@
   const translate = window.MyParkLocale?.text ?? (message => message);
 
 
+  // Hover is an enhancement to the native click and keyboard controls.
+  function enableDesktopHover(menu, compactWidth) {
+    const trigger = menu.querySelector('summary');
+    const desktop = window.matchMedia('(width > ' + compactWidth + 'px) and (hover: hover) and (pointer: fine)');
+    const groupName = menu.getAttribute('name');
+    let hoverOpened = false;
+    let hoverTimer;
+
+    menu.addEventListener('pointerenter', event => {
+      if (!desktop.matches || event.pointerType !== 'mouse') return;
+      clearTimeout(hoverTimer);
+      if (menu.open) return;
+      hoverTimer = setTimeout(() => {
+        if (!desktop.matches || menu.open) return;
+        // Let keyboard users finish selecting a link in an open sibling.
+        const focused = document.activeElement;
+        const activeGroup = groupName && focused?.closest('details[open][name]');
+        if (activeGroup && activeGroup !== menu && activeGroup.getAttribute('name') === groupName &&
+            focused !== activeGroup.firstElementChild) return;
+        hoverOpened = true;
+        menu.open = true;
+      }, 100);
+    });
+    menu.addEventListener('pointerleave', event => {
+      if (event.pointerType !== 'mouse') return;
+      clearTimeout(hoverTimer);
+      if (!hoverOpened) return;
+      // Give the pointer time to cross the gap to the floating panel.
+      hoverTimer = setTimeout(() => {
+        if (hoverOpened && !menu.contains(document.activeElement)) menu.open = false;
+      }, 240);
+    });
+    trigger.addEventListener('click', event => {
+      clearTimeout(hoverTimer);
+      // A mouse click keeps a hover-open menu open until the next dismissal.
+      if (hoverOpened && menu.open && event.pointerType === 'mouse') event.preventDefault();
+      hoverOpened = false;
+    });
+    menu.addEventListener('toggle', () => {
+      if (!menu.open) hoverOpened = false;
+    });
+    desktop.addEventListener('change', () => {
+      if (desktop.matches) return;
+      clearTimeout(hoverTimer);
+      if (hoverOpened && !menu.contains(document.activeElement)) menu.open = false;
+      hoverOpened = false;
+    });
+  }
+
   // Responsive navigation and current-page indicator
   const navigation = document.getElementById('site-navigation');
   const logo = document.querySelector('.site-header .logo');
@@ -171,7 +220,10 @@
 
       updateCurrentSection();
       window.addEventListener('hashchange', updateCurrentSection);
+      const language = navigation.querySelector('[data-language-switcher]');
+      if (language) enableDesktopHover(language, 1120);
       groups.forEach(group => {
+        enableDesktopHover(group, 1120);
         group.addEventListener('focusout', event => {
           if (event.relatedTarget && !group.contains(event.relatedTarget)) group.open = false;
         });
@@ -201,48 +253,47 @@
     }
   }
 
+  const driverMore = document.querySelector('[data-driver-more]');
+  if (driverMore) {
+    enableDesktopHover(driverMore, 700);
+    const trigger = driverMore.querySelector('summary');
+    const languageMenu = driverMore.querySelector('[data-language-switcher]');
+
+    driverMore.addEventListener('toggle', () => {
+      if (!driverMore.open) languageMenu.open = false;
+    });
+    driverMore.addEventListener('focusout', event => {
+      if (event.relatedTarget && !driverMore.contains(event.relatedTarget)) driverMore.open = false;
+    });
+    driverMore.addEventListener('keydown', event => {
+      if (event.defaultPrevented || event.key !== 'Escape' || !driverMore.open) return;
+      event.preventDefault();
+      driverMore.open = false;
+      trigger.focus();
+    });
+    document.addEventListener('pointerdown', event => {
+      if (driverMore.open && !driverMore.contains(event.target)) driverMore.open = false;
+    });
+  }
+
+  const staffLanguage = document.querySelector('.staff-sidebar [data-language-switcher]');
+  if (staffLanguage) enableDesktopHover(staffLanguage, 900);
+
   document.querySelectorAll('[data-profile-nav-menu]').forEach(profileMenu => {
     const trigger = profileMenu.querySelector('summary');
-    let openedByHover = false;
-    let hoverCloseTimer;
-
-    function closeProfileMenu() {
-      clearTimeout(hoverCloseTimer);
-      openedByHover = false;
-      profileMenu.open = false;
-    }
-
-    profileMenu.addEventListener('pointerenter', event => {
-      if (event.pointerType !== 'mouse') return;
-      clearTimeout(hoverCloseTimer);
-      if (!profileMenu.open) {
-        openedByHover = true;
-        profileMenu.open = true;
-      }
-    });
-    profileMenu.addEventListener('pointerleave', event => {
-      if (event.pointerType === 'mouse' && openedByHover) {
-        hoverCloseTimer = setTimeout(() => {
-          if (!profileMenu.contains(document.activeElement)) closeProfileMenu();
-        }, 180);
-      }
-    });
-    trigger.addEventListener('click', event => {
-      clearTimeout(hoverCloseTimer);
-      if (openedByHover && profileMenu.open && event.detail > 0) event.preventDefault();
-      openedByHover = false;
-    });
+    const compactWidth = driverMore ? 700 : (profileMenu.closest('.staff-topbar') ? 900 : 1120);
+    enableDesktopHover(profileMenu, compactWidth);
     profileMenu.addEventListener('focusout', event => {
-      if (event.relatedTarget && !profileMenu.contains(event.relatedTarget)) closeProfileMenu();
+      if (event.relatedTarget && !profileMenu.contains(event.relatedTarget)) profileMenu.open = false;
     });
     profileMenu.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || !profileMenu.open) return;
       event.preventDefault();
-      closeProfileMenu();
+      profileMenu.open = false;
       trigger.focus();
     });
     document.addEventListener('pointerdown', event => {
-      if (profileMenu.open && !profileMenu.contains(event.target)) closeProfileMenu();
+      if (profileMenu.open && !profileMenu.contains(event.target)) profileMenu.open = false;
     });
   });
 
@@ -447,35 +498,58 @@
   if (topupAmount) {
     const topupForm = topupAmount.form;
     const feedback = document.getElementById('topupAmountFeedback');
-    const presets = topupForm.querySelectorAll('[data-topup]');
+    const options = topupForm.querySelector('.topup-options');
+    const presets = [...options.querySelectorAll('[data-topup]')];
+    const other = options.querySelector('[data-topup-custom]');
+    const choices = [...presets, other];
+    const customField = document.getElementById(other.getAttribute('aria-controls'));
+    const submit = topupForm.querySelector('.wallet-topup__submit');
+    const defaultSubmitLabel = submit.textContent.trim();
+    const restoredError = topupAmount.getAttribute('aria-invalid') === 'true';
 
-    function validateTopupAmount() {
-      const amount = topupAmount.value;
-      const valid = topupAmount.validity.valid && /^[1-9][0-9]{0,2}(?:\.[0-9]{1,2})?$/.test(amount);
-      const message = valid ? '' : feedback.dataset.message;
-      if (feedback.textContent !== message) feedback.textContent = message;
-      if (valid) topupAmount.removeAttribute('aria-invalid');
-      else topupAmount.setAttribute('aria-invalid', 'true');
-      presets.forEach(function (preset) {
-        preset.classList.toggle('is-selected', valid && Number(preset.dataset.topup) === Number(amount));
-      });
-      return valid;
+    function amountIsValid() {
+      return topupAmount.validity.valid && /^[1-9][0-9]{0,2}(?:\.[0-9]{1,2})?$/.test(topupAmount.value);
     }
 
-    presets.forEach(function (preset) {
-      preset.addEventListener('click', function () {
-        topupAmount.value = preset.dataset.topup;
-        validateTopupAmount();
-        topupAmount.focus();
+    let selected = presets.find(preset => Number(preset.dataset.topup) === topupAmount.valueAsNumber) ?? null;
+    if (restoredError || location.hash === '#topupAmount' || (!selected && topupAmount.value)) selected = other;
+    let customAmount = selected === other ? topupAmount.value : '';
+
+    function renderAmount(showError = false) {
+      const valid = amountIsValid();
+      const invalid = showError && !valid;
+      customField.hidden = selected !== other;
+      choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice === selected)));
+      if (invalid) topupAmount.setAttribute('aria-invalid', 'true');
+      else topupAmount.removeAttribute('aria-invalid');
+      const message = invalid ? feedback.dataset.message : '';
+      if (feedback.textContent !== message) feedback.textContent = message;
+      submit.textContent = valid
+        ? translate('Top up {amount}', { amount: 'RM ' + topupAmount.valueAsNumber.toFixed(2) })
+        : defaultSubmitLabel;
+    }
+
+    choices.forEach(choice => {
+      choice.addEventListener('click', () => {
+        if (selected === other) customAmount = topupAmount.value;
+        selected = choice;
+        topupAmount.value = selected === other ? customAmount : choice.dataset.topup;
+        renderAmount();
+        if (selected === other) topupAmount.focus();
       });
     });
-    topupAmount.addEventListener('input', validateTopupAmount);
-    topupForm.addEventListener('submit', function (event) {
-      if (validateTopupAmount()) return;
+    topupAmount.addEventListener('input', () => renderAmount(Boolean(topupAmount.value) || topupAmount.validity.badInput));
+    topupForm.addEventListener('submit', event => {
+      if (amountIsValid()) return;
       event.preventDefault();
+      selected = other;
+      renderAmount(true);
       topupAmount.focus();
     });
+
     topupForm.noValidate = true;
+    options.hidden = false;
+    renderAmount(restoredError);
   }
 
   const photoDrop = document.querySelector('[data-photo-drop]');
