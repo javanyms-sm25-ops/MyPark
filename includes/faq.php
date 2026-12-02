@@ -1,28 +1,6 @@
 <?php
 
-$questions = [
-    'How do I start a parking session?' => [
-        t('Open Find parking, select a location, then choose your vehicle and parking duration. Review the fee before confirming.'),
-    ],
-    'How much does parking cost?' => [
-        t(PARKING_BAY_TYPES['regular']) . ' — ' . parking_rate_label('regular'),
-        t(PARKING_BAY_TYPES['zone_b']) . ' — ' . parking_rate_label('zone_b'),
-        t(PARKING_BAY_TYPES['oku']) . ' — ' . parking_rate_label('oku'),
-    ],
-    'Can I cancel my parking session?' => [
-        t(PARKING_CANCELLATION_POLICY),
-    ],
-    'How do I use my wallet?' => [
-        t('Open Wallet to top up and set a 6-digit PIN. You will use the PIN to confirm parking and compound payments from your wallet.'),
-    ],
-    'Where can I find my receipts?' => [
-        t('Open Receipts and choose Parking, Compounds or Wallet top-ups.'),
-        t('Only receipts from your account and from the past 30 days are available.'),
-    ],
-    'How do I use OKU parking?' => [
-        t('Open OKU Parking Verification from your profile menu and submit your parking proof for review. Once approved, you can choose an available OKU bay.'),
-    ],
-];
+require_once __DIR__ . '/parking-help.php';
 
 $commonSearches = [
     'How much does parking cost?' => 'Parking rates',
@@ -64,7 +42,7 @@ head('FAQ');
   <div class="faq-content">
     <p class="faq-status" role="status"></p>
     <div class="faq-list" id="faq-questions">
-      <?php foreach ($questions as $question => $answers): ?>
+      <?php foreach (parking_help_questions() as [$question, $answers]): ?>
         <details class="faq-item"<?= isset($commonSearches[$question]) ? ' data-search-term="' . te($commonSearches[$question]) . '"' : '' ?>>
           <summary>
             <span><?= te($question) ?></span>

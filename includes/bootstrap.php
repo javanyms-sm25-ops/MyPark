@@ -314,6 +314,7 @@ function foot(bool $showChatbot = true): void {
       <script src="assets/js/toasts.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/toasts.js') ?>"></script>
       <script src="assets/js/app.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/app.js') ?>"></script>
       <?php if (me()): ?><script src="assets/js/notifications.js"></script><?php endif; ?>
+      <?php if ($showChatbot && in_array(me()['role'] ?? 'guest', ['guest', 'user'], true)) require __DIR__ . '/parking-chat.php'; ?>
     </body>
     </html>
     <?php

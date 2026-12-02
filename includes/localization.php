@@ -28,25 +28,28 @@ function current_language(): string {
     return is_string($cookie) && isset(MYPARK_LANGUAGES[$cookie]) ? $cookie : 'en';
 }
 
-function translation_catalog(): array {
-    static $messages = null;
-    if ($messages !== null) return $messages;
+function translation_catalog(?string $language = null): array {
+    static $catalogs = [];
+    $language ??= current_language();
+    if (!isset(MYPARK_LANGUAGES[$language]) || $language === 'en') return [];
+    if (isset($catalogs[$language])) return $catalogs[$language];
 
-    $language = current_language();
-    $messages = [];
-    if ($language !== 'en') {
+    static $catalog = null;
+    if ($catalog === null) {
         $json = @file_get_contents(__DIR__ . '/language/translations.json');
-        $catalog = $json === false ? null : json_decode($json, true);
-        if (!is_array($catalog)) return $messages;
+        $catalog = $json === false ? [] : (json_decode($json, true) ?: []);
+    }
+    $messages = [];
+    if (is_array($catalog)) {
         foreach ($catalog as $source => $translations) {
             if (isset($translations[$language])) $messages[strtolower($source)] = $translations[$language];
         }
     }
-    return $messages;
+    return $catalogs[$language] = $messages;
 }
 
-function t(string $source, array $params = []): string {
-    $message = translation_catalog()[strtolower($source)] ?? $source;
+function t(string $source, array $params = [], ?string $language = null): string {
+    $message = translation_catalog($language)[strtolower($source)] ?? $source;
     $replacements = [];
     foreach ($params as $key => $value) $replacements['{' . $key . '}'] = (string)$value;
     return strtr($message, $replacements);

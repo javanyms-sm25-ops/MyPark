@@ -13,9 +13,9 @@ function parking_duration_hours(mixed $value): int|float|false {
     return (int)$hours;
 }
 
-function parking_duration_label(float $hours): string {
-    if ($hours === 0.5) return t('30 minutes');
-    return t($hours === 1.0 ? '{count} hour' : '{count} hours', ['count' => $hours]);
+function parking_duration_label(float $hours, ?string $language = null): string {
+    if ($hours === 0.5) return t('30 minutes', language: $language);
+    return t($hours === 1.0 ? '{count} hour' : '{count} hours', ['count' => $hours], $language);
 }
 
 function parking_hourly_cents(string $bayType): int {
@@ -67,9 +67,9 @@ function parking_maximum_label(string $bayType): string {
     return t('RM {amount} daily maximum', ['amount' => number_format(parking_daily_cents($bayType) / 100, 2)]);
 }
 
-function parking_rate_label(string $bayType): string {
-    return $bayType === 'oku' ? t('Free') : t('RM {hourly}/hour · RM {daily} daily maximum', [
+function parking_rate_label(string $bayType, ?string $language = null): string {
+    return $bayType === 'oku' ? t('Free', language: $language) : t('RM {hourly}/hour · RM {daily} daily maximum', [
         'hourly' => number_format(parking_hourly_cents($bayType) / 100, 2),
         'daily' => number_format(parking_daily_cents($bayType) / 100, 2),
-    ]);
+    ], $language);
 }
