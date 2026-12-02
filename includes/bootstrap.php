@@ -191,6 +191,8 @@ function profile_nav(array $account): void {
         <a href="profile.php"><?= te('Profile') ?></a>
         <?php if ($account['role'] === 'user'): ?>
           <a href="oku-verification.php"><?= te('OKU Parking Verification') ?></a>
+        <?php elseif (in_array($account['role'], ['admin', 'superadmin'], true)): ?>
+          <a href="receipts.php"><?= te('My receipts') ?></a>
         <?php endif; ?>
         <a href="logout.php"><?= te('Logout') ?></a>
       </div>
@@ -206,8 +208,12 @@ function head(string $title, string $bodyClass = ''): void {
         return;
     }
     $user = me();
+    $isManagement = in_array($user['role'] ?? '', ['admin', 'superadmin'], true);
     $message = flash();
-    if ($user) {
+    if ($isManagement) {
+        $bodyClass = trim($bodyClass . ' management-portal');
+        $currentUrl = '/' . ltrim(str_replace('\\', '%5C', $_SERVER['REQUEST_URI'] ?? '/'), '/');
+    } elseif ($user) {
         $links = ['dashboard.php' => 'Parking'];
         if ($user['role'] === 'user') $links['find_parking.php'] = 'Find parking';
         $links['receipts.php'] = 'Receipts';
@@ -216,21 +222,6 @@ function head(string $title, string $bodyClass = ''): void {
         if (can_use_customer_wallet($user)) $links['parking-pass.php'] = 'Parking pass';
     } else {
         $links = ['pages/login.php' => 'Login', 'pages/register.php' => 'Register'];
-    }
-    $isSuperAdmin = ($user['role'] ?? '') === 'superadmin';
-    $overflowLinks = [];
-    if (in_array($user['role'] ?? '', ['admin', 'superadmin'], true)) {
-        unset($links['dashboard.php']);
-        $primaryLinks = [
-            'admin/dashboard.php' => 'Dashboard',
-            'admin/parking-locations.php' => 'Parking',
-            'admin/reservations.php' => 'Reservation',
-            'admin/accounts.php' => 'Account',
-        ];
-        $secondaryLinks = ['admin/parking-passes.php' => 'Parking passes'] + $links;
-        $secondaryLinks['admin/employee-attendance.php'] = 'Attendance';
-        $links = $isSuperAdmin ? $primaryLinks : $primaryLinks + $secondaryLinks;
-        if ($isSuperAdmin) $overflowLinks = $secondaryLinks;
     }
     header('Content-Language: ' . current_language());
     ?>
@@ -250,30 +241,27 @@ function head(string $title, string $bodyClass = ''): void {
       <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/style.css') ?>">
       <link rel="stylesheet" href="assets/css/glass.css">
       <link rel="stylesheet" href="assets/css/ajax-tables.css">
-      <?php if (($user['role'] ?? '') === 'user'): ?>
+      <?php if ($isManagement): ?>
+        <link rel="stylesheet" href="assets/css/management.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/management.css') ?>">
+      <?php elseif (($user['role'] ?? '') === 'user'): ?>
         <link rel="stylesheet" href="assets/css/customer.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/customer.css') ?>">
       <?php endif; ?>
     </head>
     <body<?= $bodyClass !== '' ? ' class="' . e($bodyClass) . '"' : '' ?>>
-      <header class="site-header<?= $isSuperAdmin ? ' site-header--superadmin' : '' ?>">
+      <?php if ($isManagement): ?>
+        <a class="management-skip-link" href="<?= e($currentUrl . '#main-content') ?>"><?= te('Skip to content') ?></a>
+      <?php endif; ?>
+      <header class="site-header<?= $isManagement ? ' management-header' : '' ?>">
         <a class="logo" href="index.php" aria-label="MyPark Sabah"></a>
         <nav class="site-nav" id="site-navigation" aria-label="<?= te('Main menu') ?>">
-          <div class="nav-pages">
-            <?php foreach ($links as $href => $label): ?><a href="<?= e($href) ?>"><?= te($label) ?></a><?php endforeach; ?>
-            <?php if ($overflowLinks): ?>
-              <details class="nav-overflow" data-nav-overflow>
-                <summary class="nav-overflow-trigger" aria-label="<?= te('More navigation links') ?>">
-                  <span class="nav-overflow-icon" aria-hidden="true">
-                    <span class="nav-overflow-icon__middle"></span>
-                  </span>
-                </summary>
-                <div class="nav-overflow-links">
-                  <?php foreach ($overflowLinks as $href => $label): ?><a href="<?= e($href) ?>"><?= te($label) ?></a><?php endforeach; ?>
-                </div>
-              </details>
-            <?php endif; ?>
-          </div>
-          <?php if ($user && !$isSuperAdmin): ?>
+          <?php if ($isManagement): ?>
+            <?php require __DIR__ . '/management-navigation.php'; ?>
+          <?php else: ?>
+            <div class="nav-pages">
+              <?php foreach ($links as $href => $label): ?><a href="<?= e($href) ?>"><?= te($label) ?></a><?php endforeach; ?>
+            </div>
+          <?php endif; ?>
+          <?php if ($user): ?>
             <div class="nav-account">
               <?php profile_nav($user); ?>
             </div>
@@ -285,10 +273,9 @@ function head(string $title, string $bodyClass = ''): void {
         </nav>
         <?php if ($user): ?>
           <?php require __DIR__ . '/notification-menu.php'; ?>
-          <?php if ($isSuperAdmin) profile_nav($user); ?>
         <?php endif; ?>
       </header>
-      <main>
+      <main<?= $isManagement ? ' id="main-content" tabindex="-1"' : '' ?>>
       <?php localized_flash($message ?? ''); ?>
     <?php
 }

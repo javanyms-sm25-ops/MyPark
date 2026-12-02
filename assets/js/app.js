@@ -91,7 +91,7 @@
   // Responsive navigation and current-page indicator
   const navigation = document.getElementById('site-navigation');
   const logo = document.querySelector('.site-header .logo');
-  if (navigation && logo && !navigation.closest('.site-header--superadmin')) {
+  if (navigation && logo) {
     const profileMenu = navigation.querySelector('[data-profile-nav-menu]');
     const menuButton = document.createElement('button');
     menuButton.type = 'button';
@@ -102,81 +102,147 @@
     menuButton.innerHTML = '☰';
     logo.insertAdjacentElement('afterend', menuButton);
 
-    menuButton.addEventListener('click', function () {
-      const isOpen = navigation.classList.toggle('is-open');
-      if (!isOpen && profileMenu) profileMenu.open = false;
+    const managementPages = navigation.querySelector('[data-management-pages]');
+    const groups = managementPages?.querySelectorAll('.management-nav__group') ?? [];
+
+    function setNavigationOpen(isOpen) {
+      navigation.classList.toggle('is-open', isOpen);
+      if (!isOpen) {
+        if (profileMenu) profileMenu.open = false;
+        groups.forEach(group => { group.open = false; });
+      }
       menuButton.setAttribute('aria-expanded', String(isOpen));
       menuButton.setAttribute('aria-label', isOpen ? translate('Close navigation menu') : translate('Open navigation menu'));
-      menuButton.innerHTML = isOpen ? '×' : '☰';
-    });
+      menuButton.textContent = isOpen ? '×' : '☰';
+    }
 
-    navigation.querySelectorAll('a[href]').forEach(function (link) {
-      link.addEventListener('click', function () {
-        navigation.classList.remove('is-open');
-        if (profileMenu) profileMenu.open = false;
-        menuButton.setAttribute('aria-expanded', 'false');
-        menuButton.innerHTML = '☰';
-      });
-    });
-  }
+    menuButton.addEventListener('click', () => setNavigationOpen(!navigation.classList.contains('is-open')));
 
-  if (navigation) {
     const pagePath = pathname => pathname.replace(/\/index\.php$/, '/').replace(/\/$/, '');
     const currentPage = pagePath(window.location.pathname)
       .replace(/\/admin\/add-parking-location\.php$/, '/admin/parking-locations.php');
-    const currentPageLinks = document.querySelectorAll('#site-navigation a[href], .site-header--superadmin > .profile-nav-menu a[href]');
-    currentPageLinks.forEach(function (link) {
+    navigation.querySelectorAll('a[href]').forEach(function (link) {
       const destination = new URL(link.href);
-      if (destination.origin === window.location.origin &&
+      if (!managementPages?.contains(link) && destination.origin === window.location.origin &&
           pagePath(destination.pathname) === currentPage) {
         link.classList.add('nav-active');
         link.setAttribute('aria-current', 'page');
       }
+      link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        setNavigationOpen(false);
+        if (managementPages?.contains(link) && destination.hash &&
+            destination.pathname === window.location.pathname && destination.search === window.location.search) {
+          const section = document.getElementById(destination.hash.slice(1));
+          if (section) {
+            section.tabIndex = -1;
+            section.focus({ preventScroll: true });
+          }
+        }
+      });
     });
+
+    if (managementPages) {
+      const links = managementPages.querySelectorAll('a[href]');
+
+      function updateCurrentSection() {
+        const hash = window.location.hash === '#payment-history' ? '#payment-summary' : window.location.hash;
+        const tab = new URLSearchParams(window.location.search).get('tab');
+        let active;
+        for (const link of links) {
+          link.classList.remove('nav-active');
+          link.removeAttribute('aria-current');
+          const destination = new URL(link.href);
+          if (pagePath(destination.pathname) !== currentPage) continue;
+          const destinationTab = destination.searchParams.get('tab');
+          if (destination.hash) {
+            if (destination.hash === hash) active = link;
+          } else if (destinationTab) {
+            if (destinationTab === tab) active = link;
+          } else {
+            active ??= link;
+          }
+        }
+        if (active) {
+          active.classList.add('nav-active');
+          active.setAttribute('aria-current', new URL(active.href).hash ? 'location' : 'page');
+        }
+      }
+
+      updateCurrentSection();
+      window.addEventListener('hashchange', updateCurrentSection);
+      groups.forEach(group => {
+        group.addEventListener('focusout', event => {
+          if (event.relatedTarget && !group.contains(event.relatedTarget)) group.open = false;
+        });
+      });
+      navigation.addEventListener('keydown', event => {
+        if (event.defaultPrevented || event.key !== 'Escape') return;
+        const group = event.target.closest('.management-nav__group[open]');
+        if (group) {
+          group.open = false;
+          group.querySelector('summary').focus();
+        } else if (navigation.classList.contains('is-open')) {
+          setNavigationOpen(false);
+          menuButton.focus();
+        } else {
+          return;
+        }
+        event.preventDefault();
+      });
+      document.addEventListener('pointerdown', event => {
+        groups.forEach(group => {
+          if (group.open && !group.contains(event.target)) group.open = false;
+        });
+        if (navigation.classList.contains('is-open') && !navigation.parentElement.contains(event.target)) {
+          setNavigationOpen(false);
+        }
+      });
+    }
   }
 
-  document.querySelectorAll('[data-profile-nav-menu], [data-nav-overflow]').forEach(menu => {
-    const trigger = menu.querySelector('summary');
+  document.querySelectorAll('[data-profile-nav-menu]').forEach(profileMenu => {
+    const trigger = profileMenu.querySelector('summary');
     let openedByHover = false;
     let hoverCloseTimer;
 
-    function closeMenu() {
+    function closeProfileMenu() {
       clearTimeout(hoverCloseTimer);
       openedByHover = false;
-      menu.open = false;
+      profileMenu.open = false;
     }
 
-    menu.addEventListener('pointerenter', event => {
+    profileMenu.addEventListener('pointerenter', event => {
       if (event.pointerType !== 'mouse') return;
       clearTimeout(hoverCloseTimer);
-      if (!menu.open) {
+      if (!profileMenu.open) {
         openedByHover = true;
-        menu.open = true;
+        profileMenu.open = true;
       }
     });
-    menu.addEventListener('pointerleave', event => {
+    profileMenu.addEventListener('pointerleave', event => {
       if (event.pointerType === 'mouse' && openedByHover) {
         hoverCloseTimer = setTimeout(() => {
-          if (!menu.contains(document.activeElement)) closeMenu();
+          if (!profileMenu.contains(document.activeElement)) closeProfileMenu();
         }, 180);
       }
     });
     trigger.addEventListener('click', event => {
       clearTimeout(hoverCloseTimer);
-      if (openedByHover && menu.open && event.detail > 0) event.preventDefault();
+      if (openedByHover && profileMenu.open && event.detail > 0) event.preventDefault();
       openedByHover = false;
     });
-    menu.addEventListener('focusout', event => {
-      if (event.relatedTarget && !menu.contains(event.relatedTarget)) closeMenu();
+    profileMenu.addEventListener('focusout', event => {
+      if (event.relatedTarget && !profileMenu.contains(event.relatedTarget)) closeProfileMenu();
     });
-    menu.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || !menu.open) return;
+    profileMenu.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !profileMenu.open) return;
       event.preventDefault();
-      closeMenu();
+      closeProfileMenu();
       trigger.focus();
     });
     document.addEventListener('pointerdown', event => {
-      if (menu.open && !menu.contains(event.target)) closeMenu();
+      if (profileMenu.open && !profileMenu.contains(event.target)) closeProfileMenu();
     });
   });
 
