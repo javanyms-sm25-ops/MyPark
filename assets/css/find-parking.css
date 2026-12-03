@@ -165,6 +165,19 @@
   box-shadow: inset 3px 0 var(--blue), var(--shadow);
 }
 
+.find-parking-location-photo { margin: 0; }
+
+.find-parking-location-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.find-parking-location-photo figcaption { margin-top: 3px; }
+
 .find-parking-location-heading {
   display: flex;
   align-items: center;

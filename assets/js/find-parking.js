@@ -39,6 +39,7 @@
     searchText: normalize(card.dataset.search),
     title: card.querySelector('h3').textContent,
     photoUrl: card.dataset.photoUrl,
+    photoGenerated: card.hasAttribute('data-photo-generated'),
     button: card.querySelector('[data-show-on-map]'),
     bookingLink: card.querySelector('[data-select-parking]'),
     hasOku: Number(card.dataset.okuCapacity) > 0,
@@ -189,11 +190,17 @@
     if (location.photoUrl) {
       const photo = document.createElement('img');
       photo.className = 'find-parking-map-photo';
-      photo.alt = translate('Photo of {location}', { location: location.title });
+      photo.alt = location.photoGenerated ? '' : translate('Photo of {location}', { location: location.title });
       photo.decoding = 'async';
       photo.addEventListener('error', () => { photo.hidden = true; }, { once: true });
       photo.src = location.photoUrl;
       booking.append(photo);
+      if (location.photoGenerated) {
+        const caption = document.createElement('small');
+        caption.className = 'parking-photo-caption';
+        caption.textContent = translate('AI illustration');
+        booking.append(caption);
+      }
     }
     const availability = location.availability.cloneNode(true);
     const link = location.bookingLink?.cloneNode(true);

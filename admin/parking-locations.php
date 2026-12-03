@@ -52,7 +52,7 @@ head('Parking locations');
     $cities = array_unique(array_filter(array_column($lots, 'city'), 'strlen'));
     natcasesort($cities);
     $view = ajax_table_view('parking-locations', $lots, [
-        'name' => 'Name', 'city' => 'City', 'address' => 'Address', 'capacity' => 'Total spaces',
+        'name' => 'Name', 'city' => 'City', 'state' => 'State', 'address' => 'Address', 'capacity' => 'Total spaces',
         'zone' => 'Location zone', 'oku_capacity' => 'OKU bays', 'actions' => 'Actions',
     ], [
         'filter' => ['label' => 'City', 'field' => 'city', 'choices' => ['' => 'All cities'] + array_combine($cities, $cities)],
@@ -89,10 +89,14 @@ head('Parking locations');
                   <?php else: ?>
                     <span class="ops-location-thumb" role="img" aria-label="<?= te('No photo') ?>">—</span>
                   <?php endif; ?>
-                  <span><?= e($lot['name']) ?></span>
+                  <span>
+                    <?= e($lot['name']) ?>
+                    <?php if (parking_location_photo_is_generated($photo)): ?><small class="parking-photo-caption"><?= te('AI illustration') ?></small><?php endif; ?>
+                  </span>
                 </div>
               </td>
               <td><?= e($lot['city'] ?? '') ?></td>
+              <td><?= e($lot['state'] ?? '') ?></td>
               <td><?= e($lot['address'] ?? '') ?></td>
               <td class="ajax-table-number"><?= e(parking_lot_capacity($lot) ?? '—') ?></td>
               <td><?= te(PARKING_BAY_TYPES[parking_lot_zone($lot)]) ?></td>

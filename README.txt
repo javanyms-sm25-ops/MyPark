@@ -34,8 +34,15 @@ Location, booking, receipt, user and staff IDs stay the same. Money columns
 store decimal amounts, and account login keys and photo chunks are retained.
 Conflicting rows stop migration. The script can be run again. Existing legacy
 tables remain empty after migration. A fresh schema does not create them.
-Importing database.sql also installs the dedicated tables and seeds the shared
-workspace only when both the corresponding new and legacy records are absent.
+Importing database.sql installs the dedicated tables and seeds the demo accounts
+when the shared workspace has no normalized or legacy accounts.
+A fresh import starts with the supplied 100 Malaysian parking locations plus
+Tawau Tanjung Market and TAR UMT Sabah.
+Reimport database.sql to add the catalog to an existing database. The import
+archives the older sample locations by their original signatures when they have
+no active session or pending bay hold. Matching and custom locations keep their
+IDs and settings. New listings without map coordinates or bay counts show as
+directory entries until those details are configured.
 The first website request can migrate its workspace after the tables exist.
 When sharing the project, keep each machine's config/*.local.php files,
 repository metadata, and the legacy SQLite archive outside the shared website.

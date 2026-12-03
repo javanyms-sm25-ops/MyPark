@@ -6,14 +6,21 @@
     $lat = filter_var($lot['lat'] ?? null, FILTER_VALIDATE_FLOAT);
     $lng = filter_var($lot['lng'] ?? null, FILTER_VALIDATE_FLOAT);
     $hasPosition = $lat !== false && $lng !== false && abs($lat) <= 90 && abs($lng) <= 180;
-    $photo = $hasPosition ? parking_location_map_photo_url($lot) : null;
+    $photo = parking_location_map_photo_url($lot);
+    $generatedPhoto = parking_location_photo_is_generated($photo);
     ?>
     <li class="find-parking-location" data-parking-location="<?= e($lot['id']) ?>"
         data-search="<?= e($searchText) ?>" data-paid-available="<?= e(parking_paid_bays_available($bays)) ?>"
         data-oku-capacity="<?= e($bays['oku']['capacity']) ?>" data-oku-available="<?= e($bays['oku']['available']) ?>"
         <?php if ($hasPosition): ?>data-lat="<?= e($lat) ?>" data-lng="<?= e($lng) ?>"<?php endif; ?>
-        <?php if ($photo !== null): ?>data-photo-url="<?= e($photo) ?>"<?php endif; ?>
+        <?php if ($photo !== null && $hasPosition): ?>data-photo-url="<?= e($photo) ?>"<?= $generatedPhoto ? ' data-photo-generated' : '' ?><?php endif; ?>
         <?= $matches ? '' : 'hidden' ?>>
+      <?php if ($photo !== null): ?>
+        <figure class="find-parking-location-photo">
+          <img src="<?= e($photo) ?>" alt="" width="420" height="210" loading="lazy" decoding="async">
+          <?php if ($generatedPhoto): ?><figcaption class="parking-photo-caption"><?= te('AI illustration') ?></figcaption><?php endif; ?>
+        </figure>
+      <?php endif; ?>
       <div class="find-parking-location-heading">
         <h3><?= e($lot['name']) ?></h3>
         <?php if ($canBook): ?>
@@ -21,7 +28,7 @@
                   aria-label="<?= te('Favourite {location}', ['location' => $lot['name']]) ?>" hidden>♡</button>
         <?php endif; ?>
       </div>
-      <p class="find-parking-address"><?= e(implode(' · ', array_filter([$lot['address'] ?? '', $lot['city'] ?? '']))) ?></p>
+      <p class="find-parking-address"><?= e(implode(' · ', array_filter([$lot['address'] ?? '', $lot['city'] ?? '', $lot['state'] ?? '']))) ?></p>
       <?php if ($hasPosition): ?><p class="find-parking-distance" data-parking-distance hidden></p><?php endif; ?>
       <dl class="find-parking-availability">
         <?php foreach ([$zone, 'oku'] as $type):

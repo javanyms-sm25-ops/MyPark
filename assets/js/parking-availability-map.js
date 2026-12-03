@@ -66,7 +66,10 @@
       const content = element('span', 'ops-availability-details');
       if (compact) {
         content.classList.add('ops-availability-details--popup');
-        if (photo) content.append(photo);
+        if (photo) {
+          content.append(photo);
+          if (location.photo_generated) content.append(element('small', 'parking-photo-caption', translate('AI illustration')));
+        }
       } else {
         content.append(locationTitle(location));
       }
@@ -91,7 +94,7 @@
           popupPhoto.addEventListener('error', event => { event.currentTarget.hidden = true; }, { once: true });
           popupPhoto.src = location.photo_url;
         }
-        popupPhoto.alt = translate('Photo of {location}', { location: location.name });
+        popupPhoto.alt = location.photo_generated ? '' : translate('Photo of {location}', { location: location.name });
       } else {
         popupPhoto = null;
       }

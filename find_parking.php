@@ -26,7 +26,7 @@ $locations = [];
 $visibleCount = 0;
 foreach ($lots as $lot) {
     $bays = parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []);
-    $searchText = implode(' ', [$lot['name'], $lot['address'] ?? '', $lot['city'] ?? '']);
+    $searchText = implode(' ', [$lot['name'], $lot['address'] ?? '', $lot['city'] ?? '', $lot['state'] ?? '']);
     $matches = ($searchTerm === '' || mb_stripos(mb_convert_kana($searchText, 'as', 'UTF-8'), $searchTerm, 0, 'UTF-8') !== false)
         && (!$okuOnly || $bays['oku']['capacity'] > 0)
         && (!$availableOnly || ($okuOnly ? $bays['oku']['available'] : parking_paid_bays_available($bays)) > 0);
@@ -60,7 +60,7 @@ head('Find parking');
         <div class="find-parking-query">
           <label for="find-parking-query"><?= te('Search parking locations') ?></label>
           <input id="find-parking-query" name="q" type="search" value="<?= e($query) ?>"
-                 placeholder="<?= te('Search name, city or address') ?>" maxlength="120" autocomplete="off"
+                 placeholder="<?= te('Search name, city, state or address') ?>" maxlength="120" autocomplete="off"
                  aria-controls="find-parking-list">
         </div>
         <fieldset class="find-parking-filters">

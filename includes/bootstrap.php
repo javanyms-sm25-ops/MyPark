@@ -35,9 +35,9 @@ MyParkData::$records['lots'] ??= [
 // Upgrade the old seed in place so existing sessions still reference the same location.
 foreach (MyParkData::$records['lots'] as $key => $lot) {
     if ($lot['id'] === 3 && $lot['name'] === 'Tawau Town Centre'
-        && $lot['city'] === 'Tawau' && $lot['address'] === 'Jalan Dunlop'
-        && ($lot['lat'] ?? null) === 4.2498 && ($lot['lng'] ?? null) === 117.8871
-        && !isset($lot['deleted_at'])) {
+        && !isset($lot['state']) && !isset($lot['deleted_at'])
+        && ($lot['city'] ?? null) === 'Tawau' && ($lot['address'] ?? null) === 'Jalan Dunlop'
+        && ($lot['lat'] ?? null) === 4.2498 && ($lot['lng'] ?? null) === 117.8871) {
         MyParkData::$records['lots'][$key] = array_replace($lot, $tawauMarket);
         break;
     }

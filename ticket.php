@@ -32,7 +32,7 @@ head('Parking e-ticket');
   <p class="eyebrow">MyPark SABAH</p>
   <h1><?= te('Parking e-ticket') ?> #<?= e($booking['id']) ?></h1>
   <div id="qr" data-text="<?= e('MyPark-SABAH|' . $booking['id'] . '|' . $booking['plate'] . '|' . $booking['lot']) ?>"></div>
-  <p><b>Location:</b> <?= e($booking['lot']) ?>, <?= e($booking['city']) ?></p>
+  <p><b>Location:</b> <?= e(implode(', ', array_filter([$booking['lot'], $booking['city'] ?? '']))) ?></p>
   <?php if (isset($booking['space_id'])): ?>
     <p><b><?= te('Parking bay') ?></b> · <?= e($booking['space_id']) ?></p>
   <?php endif; ?>

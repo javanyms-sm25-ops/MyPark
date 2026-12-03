@@ -1936,6 +1936,13 @@ button.ghost {
   transform: translateY(-4px);
 }
 
+.parking-photo-caption {
+  display: block;
+  color: var(--muted-text);
+  font-size: .78rem;
+  line-height: 1.3;
+}
+
 .lot-cover {
   display: flex;
   align-items: flex-start;

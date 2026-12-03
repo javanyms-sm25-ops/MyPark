@@ -1,6 +1,7 @@
 <?php
 
 const PARKING_LOCATION_PHOTO_LIMIT = 2_000_000;
+const PARKING_LOCATION_GENERATED_DIR = 'assets/images/parkingmaps/ai/';
 
 function parking_location_photo_upload(?array $file): ?string {
     if ($file === null || ($file['error'] ?? null) === UPLOAD_ERR_NO_FILE) return null;
@@ -35,6 +36,11 @@ function parking_location_photo_upload(?array $file): ?string {
 
 function parking_location_photo_src(array $lot): ?string {
     if (isset($lot['photo'])) return $lot['photo'];
+
+    $slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($lot['name'])), '-');
+    $generated = PARKING_LOCATION_GENERATED_DIR . $slug . '.webp';
+    if ($slug !== '' && is_file(dirname(__DIR__) . '/' . $generated)) return $generated;
+
     $filename = match ($lot['name']) {
         'Kota Kinabalu Waterfront' => 'kota-kinabalu-waterfront.webp',
         'Sandakan Central Parking' => 'sandakan-central-parking.webp',
@@ -43,6 +49,10 @@ function parking_location_photo_src(array $lot): ?string {
         default => null,
     };
     return $filename === null ? null : 'assets/images/parkingmaps/' . $filename;
+}
+
+function parking_location_photo_is_generated(?string $src): bool {
+    return $src !== null && str_starts_with($src, PARKING_LOCATION_GENERATED_DIR);
 }
 
 function parking_location_map_photo_url(array $lot): ?string {

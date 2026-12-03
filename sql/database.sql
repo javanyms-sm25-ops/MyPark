@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS parking_locations (
     `location_id` BIGINT UNSIGNED NOT NULL,
     `name` MEDIUMTEXT NULL,
     `city` MEDIUMTEXT NULL,
+    `state` VARCHAR(64) NULL,
     `address` MEDIUMTEXT NULL,
     `lat` DOUBLE NULL,
     `lng` DOUBLE NULL,
@@ -116,6 +117,8 @@ CREATE TABLE IF NOT EXISTS parking_locations (
     PRIMARY KEY (workspace_id, `location_id`),
     FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE parking_locations ADD COLUMN IF NOT EXISTS `state` VARCHAR(64) NULL AFTER city;
 
 CREATE TABLE IF NOT EXISTS parking_location_photo_parts (
     workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -645,7 +648,7 @@ CREATE INDEX IF NOT EXISTS attendance_request_kind
 ALTER TABLE attendance_report_holidays
     ADD COLUMN IF NOT EXISTS is_operational TINYINT UNSIGNED NOT NULL DEFAULT 0;
 
--- Use the same workspace lock as PHP when seeding demo data.
+-- Use the same workspace lock as PHP when updating the shared catalog.
 START TRANSACTION;
 INSERT INTO mypark_workspaces (id) VALUES ('shared')
     ON DUPLICATE KEY UPDATE id = id;
@@ -679,19 +682,175 @@ FROM (
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE workspace_id = 'shared')
     AND @mypark_legacy_users = 0;
 
--- Seed the standard locations only if there is no existing location data.
-INSERT INTO parking_locations (location_id, name, city, address, lat, lng, capacity, oku_capacity, rate, workspace_id, position)
-SELECT defaults.location_id, defaults.name, defaults.city, defaults.address, defaults.lat, defaults.lng,
-    defaults.capacity, defaults.oku_capacity, defaults.rate, 'shared', defaults.location_id - 1
-FROM (
-    SELECT 1 AS location_id, 'Kota Kinabalu Waterfront' AS name, 'Kota Kinabalu' AS city, 'Jalan Tun Fuad Stephens' AS address,
-        5.9804 AS lat, 116.0735 AS lng, 36 AS capacity, 1 AS oku_capacity, 1.00 AS rate
-    UNION ALL
-    SELECT 2, 'Sandakan Central Parking', 'Sandakan', 'Bandar Sandakan', 5.8402, 118.1179, 24, NULL, 1.00
-    UNION ALL
-    SELECT 3, 'Tawau Tanjung Market', 'Tawau', 'Jalan Dunlop, Bandar Tawau, 91000', 4.2434983, 117.8847606, 30, NULL, 1.00
-    UNION ALL
-    SELECT 4, 'TAR UMT Sabah', 'Kota Kinabalu', 'No. 1, Jalan Alamesra, Alamesra, 88450', 6.02849, 116.12928, 1, NULL, 1.00
-) AS defaults
-WHERE @mypark_legacy_lots = 0 AND NOT EXISTS (SELECT 1 FROM parking_locations WHERE workspace_id = 'shared');
+-- Malaysia parking catalog supplied for MyPark, plus two original Sabah locations.
+CREATE TEMPORARY TABLE mypark_parking_seed (
+    list_no INT UNSIGNED PRIMARY KEY,
+    name VARCHAR(128) NOT NULL UNIQUE,
+    state VARCHAR(64) NOT NULL,
+    city VARCHAR(64) NULL,
+    address VARCHAR(255) NULL,
+    lat DOUBLE NULL,
+    lng DOUBLE NULL,
+    capacity BIGINT NULL,
+    oku_capacity BIGINT NULL,
+    rate DECIMAL(12,2) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO mypark_parking_seed (list_no, name, state) VALUES
+    (1, 'Kota Kinabalu Waterfront', 'Sabah'),
+    (2, 'Sandakan Central Parking', 'Sabah'),
+    (3, 'Tawau Town Centre', 'Sabah'),
+    (4, 'Gaya Street Parking', 'Sabah'),
+    (5, 'Likas Bay Parking', 'Sabah'),
+    (6, 'Damai Commercial Parking', 'Sabah'),
+    (7, 'Inanam Town Parking', 'Sabah'),
+    (8, 'Putatan Central Parking', 'Sabah'),
+    (9, 'Donggongon Plaza Parking', 'Sabah'),
+    (10, 'Tuaran Market Parking', 'Sabah'),
+    (11, 'Kota Belud Town Parking', 'Sabah'),
+    (12, 'Kudat Harbour Parking', 'Sabah'),
+    (13, 'Ranau Central Parking', 'Sabah'),
+    (14, 'Keningau Commercial Parking', 'Sabah'),
+    (15, 'Lahad Datu Town Parking', 'Sabah'),
+    (16, 'Kuching Waterfront Parking', 'Sarawak'),
+    (17, 'Padungan Commercial Parking', 'Sarawak'),
+    (18, 'Pending Central Parking', 'Sarawak'),
+    (19, 'Petra Jaya Parking', 'Sarawak'),
+    (20, 'Miri Marina Parking', 'Sarawak'),
+    (21, 'Miri Town Parking', 'Sarawak'),
+    (22, 'Sibu Riverside Parking', 'Sarawak'),
+    (23, 'Bintulu Central Parking', 'Sarawak'),
+    (24, 'Kapit Town Parking', 'Sarawak'),
+    (25, 'Sri Aman Market Parking', 'Sarawak'),
+    (26, 'Bukit Bintang Central Parking', 'Kuala Lumpur'),
+    (27, 'KLCC District Parking', 'Kuala Lumpur'),
+    (28, 'Chinatown Parking', 'Kuala Lumpur'),
+    (29, 'Brickfields Central Parking', 'Kuala Lumpur'),
+    (30, 'Bangsar Commercial Parking', 'Kuala Lumpur'),
+    (31, 'Mont Kiara Parking', 'Kuala Lumpur'),
+    (32, 'Setapak Town Parking', 'Kuala Lumpur'),
+    (33, 'Taman Connaught Parking', 'Kuala Lumpur'),
+    (34, 'Wangsa Maju Parking', 'Kuala Lumpur'),
+    (35, 'Kepong Central Parking', 'Kuala Lumpur'),
+    (36, 'Shah Alam Central Parking', 'Selangor'),
+    (37, 'Setia Alam Commercial Parking', 'Selangor'),
+    (38, 'Petaling Jaya Central Parking', 'Selangor'),
+    (39, 'Kelana Jaya Parking', 'Selangor'),
+    (40, 'Damansara Utama Parking', 'Selangor'),
+    (41, 'Bandar Sunway Parking', 'Selangor'),
+    (42, 'Subang Jaya SS15 Parking', 'Selangor'),
+    (43, 'Puchong Commercial Parking', 'Selangor'),
+    (44, 'Klang Town Parking', 'Selangor'),
+    (45, 'Kajang Central Parking', 'Selangor'),
+    (46, 'Bangi Commercial Parking', 'Selangor'),
+    (47, 'Cyberjaya Central Parking', 'Selangor'),
+    (48, 'Rawang Town Parking', 'Selangor'),
+    (49, 'Ampang Commercial Parking', 'Selangor'),
+    (50, 'Johor Bahru Central Parking', 'Johor'),
+    (51, 'Taman Sentosa Parking', 'Johor'),
+    (52, 'Mount Austin Parking', 'Johor'),
+    (53, 'Bukit Indah Commercial Parking', 'Johor'),
+    (54, 'Puteri Harbour Parking', 'Johor'),
+    (55, 'Skudai Town Parking', 'Johor'),
+    (56, 'Kulai Central Parking', 'Johor'),
+    (57, 'Batu Pahat Commercial Parking', 'Johor'),
+    (58, 'Muar Riverside Parking', 'Johor'),
+    (59, 'Kluang Central Parking', 'Johor'),
+    (60, 'George Town Heritage Parking', 'Penang'),
+    (61, 'Gurney Drive Parking', 'Penang'),
+    (62, 'Pulau Tikus Commercial Parking', 'Penang'),
+    (63, 'Air Itam Central Parking', 'Penang'),
+    (64, 'Bayan Baru Parking', 'Penang'),
+    (65, 'Butterworth Central Parking', 'Penang'),
+    (66, 'Bukit Mertajam Parking', 'Penang'),
+    (67, 'Batu Kawan Commercial Parking', 'Penang'),
+    (68, 'Ipoh Old Town Parking', 'Perak'),
+    (69, 'Ipoh New Town Parking', 'Perak'),
+    (70, 'Meru Raya Parking', 'Perak'),
+    (71, 'Taiping Central Parking', 'Perak'),
+    (72, 'Teluk Intan Riverside Parking', 'Perak'),
+    (73, 'Manjung Commercial Parking', 'Perak'),
+    (74, 'Kuala Kangsar Town Parking', 'Perak'),
+    (75, 'Alor Setar Central Parking', 'Kedah'),
+    (76, 'Sungai Petani Commercial Parking', 'Kedah'),
+    (77, 'Kulim Central Parking', 'Kedah'),
+    (78, 'Kuah Waterfront Parking', 'Kedah'),
+    (79, 'Changlun Town Parking', 'Kedah'),
+    (80, 'Kota Bharu Central Parking', 'Kelantan'),
+    (81, 'Wakaf Che Yeh Parking', 'Kelantan'),
+    (82, 'Pasir Mas Town Parking', 'Kelantan'),
+    (83, 'Tanah Merah Commercial Parking', 'Kelantan'),
+    (84, 'Kuala Terengganu Waterfront Parking', 'Terengganu'),
+    (85, 'Gong Badak Parking', 'Terengganu'),
+    (86, 'Dungun Central Parking', 'Terengganu'),
+    (87, 'Chukai Commercial Parking', 'Terengganu'),
+    (88, 'Kuantan Riverside Parking', 'Pahang'),
+    (89, 'Indera Mahkota Parking', 'Pahang'),
+    (90, 'Temerloh Central Parking', 'Pahang'),
+    (91, 'Bentong Town Parking', 'Pahang'),
+    (92, 'Tanah Rata Parking', 'Pahang'),
+    (93, 'Seremban Central Parking', 'Negeri Sembilan'),
+    (94, 'Seremban 2 Commercial Parking', 'Negeri Sembilan'),
+    (95, 'Port Dickson Waterfront Parking', 'Negeri Sembilan'),
+    (96, 'Melaka Heritage Parking', 'Melaka'),
+    (97, 'Ayer Keroh Commercial Parking', 'Melaka'),
+    (98, 'Kangar Central Parking', 'Perlis'),
+    (99, 'Presint 15 Commercial Parking', 'Putrajaya'),
+    (100, 'Labuan Waterfront Parking', 'Labuan'),
+    (101, 'Tawau Tanjung Market', 'Sabah'),
+    (102, 'TAR UMT Sabah', 'Sabah');
+
+-- Preserve existing MyPark settings for the four original locations on fresh imports.
+UPDATE mypark_parking_seed SET city = 'Kota Kinabalu', address = 'Jalan Tun Fuad Stephens',
+    lat = 5.9804, lng = 116.0735, capacity = 36, oku_capacity = 1, rate = 1.00 WHERE list_no = 1;
+UPDATE mypark_parking_seed SET city = 'Sandakan', address = 'Bandar Sandakan',
+    lat = 5.8402, lng = 118.1179, capacity = 24, rate = 1.00 WHERE list_no = 2;
+UPDATE mypark_parking_seed SET city = 'Tawau', address = 'Jalan Dunlop, Bandar Tawau, 91000',
+    lat = 4.2434983, lng = 117.8847606, capacity = 30, rate = 1.00 WHERE list_no = 101;
+UPDATE mypark_parking_seed SET city = 'Kota Kinabalu', address = 'No. 1, Jalan Alamesra, Alamesra, 88450',
+    lat = 6.02849, lng = 116.12928, capacity = 1, rate = 1.00 WHERE list_no = 102;
+
+-- Archive generated demo locations, keeping IDs and history.
+UPDATE parking_locations AS lot
+SET lot.deleted_at = DATE_FORMAT(UTC_TIMESTAMP(), '%Y-%m-%dT%H:%i:%sZ')
+WHERE @mypark_legacy_lots = 0 AND lot.workspace_id = 'shared' AND lot.deleted_at IS NULL
+    AND lot.name REGEXP '^Demo Parking - .+ [1-9][0-9]*$'
+    AND lot.address = 'Demo location, no street address'
+    AND lot.lat IS NULL AND lot.lng IS NULL AND lot.google_place_id IS NULL
+    AND (lot.metadata IS NULL OR JSON_LENGTH(JSON_EXTRACT(lot.metadata, '$.parking_holds')) IS NULL
+        OR JSON_LENGTH(JSON_EXTRACT(lot.metadata, '$.parking_holds')) = 0)
+    AND NOT EXISTS (
+        SELECT 1 FROM bookings AS booking
+        WHERE booking.workspace_id = lot.workspace_id AND booking.lot_id = lot.location_id AND booking.status = 'active'
+    );
+
+-- Restore the original rows if the previous catalog import archived them.
+UPDATE parking_locations AS lot
+JOIN mypark_parking_seed AS seed ON seed.name = lot.name AND seed.address = lot.address
+LEFT JOIN parking_locations AS active
+    ON active.workspace_id = lot.workspace_id AND active.name = lot.name AND active.deleted_at IS NULL
+SET lot.deleted_at = NULL
+WHERE @mypark_legacy_lots = 0 AND lot.workspace_id = 'shared'
+    AND lot.deleted_at IS NOT NULL AND lot.deleted_by IS NULL AND active.location_id IS NULL
+    AND ((lot.location_id = 3 AND seed.list_no = 101) OR (lot.location_id = 4 AND seed.list_no = 102));
+
+-- Reuse existing locations by name and fill in missing states. Preserve edits and archived rows.
+UPDATE parking_locations AS lot
+JOIN mypark_parking_seed AS seed ON seed.name = lot.name
+SET lot.state = seed.state
+WHERE @mypark_legacy_lots = 0 AND lot.workspace_id = 'shared' AND lot.state IS NULL AND lot.deleted_at IS NULL;
+
+SELECT COALESCE(MAX(location_id), 0), COALESCE(MAX(position) + 1, 0)
+INTO @mypark_location_id_base, @mypark_location_position_base
+FROM parking_locations WHERE workspace_id = 'shared';
+
+INSERT INTO parking_locations (location_id, name, state, city, address, lat, lng, capacity, oku_capacity, rate, workspace_id, position)
+SELECT @mypark_location_id_base + seed.list_no, seed.name, seed.state, seed.city, seed.address,
+    seed.lat, seed.lng, seed.capacity, seed.oku_capacity, seed.rate, 'shared', @mypark_location_position_base + seed.list_no - 1
+FROM mypark_parking_seed AS seed
+WHERE @mypark_legacy_lots = 0 AND NOT EXISTS (
+    SELECT 1 FROM parking_locations AS lot WHERE lot.workspace_id = 'shared' AND lot.name = seed.name
+);
+
+DROP TEMPORARY TABLE mypark_parking_seed;
 COMMIT;

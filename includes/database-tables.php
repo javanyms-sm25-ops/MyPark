@@ -5,7 +5,7 @@ const MYPARK_TABLES = [
     'lots' => ['parking_locations', 'location_id', null, null, [
         'int' => 'capacity oku_capacity deleted_by',
         'number' => 'rate lat lng',
-        'text' => 'name city address zone google_place_id deleted_at',
+        'text' => 'name city state address zone google_place_id deleted_at',
     ]],
     'bookings' => ['bookings', 'booking_id', null, null, [
         'int' => 'user_id lot_id paid_amount_cents expires_at reminded_for_expiry',

@@ -78,6 +78,7 @@ if ($resume) {
 $wallet = wallet();
 $reward = wallet_reward_status($wallet);
 $lots = active_parking_locations();
+$lotAreas = array_map(static fn(array $lot): string => $lot['city'] ?? $lot['state'] ?? '', $lots);
 $locationMapLinks = [
     'Kota Kinabalu Waterfront' => 'https://www.google.com/maps/search/?api=1&query=KK%20Waterfront%2C%20Kota%20Kinabalu&query_place_id=ChIJgY6SMZJpOzIR0-2MreF6hDA',
     'Sandakan Central Parking' => 'https://www.google.com/maps?cid=2288017653792329171',
@@ -169,41 +170,44 @@ head('MyPark', 'member-home');
 </div>
 
 <section class="row card filters" aria-label="Search parking locations">
-  <input id="lotSearch" type="search" aria-label="<?= te('Search city or parking lot') ?>" placeholder="<?= te('Search city or parking lot') ?>">
-  <select id="cityFilter" aria-label="<?= te('City') ?>">
-    <option value=""><?= te('All Sabah locations') ?></option>
-    <?php foreach (array_unique(array_column($lots, 'city')) as $city): ?>
-      <option><?= e($city) ?></option>
+  <input id="lotSearch" type="search" aria-label="<?= te('Search name, city, state or address') ?>" placeholder="<?= te('Search name, city, state or address') ?>">
+  <select id="cityFilter" aria-label="<?= te('City or state') ?>">
+    <option value=""><?= te('All locations') ?></option>
+    <?php foreach (array_unique(array_filter($lotAreas)) as $area): ?>
+      <option><?= e($area) ?></option>
     <?php endforeach; ?>
   </select>
 </section>
 
 <section class="lot-grid dashboard-location-grid" aria-labelledby="locations">
-  <?php foreach ($lots as $lot): ?>
+  <?php foreach ($lots as $index => $lot): ?>
     <?php
     $photo = parking_location_photo_src($lot);
     $detailsUrl = 'parking-details.php?' . http_build_query(['lot_id' => $lot['id']]);
+    $region = ($lot['state'] ?? 'Sabah') . ', Malaysia';
+    $addressParts = array_filter([$lot['address'] ?? '', $lot['city'] ?? '', $lot['state'] ?? '']);
     $mapParams = [
         'api' => 1,
-        'query' => implode(', ', array_filter([$lot['name'], $lot['address'] ?? '', $lot['city'] ?? '', 'Sabah, Malaysia'])),
+        'query' => implode(', ', array_filter([$lot['name'], $lot['address'] ?? '', $lot['city'] ?? '', $region])),
     ];
     $mapUrl = $locationMapLinks[$lot['name']]
         ?? 'https://www.google.com/maps/search/?' . http_build_query($mapParams, '', '&', PHP_QUERY_RFC3986);
     ?>
-    <article class="card lot-card" data-city="<?= e($lot['city']) ?>" data-name="<?= e(strtolower($lot['name'] . ' ' . $lot['city'])) ?>">
+    <article class="card lot-card" data-city="<?= e($lotAreas[$index]) ?>" data-name="<?= e(strtolower(implode(' ', [$lot['name'], ...$addressParts]))) ?>">
       <div class="lot-cover">
         <a class="lot-cover-link" href="<?= e($detailsUrl) ?>"
            aria-label="<?= te('View parking details for {location}', ['location' => $lot['name']]) ?>">
           <?php if ($photo !== null): ?>
             <img class="lot-photo" src="<?= e($photo) ?>" alt="" loading="lazy" decoding="async">
           <?php endif; ?>
-          <span class="lot-region"><?= te('Sabah, Malaysia') ?></span>
+          <span class="lot-region"><?= isset($lot['state']) ? e($region) : te('Sabah, Malaysia') ?></span>
         </a>
         <button type="button" class="heart" data-wish="<?= e($lot['id']) ?>" aria-pressed="false" hidden
                 aria-label="<?= te('Favourite {location}', ['location' => $lot['name']]) ?>">♡</button>
       </div>
+      <?php if (parking_location_photo_is_generated($photo)): ?><small class="parking-photo-caption"><?= te('AI illustration') ?></small><?php endif; ?>
       <h3><?= e($lot['name']) ?></h3>
-      <p><?= e($lot['address']) ?> · <?= e($lot['city']) ?></p>
+      <?php if ($addressParts): ?><p><?= e(implode(' · ', $addressParts)) ?></p><?php endif; ?>
       <?php $bays = parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []); ?>
       <?php $zone = parking_lot_zone($lot); ?>
       <?php if ($bays[$zone]['capacity'] === null): ?>

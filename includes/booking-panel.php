@@ -271,7 +271,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       </div>
     <?php endif; ?>
     <dl class="parking-summary">
-      <div><dt><?= te('Location') ?></dt><dd><?= e($review['lot']['name']) ?> · <?= e($review['lot']['city']) ?></dd></div>
+      <div><dt><?= te('Location') ?></dt><dd><?= e(implode(' · ', array_filter([$review['lot']['name'], $review['lot']['city'] ?? $review['lot']['state'] ?? '']))) ?></dd></div>
       <?php if (isset($review['space_id'])): ?>
         <div><dt><?= te('Parking bay') ?></dt><dd><strong><?= e($review['space_id']) ?></strong></dd></div>
       <?php endif; ?>

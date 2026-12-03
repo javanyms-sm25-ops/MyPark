@@ -18,7 +18,7 @@ function parking_google_place_id(array $lot): string {
 /** Fingerprint the location details that are rendered in the Find Parking list. */
 function parking_availability_catalog_version(array $lots): string {
     $catalog = array_map(static fn(array $lot): array => [
-        $lot['id'], $lot['name'], $lot['city'] ?? '', $lot['address'] ?? '',
+        $lot['id'], $lot['name'], $lot['city'] ?? '', $lot['state'] ?? '', $lot['address'] ?? '',
         $lot['lat'] ?? null, $lot['lng'] ?? null,
         parking_lot_zone($lot),
         parking_location_map_photo_url($lot),
@@ -50,7 +50,10 @@ function parking_availability_catalog(array $lots, array $bookings, bool $includ
             'available' => $capacity === null ? null : array_sum(array_column($bays, 'available')),
             'bays' => $bays,
         ];
-        if ($includePhotos) $location['photo_url'] = parking_location_map_photo_url($lot);
+        if ($includePhotos) {
+            $location['photo_url'] = parking_location_map_photo_url($lot);
+            $location['photo_generated'] = parking_location_photo_is_generated($location['photo_url']);
+        }
         $locations[] = $location;
     }
     return $locations;
