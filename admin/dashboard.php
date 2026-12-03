@@ -191,6 +191,12 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
             <?= te('Select a marker or location, then choose View parking sessions.') ?>
             <?= te($isSuperAdmin ? 'Updates every minute while this page is open.' : 'Updates every 20 seconds while this page is open.') ?>
           </p>
+          <?php if ($mapsApiKey !== ''): ?>
+            <small>
+              <a href="https://www.geonames.org/">GeoNames</a> ·
+              <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+            </small>
+          <?php endif; ?>
         </div>
         <a class="btn btn-secondary" href="admin/reservations.php" data-reservations-link><?= te('View parking sessions') ?></a>
       </div>
@@ -202,7 +208,7 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
           <label class="ops-availability-search" hidden>
             <span class="validation-sr-only"><?= te('Search parking locations') ?></span>
             <input type="search" data-availability-search maxlength="120" autocomplete="off"
-                   placeholder="<?= te('Search city or parking lot') ?>" aria-controls="parking-availability-locations">
+                   placeholder="<?= te('Search name, city or state') ?>" aria-controls="parking-availability-locations">
           </label>
           <p class="validation-sr-only" data-availability-search-status role="status"></p>
           <ul class="ops-availability-list" id="parking-availability-locations" data-availability-locations
@@ -217,6 +223,10 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
 <script type="application/json" id="operations-data" data-fast-availability="<?= $actor['role'] === 'admin' ? 'true' : 'false' ?>"><?= json_encode($snapshot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 <?php require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>
 <script src="assets/js/dashboard-table.js" defer></script>
-<?php if ($availability !== null): ?><script src="assets/js/parking-availability-map.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-availability-map.js') ?>" defer></script><?php endif; ?>
+<?php if ($availability !== null): ?>
+<script src="assets/js/map-theme.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/map-theme.js') ?>" defer></script>
+<script src="assets/js/parking-map-motion.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-map-motion.js') ?>" defer></script>
+<script src="assets/js/parking-availability-map.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-availability-map.js') ?>" defer></script>
+<?php endif; ?>
 <script src="assets/js/dashboard.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/dashboard.js') ?>" defer></script>
 <?php foot(showChatbot: !$canReviewOku); ?>

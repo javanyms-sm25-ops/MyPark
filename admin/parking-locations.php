@@ -89,10 +89,7 @@ head('Parking locations');
                   <?php else: ?>
                     <span class="ops-location-thumb" role="img" aria-label="<?= te('No photo') ?>">—</span>
                   <?php endif; ?>
-                  <span>
-                    <?= e($lot['name']) ?>
-                    <?php if (parking_location_photo_is_generated($photo)): ?><small class="parking-photo-caption"><?= te('AI illustration') ?></small><?php endif; ?>
-                  </span>
+                  <span><?= e($lot['name']) ?></span>
                 </div>
               </td>
               <td><?= e($lot['city'] ?? '') ?></td>

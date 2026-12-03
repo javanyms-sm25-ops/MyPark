@@ -58,7 +58,7 @@ $passReview = $fromPass ? parking_pass_pending_review($userId, time()) : null;
 $passShortfall = $passReview ? max(0, $passReview['quote']['price_cents'] - (int)round($wallet['balance'] * 100)) : 0;
 $suggestedCents = max($shortfall, $passShortfall);
 $suggested = $suggestedCents > 0 ? number_format(max(PAYPAL_TOPUP_MIN_CENTS, $suggestedCents) / 100, 2, '.', '') : '';
-$amountError = te('Enter an amount from RM 1.00 to RM 500.00, with up to two decimal places.');
+$amountError = te('Enter RM 1.00 to RM 500.00 (up to 2 decimal places).');
 head('Wallet');
 ?>
 
