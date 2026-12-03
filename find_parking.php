@@ -148,5 +148,6 @@ head('Find parking');
 
 </div>
 <?php if ($canBook): ?><script src="assets/js/parking-favourites.js" defer></script><?php endif; ?>
+<script src="assets/js/map-theme.js?v=<?= filemtime(__DIR__ . '/assets/js/map-theme.js') ?>" defer></script>
 <script src="assets/js/find-parking.js?v=<?= filemtime(__DIR__ . '/assets/js/find-parking.js') ?>" defer></script>
 <?php foot(); ?>
