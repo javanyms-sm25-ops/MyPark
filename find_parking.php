@@ -138,6 +138,16 @@ head('Find parking');
       <h2 id="find-parking-map-heading"><?= te('Parking map') ?></h2>
       <a class="find-parking-map-back" href="#find-parking-heading"><?= te('Back to results') ?></a>
     </div>
+    <template data-map-location-template>
+      <section class="find-parking-map-info" aria-labelledby="find-parking-map-location-title">
+        <div class="find-parking-map-info-header">
+          <h3 id="find-parking-map-location-title" data-map-location-title></h3>
+          <button type="button" class="btn btn-secondary find-parking-map-close" data-close-map-location
+                  aria-label="<?= te('Close') ?>">×</button>
+        </div>
+        <div class="find-parking-map-booking" data-map-location-content></div>
+      </section>
+    </template>
     <div class="find-parking-map" id="find-parking-map"></div>
     <p class="find-parking-note">
       <?= te('Some pins show approximate locations.') ?>
@@ -149,5 +159,6 @@ head('Find parking');
 </div>
 <?php if ($canBook): ?><script src="assets/js/parking-favourites.js" defer></script><?php endif; ?>
 <script src="assets/js/map-theme.js?v=<?= filemtime(__DIR__ . '/assets/js/map-theme.js') ?>" defer></script>
+<script src="assets/js/parking-map-motion.js?v=<?= filemtime(__DIR__ . '/assets/js/parking-map-motion.js') ?>" defer></script>
 <script src="assets/js/find-parking.js?v=<?= filemtime(__DIR__ . '/assets/js/find-parking.js') ?>" defer></script>
 <?php foot(); ?>

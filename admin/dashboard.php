@@ -226,6 +226,7 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
 <script src="assets/js/dashboard-table.js" defer></script>
 <?php if ($availability !== null): ?>
 <script src="assets/js/map-theme.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/map-theme.js') ?>" defer></script>
+<script src="assets/js/parking-map-motion.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-map-motion.js') ?>" defer></script>
 <script src="assets/js/parking-availability-map.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-availability-map.js') ?>" defer></script>
 <?php endif; ?>
 <script src="assets/js/dashboard.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/dashboard.js') ?>" defer></script>

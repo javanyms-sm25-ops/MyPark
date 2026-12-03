@@ -5,6 +5,7 @@
   function mount(section) {
     const translate = window.MyParkLocale?.text ?? (message => message);
     const canvas = section.querySelector('[data-parking-map]');
+    const camera = window.MyParkMapMotion.createCamera(canvas);
     const layout = canvas.parentElement;
     const list = section.querySelector('[data-availability-locations]');
     const search = section.querySelector('[data-availability-search]');
@@ -105,6 +106,7 @@
     }
 
     function clearPopup() {
+      camera.cancel();
       openId = '';
       popupPhoto = null;
     }
@@ -116,7 +118,9 @@
 
     function choose(id) {
       setSelection(selectedId === id ? '' : id);
-      if (selectedId) openPopup(id);
+      if (markers.has(selectedId) && mapState === 'ready') {
+        camera.focus(map, locations.get(id).position, () => openPopup(id));
+      }
     }
 
     function openPopup(id, preserveView = false) {
@@ -130,16 +134,7 @@
 
     function revealLocation(id) {
       const button = buttons.get(id);
-      if (!button || list.scrollHeight <= list.clientHeight) return;
-
-      const visibleTop = list.getBoundingClientRect().top + list.clientTop;
-      const { top, bottom } = button.getBoundingClientRect();
-      if (top >= visibleTop && bottom <= visibleTop + list.clientHeight) return;
-
-      list.scrollTo({
-        top: list.scrollTop + top - visibleTop,
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
-      });
+      if (button) window.MyParkMapMotion.reveal(list, button);
     }
 
     function renderLocations(query) {
@@ -171,6 +166,7 @@
 
     function setSelection(id) {
       if (id === selectedId) return;
+      camera.cancel();
       selectedId = id;
       if (id) reservationsUrl.searchParams.set('location', id);
       else reservationsUrl.searchParams.delete('location');
@@ -213,6 +209,7 @@
         markers.set(id, marker);
       }
       if (nextPositions !== positionsKey) {
+        camera.cancel();
         if (plotted.length === 1) {
           map.setCenter(plotted[0].position);
           map.setZoom(14);
@@ -265,10 +262,13 @@
           infoWindow.addListener('closeclick', clearPopup);
           stopMapTheme = window.MyParkMapTheme.mount(canvas, ColorScheme, {
             center, zoom: 14, mapId: section.dataset.mapsId, gestureHandling: 'cooperative',
+            isFractionalZoomEnabled: true,
             mapTypeControl: false,
             streetViewControl: false,
           }, (nextMap, replacing) => {
+            camera.cancel();
             map = nextMap;
+            map.addListener('dragstart', camera.cancel);
             if (!replacing) {
               mapState = 'ready';
               renderMap();

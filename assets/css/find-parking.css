@@ -287,8 +287,9 @@
 .find-parking-map-back { display: none; }
 
 .find-parking-map {
+  --find-parking-map-height: clamp(380px, 59vh, 590px);
   min-width: 0;
-  height: clamp(380px, 59vh, 590px);
+  height: max(var(--find-parking-map-height), var(--find-parking-popup-height, 0px));
   border-radius: 12px;
   overflow: hidden;
   background: var(--light-blue);
@@ -306,53 +307,80 @@
 }
 
 .find-parking-map-info {
-  display: grid;
-  gap: 10px;
-  max-width: 100%;
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-
-.find-parking-map-info-title {
-  display: block;
-  border-radius: 5px;
+  position: absolute;
+  width: clamp(0px, calc(100cqw - 32px), 440px);
+  box-sizing: border-box;
+  transform: translate(-50%, calc(-100% - 36px));
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
   background: var(--card);
   color: var(--text);
   overflow-wrap: anywhere;
+  box-shadow: var(--glass-elevation);
+}
+
+.find-parking-map { container-type: inline-size; }
+
+.find-parking-map-info::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+
+.find-parking-map-info-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.find-parking-map-info-header h3 { margin: 0; font-size: 1.03rem; }
+
+.find-parking-map-close {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  font-size: 1.35rem;
+  line-height: 1;
 }
 
 .find-parking-map-booking {
   display: grid;
-  gap: 9px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--card);
-  background: color-mix(in srgb, var(--card) 70%, var(--light-blue));
+  gap: 8px;
 }
 
-.find-parking-map-booking-title {
-  color: var(--navy);
-  font-size: .875rem;
-}
+.find-parking-map-booking > small { color: var(--muted-text); }
 
 .find-parking-map-photo {
   display: block;
   width: 100%;
-  height: clamp(64px, 12vh, 88px);
+  height: clamp(60px, 11vh, 84px);
   border-radius: 8px;
   object-fit: cover;
 }
 
 .find-parking-map-info .find-parking-availability {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
 }
 
+.find-parking-map-info .find-parking-bay { padding: 8px 9px; }
+
 .find-parking-map-book {
-  justify-content: center;
+  justify-self: start;
   min-height: 44px;
   text-align: center;
 }
@@ -373,7 +401,7 @@
 }
 
 @media (max-width: 860px) {
-  .find-parking-map { height: clamp(300px, 55vh, 430px); }
+  .find-parking-map { --find-parking-map-height: clamp(300px, 55vh, 430px); }
   .find-parking-map-back { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
 }
 
