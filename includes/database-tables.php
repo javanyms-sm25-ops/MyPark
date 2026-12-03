@@ -4,7 +4,7 @@
 const MYPARK_TABLES = [
     'lots' => ['parking_locations', 'location_id', null, null, [
         'int' => 'capacity oku_capacity deleted_by',
-        'number' => 'rate lat lng',
+        'number' => 'rate lat lng approximate_lat approximate_lng',
         'text' => 'name city state address zone google_place_id deleted_at',
     ]],
     'bookings' => ['bookings', 'booking_id', null, null, [

@@ -139,6 +139,11 @@ head('Find parking');
       <a class="find-parking-map-back" href="#find-parking-heading"><?= te('Back to results') ?></a>
     </div>
     <div class="find-parking-map" id="find-parking-map"></div>
+    <p class="find-parking-note">
+      <?= te('Some pins show approximate locations.') ?>
+      <a href="https://www.geonames.org/">GeoNames</a> ·
+      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+    </p>
   </section>
 
 </div>

@@ -46,6 +46,7 @@
     paidAvailable: Number(card.dataset.paidAvailable) > 0,
     okuAvailable: Number(card.dataset.okuAvailable) > 0,
     distanceLabel: card.querySelector('[data-parking-distance]'),
+    approximatePosition: card.hasAttribute('data-approximate-position'),
     position: card.hasAttribute('data-lat')
       ? { lat: Number(card.dataset.lat), lng: Number(card.dataset.lng) }
       : null,
@@ -96,7 +97,8 @@
     const ranked = mapped.map(location => ({ location, distance: distanceInKm(userPosition, location.position) }));
     ranked.sort((first, second) => first.distance - second.distance);
     for (const { location, distance } of ranked) {
-      location.distanceLabel.textContent = translate('{distance} km away').replace('{distance}', format.format(distance));
+      const distanceMessage = location.approximatePosition ? 'About {distance} km away' : '{distance} km away';
+      location.distanceLabel.textContent = translate(distanceMessage).replace('{distance}', format.format(distance));
       location.distanceLabel.hidden = false;
       locationList.append(location.card);
     }
@@ -187,6 +189,11 @@
     brand.className = 'find-parking-map-booking-title';
     brand.textContent = 'MyPark';
     booking.append(brand);
+    if (location.approximatePosition) {
+      const note = document.createElement('small');
+      note.textContent = translate('Approximate location');
+      booking.append(note);
+    }
     if (location.photoUrl) {
       const photo = document.createElement('img');
       photo.className = 'find-parking-map-photo';
@@ -195,12 +202,6 @@
       photo.addEventListener('error', () => { photo.hidden = true; }, { once: true });
       photo.src = location.photoUrl;
       booking.append(photo);
-      if (location.photoGenerated) {
-        const caption = document.createElement('small');
-        caption.className = 'parking-photo-caption';
-        caption.textContent = translate('AI illustration');
-        booking.append(caption);
-      }
     }
     const availability = location.availability.cloneNode(true);
     const link = location.bookingLink?.cloneNode(true);
@@ -521,7 +522,7 @@
   function addLocationMarker(location) {
     location.marker = new google.maps.marker.AdvancedMarkerElement({
       position: location.position,
-      title: location.title,
+      title: location.approximatePosition ? `${location.title} · ${translate('Approximate location')}` : location.title,
       gmpClickable: true,
     });
     location.marker.addEventListener('gmp-click', () => {

@@ -3,6 +3,17 @@
 require_once __DIR__ . '/parking-capacity.php';
 require_once __DIR__ . '/parking-location-photo.php';
 
+function parking_map_position(array $lot): ?array {
+    foreach (['', 'approximate_'] as $prefix) {
+        $lat = filter_var($lot[$prefix . 'lat'] ?? null, FILTER_VALIDATE_FLOAT);
+        $lng = filter_var($lot[$prefix . 'lng'] ?? null, FILTER_VALIDATE_FLOAT);
+        if ($lat !== false && $lng !== false && abs($lat) <= 90 && abs($lng) <= 180) {
+            return ['lat' => $lat, 'lng' => $lng, 'approximate' => $prefix !== ''];
+        }
+    }
+    return null;
+}
+
 function parking_google_place_id(array $lot): string {
     if (array_key_exists('google_place_id', $lot)) return (string)$lot['google_place_id'];
 
@@ -19,7 +30,7 @@ function parking_google_place_id(array $lot): string {
 function parking_availability_catalog_version(array $lots): string {
     $catalog = array_map(static fn(array $lot): array => [
         $lot['id'], $lot['name'], $lot['city'] ?? '', $lot['state'] ?? '', $lot['address'] ?? '',
-        $lot['lat'] ?? null, $lot['lng'] ?? null,
+        parking_map_position($lot),
         parking_lot_zone($lot), isset($lot['parking_layout']['background']),
         parking_location_map_photo_url($lot),
     ], $lots);
@@ -35,15 +46,14 @@ function parking_availability_catalog(array $lots, array $bookings, bool $includ
         $capacity = parking_lot_capacity($lot);
         $bays = parking_bay_counts($lot, $occupiedByLot[$id] ?? []);
         $occupied = array_sum(array_column($bays, 'occupied'));
-        $lat = filter_var($lot['lat'] ?? null, FILTER_VALIDATE_FLOAT);
-        $lng = filter_var($lot['lng'] ?? null, FILTER_VALIDATE_FLOAT);
-        $position = $lat !== false && $lng !== false && abs($lat) <= 90 && abs($lng) <= 180
-            ? ['lat' => $lat, 'lng' => $lng] : null;
+        $mapPosition = parking_map_position($lot);
         $location = [
             'id' => $id,
             'name' => (string)$lot['name'],
             'city' => (string)($lot['city'] ?? ''),
-            'position' => $position,
+            'state' => (string)($lot['state'] ?? ''),
+            'position' => $mapPosition === null ? null : ['lat' => $mapPosition['lat'], 'lng' => $mapPosition['lng']],
+            'position_approximate' => $mapPosition['approximate'] ?? false,
             'zone' => parking_lot_zone($lot),
             'capacity' => $capacity,
             'occupied' => $occupied,

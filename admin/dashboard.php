@@ -191,6 +191,13 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
             <?= te('Select a marker or location, then choose View parking sessions.') ?>
             <?= te($isSuperAdmin ? 'Updates every minute while this page is open.' : 'Updates every 20 seconds while this page is open.') ?>
           </p>
+          <?php if ($mapsApiKey !== ''): ?>
+            <p class="ops-caption">
+              <?= te('Some pins show approximate locations.') ?>
+              <a href="https://www.geonames.org/">GeoNames</a> ·
+              <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+            </p>
+          <?php endif; ?>
         </div>
         <a class="btn btn-secondary" href="admin/reservations.php" data-reservations-link><?= te('View parking sessions') ?></a>
       </div>
@@ -202,7 +209,7 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
           <label class="ops-availability-search" hidden>
             <span class="validation-sr-only"><?= te('Search parking locations') ?></span>
             <input type="search" data-availability-search maxlength="120" autocomplete="off"
-                   placeholder="<?= te('Search city or parking lot') ?>" aria-controls="parking-availability-locations">
+                   placeholder="<?= te('Search name, city or state') ?>" aria-controls="parking-availability-locations">
           </label>
           <p class="validation-sr-only" data-availability-search-status role="status"></p>
           <ul class="ops-availability-list" id="parking-availability-locations" data-availability-locations

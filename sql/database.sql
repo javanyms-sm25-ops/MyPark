@@ -104,6 +104,8 @@ CREATE TABLE IF NOT EXISTS parking_locations (
     `address` MEDIUMTEXT NULL,
     `lat` DOUBLE NULL,
     `lng` DOUBLE NULL,
+    `approximate_lat` DOUBLE NULL,
+    `approximate_lng` DOUBLE NULL,
     `capacity` BIGINT NULL,
     `oku_capacity` BIGINT NULL,
     `rate` DECIMAL(12,2) NULL,
@@ -118,7 +120,10 @@ CREATE TABLE IF NOT EXISTS parking_locations (
     FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-ALTER TABLE parking_locations ADD COLUMN IF NOT EXISTS `state` VARCHAR(64) NULL AFTER city;
+ALTER TABLE parking_locations
+    ADD COLUMN IF NOT EXISTS `state` VARCHAR(64) NULL AFTER city,
+    ADD COLUMN IF NOT EXISTS `approximate_lat` DOUBLE NULL AFTER lng,
+    ADD COLUMN IF NOT EXISTS `approximate_lng` DOUBLE NULL AFTER approximate_lat;
 
 CREATE TABLE IF NOT EXISTS parking_location_photo_parts (
     workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -683,6 +688,9 @@ WHERE NOT EXISTS (SELECT 1 FROM users WHERE workspace_id = 'shared')
     AND @mypark_legacy_users = 0;
 
 -- Malaysia parking catalog supplied for MyPark, plus two original Sabah locations.
+-- Approximate area points use GeoNames (CC BY 4.0, https://www.geonames.org/export/),
+-- OpenStreetMap contributors (https://www.openstreetmap.org/copyright), and
+-- MyGeoName (https://mygeoname.mygeoportal.gov.my/).
 CREATE TEMPORARY TABLE mypark_parking_seed (
     list_no INT UNSIGNED PRIMARY KEY,
     name VARCHAR(128) NOT NULL UNIQUE,
@@ -691,124 +699,126 @@ CREATE TEMPORARY TABLE mypark_parking_seed (
     address VARCHAR(255) NULL,
     lat DOUBLE NULL,
     lng DOUBLE NULL,
+    approximate_lat DOUBLE NULL,
+    approximate_lng DOUBLE NULL,
     capacity BIGINT NULL,
     oku_capacity BIGINT NULL,
     rate DECIMAL(12,2) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO mypark_parking_seed (list_no, name, state) VALUES
-    (1, 'Kota Kinabalu Waterfront', 'Sabah'),
-    (2, 'Sandakan Central Parking', 'Sabah'),
-    (3, 'Tawau Town Centre', 'Sabah'),
-    (4, 'Gaya Street Parking', 'Sabah'),
-    (5, 'Likas Bay Parking', 'Sabah'),
-    (6, 'Damai Commercial Parking', 'Sabah'),
-    (7, 'Inanam Town Parking', 'Sabah'),
-    (8, 'Putatan Central Parking', 'Sabah'),
-    (9, 'Donggongon Plaza Parking', 'Sabah'),
-    (10, 'Tuaran Market Parking', 'Sabah'),
-    (11, 'Kota Belud Town Parking', 'Sabah'),
-    (12, 'Kudat Harbour Parking', 'Sabah'),
-    (13, 'Ranau Central Parking', 'Sabah'),
-    (14, 'Keningau Commercial Parking', 'Sabah'),
-    (15, 'Lahad Datu Town Parking', 'Sabah'),
-    (16, 'Kuching Waterfront Parking', 'Sarawak'),
-    (17, 'Padungan Commercial Parking', 'Sarawak'),
-    (18, 'Pending Central Parking', 'Sarawak'),
-    (19, 'Petra Jaya Parking', 'Sarawak'),
-    (20, 'Miri Marina Parking', 'Sarawak'),
-    (21, 'Miri Town Parking', 'Sarawak'),
-    (22, 'Sibu Riverside Parking', 'Sarawak'),
-    (23, 'Bintulu Central Parking', 'Sarawak'),
-    (24, 'Kapit Town Parking', 'Sarawak'),
-    (25, 'Sri Aman Market Parking', 'Sarawak'),
-    (26, 'Bukit Bintang Central Parking', 'Kuala Lumpur'),
-    (27, 'KLCC District Parking', 'Kuala Lumpur'),
-    (28, 'Chinatown Parking', 'Kuala Lumpur'),
-    (29, 'Brickfields Central Parking', 'Kuala Lumpur'),
-    (30, 'Bangsar Commercial Parking', 'Kuala Lumpur'),
-    (31, 'Mont Kiara Parking', 'Kuala Lumpur'),
-    (32, 'Setapak Town Parking', 'Kuala Lumpur'),
-    (33, 'Taman Connaught Parking', 'Kuala Lumpur'),
-    (34, 'Wangsa Maju Parking', 'Kuala Lumpur'),
-    (35, 'Kepong Central Parking', 'Kuala Lumpur'),
-    (36, 'Shah Alam Central Parking', 'Selangor'),
-    (37, 'Setia Alam Commercial Parking', 'Selangor'),
-    (38, 'Petaling Jaya Central Parking', 'Selangor'),
-    (39, 'Kelana Jaya Parking', 'Selangor'),
-    (40, 'Damansara Utama Parking', 'Selangor'),
-    (41, 'Bandar Sunway Parking', 'Selangor'),
-    (42, 'Subang Jaya SS15 Parking', 'Selangor'),
-    (43, 'Puchong Commercial Parking', 'Selangor'),
-    (44, 'Klang Town Parking', 'Selangor'),
-    (45, 'Kajang Central Parking', 'Selangor'),
-    (46, 'Bangi Commercial Parking', 'Selangor'),
-    (47, 'Cyberjaya Central Parking', 'Selangor'),
-    (48, 'Rawang Town Parking', 'Selangor'),
-    (49, 'Ampang Commercial Parking', 'Selangor'),
-    (50, 'Johor Bahru Central Parking', 'Johor'),
-    (51, 'Taman Sentosa Parking', 'Johor'),
-    (52, 'Mount Austin Parking', 'Johor'),
-    (53, 'Bukit Indah Commercial Parking', 'Johor'),
-    (54, 'Puteri Harbour Parking', 'Johor'),
-    (55, 'Skudai Town Parking', 'Johor'),
-    (56, 'Kulai Central Parking', 'Johor'),
-    (57, 'Batu Pahat Commercial Parking', 'Johor'),
-    (58, 'Muar Riverside Parking', 'Johor'),
-    (59, 'Kluang Central Parking', 'Johor'),
-    (60, 'George Town Heritage Parking', 'Penang'),
-    (61, 'Gurney Drive Parking', 'Penang'),
-    (62, 'Pulau Tikus Commercial Parking', 'Penang'),
-    (63, 'Air Itam Central Parking', 'Penang'),
-    (64, 'Bayan Baru Parking', 'Penang'),
-    (65, 'Butterworth Central Parking', 'Penang'),
-    (66, 'Bukit Mertajam Parking', 'Penang'),
-    (67, 'Batu Kawan Commercial Parking', 'Penang'),
-    (68, 'Ipoh Old Town Parking', 'Perak'),
-    (69, 'Ipoh New Town Parking', 'Perak'),
-    (70, 'Meru Raya Parking', 'Perak'),
-    (71, 'Taiping Central Parking', 'Perak'),
-    (72, 'Teluk Intan Riverside Parking', 'Perak'),
-    (73, 'Manjung Commercial Parking', 'Perak'),
-    (74, 'Kuala Kangsar Town Parking', 'Perak'),
-    (75, 'Alor Setar Central Parking', 'Kedah'),
-    (76, 'Sungai Petani Commercial Parking', 'Kedah'),
-    (77, 'Kulim Central Parking', 'Kedah'),
-    (78, 'Kuah Waterfront Parking', 'Kedah'),
-    (79, 'Changlun Town Parking', 'Kedah'),
-    (80, 'Kota Bharu Central Parking', 'Kelantan'),
-    (81, 'Wakaf Che Yeh Parking', 'Kelantan'),
-    (82, 'Pasir Mas Town Parking', 'Kelantan'),
-    (83, 'Tanah Merah Commercial Parking', 'Kelantan'),
-    (84, 'Kuala Terengganu Waterfront Parking', 'Terengganu'),
-    (85, 'Gong Badak Parking', 'Terengganu'),
-    (86, 'Dungun Central Parking', 'Terengganu'),
-    (87, 'Chukai Commercial Parking', 'Terengganu'),
-    (88, 'Kuantan Riverside Parking', 'Pahang'),
-    (89, 'Indera Mahkota Parking', 'Pahang'),
-    (90, 'Temerloh Central Parking', 'Pahang'),
-    (91, 'Bentong Town Parking', 'Pahang'),
-    (92, 'Tanah Rata Parking', 'Pahang'),
-    (93, 'Seremban Central Parking', 'Negeri Sembilan'),
-    (94, 'Seremban 2 Commercial Parking', 'Negeri Sembilan'),
-    (95, 'Port Dickson Waterfront Parking', 'Negeri Sembilan'),
-    (96, 'Melaka Heritage Parking', 'Melaka'),
-    (97, 'Ayer Keroh Commercial Parking', 'Melaka'),
-    (98, 'Kangar Central Parking', 'Perlis'),
-    (99, 'Presint 15 Commercial Parking', 'Putrajaya'),
-    (100, 'Labuan Waterfront Parking', 'Labuan'),
-    (101, 'Tawau Tanjung Market', 'Sabah'),
-    (102, 'TAR UMT Sabah', 'Sabah');
+INSERT INTO mypark_parking_seed (list_no, name, state, lat, lng, approximate_lat, approximate_lng) VALUES
+    (1, 'Kota Kinabalu Waterfront', 'Sabah', 5.9804, 116.0735, NULL, NULL),
+    (2, 'Sandakan Central Parking', 'Sabah', 5.8402, 118.1179, NULL, NULL),
+    (3, 'Tawau Town Centre', 'Sabah', NULL, NULL, 4.24482, 117.89115),
+    (4, 'Gaya Street Parking', 'Sabah', NULL, NULL, 5.98503, 116.07785),
+    (5, 'Likas Bay Parking', 'Sabah', NULL, NULL, 5.99349, 116.10197),
+    (6, 'Damai Commercial Parking', 'Sabah', NULL, NULL, 5.96233, 116.08984),
+    (7, 'Inanam Town Parking', 'Sabah', NULL, NULL, 5.99220, 116.13210),
+    (8, 'Putatan Central Parking', 'Sabah', NULL, NULL, 5.92580, 116.06094),
+    (9, 'Donggongon Plaza Parking', 'Sabah', NULL, NULL, 5.90702, 116.10146),
+    (10, 'Tuaran Market Parking', 'Sabah', NULL, NULL, 6.17740, 116.23140),
+    (11, 'Kota Belud Town Parking', 'Sabah', NULL, NULL, 6.35100, 116.43050),
+    (12, 'Kudat Harbour Parking', 'Sabah', NULL, NULL, 6.88732, 116.82364),
+    (13, 'Ranau Central Parking', 'Sabah', NULL, NULL, 5.95380, 116.66410),
+    (14, 'Keningau Commercial Parking', 'Sabah', NULL, NULL, 5.33780, 116.16020),
+    (15, 'Lahad Datu Town Parking', 'Sabah', NULL, NULL, 5.02298, 118.32897),
+    (16, 'Kuching Waterfront Parking', 'Sarawak', NULL, NULL, 1.55912, 110.34810),
+    (17, 'Padungan Commercial Parking', 'Sarawak', NULL, NULL, 1.55352, 110.35869),
+    (18, 'Pending Central Parking', 'Sarawak', NULL, NULL, 1.55000, 110.38333),
+    (19, 'Petra Jaya Parking', 'Sarawak', NULL, NULL, 1.57158, 110.35120),
+    (20, 'Miri Marina Parking', 'Sarawak', NULL, NULL, 4.38403, 113.97036),
+    (21, 'Miri Town Parking', 'Sarawak', NULL, NULL, 4.39928, 113.99163),
+    (22, 'Sibu Riverside Parking', 'Sarawak', NULL, NULL, 2.28492, 111.83076),
+    (23, 'Bintulu Central Parking', 'Sarawak', NULL, NULL, 3.17043, 113.04046),
+    (24, 'Kapit Town Parking', 'Sarawak', NULL, NULL, 1.99546, 112.93254),
+    (25, 'Sri Aman Market Parking', 'Sarawak', NULL, NULL, 1.24722, 111.45278),
+    (26, 'Bukit Bintang Central Parking', 'Kuala Lumpur', NULL, NULL, 3.14657, 101.71023),
+    (27, 'KLCC District Parking', 'Kuala Lumpur', NULL, NULL, 3.15776, 101.71166),
+    (28, 'Chinatown Parking', 'Kuala Lumpur', NULL, NULL, 3.14335, 101.69774),
+    (29, 'Brickfields Central Parking', 'Kuala Lumpur', NULL, NULL, 3.12966, 101.68424),
+    (30, 'Bangsar Commercial Parking', 'Kuala Lumpur', NULL, NULL, 3.12945, 101.67004),
+    (31, 'Mont Kiara Parking', 'Kuala Lumpur', NULL, NULL, 3.16866, 101.65076),
+    (32, 'Setapak Town Parking', 'Kuala Lumpur', NULL, NULL, 3.20700, 101.72700),
+    (33, 'Taman Connaught Parking', 'Kuala Lumpur', NULL, NULL, 3.08323, 101.73534),
+    (34, 'Wangsa Maju Parking', 'Kuala Lumpur', NULL, NULL, 3.20056, 101.73972),
+    (35, 'Kepong Central Parking', 'Kuala Lumpur', NULL, NULL, 3.21398, 101.64018),
+    (36, 'Shah Alam Central Parking', 'Selangor', NULL, NULL, 3.08507, 101.53281),
+    (37, 'Setia Alam Commercial Parking', 'Selangor', NULL, NULL, 3.10155, 101.45565),
+    (38, 'Petaling Jaya Central Parking', 'Selangor', NULL, NULL, 3.10726, 101.60671),
+    (39, 'Kelana Jaya Parking', 'Selangor', NULL, NULL, 3.10390, 101.59674),
+    (40, 'Damansara Utama Parking', 'Selangor', NULL, NULL, 3.13472, 101.62314),
+    (41, 'Bandar Sunway Parking', 'Selangor', NULL, NULL, 3.06930, 101.60740),
+    (42, 'Subang Jaya SS15 Parking', 'Selangor', NULL, NULL, 3.07858, 101.58950),
+    (43, 'Puchong Commercial Parking', 'Selangor', NULL, NULL, 3.00000, 101.61667),
+    (44, 'Klang Town Parking', 'Selangor', NULL, NULL, 3.03667, 101.44333),
+    (45, 'Kajang Central Parking', 'Selangor', NULL, NULL, 2.99424, 101.78875),
+    (46, 'Bangi Commercial Parking', 'Selangor', NULL, NULL, 2.94510, 101.77350),
+    (47, 'Cyberjaya Central Parking', 'Selangor', NULL, NULL, 2.92281, 101.65718),
+    (48, 'Rawang Town Parking', 'Selangor', NULL, NULL, 3.32130, 101.57670),
+    (49, 'Ampang Commercial Parking', 'Selangor', NULL, NULL, 3.15000, 101.76667),
+    (50, 'Johor Bahru Central Parking', 'Johor', NULL, NULL, 1.46550, 103.75780),
+    (51, 'Taman Sentosa Parking', 'Johor', NULL, NULL, 1.49420, 103.77730),
+    (52, 'Mount Austin Parking', 'Johor', NULL, NULL, 1.56090, 103.78200),
+    (53, 'Bukit Indah Commercial Parking', 'Johor', NULL, NULL, 1.47999, 103.65959),
+    (54, 'Puteri Harbour Parking', 'Johor', NULL, NULL, 1.41662, 103.65839),
+    (55, 'Skudai Town Parking', 'Johor', NULL, NULL, 1.53741, 103.65779),
+    (56, 'Kulai Central Parking', 'Johor', NULL, NULL, 1.65610, 103.60320),
+    (57, 'Batu Pahat Commercial Parking', 'Johor', NULL, NULL, 1.85480, 102.93250),
+    (58, 'Muar Riverside Parking', 'Johor', NULL, NULL, 2.04420, 102.56890),
+    (59, 'Kluang Central Parking', 'Johor', NULL, NULL, 2.03046, 103.31689),
+    (60, 'George Town Heritage Parking', 'Penang', NULL, NULL, 5.41574, 100.33428),
+    (61, 'Gurney Drive Parking', 'Penang', NULL, NULL, 5.43944, 100.30917),
+    (62, 'Pulau Tikus Commercial Parking', 'Penang', NULL, NULL, 5.43108, 100.31259),
+    (63, 'Air Itam Central Parking', 'Penang', NULL, NULL, 5.40158, 100.27815),
+    (64, 'Bayan Baru Parking', 'Penang', NULL, NULL, 5.32577, 100.28557),
+    (65, 'Butterworth Central Parking', 'Penang', NULL, NULL, 5.39910, 100.36382),
+    (66, 'Bukit Mertajam Parking', 'Penang', NULL, NULL, 5.36301, 100.46670),
+    (67, 'Batu Kawan Commercial Parking', 'Penang', NULL, NULL, 5.25822, 100.42876),
+    (68, 'Ipoh Old Town Parking', 'Perak', NULL, NULL, 4.59634, 101.07793),
+    (69, 'Ipoh New Town Parking', 'Perak', NULL, NULL, 4.59419, 101.08414),
+    (70, 'Meru Raya Parking', 'Perak', NULL, NULL, 4.67028, 101.07194),
+    (71, 'Taiping Central Parking', 'Perak', NULL, NULL, 4.85213, 100.74190),
+    (72, 'Teluk Intan Riverside Parking', 'Perak', NULL, NULL, 4.02219, 101.02083),
+    (73, 'Manjung Commercial Parking', 'Perak', NULL, NULL, 4.19870, 100.67000),
+    (74, 'Kuala Kangsar Town Parking', 'Perak', NULL, NULL, 4.77541, 100.94203),
+    (75, 'Alor Setar Central Parking', 'Kedah', NULL, NULL, 6.12104, 100.36014),
+    (76, 'Sungai Petani Commercial Parking', 'Kedah', NULL, NULL, 5.64700, 100.48772),
+    (77, 'Kulim Central Parking', 'Kedah', NULL, NULL, 5.36499, 100.56177),
+    (78, 'Kuah Waterfront Parking', 'Kedah', NULL, NULL, 6.32649, 99.84320),
+    (79, 'Changlun Town Parking', 'Kedah', NULL, NULL, 6.43422, 100.43133),
+    (80, 'Kota Bharu Central Parking', 'Kelantan', NULL, NULL, 6.12361, 102.24333),
+    (81, 'Wakaf Che Yeh Parking', 'Kelantan', NULL, NULL, 6.08696, 102.23773),
+    (82, 'Pasir Mas Town Parking', 'Kelantan', NULL, NULL, 6.04934, 102.13987),
+    (83, 'Tanah Merah Commercial Parking', 'Kelantan', NULL, NULL, 5.80000, 102.15000),
+    (84, 'Kuala Terengganu Waterfront Parking', 'Terengganu', NULL, NULL, 5.33020, 103.14080),
+    (85, 'Gong Badak Parking', 'Terengganu', NULL, NULL, 5.40000, 103.08333),
+    (86, 'Dungun Central Parking', 'Terengganu', NULL, NULL, 4.77500, 103.41620),
+    (87, 'Chukai Commercial Parking', 'Terengganu', NULL, NULL, 4.23270, 103.41520),
+    (88, 'Kuantan Riverside Parking', 'Pahang', NULL, NULL, 3.80659, 103.32899),
+    (89, 'Indera Mahkota Parking', 'Pahang', NULL, NULL, 3.83544, 103.29633),
+    (90, 'Temerloh Central Parking', 'Pahang', NULL, NULL, 3.45060, 102.41760),
+    (91, 'Bentong Town Parking', 'Pahang', NULL, NULL, 3.52229, 101.90866),
+    (92, 'Tanah Rata Parking', 'Pahang', NULL, NULL, 4.46361, 101.37630),
+    (93, 'Seremban Central Parking', 'Negeri Sembilan', NULL, NULL, 2.72970, 101.93810),
+    (94, 'Seremban 2 Commercial Parking', 'Negeri Sembilan', NULL, NULL, 2.68982, 101.90766),
+    (95, 'Port Dickson Waterfront Parking', 'Negeri Sembilan', NULL, NULL, 2.52462, 101.79651),
+    (96, 'Melaka Heritage Parking', 'Melaka', NULL, NULL, 2.19672, 102.24653),
+    (97, 'Ayer Keroh Commercial Parking', 'Melaka', NULL, NULL, 2.26540, 102.28010),
+    (98, 'Kangar Central Parking', 'Perlis', NULL, NULL, 6.44140, 100.19862),
+    (99, 'Presint 15 Commercial Parking', 'Putrajaya', NULL, NULL, 2.93756, 101.71502),
+    (100, 'Labuan Waterfront Parking', 'Labuan', NULL, NULL, 5.27582, 115.24510),
+    (101, 'Tawau Tanjung Market', 'Sabah', 4.2434983, 117.8847606, NULL, NULL),
+    (102, 'TAR UMT Sabah', 'Sabah', 6.02849, 116.12928, NULL, NULL);
 
 -- Preserve existing MyPark settings for the four original locations on fresh imports.
 UPDATE mypark_parking_seed SET city = 'Kota Kinabalu', address = 'Jalan Tun Fuad Stephens',
-    lat = 5.9804, lng = 116.0735, capacity = 36, oku_capacity = 1, rate = 1.00 WHERE list_no = 1;
+    capacity = 36, oku_capacity = 1, rate = 1.00 WHERE list_no = 1;
 UPDATE mypark_parking_seed SET city = 'Sandakan', address = 'Bandar Sandakan',
-    lat = 5.8402, lng = 118.1179, capacity = 24, rate = 1.00 WHERE list_no = 2;
+    capacity = 24, rate = 1.00 WHERE list_no = 2;
 UPDATE mypark_parking_seed SET city = 'Tawau', address = 'Jalan Dunlop, Bandar Tawau, 91000',
-    lat = 4.2434983, lng = 117.8847606, capacity = 30, rate = 1.00 WHERE list_no = 101;
+    capacity = 30, rate = 1.00 WHERE list_no = 101;
 UPDATE mypark_parking_seed SET city = 'Kota Kinabalu', address = 'No. 1, Jalan Alamesra, Alamesra, 88450',
-    lat = 6.02849, lng = 116.12928, capacity = 1, rate = 1.00 WHERE list_no = 102;
+    capacity = 1, rate = 1.00 WHERE list_no = 102;
 
 -- Archive generated demo locations, keeping IDs and history.
 UPDATE parking_locations AS lot
@@ -840,13 +850,23 @@ JOIN mypark_parking_seed AS seed ON seed.name = lot.name
 SET lot.state = seed.state
 WHERE @mypark_legacy_lots = 0 AND lot.workspace_id = 'shared' AND lot.state IS NULL AND lot.deleted_at IS NULL;
 
+-- Backfill missing reference positions on existing active catalog rows.
+UPDATE parking_locations AS lot
+JOIN mypark_parking_seed AS seed ON seed.name = lot.name AND seed.state = lot.state
+SET lot.approximate_lat = seed.approximate_lat, lot.approximate_lng = seed.approximate_lng
+WHERE @mypark_legacy_lots = 0 AND lot.workspace_id = 'shared' AND lot.deleted_at IS NULL
+    AND lot.approximate_lat IS NULL AND lot.approximate_lng IS NULL
+    AND seed.approximate_lat IS NOT NULL;
+
 SELECT COALESCE(MAX(location_id), 0), COALESCE(MAX(position) + 1, 0)
 INTO @mypark_location_id_base, @mypark_location_position_base
 FROM parking_locations WHERE workspace_id = 'shared';
 
-INSERT INTO parking_locations (location_id, name, state, city, address, lat, lng, capacity, oku_capacity, rate, workspace_id, position)
+INSERT INTO parking_locations (location_id, name, state, city, address, lat, lng,
+    approximate_lat, approximate_lng, capacity, oku_capacity, rate, workspace_id, position)
 SELECT @mypark_location_id_base + seed.list_no, seed.name, seed.state, seed.city, seed.address,
-    seed.lat, seed.lng, seed.capacity, seed.oku_capacity, seed.rate, 'shared', @mypark_location_position_base + seed.list_no - 1
+    seed.lat, seed.lng, seed.approximate_lat, seed.approximate_lng, seed.capacity, seed.oku_capacity,
+    seed.rate, 'shared', @mypark_location_position_base + seed.list_no - 1
 FROM mypark_parking_seed AS seed
 WHERE @mypark_legacy_lots = 0 AND NOT EXISTS (
     SELECT 1 FROM parking_locations AS lot WHERE lot.workspace_id = 'shared' AND lot.name = seed.name

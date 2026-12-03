@@ -15,7 +15,10 @@ try {
     foreach (['users', 'user_photo_parts', ...$tables, 'parking_location_photo_parts', 'oku_proof_photos', 'payment_records'] as $table) {
         $db->exec(mypark_schema_table($schema, $table));
     }
-    $db->exec('ALTER TABLE parking_locations ADD COLUMN IF NOT EXISTS `state` VARCHAR(64) NULL AFTER city');
+    $db->exec('ALTER TABLE parking_locations
+        ADD COLUMN IF NOT EXISTS `state` VARCHAR(64) NULL AFTER city,
+        ADD COLUMN IF NOT EXISTS `approximate_lat` DOUBLE NULL AFTER lng,
+        ADD COLUMN IF NOT EXISTS `approximate_lng` DOUBLE NULL AFTER approximate_lat');
     preg_match_all('/^CREATE TRIGGER IF NOT EXISTS payment_records_(?:no_update|no_delete)\b[^;]+;/m', $schema, $guards);
     if (count($guards[0]) !== 2) throw new RuntimeException('Missing payment history protections.');
     foreach ($guards[0] as $trigger) $db->exec($trigger);

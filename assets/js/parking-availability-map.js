@@ -58,7 +58,8 @@
     function locationTitle(location) {
       const title = element('span', 'ops-availability-title');
       title.append(element('strong', 'ops-availability-name', location.name));
-      if (location.city) title.append(element('span', 'ops-availability-city', location.city));
+      const area = [location.city, location.state].filter(Boolean).join(' · ');
+      if (area) title.append(element('span', 'ops-availability-city', area));
       return title;
     }
 
@@ -66,10 +67,7 @@
       const content = element('span', 'ops-availability-details');
       if (compact) {
         content.classList.add('ops-availability-details--popup');
-        if (photo) {
-          content.append(photo);
-          if (location.photo_generated) content.append(element('small', 'parking-photo-caption', translate('AI illustration')));
-        }
+        if (photo) content.append(photo);
       } else {
         content.append(locationTitle(location));
       }
@@ -82,6 +80,8 @@
       }
       if (!location.position) {
         content.append(element('span', 'ops-availability-note', translate('Map position unavailable')));
+      } else if (compact && location.position_approximate) {
+        content.append(element('span', 'ops-availability-note', translate('Approximate location')));
       }
       return content;
     }
@@ -188,16 +188,17 @@
       const nextPositions = JSON.stringify(plotted.map(location => [location.id, location.position]));
       for (const location of plotted) {
         const id = String(location.id);
-        if (markers.has(id)) {
-          const marker = markers.get(id);
-          if (nextPositions !== positionsKey) marker.position = location.position;
-          marker.title = location.name;
+        const existingMarker = markers.get(id);
+        const title = location.position_approximate ? `${location.name} · ${translate('Approximate location')}` : location.name;
+        if (existingMarker) {
+          if (nextPositions !== positionsKey) existingMarker.position = location.position;
+          existingMarker.title = title;
           continue;
         }
         const marker = new maps.marker.AdvancedMarkerElement({
           map,
           position: location.position,
-          title: location.name,
+          title,
           gmpClickable: true,
           zIndex: id === selectedId ? 2 : 1
         });
@@ -282,11 +283,11 @@
 
     function renderMap() {
       if (section.dataset.mapEnabled !== 'true') return;
-      const first = [...locations.values()].find(location => location.position);
+      const first = [...visibleLocations.values()].find(location => location.position);
       if (!first) {
         if (mapState === 'ready') updateMarkers();
         setMapVisible(false);
-        showMapMessage(locations.size ? 'No parking locations have map coordinates.' : '');
+        showMapMessage(visibleLocations.size ? 'No parking locations have map coordinates.' : '');
       } else if (!section.dataset.mapsKey) {
         showMapMessage('Google Maps needs an API key. Use the location list below.');
       } else if (mapState === 'idle') {
@@ -302,7 +303,7 @@
       const normalize = text => text.normalize('NFKC').toLocaleLowerCase().trim();
       const query = normalize(search.value);
       visibleLocations = query ? new Map([...locations].filter(([, location]) =>
-        location.capacity > 0 && normalize(location.name + ' ' + location.city).includes(query)
+        normalize([location.name, location.city, location.state].filter(Boolean).join(' ')).includes(query)
       )) : locations;
       renderLocations(query);
       renderMap();

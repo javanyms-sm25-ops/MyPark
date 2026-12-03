@@ -41,8 +41,14 @@ Tawau Tanjung Market and TAR UMT Sabah.
 Reimport database.sql to add the catalog to an existing database. The import
 archives the older sample locations by their original signatures when they have
 no active session or pending bay hold. Matching and custom locations keep their
-IDs and settings. New listings without map coordinates or bay counts show as
-directory entries until those details are configured.
+IDs and settings. Listings without bay counts show unknown availability.
+The catalog and all 102 map positions are seeded by sql/database.sql.
+The parking_locations table stores approximate_lat and approximate_lng separately
+from lat and lng. Map views label reference pins as approximate and give priority
+to saved lat/lng coordinates.
+Reference geodata includes GeoNames (CC BY 4.0, https://www.geonames.org/export/),
+OpenStreetMap contributors (https://www.openstreetmap.org/copyright), and
+Malaysia's MyGeoName gazetteer (https://mygeoname.mygeoportal.gov.my/).
 The first website request can migrate its workspace after the tables exist.
 When sharing the project, keep each machine's config/*.local.php files,
 repository metadata, and the legacy SQLite archive outside the shared website.
@@ -172,8 +178,8 @@ return [
 ];
 
 Google setup: https://developers.google.com/maps/documentation/javascript/get-api-key
-The location list works without the key. Locations need valid lat/lng values
-to appear as map markers.
+The location list works without the key. Map markers use the saved coordinates
+or the approximate area coordinates included in the SQL catalog.
 
 Parking rates, zones and availability come from MyPark. The footer optionally
 reads the support email from the MYPARK_SUPPORT_EMAIL environment variable.

@@ -225,7 +225,6 @@ head('MyPark', 'member-home');
         <button type="button" class="heart" data-wish="<?= e($lot['id']) ?>" aria-pressed="false" hidden
                 aria-label="<?= te('Favourite {location}', ['location' => $lot['name']]) ?>">♡</button>
       </div>
-      <?php if (parking_location_photo_is_generated($photo)): ?><small class="parking-photo-caption"><?= te('AI illustration') ?></small><?php endif; ?>
       <h3><?= e($lot['name']) ?></h3>
       <?php if ($addressParts): ?><p><?= e(implode(' · ', $addressParts)) ?></p><?php endif; ?>
       <?php $bays = parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []); ?>
