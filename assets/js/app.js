@@ -256,26 +256,24 @@
     }
   }
 
-  const driverMore = document.querySelector('[data-driver-more]');
-  if (driverMore) {
-    enableDesktopHover(driverMore, 700);
-    const trigger = driverMore.querySelector('summary');
-    const languageMenu = driverMore.querySelector('[data-language-switcher]');
+  const driverPassMenu = document.querySelector('[data-driver-pass-menu]');
+  if (driverPassMenu) {
+    enableDesktopHover(driverPassMenu, 700);
+    const trigger = driverPassMenu.querySelector('summary');
+    const languageMenu = driverPassMenu.closest('.driver-header').querySelector('[data-language-switcher]');
+    if (languageMenu) enableDesktopHover(languageMenu, 700);
 
-    driverMore.addEventListener('toggle', () => {
-      if (!driverMore.open) languageMenu.open = false;
+    driverPassMenu.addEventListener('focusout', event => {
+      if (event.relatedTarget && !driverPassMenu.contains(event.relatedTarget)) driverPassMenu.open = false;
     });
-    driverMore.addEventListener('focusout', event => {
-      if (event.relatedTarget && !driverMore.contains(event.relatedTarget)) driverMore.open = false;
-    });
-    driverMore.addEventListener('keydown', event => {
-      if (event.defaultPrevented || event.key !== 'Escape' || !driverMore.open) return;
+    driverPassMenu.addEventListener('keydown', event => {
+      if (event.defaultPrevented || event.key !== 'Escape' || !driverPassMenu.open) return;
       event.preventDefault();
-      driverMore.open = false;
+      driverPassMenu.open = false;
       trigger.focus();
     });
     document.addEventListener('pointerdown', event => {
-      if (driverMore.open && !driverMore.contains(event.target)) driverMore.open = false;
+      if (driverPassMenu.open && !driverPassMenu.contains(event.target)) driverPassMenu.open = false;
     });
   }
 
@@ -284,7 +282,7 @@
 
   document.querySelectorAll('[data-profile-nav-menu]').forEach(profileMenu => {
     const trigger = profileMenu.querySelector('summary');
-    const compactWidth = driverMore ? 700 : (profileMenu.closest('.staff-topbar') ? 900 : 1120);
+    const compactWidth = driverPassMenu ? 700 : (profileMenu.closest('.staff-topbar') ? 900 : 1120);
     enableDesktopHover(profileMenu, compactWidth);
     profileMenu.addEventListener('focusout', event => {
       if (event.relatedTarget && !profileMenu.contains(event.relatedTarget)) profileMenu.open = false;

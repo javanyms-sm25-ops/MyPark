@@ -136,6 +136,10 @@ head('Find parking');
   <section class="find-parking-map-panel card" aria-labelledby="find-parking-map-heading" hidden>
     <div class="find-parking-map-heading">
       <h2 id="find-parking-map-heading"><?= te('Parking map') ?></h2>
+      <small>
+        <a href="https://www.geonames.org/">GeoNames</a> ·
+        <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+      </small>
       <a class="find-parking-map-back" href="#find-parking-heading"><?= te('Back to results') ?></a>
     </div>
     <template data-map-location-template>
@@ -149,11 +153,6 @@ head('Find parking');
       </section>
     </template>
     <div class="find-parking-map" id="find-parking-map"></div>
-    <p class="find-parking-note">
-      <?= te('Some pins show approximate locations.') ?>
-      <a href="https://www.geonames.org/">GeoNames</a> ·
-      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
-    </p>
   </section>
 
 </div>

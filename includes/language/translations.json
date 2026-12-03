@@ -878,6 +878,7 @@
   "Top up wallet": {"zh-Hans":"钱包充值","ms":"Tambah nilai dompet"},
   "PayPal Sandbox has not been set up on this server.": {"zh-Hans":"此服务器尚未配置 PayPal Sandbox。","ms":"PayPal Sandbox belum disediakan pada pelayan ini."},
   "Custom amount (RM)": {"zh-Hans":"自定义金额（RM）","ms":"Amaun tersuai (RM)"},
+  "Enter RM 1.00 to RM 500.00 (up to 2 decimal places).": {"zh-Hans":"请输入 RM 1.00 至 RM 500.00（最多保留两位小数）。","ms":"Masukkan RM 1.00 hingga RM 500.00 (maksimum 2 tempat perpuluhan)."},
   "Top up now": {"zh-Hans":"立即充值","ms":"Tambah nilai sekarang"},
   "How do I top up my wallet?": {"zh-Hans":"怎么给钱包充值？","ms":"Bagaimana cara menambah nilai dompet saya?"},
   "In Wallet, pick a preset or choose Other amount (RM {min}–{max}), then tap the top-up button.": {"zh-Hans":"在「钱包」选预设金额，或点「其他金额」输入 RM {min}–{max}，再点充值。","ms":"Dalam Dompet, pilih amaun tersedia atau Amaun lain (RM {min}–{max}), kemudian tekan butang tambah nilai."},

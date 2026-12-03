@@ -192,11 +192,10 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
             <?= te($isSuperAdmin ? 'Updates every minute while this page is open.' : 'Updates every 20 seconds while this page is open.') ?>
           </p>
           <?php if ($mapsApiKey !== ''): ?>
-            <p class="ops-caption">
-              <?= te('Some pins show approximate locations.') ?>
+            <small>
               <a href="https://www.geonames.org/">GeoNames</a> ·
               <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
-            </p>
+            </small>
           <?php endif; ?>
         </div>
         <a class="btn btn-secondary" href="admin/reservations.php" data-reservations-link><?= te('View parking sessions') ?></a>
