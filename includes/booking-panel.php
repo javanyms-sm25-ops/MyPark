@@ -34,7 +34,11 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
 <section class="card" id="bookingPanel" aria-labelledby="parking-heading">
   <p><a class="btn btn-secondary" href="find_parking.php"><?= te('Back to parking locations') ?></a></p>
   <h1 id="parking-heading" tabindex="-1"><?= te('Parking details') ?></h1>
-  <p><?= te('Choose when you’ll park, then check the available bays for your stay.') ?></p>
+  <p><?= te('Choose when you’ll park, then check the available bays for your stay.') ?>
+    <?php if (isset($selectedLot['parking_layout']['background'])): ?>
+      <a href="#parking-space-heading"><?= te('View 3D bay map') ?></a>
+    <?php endif; ?>
+  </p>
   <?php if ($topupCredited && !$review): ?>
     <div class="booking-wallet-notice">
       <p role="status"><?= te('Your top-up is in your wallet.') ?></p>

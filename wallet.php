@@ -10,21 +10,10 @@ require_once __DIR__ . '/includes/wallet-rewards.php';
 header('Cache-Control: private, no-store');
 
 $wallet =& wallet();
-$pinError = $rewardError = '';
-$pinContext = [];
-$pinReturnUrl = null;
-if (($_GET['return'] ?? '') === 'parking') {
-    $pinContext = ['return' => 'parking'];
-    $pinReturnUrl = 'parking-details.php?step=review#parkingReview';
-} elseif (($_GET['return'] ?? '') === 'pass') {
-    $pinContext = ['return' => 'pass'];
-    $pinReturnUrl = 'parking-pass.php?review=1';
-} elseif (($_GET['return'] ?? '') === 'compound') {
-    $query = $_GET['q'] ?? '';
-    if (is_string($query) && preg_match('/\A[A-Z0-9][A-Z0-9 -]{0,23}\z/i', $query)) {
-        $pinContext = ['return' => 'compound', 'q' => $query];
-        $pinReturnUrl = 'compound.php?' . http_build_query(['q' => $query]);
-    }
+$rewardError = '';
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['pin'] ?? '') === '1') {
+    header('Location: ' . wallet_pin_settings_url(wallet_pin_payment_context($_GET)), true, 303);
+    exit;
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
@@ -41,23 +30,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             break;
         case 'save_wallet_pin':
-            $account = MyParkData::$records['users'][$_SESSION['mypark_account_key']];
-            try {
-                wallet_pin_save($wallet, $_POST['wallet_pin'] ?? '', $_POST['confirm_pin'] ?? '', $_POST['current_password'] ?? '', $account['password']);
-                flash(['message' => 'Wallet PIN saved.', 'type' => 'success']);
-                header('Location: ' . ($pinReturnUrl ?? 'wallet.php#wallet-pin'), true, 303);
-                exit;
-            } catch (WalletPinException $error) {
-                http_response_code($error->getCode());
-                $pinError = $error->getMessage();
-            }
-            break;
+            // Forward an already-open wallet form to the Profile handler with its POST body.
+            header('Location: ' . wallet_pin_settings_url(wallet_pin_payment_context($_GET)), true, 307);
+            exit;
         default:
             http_response_code(400);
             exit(te('Invalid request fields.'));
     }
 }
-$hasWalletPin = wallet_pin_is_set($wallet);
 $transactions = array_reverse($wallet['transactions']);
 $reward = wallet_reward_status($wallet);
 $rewardProgress = min($reward['available'], WALLET_REWARD_POINTS);
@@ -272,39 +252,5 @@ ajax_table_begin($view);
 <?php ajax_table_end($view); ?>
 </section>
 
-<details class="card wallet-pin-settings" id="wallet-pin" <?= $pinError !== '' || ($_GET['pin'] ?? '') === '1' ? 'open' : '' ?>>
-  <summary class="wallet-pin-settings__summary">
-    <span class="wallet-pin-settings__icon" aria-hidden="true">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
-      </svg>
-    </span>
-    <span class="wallet-pin-settings__title"><?= te($hasWalletPin ? 'Manage wallet PIN' : 'Set up wallet PIN') ?></span>
-    <svg class="wallet-pin-settings__chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="m6 9 6 6 6-6"/>
-    </svg>
-  </summary>
-  <form class="wallet-pin-settings__form" method="post" action="<?= e(wallet_pin_settings_url($pinContext)) ?>">
-    <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
-    <input type="hidden" name="action" value="save_wallet_pin">
-    <p class="wallet-pin-settings__description"><?= te('Use a 6-digit PIN for wallet payments.') ?></p>
-    <?php if ($pinError !== ''): ?><p class="field-feedback" role="alert"><?= te($pinError) ?></p><?php endif; ?>
-    <div class="wallet-pin-fields">
-      <label><?= te('Current password') ?>
-        <input id="wallet-pin-password" name="current_password" type="password" autocomplete="current-password" required>
-      </label>
-      <label class="wallet-pin-field"><?= te($hasWalletPin ? 'New wallet PIN' : '6-digit wallet PIN') ?>
-        <input name="wallet_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
-      </label>
-      <label class="wallet-pin-field"><?= te('Confirm wallet PIN') ?>
-        <input name="confirm_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
-      </label>
-    </div>
-    <div class="wallet-pin-settings__actions">
-      <?php if ($pinReturnUrl !== null): ?><a class="btn btn-secondary" href="<?= e($pinReturnUrl) ?>"><?= te('Back to payment') ?></a><?php endif; ?>
-      <button type="submit"><?= te('Save wallet PIN') ?></button>
-    </div>
-  </form>
-</details>
 </div>
 <?php foot(); ?>

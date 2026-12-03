@@ -1,4 +1,5 @@
 {
+  "View 3D bay map": {"zh-Hans":"查看 3D 车位图","ms":"Lihat peta petak 3D"},
   "Set the bay numbers and trace them on a parking photo. Publish when the preview matches the site.": {"zh-Hans":"先设置车位编号，再沿着停车场图片描绘各车位。预览与现场一致后即可发布。","ms":"Tetapkan nombor petak dan tandakan sempadannya pada foto. Terbitkan apabila pratonton sepadan dengan tapak."},
   "Create draft bay numbers": {"zh-Hans":"创建车位编号草稿","ms":"Cipta draf nombor petak"},
   "Draft bay numbers added. Edit the labels to match the site.": {"zh-Hans":"已添加编号草稿。请按实际情况调整编号。","ms":"Draf nombor petak ditambah. Sunting label mengikut tapak."},

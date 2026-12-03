@@ -139,4 +139,20 @@ expect_space_result(parking_spaces_normalize_polygon([[0, 0], [75, 3], [70, 100]
 expect_space_error(422, fn() => parking_spaces_normalize_polygon([[0, 0], [75, 100], [70, 0], [0, 100]]));
 expect_space_error(422, fn() => parking_spaces_normalize_polygon([[0, 0], [75, 3], [70, 1001], [0, 100]]));
 
+require_once __DIR__ . '/../includes/tar-umt-layout.php';
+$tarLots = [['id' => 4, 'name' => 'TAR UMT Sabah', 'capacity' => 1]];
+$oldStay = ['id' => 5, 'lot_id' => 4, 'status' => 'active', 'expires_at' => time() + 900];
+parking_install_tar_umt_layout($tarLots, [$oldStay]);
+expect_space_result(parking_spaces_layout($tarLots[0]) === null, 'An active unnumbered stay defers installation.');
+$oldStay['status'] = 'completed';
+parking_install_tar_umt_layout($tarLots, [$oldStay]);
+$tarBays = array_column(parking_spaces_view($tarLots[0], [$oldStay])['bays'], null, 'id');
+expect_space_result($tarLots[0]['id'] === 4 && $tarLots[0]['capacity'] === 30, 'The preset upgrades the original site.');
+expect_space_result(count($tarBays) === 30 && isset($tarBays['A01'], $tarBays['B05'], $tarBays['C10']), 'All 30 bay IDs are available.');
+expect_space_result($tarBays['C01']['type'] === 'oku' && $tarBays['B05']['type'] === 'regular', 'OKU bays stay separate from paid bays.');
+expect_space_result(is_file(dirname(__DIR__) . '/' . parking_layout_public_background($tarLots[0])['url']), 'The reference image ships with the layout.');
+$tarLots[0]['parking_layout'] = parking_spaces_set_unavailable($tarLots[0], [], 'B05', true, 1);
+parking_install_tar_umt_layout($tarLots, []);
+expect_space_result(parking_spaces_find($tarLots[0], 'B05')['unavailable'], 'Repeat requests preserve live maintenance changes.');
+
 echo "Parking space model checks passed.\n";

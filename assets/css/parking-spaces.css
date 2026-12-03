@@ -186,14 +186,17 @@
   user-select: none;
 }
 .parking-space-photo-overlay { overflow: hidden; }
+#parking-space-heading { scroll-margin-top: 7rem; }
 .parking-space-photo-bay { cursor: pointer; outline: none; }
 .parking-space-photo-bay[aria-disabled="true"] { cursor: default; }
 .parking-space-photo-bay polygon {
+  --photo-fill: 48%;
+  --photo-hover-fill: 72%;
   vector-effect: non-scaling-stroke;
   stroke: color-mix(in srgb, var(--bay-color) 57%, white);
   stroke-width: 1.45px;
   stroke-linejoin: round;
-  fill: color-mix(in srgb, var(--bay-color) 48%, transparent);
+  fill: color-mix(in srgb, var(--bay-color) var(--photo-fill), transparent);
   transition: fill .16s ease, stroke .16s ease, filter .16s ease;
 }
 .parking-space-photo-bay[data-bay-type="oku"][data-state="available"] polygon {
@@ -202,8 +205,12 @@
 }
 .parking-space-photo-bay[data-state="occupied"] polygon,
 .parking-space-photo-bay[data-state="reserved"] polygon { fill: color-mix(in srgb, var(--bay-color) 66%, transparent); }
+.parking-space-photo-bay[data-state="available"]:not([data-bay-type="oku"]) polygon {
+  --photo-fill: 23%;
+  --photo-hover-fill: 55%;
+}
 .parking-space-photo-bay:is(:hover, :focus-visible):not([aria-disabled="true"]) polygon {
-  fill: color-mix(in srgb, var(--bay-color) 72%, transparent);
+  fill: color-mix(in srgb, var(--bay-color) var(--photo-hover-fill), transparent);
   stroke: #fff;
 }
 .parking-space-photo-bay:focus-visible polygon {

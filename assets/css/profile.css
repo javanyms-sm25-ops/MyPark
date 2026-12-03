@@ -291,6 +291,19 @@
   text-decoration: underline;
 }
 
+.profile-security-title {
+  margin: 1.25rem 0 .35rem;
+  font-size: 1rem;
+}
+
+.profile-wallet-pin { scroll-margin-top: 7rem; }
+.profile-wallet-pin > summary { display: flex; cursor: pointer; list-style: none; }
+.profile-wallet-pin > summary::-webkit-details-marker { display: none; }
+.profile-wallet-pin[open] .profile-wallet-pin__chevron { transform: rotate(180deg); }
+.profile-wallet-pin .profile-wallet-pin__form { padding: .75rem 0 .25rem; }
+.profile-wallet-pin .wallet-pin-fields { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.profile-wallet-pin .wallet-pin-settings__actions > * { flex: 1 1 auto; justify-content: center; }
+
 .profile-save {
   display: flex;
   justify-content: flex-end;

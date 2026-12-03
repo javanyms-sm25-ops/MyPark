@@ -67,7 +67,10 @@
     let layout = initial.layout;
     let layoutKey = JSON.stringify(layout);
     let selectedId = select?.value || '';
-    let mode = window.matchMedia('(max-width: 640px)').matches ? 'list' : 'isometric';
+    const compact = window.matchMedia('(max-width: 640px)').matches;
+    const defaultMode = current => compact && !(form && current?.background) ? 'list' : 'isometric';
+    let mode = defaultMode(layout);
+    let modeChosen = false;
     let zoom = 1;
     let page = 0;
     let knownLayout = !form || initial.period !== null || new FormData(form).get('start_mode') !== 'scheduled';
@@ -258,7 +261,8 @@
       const ys = points.map(([, y]) => y);
       const spanX = Math.max(...xs) - Math.min(...xs);
       const spanY = Math.max(...ys) - Math.min(...ys);
-      const fontSize = Math.min(15, spanX / Math.max(3.7, bay.id.length * .76), spanY * .29);
+      const readableSize = Math.max(15, 9500 / viewport.clientWidth);
+      const fontSize = Math.min(readableSize, spanX / Math.max(3.2, bay.id.length * .69), spanY * .32);
       const shape = svgElement('polygon', { points: points.map(point => point.join(',')).join(' ') });
       const label = svgElement('text', { x: centreX, y: centreY, class: 'parking-space-photo-id', 'font-size': fontSize }, bay.id);
       const mark = svgElement('text', {
@@ -452,6 +456,7 @@
         knownLayout = true;
         layoutKey = nextKey;
         layout = nextLayout;
+        if (!modeChosen) mode = defaultMode(layout);
         showNotice();
         if (rerender) {
           if (!monitor && (selectedId || wasUnknown)) showError(checkSelection());
@@ -519,6 +524,7 @@
     applyLayout();
 
     modeButtons.forEach(button => button.addEventListener('click', () => {
+      modeChosen = true;
       mode = button.dataset.spaceMode;
       renderBays();
     }));

@@ -3,6 +3,7 @@ require __DIR__ . '/includes/bootstrap.php';
 require_login();
 require __DIR__ . '/includes/parking-booking.php';
 require_once __DIR__ . '/includes/oku-verification.php';
+require_once __DIR__ . '/includes/wallet-pin.php';
 
 // Older open Profile forms still submit their proof to the dedicated page.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['oku_action'])) {
@@ -16,6 +17,9 @@ $profilePage = 'profile.php' . ($bookingContext ? '?' . http_build_query($bookin
 $editProfilePage = 'profile.php?' . http_build_query($bookingContext + ['edit' => '1']);
 $editingProfile = ($_GET['edit'] ?? '') === '1';
 $isStaff = me()['role'] === 'staff';
+$canManageWallet = can_use_customer_wallet(me());
+$pinContext = wallet_pin_payment_context($_GET);
+$pinError = '';
 $profileError = '';
 $name = me()['name'];
 $phone = me()['phone'] ?? '';
@@ -26,7 +30,21 @@ $vehicleFormInput = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
 }
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['vehicle_action'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_wallet_pin') {
+    require_customer_wallet();
+    $account = MyParkData::$records['users'][$_SESSION['mypark_account_key']];
+    $wallet =& wallet();
+    try {
+        wallet_pin_save($wallet, $_POST['wallet_pin'] ?? '', $_POST['confirm_pin'] ?? '', $_POST['current_password'] ?? '', $account['password']);
+        flash(['message' => 'Wallet PIN saved.', 'type' => 'success']);
+        header('Location: ' . (wallet_pin_payment_url($pinContext) ?? 'profile.php#wallet-pin'), true, 303);
+        exit;
+    } catch (WalletPinException $error) {
+        $editingProfile = false;
+        $pinError = $error->getMessage();
+        http_response_code($error->getCode());
+    }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['vehicle_action'])) {
     if (me()['role'] !== 'user') {
         http_response_code(403);
         exit('Vehicle management is available to customers.');
@@ -126,7 +144,7 @@ $profileRole = match ($profile['role']) {
 preg_match('/[\p{L}\p{N}]/u', $profile['name'], $profileInitial);
 head($editingProfile ? 'Edit profile' : 'Profile');
 ?>
-<link rel="stylesheet" href="assets/css/profile.css">
+<link rel="stylesheet" href="assets/css/profile.css?v=<?= filemtime(__DIR__ . '/assets/css/profile.css') ?>">
 <div class="profile-page">
 <?php if ($editingProfile): ?>
 <h1 class="profile-page-title"><?= te('Edit profile') ?></h1>
@@ -204,8 +222,46 @@ head($editingProfile ? 'Edit profile' : 'Profile');
         <dd><?= e($profile['email']) ?></dd>
       </div>
     </dl>
+    <?php if ($canManageWallet): ?><h3 class="profile-security-title"><?= te('Account security') ?></h3><?php endif; ?>
     <a class="profile-account-link" href="pages/change-email.php"><?= te('Change email address') ?> <span aria-hidden="true">→</span></a>
     <a class="profile-account-link" href="pages/change-password.php"><?= te('Change password') ?> <span aria-hidden="true">→</span></a>
+    <?php if ($canManageWallet): ?>
+      <?php
+        $hasWalletPin = wallet_pin_is_set(wallet());
+        $pinReturnUrl = wallet_pin_payment_url($pinContext);
+      ?>
+      <details class="profile-wallet-pin" id="wallet-pin" <?= $pinError !== '' || ($_GET['pin'] ?? '') === '1' ? 'open' : '' ?>>
+        <summary class="profile-account-link">
+          <?= te($hasWalletPin ? 'Manage wallet PIN' : 'Set up wallet PIN') ?>
+          <svg class="profile-wallet-pin__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </summary>
+        <form class="profile-wallet-pin__form wallet-pin-settings__form" method="post" action="<?= e(wallet_pin_settings_url($pinContext)) ?>">
+          <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+          <input type="hidden" name="action" value="save_wallet_pin">
+          <p class="wallet-pin-settings__description"><?= te('Use a 6-digit PIN for wallet payments.') ?></p>
+          <?php if ($pinError !== ''): ?><p class="field-feedback" role="alert"><?= te($pinError) ?></p><?php endif; ?>
+          <div class="wallet-pin-fields">
+            <label><?= te('Current password') ?>
+              <input name="current_password" type="password" autocomplete="current-password" required>
+            </label>
+            <label class="wallet-pin-field"><?= te($hasWalletPin ? 'New wallet PIN' : '6-digit wallet PIN') ?>
+              <input name="wallet_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
+            </label>
+            <label class="wallet-pin-field"><?= te('Confirm wallet PIN') ?>
+              <input name="confirm_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
+            </label>
+          </div>
+          <div class="wallet-pin-settings__actions">
+            <?php if ($pinReturnUrl !== null): ?>
+              <a class="btn btn-secondary" href="<?= e($pinReturnUrl) ?>"><?= te('Back to payment') ?></a>
+            <?php endif; ?>
+            <button type="submit"><?= te('Save wallet PIN') ?></button>
+          </div>
+        </form>
+      </details>
+    <?php endif; ?>
   </section>
 <?php endif; ?>
 <?php if ($profile['role'] === 'user'): ?>

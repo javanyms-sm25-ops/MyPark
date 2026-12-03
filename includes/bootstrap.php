@@ -44,6 +44,8 @@ foreach (MyParkData::$records['lots'] as $key => $lot) {
 }
 MyParkData::$records['bookings'] ??= [];
 complete_expired_bookings();
+require_once __DIR__ . '/tar-umt-layout.php';
+parking_install_tar_umt_layout(MyParkData::$records['lots'], MyParkData::$records['bookings']);
 
 if (isset($_SESSION['user'])) {
     $user = $_SESSION['user'];

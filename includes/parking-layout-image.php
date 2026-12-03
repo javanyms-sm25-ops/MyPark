@@ -1,9 +1,13 @@
 <?php
 
 require_once __DIR__ . '/parking-location-photo.php';
+require_once __DIR__ . '/tar-umt-layout.php';
 
 function parking_layout_public_background(array $lot): ?array {
     $background = $lot['parking_layout']['background'] ?? null;
+    if (($background['asset'] ?? null) === 'tar-umt') {
+        return ['url' => TAR_UMT_LAYOUT_IMAGE, 'width' => TAR_UMT_LAYOUT_WIDTH, 'height' => TAR_UMT_LAYOUT_HEIGHT];
+    }
     if (!is_array($background) || !isset($background['key'], $background['width'], $background['height'])) return null;
     return ['url' => 'api/parking-layout-image.php?' . http_build_query(['lot_id' => $lot['id'], 'v' => $background['key']]),
         'width' => $background['width'], 'height' => $background['height']];

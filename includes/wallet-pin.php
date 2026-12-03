@@ -11,7 +11,26 @@ function wallet_pin_is_set(array $wallet): bool {
 }
 
 function wallet_pin_settings_url(array $context = []): string {
-    return 'wallet.php?' . http_build_query(['pin' => '1'] + $context) . '#wallet-pin';
+    return 'profile.php?' . http_build_query(['pin' => '1'] + $context) . '#wallet-pin';
+}
+
+function wallet_pin_payment_context(array $query): array {
+    $source = $query['return'] ?? '';
+    if (in_array($source, ['parking', 'pass'], true)) return ['return' => $source];
+    $search = $query['q'] ?? '';
+    if ($source === 'compound' && is_string($search) && preg_match('/\A[A-Z0-9][A-Z0-9 -]{0,23}\z/i', $search)) {
+        return ['return' => 'compound', 'q' => $search];
+    }
+    return [];
+}
+
+function wallet_pin_payment_url(array $context): ?string {
+    return match ($context['return'] ?? '') {
+        'parking' => 'parking-details.php?step=review#parkingReview',
+        'pass' => 'parking-pass.php?review=1',
+        'compound' => 'compound.php?' . http_build_query(['q' => $context['q']]),
+        default => null,
+    };
 }
 
 function wallet_pin_check_secret(array &$wallet, string $purpose, string $secret, string $hash, string $incorrect): void {
