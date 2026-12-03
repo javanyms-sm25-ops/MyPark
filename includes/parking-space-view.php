@@ -6,7 +6,8 @@ function parking_space_status_labels(): array {
     return [
         'available' => 'Available',
         'occupied' => 'Occupied',
-        'held' => 'Reserved',
+        'reserved' => 'Reserved',
+        'held' => 'Checkout hold',
         'unavailable' => 'Unavailable',
     ];
 }
@@ -18,16 +19,17 @@ function parking_space_view_render(
     string $selectedSpace = '',
     string $error = '',
     bool $canChooseOku = false,
-    bool $monitor = false
+    bool $monitor = false,
+    ?array $period = null
 ): void {
-    $layout = $lot === null ? null : parking_spaces_view($lot, $bookings, $memberId);
+    $layout = $lot === null ? null : parking_spaces_view($lot, $bookings, $memberId, period: $period);
     $statuses = parking_space_status_labels();
     $types = array_map('t', PARKING_BAY_TYPES);
     $rates = array_combine(array_keys($types), array_map('parking_rate_label', array_keys($types)));
     $checkedAt = gmdate(DATE_ATOM);
     $updated = (new DateTimeImmutable($checkedAt))->setTimezone(new DateTimeZone('Asia/Kuala_Lumpur'))->format('H:i:s');
     $id = $monitor ? 'monitor-space' : 'parking-space';
-    $data = ['layout' => $layout, 'checkedAt' => $checkedAt, 'types' => $types, 'rates' => $rates];
+    $data = ['layout' => $layout, 'checkedAt' => $checkedAt, 'types' => $types, 'rates' => $rates, 'period' => $period];
     $selectedExists = false;
     static $assetsPrinted = false;
     if (!$assetsPrinted):
@@ -43,7 +45,7 @@ function parking_space_view_render(
         <header class="parking-space-header">
             <div>
                 <h2 id="<?= $id ?>-heading"><?= te($monitor ? 'Parking bay map' : 'Choose a parking bay') ?></h2>
-                <p><?= te('Availability reflects MyPark sessions and holds.') ?></p>
+                <p><?= te($monitor ? 'Availability reflects MyPark sessions and holds.' : 'Select a space on the map or use the list.') ?></p>
             </div>
             <div class="parking-space-update">
                 <time data-space-checked datetime="<?= e($checkedAt) ?>"<?= $layout === null ? ' hidden' : '' ?>>
@@ -53,6 +55,7 @@ function parking_space_view_render(
             </div>
         </header>
         <p data-space-notice class="parking-space-notice" role="status" hidden></p>
+        <p data-space-image-notice class="parking-space-notice" role="status" hidden><?= te('The parking photo could not load. The diagram and list are available.') ?></p>
         <p data-space-no-layout class="parking-space-notice"<?= !$monitor || $layout !== null ? ' hidden' : '' ?>>
             <?= te('Numbered bays have not been configured for this location.') ?>
         </p>
@@ -94,12 +97,15 @@ function parking_space_view_render(
                     </select>
                 </label>
             </div>
-            <ul class="parking-space-legend" aria-label="<?= te('Parking status legend') ?>">
-                <?php foreach ($statuses + ['selected' => 'Selected'] as $state => $label): ?>
-                    <li><span data-space-color="<?= e($state) ?>" aria-hidden="true"></span><?= te($label) ?></li>
-                <?php endforeach; ?>
-                <li><span class="parking-space-oku" aria-hidden="true">♿︎</span><?= te('OKU parking') ?></li>
-            </ul>
+            <div class="parking-space-key">
+                <ul class="parking-space-legend" aria-label="<?= te('Parking status legend') ?>">
+                    <?php foreach ($statuses + ['selected' => 'Selected'] as $state => $label): ?>
+                        <li><span data-space-color="<?= e($state) ?>" aria-hidden="true"></span><?= te($label) ?></li>
+                    <?php endforeach; ?>
+                    <li><span class="parking-space-oku" data-space-color="oku" aria-hidden="true">♿︎</span><?= te('OKU parking') ?></li>
+                </ul>
+                <p data-space-count class="parking-space-count" hidden></p>
+            </div>
             <div class="parking-space-viewport" data-space-viewport aria-label="<?= te('Parking bay map') ?>" role="region" tabindex="0" hidden>
                 <div class="parking-space-scene" data-space-scene>
                     <div class="parking-space-surface" data-space-surface></div>

@@ -93,4 +93,66 @@ expect_space_result(parking_spaces_verify_hold($lots[0], 5, '0', $numberedHold['
 parking_spaces_release($lots, 5, 93, '0', $numberedHold['token']);
 expect_space_result(parking_spaces_active_holds($lots[0], $now) === [], 'Numeric bay IDs can be released.');
 
+$day = ['start_mode' => 'scheduled', 'parking_date' => '2030-06-02', 'parking_time' => '23:30', 'hours' => '2'];
+$start = (new DateTimeImmutable('2030-06-02T23:30:00+08:00'))->getTimestamp();
+$now = $start - 86400;
+$period = parking_reservation_period($day, $now);
+expect_space_result($period === ['start' => $start, 'end' => $start + 7200, 'scheduled' => true],
+    'Scheduled periods use Malaysia time and retain the duration across midnight.');
+expect_space_error(422, fn() => parking_reservation_period(array_replace($day, ['parking_date' => '2030-06-31']), $now));
+expect_space_error(422, fn() => parking_reservation_period(array_replace($day, ['parking_time' => '24:00']), $now));
+expect_space_error(422, fn() => parking_reservation_period(array_replace($day, ['parking_date' => '2030-07-06']), $now));
+expect_space_error(422, fn() => parking_reservation_period($day, $start));
+
+$otherPeriod = ['start' => $period['end'], 'end' => $period['end'] + 3600, 'scheduled' => true];
+$conflictingPeriod = ['start' => $period['end'] - 1, 'end' => $otherPeriod['end'], 'scheduled' => true];
+$lease = parking_spaces_hold($lots, [], 93, 5, '0', $now, $period);
+$otherLease = parking_spaces_hold($lots, [], 93, 6, '0', $now, $otherPeriod);
+expect_space_result(count(parking_spaces_live_holds($lots[0], $now)) === 2, 'Adjacent periods on one bay can be held concurrently.');
+expect_space_result(parking_spaces_view($lots[0], [], 5, $now)['bays'][0]['status'] === 'available',
+    'Future holds do not occupy a bay now.');
+expect_space_result(parking_spaces_view($lots[0], [], 5, $now, $period)['bays'][0]['held_by_you'],
+    'The calendar highlights a hold only in the applicable period.');
+expect_space_result(!parking_spaces_verify_hold($lots[0], 5, '0', $lease['token'], $now, $otherPeriod),
+    'A scheduled hold cannot confirm a different start or end.');
+expect_space_error(409, fn() => parking_spaces_select($lots[0], [], 'zone_b', 7, '0', $now, period: $conflictingPeriod));
+expect_space_error(409, fn() => parking_spaces_set_unavailable($lots[0], [], '0', true, 1, $now));
+parking_spaces_release($lots, 5, 93, '0', $lease['token']);
+expect_space_result(parking_spaces_verify_hold($lots[0], 6, '0', $otherLease['token'], $now, $otherPeriod),
+    'One driver can release their hold without touching an adjacent hold.');
+
+$scheduledBooking = ['id' => 200, 'lot_id' => 93, 'bay_type' => 'zone_b', 'space_id' => '0', 'status' => 'scheduled',
+    'starts_at' => $period['start'], 'expires_at' => $period['end']];
+expect_space_result(parking_spaces_view($numberedLot, [$scheduledBooking], null, $now, $period)['bays'][0]['status'] === 'reserved',
+    'A confirmed future booking marks the matching bay reserved when looking up that period.');
+expect_space_result(parking_spaces_view($numberedLot, [$scheduledBooking], null, $start)['bays'][0]['status'] === 'occupied',
+    'A scheduled booking appears occupied when it starts, even before a request persists the status transition.');
+expect_space_result(parking_spaces_select($numberedLot, [$scheduledBooking], 'zone_b', 7, '0', $now, period: $otherPeriod) === '0',
+    'A booking ending at the requested start does not block the next stay.');
+expect_space_error(409, fn() => parking_spaces_publish($numberedLot, [$scheduledBooking], [], 1, $now));
+expect_space_error(409, fn() => parking_spaces_set_unavailable($numberedLot, [$scheduledBooking], '0', true, 1, $now));
+expect_space_result(parking_spaces_select($numberedLot, [array_replace($scheduledBooking, ['status' => 'cancelled'])],
+    'zone_b', 7, '0', $now, period: $period) === '0', 'Cancelling a future reservation releases the period.');
+
+expect_space_result(parking_spaces_normalize_polygon([[0, 0], [75, 3], [70, 100], [0, 100]])[1] === [75, 3],
+    'The model preserves valid perspective-aligned coordinates.');
+expect_space_error(422, fn() => parking_spaces_normalize_polygon([[0, 0], [75, 100], [70, 0], [0, 100]]));
+expect_space_error(422, fn() => parking_spaces_normalize_polygon([[0, 0], [75, 3], [70, 1001], [0, 100]]));
+
+require_once __DIR__ . '/../includes/tar-umt-layout.php';
+$tarLots = [['id' => 4, 'name' => 'TAR UMT Sabah', 'capacity' => 1]];
+$oldStay = ['id' => 5, 'lot_id' => 4, 'status' => 'active', 'expires_at' => time() + 900];
+parking_install_tar_umt_layout($tarLots, [$oldStay]);
+expect_space_result(parking_spaces_layout($tarLots[0]) === null, 'An active unnumbered stay defers installation.');
+$oldStay['status'] = 'completed';
+parking_install_tar_umt_layout($tarLots, [$oldStay]);
+$tarBays = array_column(parking_spaces_view($tarLots[0], [$oldStay])['bays'], null, 'id');
+expect_space_result($tarLots[0]['id'] === 4 && $tarLots[0]['capacity'] === 30, 'The preset upgrades the original site.');
+expect_space_result(count($tarBays) === 30 && isset($tarBays['A01'], $tarBays['B05'], $tarBays['C10']), 'All 30 bay IDs are available.');
+expect_space_result($tarBays['C01']['type'] === 'oku' && $tarBays['B05']['type'] === 'regular', 'OKU bays stay separate from paid bays.');
+expect_space_result(is_file(dirname(__DIR__) . '/' . parking_layout_public_background($tarLots[0])['url']), 'The reference image ships with the layout.');
+$tarLots[0]['parking_layout'] = parking_spaces_set_unavailable($tarLots[0], [], 'B05', true, 1);
+parking_install_tar_umt_layout($tarLots, []);
+expect_space_result(parking_spaces_find($tarLots[0], 'B05')['unavailable'], 'Repeat requests preserve live maintenance changes.');
+
 echo "Parking space model checks passed.\n";

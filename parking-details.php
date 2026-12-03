@@ -28,6 +28,9 @@ $draft = [
     'bay_type' => $resume['bay_type'] ?? 'regular',
     'space_id' => $resume['space_id'] ?? '',
     'hours' => (string)($resume['hours'] ?? 1),
+    'start_mode' => $resume['start_mode'] ?? 'now',
+    'parking_date' => $resume['parking_date'] ?? '',
+    'parking_time' => $resume['parking_time'] ?? '',
     'vehicle_id' => $customer ? ($selectedVehicle ?? '') : 'manual',
     'plate' => '',
     'save_vehicle' => false,
@@ -151,7 +154,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 try {
                                     $pin = $_POST['wallet_pin'] ?? '';
                                     $bookingId = start_parking(me(), $details + $confirmation, is_string($pin) ? $pin : '');
-                                    if ($details['fee'] <= 0) flash('Parking session created. Your e-ticket is ready.');
+                                    if ($details['scheduled']) flash('Parking reservation confirmed. Your e-ticket is ready.');
+                                    elseif ($details['fee'] <= 0) flash('Parking session created. Your e-ticket is ready.');
                                     header('Location: ticket.php?id=' . $bookingId, true, 303);
                                     exit;
                                 } catch (WalletPinException $error) {

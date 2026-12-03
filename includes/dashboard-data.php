@@ -7,7 +7,7 @@ require_once __DIR__ . '/attendance-report.php';
 
 // The Dashboard reads from the current database workspace.
 const OPS_ROLES = ['superadmin' => 'Super Admin', 'admin' => 'Admin', 'staff' => 'Staff', 'user' => 'Member'];
-const OPS_RESERVATION_STATUSES = ['active', 'completed', 'cancelled'];
+const OPS_RESERVATION_STATUSES = ['scheduled', 'active', 'completed', 'cancelled'];
 const OPS_MAX_PARKING_SPACES = PARKING_MAX_SPACES;
 const OPS_PARKING_SPACES_ERROR = 'Enter a whole number from 1 to {max}.';
 const OPS_OKU_CAPACITY_ERROR = 'Enter an OKU bay count between zero and total capacity.';
@@ -99,6 +99,7 @@ function ops_snapshot(array $actor): array {
         'summary' => [
             'lots' => count($lots), 'reservations' => count($reservations),
             'active' => count($active),
+            'scheduled' => count(array_filter($reservations, static fn($b) => $b['status'] === 'scheduled')),
             'completed' => count(array_filter($reservations, static fn($b) => $b['status'] === 'completed')),
             'cancelled' => count(array_filter($reservations, static fn($b) => $b['status'] === 'cancelled')),
             'revenue' => array_sum(array_column(MyParkData::$records['bookings'], 'paid_amount_cents')) / 100
@@ -227,7 +228,13 @@ function ops_change_parking_location(array $actor, string $action, int|false $id
         $occupied = parking_occupancy_by_lot(MyParkData::$records['bookings'])[$id] ?? [];
         if ($action === 'delete_lot') {
             if ($occupied) throw new RuntimeException('End all active parking sessions at this location before deleting it.', 409);
-            if (parking_spaces_active_holds($lots[$index])) throw new RuntimeException('Wait for pending parking reviews to expire before deleting this location.', 409);
+            $now = time();
+            foreach (MyParkData::$records['bookings'] as $booking) {
+                if ((int)$booking['lot_id'] === $id && parking_booking_overlaps($booking, ['start' => $now, 'end' => PHP_INT_MAX], $now)) {
+                    throw new RuntimeException('This location has upcoming reservations. Delete it after those reservations end.', 409);
+                }
+            }
+            if (parking_spaces_live_holds($lots[$index])) throw new RuntimeException('Wait for pending parking reviews to expire before deleting this location.', 409);
             // Keep the original ID and details for historical reports.
             $lots[$index]['deleted_at'] = date(DATE_ATOM);
             $lots[$index]['deleted_by'] = $actor['id'];

@@ -88,6 +88,8 @@ $locationMapLinks = [
 $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
 $bookings = array_values(array_filter(MyParkData::$records['bookings'], fn($booking) => $booking['user_id'] === $userId));
 $completedBookings = array_filter($bookings, fn($booking) => $booking['status'] === 'completed');
+$upcomingBookings = array_values(array_filter($bookings, static fn(array $booking): bool => $booking['status'] === 'scheduled'));
+usort($upcomingBookings, static fn(array $first, array $second): int => $first['starts_at'] <=> $second['starts_at']);
 $vehicleState = ['vehicles' => [], 'selected_id' => null, 'default_id' => null];
 if (me()['role'] === 'user') {
     header('Cache-Control: private, no-store');
@@ -127,6 +129,24 @@ head('MyPark', 'member-home');
 
 <?php if ($parkingCount || !empty($managementError)): ?>
   <?php require __DIR__ . '/includes/active-parking-card.php'; ?>
+<?php endif; ?>
+
+<?php if ($upcomingBookings): ?>
+  <section class="card parking-upcoming" aria-labelledby="parking-upcoming-title">
+    <h2 id="parking-upcoming-title"><?= te('Upcoming parking') ?></h2>
+    <ul>
+      <?php foreach (array_slice($upcomingBookings, 0, 3) as $upcoming): ?>
+        <li>
+          <div>
+            <strong><?= e($upcoming['lot']) ?> · <?= te('Bay {bay}', ['bay' => $upcoming['space_id']]) ?></strong>
+            <p class="hint"><?= e($upcoming['plate']) ?> · <time datetime="<?= e(date(DATE_ATOM, $upcoming['starts_at'])) ?>"><?= e(date('d M Y, H:i', $upcoming['starts_at'])) ?> MYT</time></p>
+          </div>
+          <a class="btn btn-secondary" href="ticket.php?id=<?= e($upcoming['id']) ?>"><?= te('View ticket') ?></a>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+    <a href="receipts.php?type=parking#parking-sessions"><?= te('Manage parking sessions') ?></a>
+  </section>
 <?php endif; ?>
 
 <section class="hero dashboard-hero" aria-labelledby="dashboard-heading">

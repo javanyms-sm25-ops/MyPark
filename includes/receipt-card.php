@@ -29,6 +29,13 @@ $duration = isset($item['details']['Duration']) ? t($item['details']['Duration']
           </dd>
         </div>
         <div><dt><?= te('Duration') ?></dt><dd><?= e($duration) ?></dd></div>
+        <?php if (isset($booking['space_id'])): ?>
+          <div><dt><?= te('Parking bay') ?></dt><dd><?= e($booking['space_id']) ?></dd></div>
+        <?php endif; ?>
+        <?php if ($status === 'scheduled'): ?>
+          <div><dt><?= te('Scheduled start') ?></dt><dd><?= e(receipt_time($booking['starts_at'])) ?></dd></div>
+          <div><dt><?= te('Scheduled end') ?></dt><dd><?= e(receipt_time(booking_expiry($booking))) ?></dd></div>
+        <?php endif; ?>
         <?php if ($booking): ?>
           <div>
             <dt><?= te('Status') ?></dt>

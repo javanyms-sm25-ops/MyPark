@@ -107,7 +107,7 @@
     const filtered = Boolean(from || to);
     let counts = data.summary;
     if (filtered) {
-      counts = { active: 0, completed: 0, cancelled: 0, reservations: 0 };
+      counts = { scheduled: 0, active: 0, completed: 0, cancelled: 0, reservations: 0 };
       for (const { created_day: day, status } of data.reservations) {
         if (!day || (from && day < from) || (to && day > to)) continue;
         counts.reservations++;

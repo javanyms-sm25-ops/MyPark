@@ -81,6 +81,7 @@
 .parking-monitor-metrics dd { font-size: 1.5rem; font-weight: 700; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
 .parking-monitor [data-monitor-status="available"] { --monitor-state: var(--green); }
 .parking-monitor [data-monitor-status="occupied"] { --monitor-state: var(--red); }
+.parking-monitor [data-monitor-status="reserved"] { --monitor-state: var(--red); }
 .parking-monitor [data-monitor-status="held"] { --monitor-state: var(--monitor-amber); }
 .parking-monitor [data-monitor-status="unavailable"] { --monitor-state: var(--muted-text); }
 
@@ -168,6 +169,84 @@
 .parking-monitor-audit li strong { font-size: .92rem; }
 .parking-monitor-access { padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
 .parking-monitor-access a { display: inline-block; margin-inline-start: 8px; text-decoration: underline; }
+
+.parking-monitor-layout-grid { margin-block: 1rem; }
+.parking-layout-editor {
+  padding: clamp(12px, 2.5vw, 22px);
+  margin-block: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+}
+.parking-layout-editor [hidden] { display: none; }
+.parking-layout-editor h3 { margin: 0; }
+.parking-layout-editor-head p { color: var(--muted-text); margin: 4px 0 1rem; }
+.parking-layout-editor input[type="file"] { display: block; width: 100%; margin-block: 4px; }
+.parking-layout-editor-tools,
+.parking-layout-editor-bar,
+.parking-layout-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.parking-layout-editor-tools { margin-block: 12px; }
+.parking-layout-editor-tools label { flex: 0 1 13rem; min-width: min(11rem, 100%); }
+.parking-layout-editor-bar { justify-content: space-between; align-items: center; margin-block: 12px 8px; }
+.parking-layout-editor-bar p { margin: 0; font-weight: 650; color: var(--text); }
+.parking-layout-zoom button { min-height: 42px; min-width: 42px; }
+.parking-layout-preview {
+  max-height: 70vh;
+  margin: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #182635;
+  overscroll-behavior: contain;
+}
+.parking-layout-canvas {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 7 / 4;
+}
+.parking-layout-canvas[data-photo] { aspect-ratio: auto; }
+.parking-layout-canvas[data-tracing] { cursor: crosshair; }
+.parking-layout-canvas img { display: block; inline-size: 100%; max-inline-size: none; user-select: none; }
+.parking-layout-canvas svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.parking-layout-canvas :is(polygon, rect, polyline, circle) { vector-effect: non-scaling-stroke; }
+.parking-layout-canvas :is(polygon, rect) { fill: #1c7e5d68; stroke: #8ff7cf; stroke-width: 1.3; }
+.parking-layout-canvas [data-type="oku"] :is(polygon, rect) { fill: #6632af80; stroke: #dcc0fd; }
+.parking-layout-canvas [data-selected] polygon { fill: #176bec7a; stroke: #86d5ff; stroke-width: 2; }
+.parking-layout-canvas[data-photo]:not([data-tracing]) polygon { cursor: pointer; }
+.parking-layout-canvas text {
+  fill: #fff;
+  stroke: #111c26;
+  stroke-width: 3;
+  paint-order: stroke;
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.parking-layout-trace { fill: none; stroke: #89d8ff; stroke-width: 2; }
+.parking-layout-corner { fill: #fff; stroke: #0954b1; stroke-width: 2; }
+.parking-layout-coordinates { margin-top: .85rem; }
+.parking-layout-corner-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 10px;
+  margin-block: .75rem;
+}
+.parking-layout-corner-fields fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.parking-layout-corner-fields input { width: 100%; min-inline-size: 0; }
 
 @media (max-width: 900px) {
   .parking-monitor-stage { grid-template-columns: minmax(0, 1fr); }

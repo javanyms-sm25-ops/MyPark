@@ -1,5 +1,5 @@
 <a class="btn" href="ticket.php?id=<?= e($booking['id']) ?>"><?= te('Ticket') ?></a>
-<?php if ($status === 'active' && can_cancel_own_parking()):
+<?php if (in_array($status, ['active', 'scheduled'], true) && can_cancel_own_parking()):
     $deadline = booking_cancellation_deadline($booking);
     $canCancel = $deadline !== null && time() < $deadline;
     $cancelHintId = 'parking-cancel-policy-' . $booking['id'];
@@ -7,9 +7,9 @@
   <?php if ($canCancel): ?>
     <a class="btn btn-secondary" href="<?= e($parkingListUrl . '&cancel_session=' . $booking['id']) ?>#cancel-parking"
       data-active-parking-action data-cancel-deadline="<?= e($deadline) ?>"
-      aria-describedby="<?= e($cancelHintId) ?>"><?= te('Cancel session') ?></a>
+      aria-describedby="<?= e($cancelHintId) ?>"><?= te($status === 'scheduled' ? 'Cancel reservation' : 'Cancel session') ?></a>
   <?php endif; ?>
-  <?php if (me()['role'] === 'user' && $expiry !== null): ?>
+  <?php if ($status === 'active' && me()['role'] === 'user' && $expiry !== null): ?>
     <?php $destinationBay = parking_switch_destination($booking); ?>
     <?php if (parking_requires_new_booking($booking, $destinationBay)): ?>
       <p class="hint"><?= te(PARKING_PAID_NEW_BOOKING) ?></p>
@@ -23,5 +23,6 @@
     <?php endif; ?>
   <?php endif; ?>
   <p id="<?= e($cancelHintId) ?>" class="parking-cancellation-rule<?= $canCancel ? ' validation-sr-only' : '' ?>" data-cancellation-policy
-    aria-live="polite"><?= te($canCancel ? PARKING_CANCELLATION_POLICY : PARKING_CANCELLATION_CLOSED) ?></p>
+    aria-live="polite"><?= te($canCancel ? ($status === 'scheduled'
+        ? 'You can cancel before parking or within the first 3 minutes.' : PARKING_CANCELLATION_POLICY) : PARKING_CANCELLATION_CLOSED) ?></p>
 <?php endif; ?>

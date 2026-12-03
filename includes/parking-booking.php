@@ -21,6 +21,12 @@ function parking_resume_fields(array $query): array {
     if (($query['bay_type'] ?? null) === 'oku') $fields['bay_type'] = 'oku';
     $space = parking_space_id($query['space_id'] ?? null);
     if ($lotId !== false && $space !== null) $fields['space_id'] = $space;
+    if (($query['start_mode'] ?? '') === 'scheduled') {
+        $fields['start_mode'] = 'scheduled';
+        foreach (['parking_date', 'parking_time'] as $key) {
+            if (is_string($query[$key] ?? null) && strlen($query[$key]) <= 10) $fields[$key] = $query[$key];
+        }
+    }
     return $fields;
 }
 
@@ -32,6 +38,9 @@ function parking_draft_from_post(array $input): array {
         'vehicle_id' => is_string($input['vehicle_id'] ?? null) ? $input['vehicle_id'] : '',
         'plate' => is_string($input['plate'] ?? null) ? trim($input['plate']) : '',
         'hours' => $input['hours'] ?? '',
+        'start_mode' => $input['start_mode'] ?? 'now',
+        'parking_date' => $input['parking_date'] ?? '',
+        'parking_time' => $input['parking_time'] ?? '',
         'save_vehicle' => ($input['save_vehicle'] ?? '') === '1',
     ];
 }
@@ -47,7 +56,7 @@ function parking_bay_error(array $actor, ?array $lot, string $bayType, bool $che
     }
     if (!$checkCapacity) return null;
 
-    // Every stay begins immediately, so every active stay overlaps the requested start.
+    // Capacity-only locations support immediate parking.
     $occupied = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     $bay = parking_bay_counts($lot, $occupied[$lot['id']] ?? [])[$bayType];
     if ($bay['capacity'] === null) return 'Capacity unavailable';
@@ -58,8 +67,8 @@ function parking_bay_error(array $actor, ?array $lot, string $bayType, bool $che
 }
 
 /** Rebuild the details from server-side records for both review and confirmation. */
-function validate_parking_draft(array $actor, array $draft, ?int $start = null): array {
-    $start ??= time();
+function validate_parking_draft(array $actor, array $draft, ?int $now = null): array {
+    $now ??= time();
     complete_expired_bookings();
     $errors = [];
     $lotId = filter_var($draft['lot_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -75,6 +84,19 @@ function validate_parking_draft(array $actor, array $draft, ?int $start = null):
     if ($lot === null) {
         $errors['location'] = 'Select a parking location.';
     }
+    $hours = parking_duration_hours($draft['hours'] ?? null);
+    $period = null;
+    if ($hours === false) {
+        $errors['hours'] = PARKING_DURATION_HINT;
+    } else {
+        try {
+            $period = parking_reservation_period($draft, $now);
+            if ($period['scheduled'] && $lot !== null && !$numbered) $errors['start'] = PARKING_SCHEDULE_NUMBERED;
+        } catch (RuntimeException $error) {
+            $errors['start'] = $error->getMessage();
+        }
+    }
+
     $bayType = $bay['type'] ?? $bayType;
     $bayError = parking_bay_error($actor, $lot, $bayType, !$numbered);
     if ($bayError !== null) $errors[$numbered && $bay ? 'space' : 'bay_type'] = $bayError;
@@ -84,17 +106,14 @@ function validate_parking_draft(array $actor, array $draft, ?int $start = null):
     } elseif ($lot && ($numbered || $requestedSpace !== '')) {
         if ($space === null || !$bay) {
             $errors['space'] = 'That bay is no longer listed for this location. Choose another bay.';
-        } elseif ($bayError === null) {
+        } elseif ($bayError === null && $period !== null) {
             try {
-                $spaceId = parking_spaces_select($lot, MyParkData::$records['bookings'], $bayType, $actor['id'], $space, $start);
+                $spaceId = parking_spaces_select($lot, MyParkData::$records['bookings'], $bayType, $actor['id'], $space, $now, period: $period);
             } catch (InvalidArgumentException | RuntimeException $error) {
                 $errors['space'] = $error->getMessage();
             }
         }
     }
-
-    $hours = parking_duration_hours($draft['hours']);
-    if ($hours === false) $errors['hours'] = PARKING_DURATION_HINT;
 
     $manual = $actor['role'] !== 'user' && $draft['vehicle_id'] === 'manual';
     $vehicles = $actor['role'] === 'user' ? saved_vehicles($actor['id']) : [];
@@ -108,15 +127,19 @@ function validate_parking_draft(array $actor, array $draft, ?int $start = null):
         if ($plate === null) $errors['vehicle'] = 'Choose a saved vehicle from your account before reviewing parking.';
     }
 
-    if ($plate !== null) {
+    if ($plate !== null && $period !== null) {
+        $key = vehicle_plate_key($plate);
         foreach (MyParkData::$records['bookings'] as $booking) {
-            if ($booking['status'] === 'active' && vehicle_plate_key($booking['plate']) === vehicle_plate_key($plate)) {
-                $errors['vehicle'] = 'This vehicle already has an active parking session. End it before booking again.';
+            if (vehicle_plate_key($booking['plate']) === $key && parking_booking_overlaps($booking, $period, $now)) {
+                $errors['vehicle'] = parking_booking_is_live($booking, $now) && !$period['scheduled']
+                    ? 'This vehicle already has an active parking session. End it before booking again.'
+                    : 'This vehicle already has parking booked for part of that time.';
                 break;
             }
         }
     }
 
+    $start = $period['start'] ?? $now;
     $quote = $errors ? null : parking_quote($hours, $bayType, $start, parking_upcoming_holidays($start));
     if (($quote['fee'] ?? 0) > 0 && $actor['role'] === 'user') {
         $coverage = parking_pass_coverage($actor['id'], $plate, $start);
@@ -138,6 +161,9 @@ function validate_parking_draft(array $actor, array $draft, ?int $start = null):
             'plate' => $plate,
             'vehicle_id' => $manual ? null : $draft['vehicle_id'],
             'hours' => $hours,
+            'scheduled' => $period['scheduled'],
+            'starts_at' => $period['start'],
+            'ends_at' => $period['end'],
             'save_vehicle' => false,
         ] + $quote,
     ];
@@ -145,6 +171,11 @@ function validate_parking_draft(array $actor, array $draft, ?int $start = null):
 
 function parking_review_matches(array $details, array $review): bool {
     return $details['bay_type'] === ($review['bay_type'] ?? 'regular')
+        && $details['lot']['id'] === ($review['lot']['id'] ?? null)
+        && $details['hours'] === ($review['hours'] ?? null)
+        && $details['vehicle_id'] === ($review['vehicle_id'] ?? null)
+        && ($details['scheduled'] ?? false) === ($review['scheduled'] ?? false)
+        && (empty($details['scheduled']) || ($details['starts_at'] === $review['starts_at'] && $details['ends_at'] === $review['ends_at']))
         && ($details['space_id'] ?? null) === ($review['space_id'] ?? null)
         && $details['fee'] === $review['fee'] && $details['plate'] === $review['plate']
         && $details['public_holiday'] === ($review['public_holiday'] ?? false)
@@ -158,7 +189,8 @@ function parking_create_review(array $actor, array &$draft, array $details): arr
     $review['lot'] = array_intersect_key($details['lot'], array_flip(['id', 'name', 'city']));
     if ($details['space_id'] !== null) {
         $hold = parking_spaces_hold(MyParkData::$records['lots'], MyParkData::$records['bookings'],
-            $details['lot']['id'], $actor['id'], $details['space_id'], $now);
+            $details['lot']['id'], $actor['id'], $details['space_id'], $now,
+            ['start' => $details['starts_at'], 'end' => $details['ends_at'], 'scheduled' => $details['scheduled']]);
         $draft['space_id'] = $hold['space_id'];
         $draft['bay_type'] = $details['bay_type'];
         $review['hold_token'] = $hold['token'];
@@ -176,14 +208,16 @@ function parking_release_review(?array $review, int $userId): void {
 function parking_review_hold_valid(array $review, int $userId, int $now): bool {
     if (!isset($review['space_id'])) return true;
     $lot = array_column(MyParkData::$records['lots'], null, 'id')[$review['lot']['id']] ?? null;
+    $period = empty($review['scheduled']) ? null : ['start' => $review['starts_at'], 'end' => $review['ends_at']];
     return $lot !== null && isset($review['hold_token'])
-        && parking_spaces_verify_hold($lot, $userId, $review['space_id'], $review['hold_token'], $now);
+        && parking_spaces_verify_hold($lot, $userId, $review['space_id'], $review['hold_token'], $now, $period);
 }
 
 function start_parking(array $actor, array $details, string $walletPin = ''): int {
     if (!can_use_customer_wallet($actor)) throw new RuntimeException(CUSTOMER_WALLET_REQUIRED, 403);
 
-    $start = time();
+    $now = time();
+    $scheduled = !empty($details['scheduled']);
     // Check again at the write boundary, including callers that bypass the review page.
     $checked = validate_parking_draft($actor, [
         'lot_id' => (string)$details['lot']['id'],
@@ -192,13 +226,16 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
         'vehicle_id' => $details['vehicle_id'] ?? 'manual',
         'plate' => $details['plate'],
         'hours' => (string)$details['hours'],
+        'start_mode' => $scheduled ? 'scheduled' : 'now',
+        'parking_date' => $scheduled ? date('Y-m-d', $details['starts_at']) : '',
+        'parking_time' => $scheduled ? date('H:i', $details['starts_at']) : '',
         'save_vehicle' => false,
-    ], $start);
+    ], $now);
     if ($checked['errors']) throw new RuntimeException(reset($checked['errors']), 409);
     if (!parking_review_matches($checked['details'], $details)) {
         throw new RuntimeException(PARKING_REVIEW_CHANGED, 409);
     }
-    if (!parking_review_hold_valid($details, $actor['id'], $start)) {
+    if (!parking_review_hold_valid($details, $actor['id'], $now)) {
         throw new RuntimeException(PARKING_HOLD_EXPIRED, 409);
     }
     $wallet =& wallet();
@@ -225,15 +262,16 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
         'fee' => $details['fee'],
         'paid_amount_cents' => $feeCents,
         'parking_pass_id' => $details['parking_pass_id'] ?? null,
-        'status' => 'active',
-        'created_at' => date('Y-m-d H:i', $start),
-        'expires_at' => $start + (int)($details['hours'] * 3600),
+        'status' => $scheduled ? 'scheduled' : 'active',
+        'created_at' => date('Y-m-d H:i', $now),
+        'starts_at' => $checked['details']['starts_at'],
+        'expires_at' => $checked['details']['ends_at'],
     ] + (isset($details['space_id']) ? ['space_id' => $details['space_id']] : []);
     if ($feeCents > 0) {
         $wallet['balance'] = ($balanceCents - $feeCents) / 100;
         $wallet['transactions'][] = [
             'type' => 'parking', 'amount' => $feeCents / 100,
-            'created_at' => date('Y-m-d H:i', $start), 'status' => 'paid',
+            'created_at' => date('Y-m-d H:i', $now), 'status' => 'paid',
             'booking_id' => $bookingId, 'location' => $details['lot']['name'],
         ];
         parking_payment_notice($actor['id'], $feeCents, $details['lot']['name']);
@@ -287,7 +325,9 @@ function change_parking_bay(array $member, int $id, string $bayType): void {
         $error = parking_bay_error($member, $lot, $bayType, !$numbered);
         if ($error !== null) throw new RuntimeException($error, $error === OKU_APPROVAL_REQUIRED ? 403 : 422);
         if ($numbered) {
-            $spaceId = parking_spaces_select($lot, MyParkData::$records['bookings'], $bayType, $member['id'], null, null, $id);
+            $now = time();
+            $period = ['start' => $now, 'end' => booking_expiry($booking)];
+            $spaceId = parking_spaces_select($lot, MyParkData::$records['bookings'], $bayType, $member['id'], null, $now, $id, $period);
             $booking['slot'] = $booking['space_id'] = $spaceId;
             parking_spaces_release(MyParkData::$records['lots'], $member['id'], $lot['id'], $spaceId);
         }

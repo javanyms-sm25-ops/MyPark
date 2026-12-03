@@ -8,6 +8,7 @@
     $hasPosition = $lat !== false && $lng !== false && abs($lat) <= 90 && abs($lng) <= 180;
     $photo = parking_location_map_photo_url($lot);
     $generatedPhoto = parking_location_photo_is_generated($photo);
+    $hasVisualLayout = isset($lot['parking_layout']['background']);
     ?>
     <li class="find-parking-location" data-parking-location="<?= e($lot['id']) ?>"
         data-search="<?= e($searchText) ?>" data-paid-available="<?= e(parking_paid_bays_available($bays)) ?>"
@@ -79,7 +80,7 @@
       <div class="find-parking-actions">
         <?php if ($canBook): ?>
           <a class="btn" href="<?= e('parking-details.php?' . http_build_query(['lot_id' => $lot['id']] + ($okuOnly ? ['bay_type' => 'oku'] : []))) ?>"
-             data-select-parking><?= te('Select location') ?></a>
+             data-select-parking><?= te($hasVisualLayout ? 'Choose a bay' : 'Select location') ?></a>
         <?php endif; ?>
         <?php if ($hasPosition): ?>
           <button class="btn btn-secondary" type="button" data-show-on-map aria-pressed="false"

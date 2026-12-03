@@ -146,7 +146,7 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
   </div>
   <?php if ($isSuperAdmin && ajax_table_fragment() === null) require dirname(__DIR__) . '/includes/payment-summary.php'; ?>
   <?php if ($isManagement): ?>
-    <?php $reservationStatuses = ['active' => 'Active', 'completed' => 'Completed', 'cancelled' => 'Cancelled']; ?>
+    <?php $reservationStatuses = ['scheduled' => 'Scheduled', 'active' => 'Active', 'completed' => 'Completed', 'cancelled' => 'Cancelled']; ?>
     <section class="ops-panel ops-reservation-chart" id="reservation-status" aria-labelledby="reservation-status-heading">
       <div class="ops-panel-heading">
         <h2 id="reservation-status-heading"><?= te('Parking sessions by status') ?></h2>

@@ -3,7 +3,7 @@
   if (!monitor) return;
 
   const text = window.MyParkLocale?.text ?? (message => message);
-  const statusLabels = { available: 'Available', occupied: 'Occupied', held: 'Reserved', unavailable: 'Unavailable' };
+  const statusLabels = { available: 'Available', occupied: 'Occupied', reserved: 'Reserved', held: 'Checkout hold', unavailable: 'Unavailable' };
   const bayTypes = { regular: 'Zone A (uncovered)', zone_b: 'Zone B (covered)', oku: 'OKU parking' };
   const unavailableHint = 'This bay has an active session or reservation. Wait for it to end.';
   const layoutChanged = 'The parking layout changed. Reload it before saving.';
@@ -22,7 +22,9 @@
 
   let currentBay = null;
   let baySessions = {};
-  let lastSessions = '';
+  let bayReservations = {};
+  let blockedBays = new Set();
+  const lastRows = new Map();
   let layout = null;
   let hasLiveData = false;
   const maintenance = monitor.querySelector('[data-monitor-maintenance]');
@@ -35,7 +37,7 @@
     if (!choice) return;
     const bay = layout?.bays.find(item => item.id === choice.value);
     if (adjustTargetStatus && bay) condition.value = bay.status === 'unavailable' ? 'available' : 'unavailable';
-    const busy = bay?.status === 'occupied' || bay?.status === 'held';
+    const busy = bay && (bay.status === 'occupied' || bay.status === 'held' || blockedBays.has(bay.id));
     const stale = hasLiveData && Number(maintenance.elements.revision.value) !== layout?.revision;
     maintenanceHint.textContent = text(stale ? layoutChanged : unavailableHint);
     maintenanceHint.hidden = !busy && !stale;
@@ -49,6 +51,7 @@
     setHidden('[data-inspect-detail]', !bay);
     if (!bay) return;
     const info = baySessions[bay.id];
+    const next = bayReservations[bay.id];
     const badge = monitor.querySelector('[data-inspect-status]');
     badge.textContent = text(statusLabels[bay.status] ?? 'Unavailable');
     badge.dataset.monitorStatus = bay.status;
@@ -59,7 +62,9 @@
     placeText('[data-inspect-plate]', info?.plate ?? '—');
     placeText('[data-inspect-end]', formatTime(info?.endsAt));
     placeText('[data-inspect-reference]', info ? '#' + info.id : '—');
-    setHidden('[data-monitor-maintenance-link]', !maintenance || bay.status === 'occupied' || bay.status === 'held');
+    setHidden('[data-inspect-upcoming]', !next);
+    placeText('[data-inspect-next-reservation]', next ? formatTime(next.startsAt) : '—');
+    setHidden('[data-monitor-maintenance-link]', !maintenance || bay.status === 'occupied' || bay.status === 'held' || blockedBays.has(bay.id));
   }
 
   monitor.addEventListener('parking:space', event => {
@@ -76,15 +81,17 @@
     disclosure.open = true;
   });
 
-  function renderSessions(rows, count) {
-    placeText('[data-monitor-session-count]', String(count));
-    setHidden('[data-monitor-empty]', count !== 0);
-    setHidden('[data-monitor-limit]', count <= rows.length);
-    setHidden('[data-monitor-table]', !rows.length);
+  function renderSessions(rows, count, upcoming = false) {
+    const kind = upcoming ? 'upcoming' : 'session';
+    const prefix = upcoming ? 'upcoming-' : '';
+    placeText(`[data-monitor-${kind}-count]`, String(count));
+    setHidden(`[data-monitor-${prefix}empty]`, count !== 0);
+    setHidden(`[data-monitor-${prefix}limit]`, count <= rows.length);
+    setHidden(`[data-monitor-${prefix}table]`, !rows.length);
     const fingerprint = JSON.stringify(rows);
-    if (fingerprint === lastSessions) return;
-    lastSessions = fingerprint;
-    const body = monitor.querySelector('[data-monitor-sessions]');
+    if (fingerprint === lastRows.get(kind)) return;
+    lastRows.set(kind, fingerprint);
+    const body = monitor.querySelector(upcoming ? '[data-monitor-upcoming]' : '[data-monitor-sessions]');
     body.replaceChildren(...rows.map(row => {
       const line = document.createElement('tr');
       const bay = document.createElement('th');
@@ -94,7 +101,8 @@
       type.textContent = text(bayTypes[row.type] ?? 'Parking bay');
       bay.append(type);
       line.append(bay);
-      [row.plate, formatTime(row.endsAt), '#' + row.id].forEach(value => {
+      const times = upcoming ? [formatTime(row.startsAt), formatTime(row.endsAt)] : [formatTime(row.endsAt)];
+      [row.plate, ...times, '#' + row.id].forEach(value => {
         const cell = document.createElement('td');
         cell.textContent = value;
         line.append(cell);
@@ -128,6 +136,8 @@
     hasLiveData = true;
     layout = event.detail.layout;
     baySessions = operations.baySessions ?? {};
+    bayReservations = operations.bayReservations ?? {};
+    blockedBays = new Set(operations.blockedBays ?? []);
     setHidden('[data-monitor-data]', false);
     setHidden('[data-monitor-restricted]', true);
     ['available', 'occupied', 'held', 'unavailable'].forEach(metric => {
@@ -140,6 +150,7 @@
     monitor.querySelector('.parking-monitor-stage').classList.toggle('parking-monitor-stage--summary', layout === null);
     renderPortfolio(operations.locations);
     renderSessions(operations.sessions, operations.sessionCount);
+    renderSessions(operations.upcoming ?? [], operations.upcomingCount ?? 0, true);
     if (currentBay) {
       currentBay = layout?.bays.find(item => item.id === currentBay.id) ?? null;
       inspect(currentBay);
@@ -187,8 +198,9 @@
         lines.push([id, 'Row ' + (row + 1), isOku ? 'oku' : generate.dataset.zone, x, y, width, depth, 0].join(','));
       }
       field.value = lines.join('\n');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
       setHidden('[data-monitor-template-note]', false);
-      field.focus();
+      monitor.querySelector('[data-layout-editor] input[type="file"]').focus();
     });
   }
 })();

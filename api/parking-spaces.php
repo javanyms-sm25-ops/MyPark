@@ -28,13 +28,27 @@ try {
     }
     $now = time();
     $lots = parking_monitor_locations(mypark_database(), $snapshot['workspace'], $actor, $snapshot['lots'], $now);
-    $result = parking_monitor_payload($lots, $snapshot['bookings'], $lotId, $actor, $now);
+    $bookings = $snapshot['bookings'];
+    $result = parking_monitor_payload($lots, $bookings, $lotId, $actor, $now);
+    if ($actor['role'] === 'user' && isset($_GET['start_mode'])) {
+        $period = parking_reservation_period($_GET, $now);
+        $lot = $lots[$lotId];
+        $layout = parking_spaces_view($lot, $bookings, $actor['id'], $now, $period);
+        if ($period['scheduled'] && $layout === null) throw new RuntimeException(PARKING_SCHEDULE_NUMBERED, 422);
+        if ($layout !== null) {
+            $result['layout'] = $layout;
+            $result['location'] = parking_monitor_summary($lot, [], $layout);
+        }
+        $result['period'] = $period;
+    }
     echo json_encode($result, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
 } catch (Throwable $error) {
     $code = $error->getCode();
-    if ($error instanceof RuntimeException && !($error instanceof PDOException) && in_array($code, [400, 401, 403, 404], true)) {
+    if ($error instanceof RuntimeException && !($error instanceof PDOException)
+        && in_array($code, [400, 401, 403, 404, 422], true)) {
+        require_once dirname(__DIR__) . '/includes/localization.php';
         http_response_code($code);
-        echo json_encode(['ok' => false, 'error' => $error->getMessage()]);
+        echo json_encode(['ok' => false, 'error' => t($error->getMessage())]);
     } else {
         error_log('MyPark could not read the numbered parking availability snapshot: ' . $error->getMessage());
         http_response_code(503);

@@ -44,6 +44,8 @@ foreach (MyParkData::$records['lots'] as $key => $lot) {
 }
 MyParkData::$records['bookings'] ??= [];
 complete_expired_bookings();
+require_once __DIR__ . '/tar-umt-layout.php';
+parking_install_tar_umt_layout(MyParkData::$records['lots'], MyParkData::$records['bookings']);
 
 if (isset($_SESSION['user'])) {
     $user = $_SESSION['user'];
@@ -111,9 +113,14 @@ function require_customer_wallet(): void {
 }
 const PARKING_CANCELLATION_SECONDS = 180;
 const PARKING_CANCELLATION_POLICY = 'You can cancel within the first 3 minutes of parking.';
+const PARKING_SCHEDULED_CANCELLATION_POLICY = 'You can cancel before parking or within the first 3 minutes.';
 const PARKING_CANCELLATION_CLOSED = 'The 3-minute cancellation window has closed.';
 
 function booking_cancellation_deadline(array $booking): ?int {
+    if (isset($booking['starts_at'])) {
+        $start = booking_start($booking);
+        return $start === null ? null : $start + PARKING_CANCELLATION_SECONDS;
+    }
     $expiry = booking_expiry($booking);
     $hours = parking_duration_hours($booking['hours'] ?? null);
     if ($expiry === null || $hours === false) return null;
@@ -125,11 +132,15 @@ function complete_expired_bookings(): void {
     $now = time();
     $changed = false;
     foreach (MyParkData::$records['bookings'] as &$booking) {
-        if ($booking['status'] !== 'active') continue;
+        if (!in_array($booking['status'], ['active', 'scheduled'], true)) continue;
         $expiry = booking_expiry($booking);
-        if ($expiry === null || $expiry > $now) continue;
-        $booking['status'] = 'completed';
-        $changed = true;
+        if ($expiry !== null && $expiry <= $now) {
+            $booking['status'] = 'completed';
+            $changed = true;
+        } elseif ($booking['status'] === 'scheduled' && parking_booking_is_live($booking, $now)) {
+            $booking['status'] = 'active';
+            $changed = true;
+        }
     }
     unset($booking);
     if ($changed) MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
@@ -139,7 +150,9 @@ function cancel_booking(int $id, int $userId): void {
     complete_expired_bookings();
     foreach (MyParkData::$records['bookings'] as &$booking) {
         if ($booking['id'] !== $id || $booking['user_id'] !== $userId) continue;
-        if ($booking['status'] !== 'active') throw new RuntimeException('Only active bookings can be cancelled.', 409);
+        if (!in_array($booking['status'], ['active', 'scheduled'], true)) {
+            throw new RuntimeException('Only scheduled or active bookings can be cancelled.', 409);
+        }
         $deadline = booking_cancellation_deadline($booking);
         if ($deadline === null || time() >= $deadline) throw new RuntimeException(PARKING_CANCELLATION_CLOSED, 409);
 

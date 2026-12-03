@@ -938,3 +938,32 @@
   .member-home .dashboard-location-grid .lot-cover { aspect-ratio: 16 / 8; }
   .member-home .filters > :is(input, select) { width: 100%; min-width: 0; }
 }
+.booking-time {
+  margin: 1.25rem 0;
+  min-inline-size: 0;
+  padding: .8rem 1rem 1rem;
+  border: 1px solid var(--border, #c8d9ec);
+  border-radius: 14px;
+}
+.booking-time legend { padding: 0 .35rem; font-weight: 700; }
+.booking-time__fields:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .75rem;
+  margin-top: .85rem;
+}
+.booking-time__fields input { display: block; width: 100%; margin-top: .3rem; }
+.booking-time:not(:has([value="scheduled"]:checked)) .booking-time__fields { display: none; }
+.booking-time > p { margin: .65rem 0 0; }
+.parking-upcoming { margin-block: 1rem; }
+.parking-upcoming ul { margin: .6rem 0 .85rem; padding: 0; list-style: none; }
+.parking-upcoming li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem 1rem;
+  padding-block: .75rem;
+  border-bottom: 1px solid var(--glass-rim);
+}
+.parking-upcoming li p { margin: .2rem 0 0; }

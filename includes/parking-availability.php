@@ -20,7 +20,7 @@ function parking_availability_catalog_version(array $lots): string {
     $catalog = array_map(static fn(array $lot): array => [
         $lot['id'], $lot['name'], $lot['city'] ?? '', $lot['state'] ?? '', $lot['address'] ?? '',
         $lot['lat'] ?? null, $lot['lng'] ?? null,
-        parking_lot_zone($lot),
+        parking_lot_zone($lot), isset($lot['parking_layout']['background']),
         parking_location_map_photo_url($lot),
     ], $lots);
     return hash('sha256', json_encode($catalog, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
