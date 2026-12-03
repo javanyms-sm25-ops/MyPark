@@ -95,7 +95,7 @@ if ($fragment === null): ?>
               ?>
                 <tr>
                   <td><?= $date === null ? '—' : e(receipt_time($date->getTimestamp())) ?></td>
-                  <th scope="row"><?= te($entry['type'] === 'reward' ? 'Reward redeemed' : 'Wallet top-up') ?></th>
+                  <th scope="row"><?= te(business_event_label($entry['type'])) ?></th>
                   <td class="ajax-table-number"><?= e(receipt_money($entry['amount_cents'])) ?></td>
                   <td class="ajax-table-number rewards-change" data-change="<?= $change < 0 ? 'debit' : 'credit' ?>">
                     <?= $change > 0 ? '+' : '' ?><?= e(number_format($change)) ?>
@@ -129,7 +129,7 @@ if ($fragment === null): ?>
 ?>
   <header class="rewards-heading">
     <h1><?= te('Member rewards') ?></h1>
-    <p><?= te('Compare available reward points and review each member’s top-ups and redemptions.') ?></p>
+    <p><?= te('Compare available reward points and review each member’s earning and redemption history.') ?></p>
   </header>
   <dl class="rewards-metrics">
     <div class="card"><dt><?= te('Members') ?></dt><dd><?= e(number_format(count($rows))) ?></dd></div>

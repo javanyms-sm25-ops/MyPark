@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/business-rules.php';
 
 const PARKING_HOURLY_CENTS = 100;
 const PARKING_ZONE_B_HOURLY_CENTS = 150;
@@ -18,24 +19,16 @@ function parking_duration_label(float $hours, ?string $language = null): string 
     return t($hours === 1.0 ? '{count} hour' : '{count} hours', ['count' => $hours], $language);
 }
 
-function parking_hourly_cents(string $bayType): int {
-    return match ($bayType) {
-        'zone_b' => PARKING_ZONE_B_HOURLY_CENTS,
-        'oku' => 0,
-        default => PARKING_HOURLY_CENTS,
-    };
+function parking_hourly_cents(string $bayType,int $lot=0): int {
+    return business_rates($bayType,$lot)['hourly'];
 }
 
-function parking_daily_cents(string $bayType): int {
-    return match ($bayType) {
-        'zone_b' => PARKING_ZONE_B_DAILY_CENTS,
-        'oku' => 0,
-        default => PARKING_ZONE_A_DAILY_CENTS,
-    };
+function parking_daily_cents(string $bayType,int $lot=0): int {
+    return business_rates($bayType,$lot)['daily'];
 }
 
-function parking_fee(float $hours, string $bayType): float {
-    return min(round($hours * parking_hourly_cents($bayType)), parking_daily_cents($bayType)) / 100;
+function parking_fee(float $hours, string $bayType,int $lot=0): float {
+    return min(round($hours * parking_hourly_cents($bayType,$lot)), parking_daily_cents($bayType,$lot)) / 100;
 }
 
 function parking_upcoming_holidays(int $start): array {
@@ -43,7 +36,7 @@ function parking_upcoming_holidays(int $start): array {
 }
 
 /** Only minutes outside configured holidays contribute to the existing capped price. */
-function parking_quote(float $hours, string $bayType, int $start, array $holidays): array {
+function parking_quote(float $hours, string $bayType, int $start, array $holidays,int $lot=0): array {
     $end = $start + (int)($hours * 3600);
     $freeSeconds = 0;
     foreach (array_keys($holidays) as $day) {
@@ -52,24 +45,24 @@ function parking_quote(float $hours, string $bayType, int $start, array $holiday
         $freeSeconds += max(0, min($end, $nextMidnight) - max($start, $midnight));
     }
     return [
-        'fee' => parking_fee($hours - $freeSeconds / 3600, $bayType),
+        'fee' => parking_fee($hours - $freeSeconds / 3600, $bayType,$lot),
         'public_holiday' => $freeSeconds > 0 && $bayType !== 'oku',
     ];
 }
 
-function parking_hourly_label(string $bayType): string {
+function parking_hourly_label(string $bayType,int $lot=0): string {
     return $bayType === 'oku' ? t('Free') : t('RM {amount}/hour', [
-        'amount' => number_format(parking_hourly_cents($bayType) / 100, 2),
+        'amount' => number_format(parking_hourly_cents($bayType,$lot) / 100, 2),
     ]);
 }
 
-function parking_maximum_label(string $bayType): string {
-    return t('RM {amount} daily maximum', ['amount' => number_format(parking_daily_cents($bayType) / 100, 2)]);
+function parking_maximum_label(string $bayType,int $lot=0): string {
+    return t('RM {amount} daily maximum', ['amount' => number_format(parking_daily_cents($bayType,$lot) / 100, 2)]);
 }
 
-function parking_rate_label(string $bayType, ?string $language = null): string {
+function parking_rate_label(string $bayType, ?string $language = null,int $lot=0): string {
     return $bayType === 'oku' ? t('Free', language: $language) : t('RM {hourly}/hour · RM {daily} daily maximum', [
-        'hourly' => number_format(parking_hourly_cents($bayType) / 100, 2),
-        'daily' => number_format(parking_daily_cents($bayType) / 100, 2),
+        'hourly' => number_format(parking_hourly_cents($bayType,$lot) / 100, 2),
+        'daily' => number_format(parking_daily_cents($bayType,$lot) / 100, 2),
     ], $language);
 }

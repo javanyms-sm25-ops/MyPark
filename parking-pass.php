@@ -10,6 +10,7 @@ $userId = $actor['id'];
 $wallet = wallet();
 $plan = parking_pass_plan();
 $now = time();
+$offer=parking_pass_offer($plan,$userId,$now);
 $error = '';
 $review = parking_pass_pending_review($userId, $now);
 $showReview = ($_GET['review'] ?? '') === '1';
@@ -76,14 +77,14 @@ foreach (MyParkData::$records['receipts'][$userId] ?? [] as $receipt) {
 head('Monthly parking pass');
 ?>
 <link rel="stylesheet" href="assets/css/parking-pass.css?v=<?= filemtime(__DIR__ . '/assets/css/parking-pass.css') ?>">
-<div class="parking-pass-page">
+<link rel="stylesheet" href="assets/css/business.css"><div class="parking-pass-page">
   <header class="parking-pass-hero card">
     <div>
       <h1><?= te('Monthly parking pass') ?></h1>
-      <p><?= te('Park at any MyPark location for one upfront payment with a saved vehicle.') ?></p>
+      <p><?= te('One vehicle, one upfront payment at participating locations.') ?></p>
     </div>
     <?php if ($plan['on_sale']): ?>
-      <div class="pass-hero-price"><strong><?= e(receipt_money($plan['price_cents'])) ?></strong><span><?= te('per 30 days') ?></span></div>
+      <div class="pass-hero-price"><strong><?= e(receipt_money($offer['price_cents'])) ?></strong><span><?= te('{count} days',['count'=>$plan['days']]) ?><?php if ($offer['promo_cost']): ?> · <?= te('First pass offer') ?><br><?= te('Standard price') ?> <?= e(business_money($plan['standard'])) ?><?php endif; ?></span></div>
     <?php endif; ?>
   </header>
 
@@ -97,7 +98,7 @@ head('Monthly parking pass');
           <div><dt><?= te('Covered until') ?></dt><dd><?= e(parking_pass_time($upcoming['ends_at'] ?? $active['ends_at'])) ?></dd></div>
         </dl>
         <?php if ($upcoming): ?>
-          <p class="pass-note"><?= te('Your next 30 days are paid for. Renewal starts on {start}.', ['start' => parking_pass_time($upcoming['starts_at'])]) ?></p>
+          <p class="pass-note"><?= te('Your next pass is paid for. Renewal starts on {start}.', ['start' => parking_pass_time($upcoming['starts_at'])]) ?></p>
         <?php endif; ?>
         <a href="find_parking.php" class="btn"><?= te('Find parking') ?></a>
       <?php else: ?>
@@ -105,7 +106,7 @@ head('Monthly parking pass');
       <?php endif; ?>
       <h3><?= te('How it works') ?></h3>
       <ul class="pass-benefits">
-        <li><?= te('Use available Zone A or Zone B bays at any MyPark location.') ?></li>
+        <li><?= e(business_coverage_label($plan)) ?> · <?= te('Subject to bay availability.') ?></li>
         <li><?= te('Start a session each time you park. The session must finish before your pass expires.') ?></li>
         <li><?= te('Renew when you’re ready. Passes never renew automatically.') ?></li>
       </ul>
@@ -118,7 +119,7 @@ head('Monthly parking pass');
         <dl class="pass-summary pass-summary--review">
           <div><dt><?= te('Vehicle plate') ?></dt><dd><?= e($quote['plate']) ?></dd></div>
           <div><dt><?= te('Pass starts') ?></dt><dd><?= $quote['renewal_at'] ? e(parking_pass_time($quote['renewal_at'])) : te('As soon as you pay') ?></dd></div>
-          <div><dt><?= te('Valid for') ?></dt><dd><?= te('30 days') ?></dd></div>
+          <div><dt><?= te('Valid for') ?></dt><dd><?= te('{count} days',['count'=>$quote['terms']['days']]) ?> · <?= te('Estimated expiry') ?> <?= e(parking_pass_time(($quote['renewal_at'] ?? $now)+$quote['terms']['days']*86400)) ?></dd></div>
           <div><dt><?= te('Wallet balance') ?></dt><dd><?= e(receipt_money($balanceCents)) ?></dd></div>
           <div class="pass-summary__total"><dt><?= te('Total to pay') ?></dt><dd><?= e(receipt_money($quote['price_cents'])) ?></dd></div>
         </dl>
@@ -142,12 +143,12 @@ head('Monthly parking pass');
       <?php elseif (!$plan['on_sale']): ?>
         <p class="pass-note"><?= te('Pass purchases and renewals are paused. Current passes stay valid until they expire.') ?></p>
       <?php elseif ($upcoming): ?>
-        <p class="muted"><?= te('Your next 30-day pass is already paid for.') ?></p>
+        <p class="muted"><?= te('Your next pass is already paid for.') ?></p>
       <?php elseif (!$options): ?>
         <p class="muted"><?= te($active ? 'Add the vehicle on your current pass to your saved vehicles to renew.' : 'Add a vehicle to your account to buy a pass.') ?></p>
         <a href="profile.php?vehicle_edit=new#vehicle-editor" class="btn"><?= te('Add vehicle') ?></a>
       <?php else: ?>
-        <p class="muted"><?= te($active ? 'Renew for the same vehicle. The next 30 days begin when your current pass ends.' : 'Choose the one vehicle you want to cover for the full 30 days.') ?></p>
+        <p class="muted"><?= te($active ? 'Renew for the same vehicle. Your next term begins when this pass ends.' : 'Choose the vehicle to cover.') ?></p>
         <form method="post" action="parking-pass.php#pass-purchase" class="pass-form">
           <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
           <input type="hidden" name="action" value="review_pass">
@@ -162,6 +163,7 @@ head('Monthly parking pass');
       <?php endif; ?>
     </section>
   </div>
+  <?php require __DIR__.'/includes/pass-estimator.php'; ?>
   <?php if ($terms): ?>
     <section class="card pass-panel" aria-labelledby="pass-history-title">
       <div class="pass-heading"><h2 id="pass-history-title"><?= te('Recent pass purchases') ?></h2>

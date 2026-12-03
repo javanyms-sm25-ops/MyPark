@@ -168,6 +168,9 @@ function receipt_sync(): void {
             'Parking ends' => receipt_time(booking_expiry($booking) ?? $start + (int)($booking['hours'] * 3600)),
             'Duration' => (float)$booking['hours'] === 0.5 ? '30 minutes' : $booking['hours'] . ($booking['hours'] === 1 ? ' hour' : ' hours'),
         ];
+        foreach (['parking_credit'=>'Parking credit applied','discount'=>'Promotion discount'] as $field=>$label) {
+            if (!empty($booking['incentive'][$field])) $details[$label]=receipt_money($booking['incentive'][$field]);
+        }
         if (isset($booking['space_id'])) $details['Parking bay'] = $booking['space_id'];
         if (($booking['paid_amount_cents'] ?? 0) > 0) $details['Payment method'] = 'MyPark wallet';
         if (!empty($booking['parking_pass_id'])) $details['Payment method'] = 'Monthly parking pass';

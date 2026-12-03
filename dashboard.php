@@ -15,6 +15,7 @@ if (me()['role'] === 'staff') {
 $userId = me()['id'];
 require_once __DIR__ . '/includes/parking-booking.php';
 require_once __DIR__ . '/includes/wallet-rewards.php';
+require_once __DIR__ . '/includes/customer-onboarding.php';
 $vehicleSelectionError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -230,20 +231,20 @@ head('MyPark', 'member-home');
       <?php $bays = parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []); ?>
       <?php $zone = parking_lot_zone($lot); ?>
       <?php if ($bays[$zone]['capacity'] === null): ?>
-        <p><?= te(PARKING_BAY_TYPES[$zone]) ?> · <?= e(parking_rate_label($zone)) ?></p>
+        <p><?= te(PARKING_BAY_TYPES[$zone]) ?> · <?= e(parking_rate_label($zone,lot:$lot['id'])) ?></p>
         <p><?= te('Capacity unavailable') ?></p>
       <?php else: ?>
         <ul class="lot-bay-rates">
           <?php foreach ([$zone, 'oku'] as $type): ?>
             <?php if ($type === $zone || $bays[$type]['capacity'] > 0): ?>
               <li>
-                <span><?= te(PARKING_BAY_TYPES[$type]) ?> · <?= e(parking_hourly_label($type)) ?></span>
+                <span><?= te(PARKING_BAY_TYPES[$type]) ?> · <?= e(parking_hourly_label($type,$lot['id'])) ?></span>
                 <strong class="dashboard-bay-status" data-full="<?= $bays[$type]['available'] === 0 ? 'true' : 'false' ?>"><?= $bays[$type]['available'] === 0 ? te('Full') : te('{count} available', ['count' => $bays[$type]['available']]) ?></strong>
               </li>
             <?php endif; ?>
           <?php endforeach; ?>
         </ul>
-        <p class="hint"><?= e(parking_maximum_label($zone)) ?></p>
+        <p class="hint"><?= e(parking_maximum_label($zone,$lot['id'])) ?></p>
       <?php endif; ?>
       <div class="lot-actions">
         <a class="btn btn-secondary" href="<?= e($mapUrl) ?>" target="_blank" rel="noopener"><?= te('View map') ?></a>
@@ -263,7 +264,9 @@ head('MyPark', 'member-home');
   </div>
 </section>
 
+<?php require __DIR__ . '/includes/customer-onboarding-checklist.php'; ?>
+
 <p class="section-link"><a class="btn" href="receipts.php?type=parking#parking-sessions"><?= te('View parking sessions') ?></a></p>
 
 <script src="assets/js/parking-favourites.js" defer></script>
-<?php foot(); ?>
+<?php foot(vehicleState: $vehicleState); ?>

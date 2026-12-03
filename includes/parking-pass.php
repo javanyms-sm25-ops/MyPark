@@ -9,7 +9,21 @@ const PARKING_PASS_STATUSES = ['active' => 'Active', 'upcoming' => 'Upcoming', '
 const PARKING_PASS_REVIEW_CHANGED = 'The pass price, vehicle or renewal dates changed. Review your purchase again.';
 
 function parking_pass_plan(): array {
-    return MyParkData::$records['parking_pass_plan']['current'] ?? ['price_cents' => 20000, 'on_sale' => true];
+    $plan=business_value('pass');
+    if (!business_available()) {
+        $legacy=MyParkData::$records['parking_pass_plan']['current'] ?? ['price_cents'=>20000,'on_sale'=>true];
+        $plan['standard']=$legacy['price_cents'];
+        $plan['enabled']=(int)$legacy['on_sale'];
+        $plan['offer']=0;
+    }
+    return $plan+['price_cents'=>$plan['standard'],'on_sale'=>(bool)$plan['enabled']];
+}
+
+function parking_pass_offer(array $plan,int $user,int $now): array {
+    $discount=$plan['standard']-$plan['intro'];
+    $eligible=$plan['offer'] && $discount>0 && !parking_pass_member_terms($user) && business_period($plan,$now)
+        && business_usage($now)['monthly']+$discount<=business_value('budget')['monthly'];
+    return ['price_cents'=>$eligible?$plan['intro']:$plan['standard'],'promo_cost'=>$eligible?$discount:0];
 }
 
 function parking_pass_time(int $time): string {
@@ -36,10 +50,11 @@ function parking_pass_member_terms(int $userId): array {
 }
 
 /** The current term and at most one prepaid renewal cover a continuous period for the same plate. */
-function parking_pass_coverage(int $userId, string $plate, int $now): ?array {
+function parking_pass_coverage(int $userId, string $plate, int $now,int $lot=0,string $zone="regular"): ?array {
     $terms = parking_pass_member_terms($userId);
     $coverage = null;
     foreach ($terms as $pass) {
+        if ($lot && isset($pass["terms"]) && !business_participates($pass["terms"],$lot,$zone)) continue;
         if (vehicle_plate_key($pass['plate']) !== vehicle_plate_key($plate)) continue;
         if (parking_pass_status($pass, $now) === 'active') {
             $coverage = ['pass_id' => $pass['id'], 'ends_at' => $pass['ends_at']];
@@ -48,6 +63,7 @@ function parking_pass_coverage(int $userId, string $plate, int $now): ?array {
     }
     if ($coverage === null) return null;
     foreach ($terms as $pass) {
+        if ($lot && isset($pass["terms"]) && !business_participates($pass["terms"],$lot,$zone)) continue;
         if ($pass['starts_at'] === $coverage['ends_at'] && vehicle_plate_key($pass['plate']) === vehicle_plate_key($plate)) {
             $coverage['ends_at'] = $pass['ends_at'];
             break;
@@ -68,15 +84,15 @@ function parking_pass_quote(array $actor, string $vehicleId, int $now): array {
 
     $terms = parking_pass_member_terms($actor['id']);
     $latest = reset($terms) ?: null;
-    if ($latest && $latest['starts_at'] > $now) throw new RuntimeException('Your next 30-day pass is already paid for.', 409);
+    if ($latest && $latest['starts_at'] > $now) throw new RuntimeException('Your next pass is already paid for.', 409);
     $continues = $latest && $latest['ends_at'] > $now;
     if ($continues && vehicle_plate_key($vehicle['plate']) !== vehicle_plate_key($latest['plate'])) {
         throw new RuntimeException('Renew for the same vehicle. You can choose another vehicle after your pass expires.', 422);
     }
 
-    return [
-        'user_id' => $actor['id'], 'vehicle_id' => $vehicleId, 'plate' => $vehicle['plate'],
-        'price_cents' => $plan['price_cents'], 'renewal_at' => $continues ? $latest['ends_at'] : null,
+    return parking_pass_offer($plan,$actor['id'],$now) + [
+        'terms'=>$plan, 'user_id' => $actor['id'], 'vehicle_id' => $vehicleId, 'plate' => $vehicle['plate'],
+        'renewal_at' => $continues ? $latest['ends_at'] : null,
         'previous_id' => $latest['id'] ?? null,
     ];
 }
@@ -95,7 +111,8 @@ function parking_pass_purchase(array $actor, array $review, string $pin): array 
     $start = $quote['renewal_at'] ?? $now;
     $pass = [
         'id' => $id, 'user_id' => $actor['id'], 'plate' => $quote['plate'], 'price_cents' => $quote['price_cents'],
-        'purchased_at' => $now, 'starts_at' => $start, 'ends_at' => $start + PARKING_PASS_DAYS * 86400,
+        'terms'=>$quote['terms'], 'promo_cost'=>$quote['promo_cost'], 'renewal_of'=>$quote['previous_id'],
+        'purchased_at' => $now, 'starts_at' => $start, 'ends_at' => $start + $quote['terms']['days'] * 86400,
     ];
     MyParkData::$records['parking_passes'][$id] = $pass;
     $wallet['balance'] = ($balance - $pass['price_cents']) / 100;
@@ -105,25 +122,4 @@ function parking_pass_purchase(array $actor, array $review, string $pin): array 
         'starts_at' => $start, 'ends_at' => $pass['ends_at'],
     ];
     return $pass;
-}
-
-function parking_pass_save_plan(array $actor, array $form): void {
-    if (($actor['role'] ?? null) !== 'superadmin') throw new RuntimeException('Only Super Admin can change the pass plan.', 403);
-    $price = $form['price'] ?? '';
-    if (!preg_match('/\A[0-9]{1,3}(?:\.[0-9]{1,2})?\z/', $price)) {
-        throw new RuntimeException('Enter a pass price from RM 1.00 to RM 500.00.', 422);
-    }
-    $cents = (int)round((float)$price * 100);
-    if ($cents < 100 || $cents > 50000) throw new RuntimeException('Enter a pass price from RM 1.00 to RM 500.00.', 422);
-
-    $sale = $form['on_sale'] ?? '';
-    if (!in_array($sale, ['1', '0'], true)) throw new RuntimeException('Select a valid sales status.', 422);
-    $current = parking_pass_plan();
-    if (($form['revision'] ?? '') !== (string)($current['revision'] ?? 0)) {
-        throw new RuntimeException('The plan was updated by another supervisor. Review the current settings.', 409);
-    }
-    MyParkData::$records['parking_pass_plan']['current'] = [
-        'price_cents' => $cents, 'on_sale' => $sale === '1',
-        'revision' => ($current['revision'] ?? 0) + 1, 'updated_at' => time(), 'updated_by' => $actor['id'],
-    ];
 }

@@ -38,7 +38,7 @@ function wallet_credit_demo_card(mixed &$checkout, int $userId, string $nonce): 
     }
     $wallet['balance'] = ((int) round($wallet['balance'] * 100) + $cents) / 100;
     $wallet['transactions'][] = [
-        'type' => 'topup', 'method' => 'simulated_card', 'amount' => $cents / 100,
+        'type' => 'topup', 'parking_rewards_program' => business_available(), 'method' => 'simulated_card', 'amount' => $cents / 100,
         'created_at' => date('Y-m-d H:i'), 'status' => 'paid', 'reference' => $reference,
     ];
     $checkout['credited'] = true;

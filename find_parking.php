@@ -12,6 +12,10 @@ require_once __DIR__ . '/includes/parking-availability.php';
 require_once __DIR__ . '/includes/oku-verification.php';
 
 $canBook = can_use_customer_wallet(me());
+if ($canBook && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    require_once __DIR__ . '/includes/customer-onboarding.php';
+    customer_onboarding_visit_parking();
+}
 $showOkuHelp = $canBook && !oku_is_approved(me()['id']);
 $query = $_GET['q'] ?? '';
 $query = is_string($query) && mb_check_encoding($query, 'UTF-8') ? mb_substr(trim($query), 0, 120, 'UTF-8') : '';

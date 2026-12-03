@@ -27,8 +27,8 @@ $pages = [
     'wallet.php', 'checkout.php', 'compound.php', 'receipts.php', 'staff.php', 'admin/index.php', 'admin/dashboard.php', 'admin/attendance.php', 'api/availability.php',
     'api/export.php', 'api/dashboard.php', 'api/staff.php', 'api/oku-proof.php', 'api/paypal.php', 'api/vehicles.php', 'api/notifications.php',
     'staff-attendance.php', 'staff-fine-payment.php', 'admin/employee-attendance.php', 'admin/parking-locations.php', 'admin/add-parking-location.php',
-    'admin/reservations.php', 'admin/accounts.php', 'admin/rewards.php', 'parking-pass.php', 'admin/parking-passes.php',
-    'api/attendance-photo.php', 'api/maintenance-photo.php', 'api/fine-photo.php', 'api/parking-location-photo.php',
+    'admin/reservations.php', 'admin/accounts.php', 'admin/rewards.php', 'admin/business.php', 'parking-pass.php', 'admin/parking-passes.php',
+    'api/customer-onboarding.php', 'api/attendance-photo.php', 'api/maintenance-photo.php', 'api/fine-photo.php', 'api/parking-location-photo.php',
     'parking-monitor.php', 'api/parking-spaces.php', 'api/parking-layout-image.php',
 ];
 if (in_array($page, $pages, true)) {

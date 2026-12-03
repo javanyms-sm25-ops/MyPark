@@ -71,16 +71,16 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
           if ($selected) $selectedBayStatus = $statuses[$selectedBayType];
       ?>
         <option value="<?= e($lot['id']) ?>" data-bay-status="<?= e(json_encode($statuses, JSON_THROW_ON_ERROR)) ?>"
-          data-zone="<?= e($zone) ?>" data-zone-rate="<?= te(PARKING_BAY_TYPES[$zone]) ?> · <?= e(parking_rate_label($zone)) ?>"
+          data-zone="<?= e($zone) ?>" data-zone-rate="<?= te(PARKING_BAY_TYPES[$zone]) ?> · <?= e(parking_rate_label($zone,lot:$lot['id'])) ?>"
           <?= parking_spaces_layout($lot) !== null ? 'data-numbered-bays' : '' ?>
-          data-hourly-cents="<?= parking_hourly_cents($zone) ?>" data-daily-cents="<?= parking_daily_cents($zone) ?>"
+          data-hourly-cents="<?= parking_hourly_cents($zone,$lot['id']) ?>" data-daily-cents="<?= parking_daily_cents($zone,$lot['id']) ?>"
           <?= $selected ? 'selected' : '' ?>><?= e($lot['name']) ?></option>
       <?php endforeach; ?>
     </select>
     <p class="booking-error" id="bookingLocationError" <?= !isset($errors['location']) ? 'hidden' : '' ?>><?= te($errors['location'] ?? '') ?></p>
 
     <p class="hint" id="bookingLocationZone" aria-live="polite" <?= $selectedLot === null ? 'hidden' : '' ?>>
-      <?= te(PARKING_BAY_TYPES[$paidZone]) ?> · <?= e(parking_rate_label($paidZone)) ?>
+      <?= te(PARKING_BAY_TYPES[$paidZone]) ?> · <?= e(parking_rate_label($paidZone,lot:$selectedLot['id'] ?? 0)) ?>
     </p>
     <?php if ($canChooseOku): ?>
       <label class="vehicle-save-option">
@@ -321,7 +321,10 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       <div><dt><?= te('Duration') ?></dt><dd><?= e(parking_duration_label($review['hours'])) ?></dd></div>
       <div><dt><?= te($isScheduled ? 'Scheduled start' : 'Estimated start') ?></dt><dd><?= e(date('d M Y, H:i', $startAt)) ?> MYT</dd></div>
       <div><dt><?= te($isScheduled ? 'Scheduled end' : 'Estimated end') ?></dt><dd><?= e(date('d M Y, H:i', $endAt)) ?> MYT</dd></div>
-      <div><dt><?= te('Parking fee') ?></dt><dd><strong>RM <?= e(number_format($review['fee'], 2)) ?></strong></dd></div>
+      <?php foreach (['discount'=>'Promotion discount','parking_credit'=>'Parking credit applied'] as $field=>$label): if (!empty($review['incentive'][$field])): ?>
+        <div><dt><?= te($label) ?></dt><dd>−<?= e(business_money($review['incentive'][$field])) ?></dd></div>
+      <?php endif; endforeach; ?>
+      <div><dt><?= te('Amount to pay') ?></dt><dd><strong>RM <?= e(number_format($review['fee'], 2)) ?></strong></dd></div>
       <div><dt><?= te('Wallet balance') ?></dt><dd>RM <?= e(number_format($walletBalance, 2)) ?></dd></div>
     </dl>
     <?php if ($review['save_vehicle']): ?><p class="hint"><?= te('This vehicle will also be saved to your account when you start parking.') ?></p><?php endif; ?>

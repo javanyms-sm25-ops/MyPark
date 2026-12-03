@@ -79,6 +79,7 @@ function registration_complete(string $tokenHash, string $password): void {
         'role' => 'user',
         'blocked' => false,
         'email_verified_at' => date(DATE_ATOM),
+        'onboarding' => ['version' => 1, 'new_customer' => true, 'status' => 'pending', 'step' => 1],
     ];
     unset(MyParkData::$records['pending_registrations'][$tokenHash], $_SESSION['registration_confirmation']);
     if ($local) unset($_SESSION['registration_pending']);

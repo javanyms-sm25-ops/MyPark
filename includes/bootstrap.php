@@ -10,6 +10,9 @@ remember_selected_language();
 date_default_timezone_set('Asia/Kuala_Lumpur');
 require_once __DIR__ . '/database.php';
 MyParkData::start();
+require_once __DIR__ . '/business-rules.php';
+require_once __DIR__ . '/wallet-rewards.php';
+business_initialize();
 
 // Create the initial accounts and locations once per workspace.
 MyParkData::$records['users'] ??= mypark_initial_users();
@@ -136,6 +139,7 @@ function complete_expired_bookings(): void {
         $expiry = booking_expiry($booking);
         if ($expiry !== null && $expiry <= $now) {
             $booking['status'] = 'completed';
+            business_settle_reward($booking);
             $changed = true;
         } elseif ($booking['status'] === 'scheduled' && parking_booking_is_live($booking, $now)) {
             $booking['status'] = 'active';
@@ -160,6 +164,10 @@ function cancel_booking(int $id, int $userId): void {
             'type' => 'cancelled', 'location' => $booking['lot'], 'plate' => $booking['plate'],
         ]);
         $booking['status'] = 'cancelled';
+        if (isset($booking['incentive'])) {
+            $booking['incentive']['cost']=$booking['incentive']['discount'];
+            $booking['incentive']['campaign_cost']=$booking['incentive']['discount'];
+        }
         MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
         return;
     }
@@ -255,6 +263,7 @@ function head(string $title, string $bodyClass = ''): void {
         <link rel="stylesheet" href="assets/css/management.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/management.css') ?>">
       <?php elseif ($isDriver): ?>
         <link rel="stylesheet" href="assets/css/customer.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/customer.css') ?>">
+        <link rel="stylesheet" href="assets/css/customer-onboarding.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/customer-onboarding.css') ?>">
       <?php endif; ?>
     </head>
     <body<?= $bodyClass !== '' ? ' class="' . e($bodyClass) . '"' : '' ?>>
@@ -302,7 +311,7 @@ function head(string $title, string $bodyClass = ''): void {
     <?php
 }
 
-function foot(bool $showChatbot = true): void {
+function foot(bool $showChatbot = true, array $vehicleState = []): void {
     if (ajax_table_fragment() !== null) {
         ob_clean();
         if (http_response_code() < 400) http_response_code(404);
@@ -341,6 +350,7 @@ function foot(bool $showChatbot = true): void {
       <script src="assets/js/app.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/app.js') ?>"></script>
       <?php if (me()): ?><script src="assets/js/notifications.js"></script><?php endif; ?>
       <?php if ($showChatbot && in_array(me()['role'] ?? 'guest', ['guest', 'user'], true)) require __DIR__ . '/parking-chat.php'; ?>
+      <?php if ((me()['role'] ?? '') === 'user') require __DIR__ . '/customer-onboarding-overlay.php'; ?>
     </body>
     </html>
     <?php
