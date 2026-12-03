@@ -4,19 +4,34 @@ const WALLET_REWARD_POINTS = 100;
 const WALLET_REWARD_CENTS = 1000;
 
 /** Use settled wallet entries as the source of truth, including past top-ups. */
-function wallet_reward_status(array $wallet): array {
+function wallet_reward_status(array $wallet, bool $withHistory = false): array {
     $topupCents = $redeemedPoints = 0;
+    $history = [];
     foreach ($wallet['transactions'] ?? [] as $entry) {
         $type = $entry['type'] ?? 'topup';
         $status = $entry['status'] ?? '';
+        $cents = (int)round(($entry['amount'] ?? 0) * 100);
         if ($type === 'topup' && $status === 'paid') {
-            $topupCents += (int) round($entry['amount'] * 100);
+            $before = intdiv($topupCents, 100);
+            $topupCents += $cents;
+            $change = intdiv($topupCents, 100) - $before;
         } elseif ($type === 'reward' && $status === 'credited') {
-            $redeemedPoints += $entry['points_spent'];
+            $pointsSpent = (int)($entry['points_spent'] ?? 0);
+            $redeemedPoints += $pointsSpent;
+            $change = -$pointsSpent;
+        } else {
+            continue;
         }
+        if (!$withHistory) continue;
+        $history[] = ['type' => $type, 'created_at' => (string)($entry['created_at'] ?? ''),
+            'amount_cents' => $cents, 'change' => $change,
+            'balance' => max(0, intdiv($topupCents, 100) - $redeemedPoints)];
     }
-    $available = max(0, intdiv($topupCents, 100) - $redeemedPoints);
-    return ['available' => $available, 'redeemed' => $redeemedPoints, 'needed' => max(0, WALLET_REWARD_POINTS - $available)];
+    $earned = intdiv($topupCents, 100);
+    $available = max(0, $earned - $redeemedPoints);
+    $summary = ['available' => $available, 'earned' => $earned, 'redeemed' => $redeemedPoints,
+        'needed' => max(0, WALLET_REWARD_POINTS - $available)];
+    return $withHistory ? $summary + ['history' => array_reverse($history)] : $summary;
 }
 
 function redeem_wallet_reward(string $expectedRedeemed): void {

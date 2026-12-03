@@ -25,6 +25,7 @@ $managementGroups = [
     ],
     'Accounts & access' => [
         'admin/accounts.php' => 'Account Management',
+        'admin/rewards.php' => 'Member rewards',
     ],
 ];
 if ($user['role'] === 'superadmin') {
