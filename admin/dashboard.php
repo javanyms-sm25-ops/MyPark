@@ -217,6 +217,9 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
 <script type="application/json" id="operations-data" data-fast-availability="<?= $actor['role'] === 'admin' ? 'true' : 'false' ?>"><?= json_encode($snapshot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 <?php require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>
 <script src="assets/js/dashboard-table.js" defer></script>
-<?php if ($availability !== null): ?><script src="assets/js/parking-availability-map.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-availability-map.js') ?>" defer></script><?php endif; ?>
+<?php if ($availability !== null): ?>
+<script src="assets/js/map-theme.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/map-theme.js') ?>" defer></script>
+<script src="assets/js/parking-availability-map.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-availability-map.js') ?>" defer></script>
+<?php endif; ?>
 <script src="assets/js/dashboard.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/dashboard.js') ?>" defer></script>
 <?php foot(showChatbot: !$canReviewOku); ?>

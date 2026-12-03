@@ -53,7 +53,7 @@
 
   let locations = readLocations();
   let mapped = locations.filter(location => location.position);
-  let map, infoWindow, selected, timeout, searchTimeout;
+  let map, infoWindow, selected, timeout, searchTimeout, stopMapTheme;
   let userPosition, userMarker;
   let mapFailed = false, mapLoading = false;
   let refreshTimer;
@@ -210,7 +210,7 @@
       booking.append(link);
     }
     content.append(booking);
-    infoWindow.setOptions({ ariaLabel: location.title, headerContent: title });
+    infoWindow.setOptions({ ariaLabel: location.title, headerContent: title, disableAutoPan: !pan });
     infoWindow.setContent(content);
     infoWindow.open({ map, anchor: location.marker });
   }
@@ -510,6 +510,7 @@
   function failMap() {
     clearTimeout(timeout);
     mapFailed = true;
+    stopMapTheme?.();
     infoWindow?.close();
     selectLocation(null);
     mapPanel.hidden = true;
@@ -547,24 +548,38 @@
     mapLoading = true;
     message.textContent = translate('Loading Google Maps…');
     window.gm_authFailure = failMap;
-    window.myParkInitFindParking = () => {
+    window.myParkInitFindParking = async () => {
       if (mapFailed) return;
       try {
+        const { ColorScheme } = await google.maps.importLibrary('core');
+        if (mapFailed) return;
         mapPanel.hidden = false;
         finder.classList.add('has-parking-map');
-        map = new google.maps.Map(canvas, {
+        infoWindow = new google.maps.InfoWindow();
+        infoWindow.addListener('closeclick', () => selectLocation(null));
+        stopMapTheme = window.MyParkMapTheme.mount(canvas, ColorScheme, {
           center: mapped[0]?.position ?? { lat: 5.4, lng: 117 },
           zoom: 8,
           mapId: finder.dataset.mapId,
           gestureHandling: 'cooperative',
           mapTypeControl: false,
           streetViewControl: false,
-        });
-        infoWindow = new google.maps.InfoWindow();
-        infoWindow.addListener('closeclick', () => selectLocation(null));
-        mapped.forEach(addLocationMarker);
-        updateMarkers();
-        centerUserPosition();
+        }, (nextMap, replacing) => {
+          map = nextMap;
+          if (!replacing) {
+            mapped.forEach(addLocationMarker);
+            updateMarkers();
+            centerUserPosition();
+            return;
+          }
+          infoWindow.close();
+          updateMarkers(false);
+          if (userMarker) userMarker.map = map;
+          if (selected) {
+            infoWindow.setOptions({ disableAutoPan: true });
+            infoWindow.open({ map, anchor: selected.marker, shouldFocus: false });
+          }
+        }, failMap);
         message.textContent = '';
         clearTimeout(timeout);
       } catch (_) {

@@ -158,7 +158,7 @@
     return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
   }
   let failed = false;
-  let timeout;
+  let timeout, stopMapTheme;
   let lookupVersion = 0;
   const autofilled = new Map();
 
@@ -192,6 +192,7 @@
   function failMap() {
     failed = true;
     clearTimeout(timeout);
+    stopMapTheme?.();
     lookupVersion++;
     clearSearchLoading();
     submit.disabled = false;
@@ -237,30 +238,23 @@
   }
 
   window.gm_authFailure = failMap;
-  window.myParkInitAddLocation = () => {
+  window.myParkInitAddLocation = async () => {
     if (failed) return;
 
     try {
+      const { ColorScheme } = await google.maps.importLibrary('core');
+      if (failed) return;
       const position = readPosition();
       canvas.hidden = false;
-      const map = new google.maps.Map(canvas, {
-        center: position ?? { lat: 5.4, lng: 117 },
-        zoom: position ? 15 : 8,
-        mapId: form.dataset.mapId,
-        gestureHandling: 'cooperative',
-        mapTypeControl: false,
-        streetViewControl: false,
-        clickableIcons: false,
-      });
       const pin = new google.maps.marker.AdvancedMarkerElement({ title: translate('Selected location') });
-      let geocoder;
+      let map, geocoder;
 
-      function updatePin() {
+      function updatePin(pan = true) {
         const point = readPosition();
         if (point) {
           pin.position = point;
           pin.map = map;
-          map.panTo(point);
+          if (pan) map.panTo(point);
         } else {
           pin.map = null;
         }
@@ -305,7 +299,7 @@
         }
       }
 
-      map.addListener('click', ({ latLng }) => {
+      function pickPosition({ latLng }) {
         if (!latLng) return;
         clearPreviousAddress();
         placeId.value = '';
@@ -319,7 +313,21 @@
           const result = results[0];
           return { city: cityFrom(result?.address_components), address: result?.formatted_address };
         });
-      });
+      }
+
+      stopMapTheme = window.MyParkMapTheme.mount(canvas, ColorScheme, {
+        center: position ?? { lat: 5.4, lng: 117 },
+        zoom: position ? 15 : 8,
+        mapId: form.dataset.mapId,
+        gestureHandling: 'cooperative',
+        mapTypeControl: false,
+        streetViewControl: false,
+        clickableIcons: false,
+      }, (nextMap, replacing) => {
+        map = nextMap;
+        map.addListener('click', pickPosition);
+        updatePin(!replacing);
+      }, failMap);
 
       mountPlaceSearch(placePrediction => lookupLocation(async () => {
         const place = placePrediction.toPlace();
@@ -333,7 +341,6 @@
           address: place.formattedAddress,
         };
       }, true));
-      updatePin();
       status.textContent = translate(position ? 'Pin placed. Click or tap another spot to move it.' : 'Choose a location on the map.');
       clearTimeout(timeout);
     } catch (_) {

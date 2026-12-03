@@ -18,7 +18,7 @@
     let locations = new Map();
     let visibleLocations = new Map();
     let selectedId = '', openId = '', positionsKey = '';
-    let maps, map, infoWindow, loadTimeout, popupPhoto;
+    let maps, map, infoWindow, loadTimeout, popupPhoto, stopMapTheme;
     let mapState = 'idle', renderedCatalog = '';
 
     function element(tag, className, text) {
@@ -116,11 +116,15 @@
 
     function choose(id) {
       setSelection(selectedId === id ? '' : id);
-      if (!selectedId) return;
+      if (selectedId) openPopup(id);
+    }
+
+    function openPopup(id, preserveView = false) {
       const marker = markers.get(id);
       if (!marker || mapState !== 'ready') return;
       openId = id;
       updatePopup(locations.get(id));
+      infoWindow.setOptions({ disableAutoPan: preserveView });
       infoWindow.open({ map, anchor: marker, shouldFocus: false });
     }
 
@@ -242,26 +246,37 @@
       const fail = () => {
         clearTimeout(loadTimeout);
         mapState = 'failed';
+        stopMapTheme?.();
         closeInfoWindow();
         setMapVisible(false);
         showMapMessage('Google Maps could not load. Use the location list below.');
       };
       window.gm_authFailure = fail;
-      window.myParkInitParkingMap = () => {
+      window.myParkInitParkingMap = async () => {
         if (mapState !== 'loading') return;
-        clearTimeout(loadTimeout);
         try {
           maps = window.google.maps;
+          const { ColorScheme } = await maps.importLibrary('core');
+          if (mapState !== 'loading') return;
+          clearTimeout(loadTimeout);
           setMapVisible(true);
-          map = new maps.Map(canvas, {
+          infoWindow = new maps.InfoWindow();
+          infoWindow.addListener('closeclick', clearPopup);
+          stopMapTheme = window.MyParkMapTheme.mount(canvas, ColorScheme, {
             center, zoom: 14, mapId: section.dataset.mapsId, gestureHandling: 'cooperative',
             mapTypeControl: false,
             streetViewControl: false,
-          });
-          infoWindow = new maps.InfoWindow();
-          infoWindow.addListener('closeclick', clearPopup);
-          mapState = 'ready';
-          renderMap();
+          }, (nextMap, replacing) => {
+            map = nextMap;
+            if (!replacing) {
+              mapState = 'ready';
+              renderMap();
+              return;
+            }
+            infoWindow.close();
+            for (const marker of markers.values()) marker.map = map;
+            if (openId) openPopup(openId, true);
+          }, fail);
         } catch (_) {
           fail();
         }

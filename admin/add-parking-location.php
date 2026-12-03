@@ -148,5 +148,6 @@ head($title, 'parking-location-editor');
     </form>
   <?php endif; ?>
 </div>
+<script src="assets/js/map-theme.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/map-theme.js') ?>" defer></script>
 <script src="assets/js/add-parking-location.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/add-parking-location.js') ?>" defer></script>
 <?php foot(); ?>
