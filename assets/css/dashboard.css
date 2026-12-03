@@ -221,6 +221,7 @@
 .ops-caption, .ops-initial { margin: 0; padding: 0 20px 16px; color: var(--muted-text); font-size: 13px; }
 
 .ops-reservation-chart {
+  --pie-scheduled: #855bc3;
   --pie-active: #397bcd;
   --pie-completed: #168f83;
   --pie-cancelled: #dd902b;
@@ -240,14 +241,16 @@
 }
 
 .ops-reservation-pie {
-  --pie-total: max(1, calc(var(--count-active) + var(--count-completed) + var(--count-cancelled)));
-  --active-end: calc(100% * var(--count-active) / var(--pie-total));
-  --completed-end: calc(100% * (var(--count-active) + var(--count-completed)) / var(--pie-total));
+  --pie-total: max(1, calc(var(--count-scheduled) + var(--count-active) + var(--count-completed) + var(--count-cancelled)));
+  --scheduled-end: calc(100% * var(--count-scheduled) / var(--pie-total));
+  --active-end: calc(100% * (var(--count-scheduled) + var(--count-active)) / var(--pie-total));
+  --completed-end: calc(100% * (var(--count-scheduled) + var(--count-active) + var(--count-completed)) / var(--pie-total));
   width: 100%;
   aspect-ratio: 1;
   border-radius: 50%;
   background: conic-gradient(
-    var(--pie-active) 0 var(--active-end),
+    var(--pie-scheduled) 0 var(--scheduled-end),
+    var(--pie-active) var(--scheduled-end) var(--active-end),
     var(--pie-completed) var(--active-end) var(--completed-end),
     var(--pie-cancelled) var(--completed-end) 100%
   );
@@ -273,6 +276,7 @@
 }
 .ops-reservation-chart__legend dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 [data-reservation-status="active"] { --slice-color: var(--pie-active); }
+[data-reservation-status="scheduled"] { --slice-color: var(--pie-scheduled); }
 [data-reservation-status="completed"] { --slice-color: var(--pie-completed); }
 [data-reservation-status="cancelled"] { --slice-color: var(--pie-cancelled); }
 

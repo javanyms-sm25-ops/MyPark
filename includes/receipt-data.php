@@ -155,18 +155,20 @@ function receipt_sync(): void {
     }
 
     foreach (MyParkData::$records['bookings'] as &$booking) {
-        $start = receipt_date($booking['created_at'], 'Y-m-d H:i');
-        if (!$start || $start->getTimestamp() < $oldest || isset($booking['receipt_id'])) continue;
+        $issued = receipt_date($booking['created_at'], 'Y-m-d H:i');
+        if (!$issued || $issued->getTimestamp() < $oldest || isset($booking['receipt_id'])) continue;
+        $start = booking_start($booking) ?? $issued->getTimestamp();
 
         $details = [
             'Booking number' => '#' . $booking['id'],
             'Vehicle plate' => $booking['plate'],
             'Location' => $booking['lot'] . (!empty($booking['city']) ? ', ' . $booking['city'] : ''),
             'Parking bay type' => PARKING_BAY_TYPES[$booking['booked_bay_type'] ?? parking_booking_bay_type($booking)],
-            'Parking starts' => receipt_time($start->getTimestamp()),
-            'Parking ends' => receipt_time(booking_expiry($booking) ?? $start->getTimestamp() + $booking['hours'] * 3600),
+            'Parking starts' => receipt_time($start),
+            'Parking ends' => receipt_time(booking_expiry($booking) ?? $start + (int)($booking['hours'] * 3600)),
             'Duration' => (float)$booking['hours'] === 0.5 ? '30 minutes' : $booking['hours'] . ($booking['hours'] === 1 ? ' hour' : ' hours'),
         ];
+        if (isset($booking['space_id'])) $details['Parking bay'] = $booking['space_id'];
         if (($booking['paid_amount_cents'] ?? 0) > 0) $details['Payment method'] = 'MyPark wallet';
         if (!empty($booking['parking_pass_id'])) $details['Payment method'] = 'Monthly parking pass';
         receipt_add($booking, $booking['user_id'], 'parking', (int) round($booking['fee'] * 100), $details, $oldest);

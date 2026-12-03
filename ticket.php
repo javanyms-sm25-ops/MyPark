@@ -39,7 +39,8 @@ head('Parking e-ticket');
   <p><b><?= te('Parking bay type') ?></b> <?= te(PARKING_BAY_TYPES[parking_booking_bay_type($booking)]) ?></p>
   <p><b><?= te('Vehicle plate') ?></b> · <?= e($booking['plate']) ?></p>
   <p><b>Member:</b> <?= e($booking['user']) ?></p>
-  <p><b><?= te('Duration') ?>:</b> <?= e(parking_duration_label($booking['hours'])) ?> · <?= e($booking['created_at']) ?></p>
+  <p><b><?= te('Duration') ?></b> · <?= e(parking_duration_label($booking['hours'])) ?></p>
+  <p><b><?= te('Scheduled start') ?></b> · <?= isset($booking['starts_at']) ? e(date('d M Y, H:i', $booking['starts_at'])) : e($booking['created_at']) ?> MYT</p>
   <p><b><?= te('Scheduled end') ?></b> · <?php if ($end !== null): ?><time datetime="<?= e(date(DATE_ATOM, $end)) ?>"><?= e(date('d M Y, H:i', $end)) ?> MYT</time><?php else: ?><?= te('End time unavailable') ?><?php endif; ?></p>
   <p><b><?= te('Parking fee') ?></b> · RM <?= e(number_format($booking['fee'], 2)) ?></p>
   <?php if (!empty($booking['parking_pass_id'])): ?><p><b><?= te('Covered by monthly parking pass') ?></b></p><?php endif; ?>

@@ -34,9 +34,9 @@ function staff_parking_check(mixed $plate, mixed $lotId, int $now): array {
     $unverifiable = false;
     foreach (MyParkData::$records['bookings'] as $booking) {
         if (staff_plate_key($booking['plate']) !== $key || (int)$booking['lot_id'] !== $lotId) continue;
-        $start = strtotime($booking['created_at']);
+        $start = booking_start($booking);
         $end = booking_expiry($booking);
-        if ($start === false || $end === null || $end <= $start) {
+        if ($start === null || $end === null || $end <= $start) {
             if ($booking['status'] === 'active') $unverifiable = true;
             continue;
         }
@@ -45,7 +45,7 @@ function staff_parking_check(mixed $plate, mixed $lotId, int $now): array {
             'paid_cents' => $booking['paid_amount_cents'] ?? null, 'bay_type' => parking_booking_bay_type($booking),
             'covered_by_pass' => !empty($booking['parking_pass_id'])];
         if ($latest === null || $start > $latest['start']) $latest = $session;
-        if ($booking['status'] === 'active' && $now < $end && ($match === null || $start > $match['start'])) {
+        if (parking_booking_is_live($booking, $now) && ($match === null || $start > $match['start'])) {
             $match = $session;
         }
     }

@@ -32,7 +32,7 @@
     const reviewForm = document.getElementById('startParkingForm');
     const editForm = document.getElementById('editParkingForm');
     const topupForm = document.getElementById('parkingTopupForm');
-    guardSubmission(reviewForm, translate('Starting parking…'));
+    guardSubmission(reviewForm, translate(reviewDialog.hasAttribute('data-scheduled') ? 'Confirming reservation…' : 'Starting parking…'));
     guardSubmission(topupForm, translate('Opening wallet…'));
     const hold = reviewDialog.querySelector('[data-parking-hold-seconds]');
     if (hold) {
@@ -71,11 +71,23 @@
   const plate = document.getElementById('plate');
   const saveVehicle = manual.querySelector('[name="save_vehicle"]');
   const hours = document.getElementById('hours');
+  const timeGroup = document.getElementById('bookingTime');
+  const scheduleChoice = form.querySelector('[name="start_mode"][value="scheduled"]');
+  const nowChoice = form.querySelector('[name="start_mode"][value="now"]');
+  const dateTime = document.getElementById('bookingDateTime');
+  const dateField = document.getElementById('parking_date');
+  const timeField = document.getElementById('parking_time');
+  const endLabel = document.getElementById('bookingEndTime');
   const durationPicker = document.getElementById('durationPicker');
   const customDuration = document.getElementById('customDuration');
   const fee = document.getElementById('fee');
   const holidayHint = document.getElementById('bookingHolidayHint');
   const quoteStart = Number(form.dataset.quoteStart);
+  const scheduleLimit = Number(form.dataset.scheduleLimit);
+  const pageOpened = performance.now();
+  const timeFormat = new Intl.DateTimeFormat(document.documentElement.lang || 'en', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur',
+  });
   const holidayDays = JSON.parse(form.dataset.holidayDays || '[]');
   const summaryError = document.getElementById('bookingError');
   const manage = document.getElementById('manageBookingVehicles');
@@ -88,7 +100,8 @@
     bay: document.getElementById('bookingBayError'),
     vehicle: document.getElementById('bookingVehicleError'),
     plate: document.getElementById('bookingPlateError'),
-    hours: document.getElementById('bookingHoursError')
+    hours: document.getElementById('bookingHoursError'),
+    start: document.getElementById('bookingStartError'),
   };
 
   function validHours() {
@@ -97,6 +110,22 @@
   }
 
   let hasLayout = location.selectedOptions[0]?.hasAttribute('data-numbered-bays');
+
+  function parkingStart() {
+    if (!scheduleChoice.checked) return quoteStart;
+    if (!dateField.value || !timeField.value || !dateField.validity.valid || !timeField.validity.valid) return NaN;
+    return Date.parse(`${dateField.value}T${timeField.value}:00+08:00`) / 1000;
+  }
+
+  function updateTimeFields() {
+    timeGroup.hidden = !hasLayout && !scheduleChoice.checked;
+    dateTime.hidden = !scheduleChoice.checked;
+    dateField.disabled = timeField.disabled = !scheduleChoice.checked;
+    const start = parkingStart();
+    const valid = scheduleChoice.checked && Number.isFinite(start) && validHours();
+    endLabel.hidden = !valid;
+    if (valid) endLabel.textContent = translate('Parking ends {time} MYT', { time: timeFormat.format((start + hours.valueAsNumber * 3600) * 1000) });
+  }
 
   function updateParkingContext() {
     const selected = location.selectedOptions[0]?.dataset;
@@ -109,13 +138,16 @@
     bayAvailability.hidden = !status || hasLayout;
     if (bayAvailability.textContent !== status) bayAvailability.textContent = status;
     let estimate = translate('Select a location to calculate the fee');
+    const start = parkingStart();
     holidayHint.hidden = true;
     if (location.value) {
-      if (validHours()) {
+      if (!Number.isFinite(start)) {
+        estimate = translate('Choose a valid date and time to calculate the fee.');
+      } else if (validHours()) {
         const hourlyCents = useOku ? 0 : Number(selected.hourlyCents);
         const seconds = hours.valueAsNumber * 3600;
-        const freeSeconds = holidayDays.reduce((total, start) => total + Math.max(0,
-          Math.min(quoteStart + seconds, start + 86400) - Math.max(quoteStart, start)), 0);
+        const freeSeconds = holidayDays.reduce((total, day) => total + Math.max(0,
+          Math.min(start + seconds, day + 86400) - Math.max(start, day)), 0);
         const feeCents = Math.min(Math.round((seconds - freeSeconds) * hourlyCents / 3600), Number(selected.dailyCents));
         holidayHint.hidden = useOku || freeSeconds === 0;
         estimate = 'RM ' + (feeCents / 100).toFixed(2);
@@ -124,10 +156,14 @@
       }
     }
     if (fee.textContent.trim() !== estimate) fee.textContent = estimate;
+    updateTimeFields();
 
     const context = {
       lot_id: location.value, hours: validHours() ? hours.value : '',
       bay_type: useOku ? 'oku' : '', space_id: space?.value || '',
+      start_mode: scheduleChoice.checked ? 'scheduled' : '',
+      parking_date: scheduleChoice.checked ? dateField.value : '',
+      parking_time: scheduleChoice.checked ? timeField.value : '',
     };
     for (const link of [manage, profileLink, okuLink]) {
       if (!link) continue;
@@ -161,6 +197,7 @@
 
   location.addEventListener('change', () => {
     hasLayout = location.selectedOptions[0]?.hasAttribute('data-numbered-bays');
+    if (!hasLayout) nowChoice.checked = true;
     setError('location', location);
     setError('bay', okuChoice);
     updateParkingContext();
@@ -169,6 +206,10 @@
     hasLayout = event.detail.hasLayout;
     updateParkingContext();
   });
+  [scheduleChoice, nowChoice, dateField, timeField].forEach(field => field.addEventListener('change', () => {
+    setError('start', timeField);
+    updateParkingContext();
+  }));
   space?.addEventListener('change', updateParkingContext);
   okuChoice?.addEventListener('change', () => {
     setError('bay', okuChoice);
@@ -191,6 +232,7 @@
       if (!choice.checked) return;
       setError('hours', hours);
       applyDuration(choice);
+      form.dispatchEvent(new CustomEvent('parking:period-changed'));
     });
   });
   durationPicker.hidden = false;
@@ -226,12 +268,17 @@
     const plateMessage = !manual.disabled && !validPlate
       ? translate('Enter a plate of up to 20 characters using letters, numbers, spaces or hyphens.') : '';
     const hoursMessage = validHours() ? '' : document.getElementById('durationHint').textContent;
+    const start = parkingStart();
+    const now = quoteStart + (performance.now() - pageOpened) / 1000;
+    const startMessage = scheduleChoice.checked && (!Number.isFinite(start) || start <= now || start > scheduleLimit)
+      ? translate('Choose a future date and time within the next 30 days.') : '';
     setError('location', location, locationMessage);
     setError('vehicle', vehicleControl, vehicleMessage);
     setError('plate', plate, plateMessage);
     setError('hours', hours, hoursMessage);
+    setError('start', dateField.value ? timeField : dateField, startMessage);
 
-    if (locationMessage || vehicleMessage || plateMessage || hoursMessage) {
+    if (locationMessage || vehicleMessage || plateMessage || hoursMessage || startMessage) {
       event.preventDefault();
       summaryError.textContent = translate('Check the highlighted booking details.');
       summaryError.hidden = false;
@@ -319,8 +366,15 @@
       return true;
     }
 
-    confirmVehicleBeforeSubmit = () => needsConfirmation && openPicker();
-    trigger.addEventListener('click', openPicker);
+    let reviewAfterConfirm = false;
+    confirmVehicleBeforeSubmit = () => {
+      reviewAfterConfirm = needsConfirmation && openPicker();
+      return reviewAfterConfirm;
+    };
+    trigger.addEventListener('click', () => {
+      reviewAfterConfirm = false;
+      openPicker();
+    });
     picker.querySelector('[data-close-picker]').addEventListener('click', () => picker.close());
     addChoice.addEventListener('click', () => {
       returnToPicker = true;
@@ -348,7 +402,10 @@
       vehicle.dispatchEvent(new Event('change', { bubbles: true }));
       needsConfirmation = false;
       picker.close();
-      if (location.value) {
+      if (reviewAfterConfirm) {
+        reviewAfterConfirm = false;
+        form.requestSubmit();
+      } else if (location.value) {
         const duration = usingCustom ? hours : durationPicker.querySelector('input:checked');
         duration?.focus({ preventScroll: true });
         durationPicker.scrollIntoView({ block: 'start' });

@@ -52,11 +52,12 @@ function parking_monitor_summary(array $lot, array $bookings, ?array $layout): a
     $capacity = parking_lot_capacity($lot);
     $bays = $layout === null ? [] : array_count_values(array_column($layout['bays'], 'status'));
     $occupied = $layout === null ? count($bookings) : ($bays['occupied'] ?? 0);
+    $reserved = $bays['reserved'] ?? 0;
     $held = $bays['held'] ?? 0;
     $unavailable = $bays['unavailable'] ?? 0;
     $usable = $capacity === null ? null : max(0, $capacity - $unavailable);
     $usage = $usable > 0 ? min(100, (int)round(100 * $occupied / $usable)) : null;
-    $available = $capacity === null ? null : max(0, $usable - $occupied - $held);
+    $available = $capacity === null ? null : max(0, $usable - $occupied - $reserved - $held);
     if ($layout === null && $capacity !== null) {
         $byType = array_count_values(array_map('parking_booking_bay_type', $bookings));
         $available = array_sum(array_column(parking_bay_counts($lot, $byType), 'available'));
@@ -64,7 +65,7 @@ function parking_monitor_summary(array $lot, array $bookings, ?array $layout): a
     return [
         'id' => (int)$lot['id'], 'name' => (string)$lot['name'], 'city' => (string)($lot['city'] ?? ''),
         'capacity' => $capacity, 'numbered' => $layout !== null, 'occupied' => $occupied,
-        'held' => $held, 'unavailable' => $unavailable,
+        'held' => $held, 'reserved' => $reserved, 'unavailable' => $unavailable,
         'available' => $available,
         'usage' => $usage,
     ];
@@ -74,11 +75,15 @@ function parking_monitor_payload(array $lots, array $bookings, int $lotId, array
     if (!isset($lots[$lotId])) throw new RuntimeException('This parking location is unavailable or outside your access.', 404);
     $lot = $lots[$lotId];
     $inScope = [];
+    $reservations = [];
     foreach ($bookings as $booking) {
         $site = (int)$booking['lot_id'];
-        if (!isset($lots[$site]) || !parking_booking_is_live($booking, $now)) continue;
+        if (!isset($lots[$site])) continue;
         if ($actor['role'] === 'user' && $site !== $lotId) continue;
-        $inScope[$site][] = $booking;
+        if (parking_booking_is_live($booking, $now)) $inScope[$site][] = $booking;
+        if ($actor['role'] !== 'user' && $site === $lotId && parking_booking_is_reserved($booking, $now)) {
+            $reservations[] = $booking;
+        }
     }
     $currentBookings = $inScope[$lotId] ?? [];
     $layout = parking_spaces_view($lot, $currentBookings, $actor['role'] === 'user' ? (int)$actor['id'] : null, $now);
@@ -102,15 +107,24 @@ function parking_monitor_payload(array $lots, array $bookings, int $lotId, array
 
     // Only active session identifiers, plates and expiration are useful for an on-site check.
     $sessionInfo = static function (array $booking): array {
+        $start = booking_start($booking);
         $expiry = booking_expiry($booking);
         return [
             'id' => (int)$booking['id'], 'plate' => (string)($booking['plate'] ?? ''),
             'spaceId' => parking_space_id($booking['space_id'] ?? null),
             'type' => parking_booking_bay_type($booking),
+            'startsAt' => $start === null ? null : parking_monitor_myt($start)->format(DATE_ATOM),
             'endsAt' => $expiry === null ? null : parking_monitor_myt($expiry)->format(DATE_ATOM),
         ];
     };
     usort($currentBookings, static fn(array $a, array $b): int => (int)$b['id'] <=> (int)$a['id']);
+    usort($reservations, static fn(array $a, array $b): int => booking_start($a) <=> booking_start($b));
+    $upcomingByBay = [];
+    foreach ($reservations as $booking) {
+        $space = parking_space_id($booking['space_id'] ?? null);
+        if ($space !== null && !isset($upcomingByBay[$space])) $upcomingByBay[$space] = $sessionInfo($booking);
+    }
+    $blocked = array_unique([...array_keys($upcomingByBay), ...array_column(parking_spaces_live_holds($lot, $now), 'space_id')]);
     $allocated = $layout === null ? [] : parking_spaces_allocations($lot, $currentBookings, $now);
     $payload['operations'] = [
         'locations' => $portfolio,
@@ -119,6 +133,10 @@ function parking_monitor_payload(array $lots, array $bookings, int $lotId, array
         'sessions' => array_map($sessionInfo, array_slice($currentBookings, 0, PARKING_MONITOR_SESSIONS_LIMIT)),
         'sessionCount' => count($currentBookings),
         'baySessions' => (object)array_map($sessionInfo, $allocated),
+        'upcoming' => array_map($sessionInfo, array_slice($reservations, 0, PARKING_MONITOR_SESSIONS_LIMIT)),
+        'upcomingCount' => count($reservations),
+        'bayReservations' => (object)$upcomingByBay,
+        'blockedBays' => array_values(array_map('strval', $blocked)),
     ];
     return $payload;
 }
@@ -137,11 +155,12 @@ function parking_monitor_layout_csv(?array $layout): string {
     return (string)$csv;
 }
 
-function parking_monitor_read_layout(string $csv, ?array $current): array {
+function parking_monitor_read_layout(string $csv, ?array $current, ?string $pointInput = null): array {
     if ($csv === '' || strlen($csv) > 300000) {
         throw new RuntimeException('Enter a bay layout of no more than 300,000 characters.', 422);
     }
     $existingBays = array_column($current['bays'] ?? [], null, 'id');
+    $points = $pointInput === null ? array_column($current['bays'] ?? [], 'polygon', 'id') : parking_monitor_read_points($pointInput);
     $bays = [];
     foreach (preg_split('/\R/u', trim($csv)) ?: [] as $i => $line) {
         if (trim($line) === '' || ($i === 0 && trim($line) === PARKING_MONITOR_CSV_HEADER)) continue;
@@ -150,10 +169,58 @@ function parking_monitor_read_layout(string $csv, ?array $current): array {
             throw new RuntimeException('Each bay row needs a bay label, row, type, X, Y, width, depth and rotation.', 422);
         }
         [$id, $row, $type, $x, $y, $width, $depth, $rotation] = $fields;
-        $existing = $existingBays[parking_space_id($id) ?? ''] ?? null;
-        $bays[] = compact('id', 'row', 'type', 'x', 'y', 'width', 'depth', 'rotation')
+        $key = parking_space_id($id) ?? '';
+        $existing = $existingBays[$key] ?? null;
+        $bay = compact('id', 'row', 'type', 'x', 'y', 'width', 'depth', 'rotation')
             + ['unavailable' => $existing['unavailable'] ?? false];
+        if (array_key_exists($key, $points)) $bay['polygon'] = $points[$key];
+        $bays[] = $bay;
     }
     if ($bays === []) throw new RuntimeException('Enter at least one bay to publish a layout.', 422);
     return $bays;
+}
+
+function parking_monitor_read_points(string $value): array {
+    $points = strlen($value) <= 400000 ? json_decode($value, false, 8) : null;
+    if (!($points instanceof stdClass)) throw new RuntimeException('Enter valid coordinates for the parking bays.', 422);
+    return (array)$points;
+}
+
+/** Check the finished polygons after individual points have been normalized by the model. */
+function parking_monitor_validate_photo_bays(array $bays): void {
+    $shapes = [];
+    foreach ($bays as $bay) {
+        $polygon = $bay['polygon'] ?? null;
+        if ($polygon === null) throw new RuntimeException('Trace four corners for every bay before publishing a parking photo.', 422);
+        $x = array_column($polygon, 0);
+        $y = array_column($polygon, 1);
+        $shapes[] = ['polygon' => $polygon, 'left' => min($x), 'right' => max($x), 'top' => min($y), 'bottom' => max($y)];
+    }
+    usort($shapes, static fn(array $a, array $b): int => $a['left'] <=> $b['left']);
+    foreach ($shapes as $index => $shape) {
+        for ($other = $index + 1; isset($shapes[$other]) && $shapes[$other]['left'] < $shape['right']; $other++) {
+            $candidate = $shapes[$other];
+            if ($candidate['top'] >= $shape['bottom'] || $candidate['bottom'] <= $shape['top']) continue;
+            if (parking_monitor_polygons_overlap($shape['polygon'], $candidate['polygon'])) {
+                throw new RuntimeException('Bay outlines overlap. Adjust the corners so each bay can be selected separately.', 422);
+            }
+        }
+    }
+}
+
+/** Convex parking bays may share a painted boundary. Their interiors must stay separate. */
+function parking_monitor_polygons_overlap(array $first, array $second): bool {
+    foreach ([$first, $second] as $points) {
+        for ($i = 0; $i < 4; $i++) {
+            [$x, $y] = $points[$i];
+            [$nextX, $nextY] = $points[($i + 1) % 4];
+            $dx = $nextX - $x;
+            $dy = $nextY - $y;
+            $project = static fn(array $p): int => $p[0] * $dy - $p[1] * $dx;
+            $a = array_map($project, $first);
+            $b = array_map($project, $second);
+            if (max($a) <= min($b) || max($b) <= min($a)) return false;
+        }
+    }
+    return true;
 }

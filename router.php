@@ -29,7 +29,7 @@ $pages = [
     'staff-attendance.php', 'staff-fine-payment.php', 'admin/employee-attendance.php', 'admin/parking-locations.php', 'admin/add-parking-location.php',
     'admin/reservations.php', 'admin/accounts.php', 'parking-pass.php', 'admin/parking-passes.php',
     'api/attendance-photo.php', 'api/maintenance-photo.php', 'api/fine-photo.php', 'api/parking-location-photo.php',
-    'parking-monitor.php', 'api/parking-spaces.php',
+    'parking-monitor.php', 'api/parking-spaces.php', 'api/parking-layout-image.php',
 ];
 if (in_array($page, $pages, true)) {
     $_SERVER['SCRIPT_NAME'] = '/' . $page;

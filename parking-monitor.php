@@ -3,6 +3,7 @@
 require __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/parking-monitor-data.php';
 require_once __DIR__ . '/includes/parking-space-view.php';
+require_once __DIR__ . '/includes/parking-layout-image.php';
 require_once __DIR__ . '/includes/staff-data.php';
 
 require_login();
@@ -22,6 +23,8 @@ $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 $error = '';
 $formSection = '';
 $csv = '';
+$points = null;
+$needsUpload = false;
 $payload = null;
 $lotId = null;
 $lot = null;
@@ -46,10 +49,10 @@ try {
     if ($isPost) {
         check_csrf();
         $action = $_POST['action'] ?? '';
-        $formSection = $action === 'update_bay' ? 'manage-bay' : 'manage-layout';
         if (!$canManageBays || (!$super && $action !== 'update_bay')) {
             throw new RuntimeException('You do not have permission to change this parking layout.', 403);
         }
+        $formSection = $action === 'update_bay' ? 'manage-bay' : 'manage-layout';
         $revision = filter_var($_POST['revision'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
         if ($revision === false) throw new RuntimeException('Reload live parking before saving this change.', 409);
         $bookings = MyParkData::$records['bookings'];
@@ -75,12 +78,26 @@ try {
             case 'publish_layout':
             case 'clear_layout':
                 $clear = $action === 'clear_layout';
-                if (!$clear) $csv = $_POST['layout_csv'] ?? '';
+                if (!$clear) {
+                    $csv = $_POST['layout_csv'] ?? '';
+                    $points = $_POST['layout_points'] ?? null;
+                    $needsUpload = ($_POST['layout_photo_expected'] ?? '') === '1'
+                        || ($_FILES['layout_photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+                }
                 if (($_POST['confirm'] ?? '') !== '1') {
                     throw new RuntimeException($clear ? 'Confirm that you want to remove numbering.' : 'Confirm that you checked the layout against the site.', 422);
                 }
-                $bays = $clear ? [] : parking_monitor_read_layout($csv, $layout);
-                $updated = parking_spaces_publish($lot, $bookings, $bays, $revision, $now);
+                $bays = $clear ? [] : parking_monitor_read_layout($csv, $layout, $points);
+                $image = $clear ? null : parking_layout_read_image($_FILES['layout_photo'] ?? null);
+                $remove = $clear || ($_POST['remove_layout_photo'] ?? '') === '1';
+                if ($needsUpload && $image === null && !$remove) {
+                    throw new RuntimeException('Choose the replacement photo again before publishing.', 422);
+                }
+                $background = $image['metadata'] ?? ($remove ? [] : null);
+                $updated = parking_spaces_publish($lot, $bookings, $bays, $revision, $now, $background);
+                if (isset($updated['background'])) parking_monitor_validate_photo_bays($updated['bays']);
+                if ($image !== null) parking_layout_write_image($image);
+                parking_layout_clean_image_on_shutdown($layout['background'] ?? null, $updated['background'] ?? null);
                 $before = $layout;
                 $after = $updated;
                 $reason = '';
@@ -123,6 +140,8 @@ $site = $payload['location'] ?? null;
 $portfolio = $payload['operations']['locations'] ?? [];
 $sessions = $payload['operations']['sessions'] ?? [];
 $sessionCount = $payload['operations']['sessionCount'] ?? 0;
+$upcoming = $payload['operations']['upcoming'] ?? [];
+$upcomingCount = $payload['operations']['upcomingCount'] ?? 0;
 $overallUsage = $payload['operations']['overallUsage'] ?? null;
 $usage = $site['usage'] ?? null;
 $manageAction = $site ? 'parking-monitor.php?lot_id=' . $lotId : '';
@@ -132,6 +151,8 @@ $bayValue = parking_space_id($isPost && $action === 'update_bay' ? ($_POST['spac
 $backLink = $staff ? 'staff-attendance.php' : 'admin/parking-locations.php';
 $bayStatus = array_column($payload['layout']['bays'] ?? [], 'status', 'id');
 $currentBayState = $bayStatus[$bayValue] ?? '';
+$layoutPhoto = $super && $lot ? parking_layout_public_background($lot) : null;
+$editorPoints = $points ?? json_encode((object)array_column($layout['bays'] ?? [], 'polygon', 'id'), JSON_THROW_ON_ERROR);
 head($title);
 ?>
 <link rel="stylesheet" href="assets/css/parking-monitor.css?v=<?= filemtime(__DIR__ . '/assets/css/parking-monitor.css') ?>">
@@ -189,13 +210,32 @@ head($title);
           </div>
         </div>
         <dl class="parking-monitor-metrics">
-          <?php foreach ($statusLabels as $metric => $label): ?>
+          <?php foreach (array_intersect_key($statusLabels, array_flip(['available', 'occupied', 'held', 'unavailable'])) as $metric => $label): ?>
             <div class="card" data-monitor-status="<?= e($metric) ?>">
               <dt><?= te($label) ?></dt><dd data-monitor-metric="<?= e($metric) ?>"><?= e($site[$metric] ?? '—') ?></dd>
             </div>
           <?php endforeach; ?>
         </dl>
       </section>
+
+      <details class="card parking-monitor-panel" aria-labelledby="monitor-upcoming-title">
+        <summary id="monitor-upcoming-title"><?= te('Upcoming reservations') ?> <strong class="parking-monitor-session-count" data-monitor-upcoming-count><?= e($upcomingCount) ?></strong></summary>
+        <p data-monitor-upcoming-empty <?= $upcoming ? 'hidden' : '' ?>><?= te('No upcoming reservations at this location.') ?></p>
+        <p data-monitor-upcoming-limit <?= $upcomingCount <= PARKING_MONITOR_SESSIONS_LIMIT ? 'hidden' : '' ?>><?= te('Showing the next 50 reservations.') ?></p>
+        <div class="parking-monitor-table" role="region" aria-labelledby="monitor-upcoming-title" tabindex="0" data-monitor-upcoming-table <?= !$upcoming ? 'hidden' : '' ?>>
+          <table>
+            <thead><tr><th scope="col"><?= te('Parking bay') ?></th><th scope="col"><?= te('Vehicle plate') ?></th>
+              <th scope="col"><?= te('Scheduled start') ?></th><th scope="col"><?= te('Scheduled end') ?></th><th scope="col"><?= te('Session reference') ?></th></tr></thead>
+            <tbody data-monitor-upcoming>
+              <?php foreach ($upcoming as $row): ?>
+                <tr><th scope="row"><?= e($row['spaceId'] ?? '—') ?><small><?= te(PARKING_BAY_TYPES[$row['type']]) ?></small></th>
+                    <td><?= e($row['plate']) ?></td><td><?= e($row['startsAt'] ? (new DateTimeImmutable($row['startsAt']))->format('d M Y, H:i') . ' MYT' : '—') ?></td>
+                    <td><?= e($row['endsAt'] ? (new DateTimeImmutable($row['endsAt']))->format('d M Y, H:i') . ' MYT' : '—') ?></td><td>#<?= e($row['id']) ?></td></tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </details>
 
       <?php if (!$staff && count($portfolio) > 1): ?>
         <details class="card parking-monitor-panel parking-monitor-portfolio" <?= $super ? 'open' : '' ?>>
@@ -237,6 +277,7 @@ head($title);
               <div data-inspect-session hidden><dt><?= te('Vehicle plate') ?></dt><dd data-inspect-plate></dd></div>
               <div data-inspect-session hidden><dt><?= te('Scheduled end') ?></dt><dd data-inspect-end></dd></div>
               <div data-inspect-session hidden><dt><?= te('Session reference') ?></dt><dd data-inspect-reference></dd></div>
+              <div data-inspect-upcoming hidden><dt><?= te('Next reservation') ?></dt><dd data-inspect-next-reservation></dd></div>
             </dl>
             <?php if ($canManageBays): ?><a href="#manage-bay" data-monitor-maintenance-link><?= te('Manage bay availability') ?></a><?php endif; ?>
           </div>
@@ -294,27 +335,83 @@ head($title);
       <?php endif; ?>
 
       <?php if ($super): ?>
+        <script src="assets/js/parking-layout-editor.js?v=<?= filemtime(__DIR__ . '/assets/js/parking-layout-editor.js') ?>" defer></script>
         <details class="card parking-monitor-panel" id="manage-layout" <?= $layout === null || $formSection === 'manage-layout' ? 'open' : '' ?>>
           <summary><?= te('Manage numbered bay layout') ?></summary>
-          <p><?= te('Set the labels, rows and positions to match this site. Drivers can select numbered bays once the layout is published.') ?></p>
+          <p><?= te('Set the bay numbers and trace them on a parking photo. Publish when the preview matches the site.') ?></p>
           <?php if ($error !== '' && $formSection === 'manage-layout'): ?><p class="error" role="alert"><?= te($error) ?></p><?php endif; ?>
           <?php if ($layout === null): ?><p class="hint"><?= te('This location currently uses capacity totals. Drivers can still start parking here.') ?></p><?php endif; ?>
-          <div class="parking-monitor-csv-help">
-            <p><?= te('Enter one line per bay in the order below. Use regular for Zone A, zone_b for Zone B or oku for an accessible bay.') ?></p>
-            <code><?= e(PARKING_MONITOR_CSV_HEADER) ?></code>
-            <p><?= te('Use a 1000 × 1000 grid with X and Y from the top left. Rotation is measured in degrees. Bay counts must match the location settings.') ?></p>
-          </div>
-          <form method="post" action="<?= e($manageAction) ?>#manage-layout" data-monitor-layout-form>
+          <form method="post" action="<?= e($manageAction) ?>#manage-layout" enctype="multipart/form-data" data-monitor-layout-form>
             <input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="action" value="publish_layout">
             <input type="hidden" name="lot_id" value="<?= e($lotId) ?>"><input type="hidden" name="revision" value="<?= e($layoutRevision) ?>">
+            <input type="hidden" name="layout_points" value="<?= e($editorPoints) ?>">
+            <input type="hidden" name="layout_photo_expected" value="<?= $needsUpload ? '1' : '0' ?>">
+            <?php if ($layout === null && $site['capacity'] > 0): ?>
+              <button type="button" class="btn ghost" data-monitor-template data-capacity="<?= e($site['capacity']) ?>"
+                data-oku="<?= e(parking_bay_counts($lot, [])['oku']['capacity']) ?>"
+                data-zone="<?= e(parking_lot_zone($lot)) ?>" hidden><?= te('Create draft bay numbers') ?></button>
+              <p class="hint" data-monitor-template-note hidden><?= te('Draft bay numbers added. Edit the labels to match the site.') ?></p>
+            <?php endif; ?>
+            <details class="parking-monitor-layout-grid" data-monitor-layout-grid <?= $csv === '' ? 'open' : '' ?>>
+              <summary><?= te('Bay numbers and grid coordinates') ?></summary>
+              <div class="parking-monitor-csv-help">
+                <p><?= te('Enter one line per bay in the order below. Use regular for Zone A, zone_b for Zone B or oku for an accessible bay.') ?></p>
+                <code><?= e(PARKING_MONITOR_CSV_HEADER) ?></code>
+                <p><?= te('Use a 1000 × 1000 grid with X and Y from the top left. Rotation is measured in degrees. Bay counts must match the location settings.') ?></p>
+              </div>
             <label for="parking-layout-csv"><?= te('Bay layout CSV') ?></label>
             <textarea id="parking-layout-csv" name="layout_csv" rows="8" maxlength="300000" spellcheck="false" required><?= e($csv) ?></textarea>
-            <?php if ($layout === null && $site['capacity'] > 0): ?>
-              <button type="button" class="btn ghost" data-monitor-template
-                data-capacity="<?= e($site['capacity']) ?>" data-oku="<?= e(parking_bay_counts($lot, [])['oku']['capacity']) ?>"
-                data-zone="<?= e(parking_lot_zone($lot)) ?>" hidden><?= te('Generate a draft grid') ?></button>
-              <p class="hint" data-monitor-template-note hidden><?= te('Draft grid added. Check and edit the labels and positions before publishing.') ?></p>
-            <?php endif; ?>
+            </details>
+            <section class="parking-layout-editor" aria-labelledby="parking-layout-editor-title" data-layout-editor hidden>
+              <div class="parking-layout-editor-head">
+                <h3 id="parking-layout-editor-title"><?= te('Parking photo and bay outlines') ?></h3>
+                <p><?= te('Use a top-down or angled site image. Trace each bay clockwise around its painted edges.') ?></p>
+              </div>
+              <input type="hidden" name="MAX_FILE_SIZE" value="<?= PARKING_LOCATION_PHOTO_LIMIT ?>">
+              <label for="parking-layout-photo"><?= te('Parking layout photo') ?></label>
+              <input type="file" name="layout_photo" id="parking-layout-photo" accept="image/jpeg,image/png,image/webp" aria-describedby="parking-layout-photo-help">
+              <small id="parking-layout-photo-help"><?= te('Optional. Use a JPG, PNG or WebP image under 2 MB.') ?></small>
+              <?php if ($layoutPhoto): ?>
+                <label class="parking-monitor-check"><input type="checkbox" name="remove_layout_photo" value="1" <?= ($_POST['remove_layout_photo'] ?? '') === '1' ? 'checked' : '' ?>>
+                  <?= te('Remove the photo and show the grid') ?></label>
+              <?php endif; ?>
+              <div data-layout-image-edit hidden>
+                <div class="parking-layout-editor-tools" data-layout-tracing-tools>
+                  <label><?= te('Parking bay') ?><select data-layout-edit-bay aria-describedby="parking-layout-editor-progress"></select></label>
+                  <button type="button" class="btn ghost" data-layout-trace><?= te('Trace bay corners') ?></button>
+                  <button type="button" class="btn ghost" data-layout-undo hidden><?= te('Undo corner') ?></button>
+                  <button type="button" class="btn ghost" data-layout-stop hidden><?= te('Cancel tracing') ?></button>
+                  <button type="button" class="btn ghost" data-layout-next><?= te('Next untraced bay') ?></button>
+                </div>
+                <div class="parking-layout-editor-bar">
+                  <p id="parking-layout-editor-progress" data-layout-progress role="status"></p>
+                  <div class="parking-layout-zoom" role="group" aria-label="<?= te('Preview zoom') ?>">
+                    <button type="button" class="btn ghost" data-layout-zoom="out" aria-label="<?= te('Zoom out') ?>">−</button>
+                    <button type="button" class="btn ghost" data-layout-zoom="reset"><?= te('Fit preview') ?></button>
+                    <button type="button" class="btn ghost" data-layout-zoom="in" aria-label="<?= te('Zoom in') ?>">+</button>
+                  </div>
+                </div>
+                <figure class="parking-layout-preview" aria-label="<?= te('Parking layout preview') ?>">
+                  <div class="parking-layout-canvas" data-layout-preview>
+                    <img alt="<?= te('Parking layout preview') ?>" data-layout-photo data-published-url="<?= e($layoutPhoto['url'] ?? '') ?>" hidden>
+                    <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" data-layout-points></svg>
+                  </div>
+                </figure>
+                <details class="parking-layout-coordinates" data-layout-manual>
+                  <summary><?= te('Enter corner coordinates') ?></summary>
+                  <div class="parking-layout-corner-fields">
+                    <?php for ($corner = 1; $corner <= 4; $corner++): ?>
+                    <fieldset><legend><?= te('Corner {number}', ['number' => $corner]) ?></legend>
+                      <label>X <input type="number" data-layout-coordinate min="0" max="1000" step="1" inputmode="numeric"></label>
+                      <label>Y <input type="number" data-layout-coordinate min="0" max="1000" step="1" inputmode="numeric"></label>
+                    </fieldset>
+                    <?php endfor; ?>
+                  </div>
+                  <button type="button" class="btn ghost" data-layout-save-coordinates><?= te('Use these corners') ?></button>
+                </details>
+              </div>
+              <p class="hint" data-layout-message role="status"></p>
+            </section>
             <label class="parking-monitor-check"><input type="checkbox" name="confirm" value="1" required>
               <?= te('I checked that this layout matches the parking site.') ?></label>
             <button class="btn"><?= te('Publish bay layout') ?></button>

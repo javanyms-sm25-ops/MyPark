@@ -4,7 +4,10 @@
 
   const text = window.MyParkLocale?.text ?? ((message, values = {}) =>
     message.replace(/\{(\w+)\}/g, (placeholder, key) => values[key] ?? placeholder));
-  const statuses = { available: 'Available', occupied: 'Occupied', held: 'Reserved', unavailable: 'Unavailable' };
+  const statuses = { available: 'Available', occupied: 'Occupied', reserved: 'Reserved', held: 'Checkout hold', unavailable: 'Unavailable' };
+  const statusMarks = { available: '○', occupied: '×', reserved: '×', held: '◷', unavailable: '–' };
+  const periodFields = ['start_mode', 'parking_date', 'parking_time', 'hours'];
+  const coordinateSize = 1000;
   const pageSize = 24;
   const clock = new Intl.DateTimeFormat(document.documentElement.lang || 'en', {
     hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kuala_Lumpur'
@@ -13,6 +16,13 @@
   function element(tag, className = '', label = '') {
     const node = document.createElement(tag);
     if (className) node.className = className;
+    if (label) node.textContent = label;
+    return node;
+  }
+
+  function svgElement(tag, attributes = {}, label = '') {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
     if (label) node.textContent = label;
     return node;
   }
@@ -49,6 +59,8 @@
     const noMatches = find('[data-space-no-matches]');
     const noLayout = find('[data-space-no-layout]');
     const notice = find('[data-space-notice]');
+    const imageNotice = find('[data-space-image-notice]');
+    const count = find('[data-space-count]');
     const checked = find('[data-space-checked]');
     const refresh = find('[data-space-refresh]');
     let lotId = panel.dataset.lot;
@@ -58,16 +70,34 @@
     let mode = window.matchMedia('(max-width: 640px)').matches ? 'list' : 'isometric';
     let zoom = 1;
     let page = 0;
-    let knownLayout = true;
+    let knownLayout = !form || initial.period !== null || new FormData(form).get('start_mode') !== 'scheduled';
     let pendingRequest;
     let syncingType = false;
     let drag;
+    let lastPeriod = periodQuery();
+    let failedImage;
 
     const bays = () => layout?.bays ?? [];
     const selected = () => bays().find(bay => bay.id === selectedId);
     const stateLabel = bay => text(bay.held_by_you ? 'Held for you' : statuses[bay.status] ?? 'Unavailable');
     const pickable = bay => Boolean(bay && (monitor ||
       ((bay.status === 'available' || bay.held_by_you) && (bay.type !== 'oku' || canChooseOku))));
+
+    function periodQuery() {
+      const params = new URLSearchParams();
+      if (form) {
+        const values = new FormData(form);
+        for (const key of periodFields) {
+          const value = values.get(key);
+          if (typeof value === 'string' && value !== '') params.set(key, value);
+        }
+        if (params.get('start_mode') !== 'scheduled') {
+          params.delete('parking_date');
+          params.delete('parking_time');
+        }
+      }
+      return params.toString();
+    }
 
     function announce(name, value) {
       panel.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: value }));
@@ -163,6 +193,7 @@
       button.type = 'button';
       button.dataset.spaceButton = bay.id;
       button.dataset.state = bay.status;
+      button.dataset.bayType = bay.type;
       button.setAttribute('aria-label', label);
       button.setAttribute('aria-pressed', String(bay.id === selectedId));
       if (!pickable(bay)) button.setAttribute('aria-disabled', 'true');
@@ -177,6 +208,68 @@
       }
       if (flatCard) button.append(element('small', '', info));
       else if (bay.status === 'occupied') button.append(element('span', 'parking-space-car'));
+      return button;
+    }
+
+    function renderPhoto(visible, background) {
+      const ratio = background.height / background.width;
+      const width = Math.max(250, viewport.clientWidth) * zoom;
+      const height = width * ratio;
+      scene.style.setProperty('--parking-map-width', `${width}px`);
+      scene.style.setProperty('--parking-map-height', `${height}px`);
+      surface.style.setProperty('--parking-surface-width', `${width}px`);
+      surface.style.setProperty('--parking-surface-height', `${height}px`);
+      viewport.dataset.photo = 'true';
+
+      let photo = surface.querySelector('img');
+      let overlay = surface.querySelector('svg');
+      if (!photo || photo.getAttribute('src') !== background.url) {
+        photo = element('img', 'parking-space-photo');
+        photo.alt = '';
+        photo.draggable = false;
+        photo.addEventListener('error', () => {
+          if (!surface.contains(photo)) return;
+          failedImage = background.url;
+          renderBays();
+        });
+        overlay = svgElement('svg', { class: 'parking-space-photo-overlay', role: 'group', 'aria-label': text('Parking bay map') });
+        surface.replaceChildren(photo, overlay);
+        photo.src = background.url;
+      }
+      const heightUnits = coordinateSize * ratio;
+      overlay.setAttribute('viewBox', `0 0 ${coordinateSize} ${heightUnits}`);
+      overlay.replaceChildren(...visible.map(bay => makePhotoBay(bay, ratio)));
+    }
+
+    function makePhotoBay(bay, ratio) {
+      const isSelected = bay.id === selectedId;
+      const props = {
+        class: 'parking-space-photo-bay', role: 'button', tabindex: '0',
+        'data-space-button': bay.id, 'data-state': bay.status, 'data-bay-type': bay.type,
+        'aria-label': [text('Bay {bay}', { bay: bay.id }), text('Row {row}', { row: bay.row }),
+          initial.types[bay.type], stateLabel(bay)].join(' · '),
+        'aria-pressed': String(isSelected), 'aria-disabled': String(!pickable(bay)),
+      };
+      const button = svgElement('g', props);
+      const points = bay.polygon.map(([x, y]) => [x, y * ratio]);
+      const centreX = points.reduce((sum, point) => sum + point[0], 0) / points.length;
+      const centreY = points.reduce((sum, point) => sum + point[1], 0) / points.length;
+      const xs = points.map(([x]) => x);
+      const ys = points.map(([, y]) => y);
+      const spanX = Math.max(...xs) - Math.min(...xs);
+      const spanY = Math.max(...ys) - Math.min(...ys);
+      const fontSize = Math.min(15, spanX / Math.max(3.7, bay.id.length * .76), spanY * .29);
+      const shape = svgElement('polygon', { points: points.map(point => point.join(',')).join(' ') });
+      const label = svgElement('text', { x: centreX, y: centreY, class: 'parking-space-photo-id', 'font-size': fontSize }, bay.id);
+      const mark = svgElement('text', {
+        x: centreX, y: centreY + fontSize * 1.14, class: 'parking-space-photo-mark', 'font-size': fontSize * .84,
+      }, isSelected && pickable(bay) ? '✓' : statusMarks[bay.status]);
+      button.append(svgElement('title', {}, props['aria-label']), shape, label, mark);
+      if (bay.type === 'oku') {
+        button.append(svgElement('text', {
+          x: centreX, y: centreY - fontSize * 1.14, class: 'parking-space-photo-oku', 'font-size': fontSize * .9,
+        }, '♿︎'));
+      }
       return button;
     }
 
@@ -203,6 +296,15 @@
         surface.replaceChildren();
         return;
       }
+      const background = layout.background;
+      const usePhoto = mode === 'isometric' && background?.url && background.url !== failedImage
+        && background.width > 0 && background.height > 0 && bays().every(bay => bay.polygon?.length === 4);
+      imageNotice.hidden = !background || background.url !== failedImage || mode !== 'isometric';
+      if (usePhoto) {
+        renderPhoto(visible, background);
+        return;
+      }
+      delete viewport.dataset.photo;
       const bounds = mapGeometry();
       const baseWidth = Math.max(410, Math.min(1050, viewport.clientWidth - 70));
       const scale = zoom * Math.min(baseWidth / bounds.width, 470 / bounds.height);
@@ -224,7 +326,7 @@
     }
 
     function renderBays() {
-      const focused = document.activeElement?.dataset.spaceButton;
+      const focused = document.activeElement?.dataset?.spaceButton;
       const visible = visibleBays();
       const flatCard = mode === 'list';
       viewport.dataset.view = mode;
@@ -233,6 +335,7 @@
       pagination.hidden = !flatCard || visible.length <= pageSize;
       noMatches.hidden = Boolean(visible.length);
       zoomTools.hidden = viewport.hidden;
+      if (flatCard) imageNotice.hidden = true;
       if (flatCard) {
         const lastPage = Math.max(0, Math.ceil(visible.length / pageSize) - 1);
         page = Math.min(page, lastPage);
@@ -254,7 +357,8 @@
       });
       if (focused) {
         const container = flatCard ? list : surface;
-        Array.from(container.children).find(button => button.dataset.spaceButton === focused)?.focus({ preventScroll: true });
+        Array.from(container.querySelectorAll('[data-space-button]'))
+          .find(button => button.dataset.spaceButton === focused)?.focus({ preventScroll: true });
       }
     }
 
@@ -266,6 +370,10 @@
       if (clear) clear.hidden = Boolean(layout) || !selectedId || !knownLayout;
       if (select) syncSelect();
       if (layout) {
+        count.textContent = monitor
+          ? text('{count} available', { count: bays().filter(bay => bay.status === 'available').length })
+          : text('{count} you can book', { count: bays().filter(pickable).length });
+        count.hidden = !knownLayout;
         filters.hidden = !monitor && bays().length <= 18;
         updateRows();
         renderDetail();
@@ -275,6 +383,10 @@
     }
 
     function choose(id) {
+      if (!monitor && !knownLayout) {
+        showError(text('Check parking availability before continuing.'));
+        return;
+      }
       const next = bays().find(bay => bay.id === id);
       if (id && !pickable(next)) {
         showError(next?.type === 'oku' && !canChooseOku
@@ -303,11 +415,17 @@
 
     async function loadAvailability() {
       if (!lotId || pendingRequest) return;
+      const period = new URLSearchParams(lastPeriod);
+      if (period.get('start_mode') === 'scheduled' && (!period.get('parking_date') || !period.get('parking_time'))) {
+        showNotice(text('Choose a date and start time to check availability.'));
+        return;
+      }
       const controller = new AbortController();
       pendingRequest = controller;
       const timer = window.setTimeout(() => controller.abort(), 9000);
       const endpoint = new URL(panel.dataset.endpoint, document.baseURI);
       endpoint.searchParams.set('lot_id', lotId);
+      period.forEach((value, field) => endpoint.searchParams.set(field, value));
       let httpStatus;
       refresh.setAttribute('aria-busy', 'true');
       try {
@@ -315,9 +433,15 @@
           cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: controller.signal
         });
         httpStatus = response.status;
-        if (!response.ok) throw new Error('Availability request failed');
         const result = await response.json();
         if (pendingRequest !== controller) return;
+        if (httpStatus === 422 && typeof result.error === 'string' && !monitor) {
+          knownLayout = false;
+          count.hidden = true;
+          showNotice(text(result.error));
+          return;
+        }
+        if (!response.ok) throw new Error('Availability request failed');
         const nextLayout = Object.hasOwn(result, 'layout') ? result.layout : result.location?.layout;
         if (nextLayout === undefined || (nextLayout !== null && !Array.isArray(nextLayout.bays))) {
           throw new Error('Availability response did not include the layout');
@@ -360,7 +484,9 @@
       selectedId = '';
       layout = null;
       layoutKey = 'null';
+      lastPeriod = periodQuery();
       checked.hidden = true;
+      imageNotice.hidden = true;
       knownLayout = !lotId;
       zoom = 1;
       page = 0;
@@ -369,6 +495,22 @@
       showNotice(lotId ? text('Checking parking bays…') : '');
       if (lotId) panel.hidden = false;
       applyLayout();
+      loadAvailability();
+    }
+
+    function handlePeriodChange() {
+      const next = periodQuery();
+      if (!lotId || next === lastPeriod) return;
+      lastPeriod = next;
+      pendingRequest?.abort();
+      pendingRequest = undefined;
+      refresh.removeAttribute('aria-busy');
+      knownLayout = false;
+      checked.hidden = true;
+      count.hidden = true;
+      showError();
+      showNotice(text('Checking parking bays…'));
+      if (layout) panel.hidden = false;
       loadAvailability();
     }
 
@@ -405,8 +547,18 @@
       const button = event.target.closest('[data-space-button]');
       if (button) choose(button.dataset.spaceButton);
     });
+    for (const keyEvent of ['keydown', 'keyup']) {
+      viewport.addEventListener(keyEvent, event => {
+        const button = event.target.closest('.parking-space-photo-bay');
+        if (!button || ![' ', 'Enter'].includes(event.key)) return;
+        event.preventDefault();
+        if (!event.repeat && ((event.key === 'Enter' && keyEvent === 'keydown') || (event.key === ' ' && keyEvent === 'keyup'))) {
+          choose(button.dataset.spaceButton);
+        }
+      });
+    }
     viewport.addEventListener('pointerdown', event => {
-      if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button')) return;
+      if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('[data-space-button]')) return;
       drag = { id: event.pointerId, x: event.clientX + viewport.scrollLeft, y: event.clientY + viewport.scrollTop };
       viewport.setPointerCapture(event.pointerId);
       viewport.classList.add('is-dragging');
@@ -442,7 +594,11 @@
     oku?.addEventListener('change', () => {
       if (!syncingType && selected() && (selected().type === 'oku') !== oku.checked) choose('');
     });
-    location?.addEventListener('change', handleLocationChange);
+    form?.addEventListener('change', event => {
+      if (event.target === location) handleLocationChange();
+      else if (periodFields.includes(event.target.name)) handlePeriodChange();
+    });
+    form?.addEventListener('parking:period-changed', handlePeriodChange);
     form?.addEventListener('submit', event => {
       let problem = !knownLayout ? text('Check parking availability before continuing.') : checkSelection();
       if (!problem && layout && !selectedId) problem = text('Select a bay to continue.');
@@ -450,7 +606,7 @@
       event.preventDefault();
       event.stopImmediatePropagation();
       showError(problem);
-      (knownLayout ? (layout ? select : clear) : refresh).focus();
+      (knownLayout ? (layout ? select : clear) : (refresh.offsetParent ? refresh : form.elements.namedItem('hours')))?.focus();
     });
     refresh.addEventListener('click', loadAvailability);
     document.addEventListener('visibilitychange', () => {

@@ -15,11 +15,18 @@ function booking_expiry(array $booking): ?int {
     if ($expiry !== false && $expiry > 0) return $expiry;
 
     // Older reservations use their original start time rather than a new countdown.
-    $created = $booking['created_at'] ?? '';
     $hours = parking_duration_hours($booking['hours'] ?? null);
+    $start = booking_start($booking);
+    if ($start === null || $hours === false) return null;
+    return $start + (int)($hours * 3600);
+}
+
+function booking_start(array $booking): ?int {
+    $scheduled = filter_var($booking['starts_at'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($scheduled !== false) return $scheduled;
+    $created = $booking['created_at'] ?? '';
     $start = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $created, new DateTimeZone('Asia/Kuala_Lumpur'));
-    if (!$start || $start->format('Y-m-d H:i') !== $created || $hours === false) return null;
-    return $start->getTimestamp() + (int)($hours * 3600);
+    return $start && $start->format('Y-m-d H:i') === $created ? $start->getTimestamp() : null;
 }
 
 function active_parking_locations(?array $lots = null): array {

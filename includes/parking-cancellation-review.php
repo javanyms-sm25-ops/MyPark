@@ -12,7 +12,7 @@ if ($cancelId !== false && can_cancel_own_parking()) {
 $cancelDeadline = $cancelBooking === null ? null : booking_cancellation_deadline($cancelBooking);
 $cancelError = match (true) {
     $cancelBooking === null => 'Booking not found.',
-    $cancelBooking['status'] !== 'active' => 'Only active bookings can be cancelled.',
+    !in_array($cancelBooking['status'], ['active', 'scheduled'], true) => 'Only scheduled or active bookings can be cancelled.',
     $cancelDeadline === null || $cancelDeadline <= time() => PARKING_CANCELLATION_CLOSED,
     default => '',
 };
@@ -28,7 +28,8 @@ if ($cancelError !== '') http_response_code($cancelBooking === null ? 404 : 409)
       <div><dt><?= te('Vehicle plate') ?></dt><dd><?= e($cancelBooking['plate']) ?></dd></div>
       <div><dt><?= te('Location') ?></dt><dd><?= e($cancelBooking['lot']) ?></dd></div>
     </dl>
-    <p><?= te('Cancelling ends this parking session immediately.') ?></p>
+    <p><?= te($cancelBooking['status'] === 'scheduled'
+        ? 'Cancelling releases your reserved bay for other drivers.' : 'Cancelling ends this parking session immediately.') ?></p>
     <?php if (($cancelBooking['paid_amount_cents'] ?? round((float)$cancelBooking['fee'] * 100)) > 0): ?>
       <p><strong><?= te('The parking fee stays charged. Your wallet balance will stay the same.') ?></strong></p>
     <?php endif; ?>

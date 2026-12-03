@@ -14,11 +14,8 @@ function mypark_availability_snapshot(): array {
     $snapshot['lots'] = active_parking_locations($snapshot['lots']);
     $checkedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Kuala_Lumpur'));
     $now = $checkedAt->getTimestamp();
-    $snapshot['bookings'] = array_filter($snapshot['bookings'], static function (array $booking) use ($now): bool {
-        if ($booking['status'] !== 'active') return false;
-        $expiry = booking_expiry($booking);
-        return $expiry === null || $expiry > $now;
-    });
+    $snapshot['bookings'] = array_filter($snapshot['bookings'], static fn(array $booking): bool =>
+        parking_booking_is_live($booking, $now));
     $snapshot['checkedAt'] = $checkedAt->format(DATE_ATOM);
     return $snapshot;
 }

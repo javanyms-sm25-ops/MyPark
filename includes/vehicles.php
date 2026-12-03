@@ -74,7 +74,7 @@ function default_vehicle_id(int $userId): ?string {
 function vehicle_has_active_booking(int $userId, string $id, string $plate): bool {
     complete_expired_bookings();
     foreach (MyParkData::$records['bookings'] as $booking) {
-        if ($booking['user_id'] !== $userId || $booking['status'] !== 'active') continue;
+        if ($booking['user_id'] !== $userId || !in_array($booking['status'], ['active', 'scheduled'], true)) continue;
         if (($booking['vehicle_id'] ?? null) === $id || vehicle_plate_key($booking['plate']) === vehicle_plate_key($plate)) return true;
     }
     return false;
@@ -103,7 +103,7 @@ function change_saved_vehicle(int $userId, array $input): array {
                 $message = $action === 'default' ? 'Default vehicle updated.' : 'Selected vehicle updated.';
             } elseif ($action === 'delete') {
                 if (vehicle_has_active_booking($userId, $id, $vehicles[$id]['plate'])) {
-                    throw new InvalidArgumentException('End this vehicle’s active parking session before removing it.', 409);
+                    throw new InvalidArgumentException('End or cancel this vehicle’s parking bookings before removing it.', 409);
                 }
                 unset($vehicles[$id]);
                 if ($default === $id) $default = $vehicles ? (string)array_key_first($vehicles) : null;

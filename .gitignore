@@ -6,6 +6,7 @@
 *.log
 /assets/images/profiles/*
 !/assets/images/profiles/.htaccess
+/storage/parking-layout-images/
 
 # Secrets and local environment configuration
 /recaptcha.local.php
