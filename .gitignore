@@ -4,6 +4,8 @@
 *.sqlite
 *.sqlite3
 *.log
+/assets/images/profiles/*
+!/assets/images/profiles/.htaccess
 
 # Secrets and local environment configuration
 /recaptcha.local.php

@@ -42,7 +42,7 @@ function parking_location_photo_src(array $lot): ?string {
         'TAR UMT Sabah' => 'tar-umt-sabah.webp',
         default => null,
     };
-    return $filename === null ? null : 'assets/images/' . $filename;
+    return $filename === null ? null : 'assets/images/parkingmaps/' . $filename;
 }
 
 function parking_location_map_photo_url(array $lot): ?string {

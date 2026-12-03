@@ -31,7 +31,7 @@ head('Home', 'public-home');
 <link rel="stylesheet" href="assets/css/home.css?v=<?= filemtime(__DIR__ . '/assets/css/home.css') ?>">
 
 <section class="home-hero hero" aria-labelledby="home-heading">
-  <img class="home-hero__photo" src="assets/images/kota-kinabalu-waterfront.webp" alt=""
+  <img class="home-hero__photo" src="assets/images/parkingmaps/kota-kinabalu-waterfront.webp" alt=""
     width="960" height="480" fetchpriority="high">
   <div class="home-hero__content">
     <p class="eyebrow"><?= te('SMART PARKING FOR SABAH') ?></p>

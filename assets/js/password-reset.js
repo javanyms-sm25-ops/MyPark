@@ -1,6 +1,18 @@
 (() => {
   'use strict';
 
+  const tryAnotherEmail = document.querySelector('[data-reset-try-email]');
+  tryAnotherEmail?.addEventListener('click', event => {
+    event.preventDefault();
+    const email = document.getElementById('reset-email');
+    email.value = '';
+    email.removeAttribute('aria-invalid');
+    email.setAttribute('aria-describedby', 'password-reset-request-intro');
+    document.getElementById('reset-email-error').remove();
+    tryAnotherEmail.parentElement.remove();
+    email.focus();
+  });
+
   const codeForm = document.getElementById('reset-code-form');
   if (!codeForm) return;
 

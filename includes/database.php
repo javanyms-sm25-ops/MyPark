@@ -58,6 +58,7 @@ function mypark_database_error(): void {
 }
 
 final class MyParkData {
+    private const PROFILE_PHOTO_DIR = __DIR__ . '/../assets/images/profiles';
     private const COLLECTIONS = [
         'users', 'lots', 'bookings', 'wallets', 'receipts', 'reviews',
         'staff_fines', 'staff_maintenance', 'staff_audit', 'staff_counters', 'staff_requests', 'staff_leave_requests',
@@ -74,6 +75,7 @@ final class MyParkData {
 
     public static array $records = [];
     private static string $workspaceId;
+    private static ?array $profilePhotoFiles = null;
 
     public static function workspace(): string {
         return self::$workspaceId;
@@ -128,14 +130,17 @@ final class MyParkData {
         register_shutdown_function(static function () use ($database, $original, $session, $responseBuffer) {
             $lastError = error_get_last();
             $fatal = $lastError && in_array($lastError['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true);
+            $committed = false;
             try {
                 if ($fatal) throw new RuntimeException('Request ended before database commit.');
                 if (http_response_code() >= 500) {
                     $database->rollBack();
+                    if (self::$profilePhotoFiles !== null) $_SESSION = $session;
                     return;
                 }
                 self::save($database, $original);
                 $database->commit();
+                $committed = true;
 
                 foreach ([...self::COLLECTIONS, ...MYPARK_WORKSPACE_COUNTERS, ...self::LEGACY_KEYS, ...array_keys(self::LEGACY_COLLECTIONS)] as $key) {
                     unset($_SESSION[$key]);
@@ -147,8 +152,48 @@ final class MyParkData {
                 while (ob_get_level() > $responseBuffer) ob_end_clean();
                 if (ob_get_level() === $responseBuffer) ob_clean();
                 mypark_database_error();
+            } finally {
+                if (self::$profilePhotoFiles !== null) {
+                    $unusedFile = self::$profilePhotoFiles[$committed ? 'previous' : 'current'];
+                    self::removeProfilePhotoFile($unusedFile);
+                }
             }
         });
+    }
+
+    public static function setProfilePhoto(string $accountKey, string $mime, string $bytes): string {
+        $extension = match ($mime) {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+        };
+        $filename = bin2hex(random_bytes(16)) . '.' . $extension;
+        $path = self::PROFILE_PHOTO_DIR . '/' . $filename;
+        $photo = 'data:' . $mime . ';base64,' . base64_encode($bytes);
+        $file = @fopen($path, 'xb');
+        if ($file === false) {
+            error_log('MyPark could not open the profile photo directory for writing.');
+            throw new RuntimeException('Photo upload failed. Please choose the file again.');
+        }
+        $written = @fwrite($file, $bytes);
+        $closed = @fclose($file);
+        if ($written !== strlen($bytes) || !$closed) {
+            self::removeProfilePhotoFile($filename);
+            error_log('MyPark could not write a complete profile photo file.');
+            throw new RuntimeException('Photo upload failed. Please choose the file again.');
+        }
+
+        $account = &self::$records['users'][$accountKey];
+        self::$profilePhotoFiles = ['current' => $filename, 'previous' => $account['photo_file'] ?? null];
+        $account['photo_file'] = $filename;
+        $account['photo'] = $photo;
+        return $photo;
+    }
+
+    private static function removeProfilePhotoFile(mixed $filename): void {
+        if (!is_string($filename) || !preg_match('/\A[a-f0-9]{32}\.(?:jpg|png|webp)\z/', $filename)) return;
+        $path = self::PROFILE_PHOTO_DIR . '/' . $filename;
+        if (is_file($path) && !@unlink($path)) error_log('MyPark could not remove an unused profile photo.');
     }
 
     private static function sessionWorkspace(array $session): string {

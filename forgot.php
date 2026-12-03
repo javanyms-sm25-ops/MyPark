@@ -8,6 +8,7 @@ $pending = $_SESSION['password_reset_pending'] ?? null;
 $showReset = ($_GET['step'] ?? '') === 'reset' && $pending !== null;
 $email = $showReset ? $pending['email'] : '';
 $formError = '';
+$emailError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
@@ -15,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if ($action === 'request') {
             $showReset = false;
-            $email = strtolower(trim($_POST['email'] ?? ''));
+            $email = is_string($_POST['email'] ?? null) ? strtolower(trim($_POST['email'])) : '';
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 throw new RuntimeException('Please enter a valid email address.', 422);
             }
@@ -52,7 +53,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     } catch (RuntimeException $error) {
         http_response_code($error->getCode());
-        $formError = $error->getMessage();
+        if ($error->getMessage() === PASSWORD_RESET_UNKNOWN_EMAIL || ($action === 'request' && $error->getCode() === 422)) {
+            $emailError = $error->getMessage();
+            $showReset = false;
+        } else {
+            $formError = $error->getMessage();
+        }
     }
 }
 
@@ -61,12 +67,13 @@ $showReset = $showReset && $pending !== null;
 $showPassword = $showReset && password_reset_is_verified($pending);
 $showCode = $showReset && !$showPassword;
 $invalidCode = $showCode && ($_POST['action'] ?? '') === 'verify' && $formError !== '';
+$unknownEmail = $emailError === PASSWORD_RESET_UNKNOWN_EMAIL;
 
 head('Password recovery');
 ?>
 <div<?= $showCode ? ' class="reset-code-layout"' : '' ?>>
-<section class="card narrow email-code-card password-reset-card" aria-labelledby="password-reset-heading">
-  <h2 id="password-reset-heading"><?= te('Reset your password') ?></h2>
+<section class="card narrow email-code-card password-reset-card<?= $showReset ? '' : ' password-reset-request' ?>" aria-labelledby="password-reset-heading">
+  <h2 id="password-reset-heading"><?= te($showReset ? 'Reset your password' : 'Password Reset') ?></h2>
   <?php if ($formError !== ''): ?><p class="registration-summary" id="password-reset-error" role="alert"><?= te($formError) ?></p><?php endif; ?>
   <?php if ($showCode): ?>
     <p class="email-code-intro password-reset-intro" id="reset-code-intro">
@@ -80,7 +87,6 @@ head('Password recovery');
   <?php if ($showReset): ?>
     <p class="password-reset-email">
       <span id="password-reset-email-address"><?= e($email) ?></span>
-      <a href="forgot.php"><?= te('Change email') ?></a>
     </p>
   <?php endif; ?>
   <?php if ($showCode): ?>
@@ -128,21 +134,34 @@ head('Password recovery');
       <button type="submit" class="email-code-submit"><?= te('Reset password') ?></button>
     </form>
   <?php else: ?>
-    <p class="email-code-intro"><?= te('Enter your email address to request a password reset code.') ?></p>
+    <p class="email-code-intro" id="password-reset-request-intro"><?= te('Provide the email address associated with your account to recover your password.') ?></p>
     <form method="post" action="forgot.php">
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <input type="hidden" name="action" value="request">
       <div class="email-code-field">
-        <label for="reset-email"><?= te('Email address') ?></label>
-        <input id="reset-email" type="email" name="email" autocomplete="email" value="<?= e($email) ?>" required>
+        <label for="reset-email"><?= te('Email') ?> <span class="password-reset-required" aria-hidden="true">*</span></label>
+        <input id="reset-email" type="email" name="email" autocomplete="email" placeholder="name@example.com"
+               value="<?= e($email) ?>" aria-describedby="password-reset-request-intro<?= $emailError !== '' ? ' reset-email-error' : '' ?>"
+               <?= $emailError !== '' ? 'aria-invalid="true"' : '' ?> required>
+        <?php if ($emailError !== ''): ?>
+          <p class="field-feedback" id="reset-email-error" role="alert"><?= te($emailError) ?></p>
+        <?php endif; ?>
+        <?php if ($unknownEmail): ?>
+          <div class="password-reset-email-actions">
+            <a class="btn btn-secondary" href="forgot.php#reset-email" data-reset-try-email><?= te('Try another email') ?></a>
+            <a href="pages/register.php"><?= te('Create an account') ?></a>
+          </div>
+        <?php endif; ?>
       </div>
-      <button type="submit" class="email-code-submit"><?= te('Send reset code') ?></button>
+      <button type="submit" class="email-code-submit"><?= te('Send code') ?></button>
     </form>
   <?php endif; ?>
   <p class="email-code-back password-reset-back">
-    <a href="pages/login.php"><?= te('Back to sign in') ?></a>
+    <a class="btn btn-secondary email-code-submit" href="pages/login.php"><?= te('Back to sign in') ?></a>
   </p>
 </section>
 </div>
-<?php if ($showCode): ?><script src="assets/js/password-reset.js" defer></script><?php endif; ?>
+<?php if ($showCode || $unknownEmail): ?>
+  <script src="assets/js/password-reset.js?v=<?= filemtime(__DIR__ . '/assets/js/password-reset.js') ?>" defer></script>
+<?php endif; ?>
 <?php foot(false); ?>

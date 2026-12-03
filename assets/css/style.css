@@ -1184,6 +1184,23 @@ button.ghost {
   font-size: 0.85rem;
 }
 
+.card.password-reset-request {
+  max-width: 420px;
+  padding: clamp(18px, 4vw, 24px);
+  background: var(--card);
+  font-family: system-ui, sans-serif;
+}
+
+.password-reset-request h2 {
+  font-size: clamp(24px, 5vw, 28px);
+  font-weight: 650;
+}
+
+.password-reset-request .email-code-intro { margin-bottom: 16px; }
+.password-reset-request .password-reset-back { margin-top: 12px; }
+.password-reset-request .email-code-field input { min-height: 46px; }
+.password-reset-required { color: var(--red); }
+
 .reset-code-layout {
   max-width: 620px;
   margin: 28px auto;
@@ -1267,16 +1284,13 @@ button.ghost {
   text-align: center;
 }
 
-.password-reset-card :is(.password-reset-email, .password-reset-back) a {
-  display: inline-block;
+.password-reset-back > .btn {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 9px;
   font-size: 14px;
   font-weight: 500;
   line-height: 24px;
-  text-decoration: none;
-}
-
-.password-reset-card :is(.password-reset-email, .password-reset-back) a:is(:hover, :focus-visible) {
-  text-decoration: underline;
 }
 
 .password-reset-resend {
@@ -1309,7 +1323,8 @@ button.ghost {
   transform: none;
 }
 
-.registration-code-actions {
+.registration-code-actions,
+.password-reset-email-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

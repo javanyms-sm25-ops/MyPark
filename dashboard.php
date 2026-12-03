@@ -129,7 +129,7 @@ head('MyPark', 'member-home');
 <?php endif; ?>
 
 <section class="hero dashboard-hero" aria-labelledby="dashboard-heading">
-  <img class="dashboard-hero__photo" src="assets/images/kota-kinabalu-waterfront.webp" alt=""
+  <img class="dashboard-hero__photo" src="assets/images/parkingmaps/kota-kinabalu-waterfront.webp" alt=""
     width="960" height="480" fetchpriority="high">
   <div class="dashboard-hero__content">
     <p class="eyebrow"><?= te('WELCOME BACK, {name}', ['name' => me()['name']]) ?></p>

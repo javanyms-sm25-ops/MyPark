@@ -35,6 +35,7 @@ $currentAccount = MyParkData::$records['users'][$_SESSION['mypark_account_key'] 
 if ($currentAccount !== null && oku_can_review($currentAccount)) {
     $managementGroups['Accounts & access'][$overviewSections . '#oku-verification'] = 'OKU Verification';
 }
+$receiptCurrent = basename($_SERVER['SCRIPT_NAME'] ?? '') === 'receipts.php' ? ' aria-current="page"' : '';
 ?>
 <div class="management-nav" data-management-pages>
   <a class="management-nav__link" href="<?= e($overviewPath) ?>"><?= te('Overview') ?></a>
@@ -48,5 +49,12 @@ if ($currentAccount !== null && oku_can_review($currentAccount)) {
       </ul>
     </details>
   <?php endforeach; ?>
-  <a class="management-nav__link" href="receipts.php"<?= basename($_SERVER['SCRIPT_NAME'] ?? '') === 'receipts.php' ? ' aria-current="page"' : '' ?>><?= te('Receipt') ?></a>
+  <details class="management-nav__group nav-overflow" name="management-sections">
+    <summary class="nav-overflow-trigger" aria-label="<?= te('Receipt') ?>">
+      <span class="nav-overflow-icon" aria-hidden="true"><span class="nav-overflow-icon__middle"></span></span>
+    </summary>
+    <div class="nav-overflow-links">
+      <a href="receipts.php"<?= $receiptCurrent ?>><?= te('Receipt') ?></a>
+    </div>
+  </details>
 </div>
