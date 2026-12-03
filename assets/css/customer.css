@@ -441,9 +441,11 @@
 
 /* Driver navigation */
 .site-header.driver-header {
-  max-width: min(1088px, calc(100% - 32px));
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  max-width: min(1296px, calc(100% - 32px));
   min-height: 68px;
-  gap: clamp(8px, 1.5vw, 18px);
+  gap: 8px 12px;
   padding: 8px clamp(10px, 2vw, 22px);
   border-radius: 18px;
   background: transparent;
@@ -462,37 +464,44 @@
 }
 
 .driver-header > .logo {
+  justify-self: start;
   width: clamp(116px, 12vw, 154px);
   min-height: 44px;
   border-radius: 8px;
 }
 
-.driver-header:has(.driver-nav__more[open], .profile-nav-menu[open]) { z-index: 101; }
+.driver-header:has(.nav-overflow[open], .language-switcher__menu[open], .profile-nav-menu[open]) { z-index: 101; }
 
 .driver-nav,
+.driver-header__controls,
+.driver-header__preferences,
 .driver-header__utilities {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.driver-nav { margin-inline-start: auto; min-width: 0; }
+.driver-nav {
+  flex-wrap: wrap;
+  justify-content: center;
+  min-width: 0;
+}
+
+.driver-header__controls { justify-self: end; gap: 8px; }
+.driver-header__preferences .language-switcher__trigger { min-width: 0; }
 
 .driver-header__utilities {
   flex-shrink: 0;
-  padding-inline-start: 12px;
+  padding-inline-start: 8px;
   border-inline-start: 1px solid var(--glass-rim);
 }
 
-.driver-nav__more { position: relative; }
-
-.driver-nav__entry,
-.driver-nav__trigger {
+.driver-nav__entry {
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 7px clamp(8px, 1.2vw, 15px);
+  padding: 7px clamp(6px, 1vw, 11px);
   border-radius: 999px;
   color: var(--text);
   font-size: .875rem;
@@ -501,143 +510,34 @@
   white-space: nowrap;
 }
 
-.driver-nav__trigger { gap: 9px; list-style: none; cursor: pointer; }
-.driver-nav__trigger::-webkit-details-marker { display: none; }
+.driver-nav .nav-overflow-trigger { width: 44px; }
 
-.driver-nav__trigger::after {
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: translateY(-2px) rotate(45deg);
-  content: "";
+.driver-nav .nav-overflow-links a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.driver-nav__more[open] .driver-nav__trigger::after { transform: translateY(2px) rotate(225deg); }
-
-.driver-header :is(.driver-nav__entry, .driver-nav__trigger, .profile-nav-trigger):hover,
+.driver-header :is(.driver-nav__entry, .nav-overflow-links a, .profile-nav-trigger):hover,
 .driver-header .profile-nav-menu[open] > .profile-nav-trigger {
   background: var(--glass-control-hover);
 }
 
 .driver-nav__entry[aria-current],
-.driver-nav__more[open] > .driver-nav__trigger,
-.driver-nav__more:has(.driver-nav__extra [aria-current]) > .driver-nav__trigger,
+.driver-nav .nav-overflow-links a[aria-current],
 .driver-header .profile-nav-options a[aria-current] {
   background: var(--glass-tab-surface);
   color: var(--navy);
   box-shadow: inset 0 1px var(--glass-highlight);
 }
 
-.driver-nav__panel {
-  position: absolute;
-  z-index: 2;
-  inset-block-start: calc(100% + 12px);
-  inset-inline-end: -18px;
-  width: 18rem;
-  max-height: min(28rem, calc(100dvh - 6rem));
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 7px;
-  border: 1px solid var(--glass-rim);
-  border-radius: 16px;
-  background: var(--glass-header);
-  box-shadow: inset 0 1px var(--glass-highlight), var(--shadow-hover);
-  color: var(--text);
-}
-
-.driver-nav__more:not([open]) > .driver-nav__panel,
-.driver-nav__compact { display: none; }
-
-.driver-nav__links {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.driver-nav__preferences {
-  display: grid;
-  gap: 2px;
-  margin-block-start: 5px;
-  padding-block-start: 5px;
-  border-top: 1px solid var(--glass-rim);
-}
-
-.driver-nav .driver-nav__links a,
-.driver-nav .theme-toggle,
-.driver-nav .language-switcher__trigger {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  padding: 7px 10px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  box-shadow: none;
-  color: var(--text);
-  font-size: .875rem;
-  font-weight: 500;
-  text-align: start;
-  text-decoration: none;
-  white-space: normal;
-}
-
-.driver-nav .driver-nav__links a[aria-current],
-.driver-nav .language-switcher__menu[open] > .language-switcher__trigger {
-  background: var(--glass-tab-surface);
-  color: var(--navy);
-}
-
-.driver-nav .driver-nav__links a:hover,
-.driver-nav .theme-toggle:hover,
-.driver-nav .language-switcher__trigger:hover {
-  background: var(--glass-control-hover);
-  color: var(--text);
-}
-
-.driver-nav__icon,
-.driver-nav .language-switcher__globe,
-.driver-nav .theme-toggle svg {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
-  color: var(--navy);
-}
-
-.driver-nav :is(.language-switcher__value, .theme-toggle__light, .theme-toggle__dark) {
-  margin-inline-start: auto;
-  color: var(--muted-text);
-  font-size: .78rem;
-  text-align: end;
-}
-
-.driver-nav .language-switcher__chevron { margin-inline-start: 0; flex-basis: 12px; }
-
-.driver-nav .language-switcher__options {
-  position: static;
-  width: 100%;
-  margin-block: 3px;
-  border-radius: 10px;
-  box-shadow: none;
-}
-
-.driver-nav .language-switcher__option { min-height: 44px; }
-.driver-nav .language-switcher__option[aria-current] { background: var(--glass-tab-surface); }
-
-.driver-nav .theme-toggle :is(.theme-toggle__light, .theme-toggle__dark) {
-  padding: 3px 9px;
-  border: 1px solid var(--glass-rim);
-  border-radius: 999px;
-  background: var(--glass-control);
-}
-
+.driver-nav .nav-overflow:has([aria-current]) > .nav-overflow-trigger { color: var(--blue); }
 .driver-header .notification-trigger { color: var(--navy); }
 .driver-header .profile-nav-avatar { width: 34px; height: 34px; }
 
@@ -670,6 +570,7 @@
 }
 
 .driver-skip-link:focus { transform: none; }
+
 .driver-header + #main-content { scroll-margin-top: 6rem; }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and
@@ -680,17 +581,10 @@
     -webkit-backdrop-filter: blur(22px) saturate(145%);
     backdrop-filter: blur(22px) saturate(145%);
   }
-
-  .driver-nav__panel {
-    background: color-mix(in srgb, var(--glass-header) 94%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(140%);
-    backdrop-filter: blur(24px) saturate(140%);
-  }
 }
 
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  .driver-header::before,
-  .driver-nav__panel {
+  .driver-header::before {
     background: var(--glass-header);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -699,77 +593,28 @@
 
 @media (forced-colors: active) {
   .driver-header [aria-current] { text-decoration: underline; }
-  .driver-nav__more[open] > summary { outline: 1px solid ButtonText; outline-offset: -1px; }
+  .driver-header .nav-overflow[open] > summary { outline: 1px solid ButtonText; outline-offset: -1px; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .driver-nav__more[open] > .driver-nav__panel { animation: driver-menu-enter .15s ease-out both; }
-
-  @keyframes driver-menu-enter {
-    from { opacity: 0; transform: translateY(-4px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+@media (max-width: 1040px) {
+  .site-header.driver-header { grid-template-columns: minmax(0, 1fr) auto; }
+  .driver-nav { grid-area: 2 / 1 / auto / -1; }
+  .driver-header__controls { grid-area: 1 / 2; }
 }
 
-@media (width > 700px) {
-  .site-header.driver-header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
-  }
-  .driver-header > .logo { justify-self: start; }
-  .driver-nav { margin-inline-start: 0; }
-  .driver-header__utilities { justify-self: end; }
-}
+@media (max-width: 600px) {
+  .site-header.driver-header { gap: 4px; max-width: calc(100% - 16px); padding: 6px 8px; }
+  .driver-header__controls { display: contents; }
+  .driver-header__utilities { grid-area: 1 / 2; padding-inline-start: 0; border: 0; }
+  .driver-header__preferences { grid-area: 3 / 1 / auto / -1; justify-content: center; flex-wrap: wrap; }
+  .driver-nav__entry { padding-inline: 6px; font-size: .8125rem; text-align: center; }
 
-@media (max-width: 700px) {
-  .site-header.driver-header { min-height: 60px; gap: 6px; padding-block: 6px; }
-  .driver-header > .logo { width: clamp(92px, 21vw, 120px); }
-  .driver-header__utilities { gap: 0; padding-inline-start: 5px; }
-  .driver-nav__wide { display: none; }
-  .driver-nav__compact { display: list-item; }
-
-  .driver-nav__more:has(.driver-nav__compact [aria-current]) > .driver-nav__trigger {
-    background: var(--glass-tab-surface);
-    color: var(--navy);
-  }
-
-  .driver-header :is(.driver-nav__more, .notification-menu, .profile-nav-menu) { position: static; }
-  .driver-header :is(.driver-nav__panel, .notification-preview, .profile-nav-options) {
+  .driver-header :is(.nav-overflow, .notification-menu, .profile-nav-menu) { position: static; }
+  .driver-header :is(.nav-overflow-links, .notification-preview, .profile-nav-options) {
     inset-block-start: calc(100% + 7px);
-    inset-inline-end: 0;
-    max-width: 100%;
+    inset-inline-end: 8px;
+    max-width: calc(100% - 16px);
   }
-
-  .driver-header .notification-preview { width: min(360px, 100%); }
-}
-
-@media (max-width: 440px) {
-  .site-header.driver-header { max-width: calc(100% - 16px); gap: 4px; padding-inline: 7px; }
-  .driver-nav { gap: 0; }
-  .driver-header__utilities { padding-inline-start: 0; border: 0; }
-
-  .driver-header > .logo {
-    /* Crop the pin from the existing wordmark for the narrow header. */
-    width: 44px;
-    padding-inline: 6px;
-    background-origin: content-box;
-    background-clip: content-box;
-    background-size: 240px auto;
-    background-position: -40px 55%;
-  }
-
-  .driver-nav :is(.driver-nav__entry, .driver-nav__trigger) {
-    min-width: 44px;
-    padding-inline: 6px;
-    font-size: .8125rem;
-  }
-
-  .driver-nav__entry { white-space: normal; text-align: center; line-height: 1.2; }
-  .driver-nav__trigger { gap: 6px; }
-}
-
-@media (max-width: 360px) {
-  .driver-nav__trigger::after { display: none; }
 }
 
 /* Member homepage photo treatment. Shared controls keep their normal theme. */
