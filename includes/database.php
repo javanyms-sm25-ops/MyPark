@@ -38,8 +38,11 @@ function mypark_database_action(PDO $database, callable $operation): mixed {
     }
 }
 
-function mypark_database_error(): void {
-    error_log('MyPark database unavailable. Check the MariaDB connection and the imported database.sql schema.');
+function mypark_database_error(string $stage, Throwable $error): void {
+    $diagnostic = $error instanceof PDOException
+        ? sprintf('SQLSTATE=%s MariaDB=%d', $error->errorInfo[0] ?? $error->getCode(), $error->errorInfo[1] ?? 0)
+        : sprintf('%s at %s:%d', get_class($error), basename($error->getFile()), $error->getLine());
+    error_log(sprintf('MyPark database unavailable while %s (%s).', $stage, $diagnostic));
     http_response_code(503);
     header_remove('Location');
     header_remove('Content-Disposition');
@@ -120,7 +123,7 @@ final class MyParkData {
             self::moveLegacyOkuPhotos();
         } catch (Throwable $error) {
             if (isset($database) && $database->inTransaction()) $database->rollBack();
-            mypark_database_error();
+            mypark_database_error('loading records', $error);
             exit;
         }
 
@@ -151,7 +154,7 @@ final class MyParkData {
                 $_SESSION = $session;
                 while (ob_get_level() > $responseBuffer) ob_end_clean();
                 if (ob_get_level() === $responseBuffer) ob_clean();
-                mypark_database_error();
+                mypark_database_error($fatal ? 'handling the request' : 'saving records', $error);
             } finally {
                 if (self::$profilePhotoFiles !== null) {
                     $unusedFile = self::$profilePhotoFiles[$committed ? 'previous' : 'current'];

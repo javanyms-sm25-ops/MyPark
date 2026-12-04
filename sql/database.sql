@@ -1,4 +1,5 @@
 -- Import this file in XAMPP's phpMyAdmin or with the mysql client.
+-- A fresh import creates 102 active parking locations in mypark_sabah.parking_locations.
 -- For an existing MyPark database, run scripts/migrate-records.php before reimporting.
 CREATE DATABASE IF NOT EXISTS mypark_sabah CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE mypark_sabah;

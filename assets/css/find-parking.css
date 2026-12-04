@@ -160,6 +160,12 @@
   overflow-wrap: anywhere;
 }
 
+.find-parking-location:has([data-show-on-map]:not([hidden])) { cursor: pointer; }
+
+@media (hover: hover) {
+  .find-parking-location:has([data-show-on-map]:not([hidden])):hover { border-color: var(--blue); }
+}
+
 .find-parking-location.is-selected {
   border-color: var(--blue);
   box-shadow: inset 3px 0 var(--blue), var(--shadow);

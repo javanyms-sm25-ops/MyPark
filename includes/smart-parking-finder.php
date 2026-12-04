@@ -26,7 +26,7 @@
       </label>
       <label><?= te('Parking bay type') ?>
         <select name="zone">
-          <?php foreach (['paid' => 'Any regular parking', ...PARKING_BAY_TYPES] as $key => $label): ?>
+          <?php foreach (['paid' => 'Any regular parking'] + PARKING_BAY_TYPES as $key => $label): ?>
             <?php if ($key === 'oku' && $showOkuHelp) continue; ?>
             <option value="<?= e($key) ?>"<?= ($smartInput['zone'] ?? ($okuOnly && !$showOkuHelp ? 'oku' : 'paid')) === $key ? ' selected' : '' ?>><?= te($label) ?></option>
           <?php endforeach; ?>

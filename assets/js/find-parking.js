@@ -289,9 +289,20 @@
     if (event.key === 'Escape') dismissMapDetails();
   });
   document.addEventListener('click', event => {
-    if (!selected || canvas.contains(event.target) || mapDetails.contains(event.target)
-        || event.target.closest?.('[data-show-on-map]')) return;
-    selectLocation(null);
+    const card = event.target.closest?.('[data-parking-location]');
+    if (card && locationList.contains(card)) {
+      const location = locations.find(location => location.card === card);
+      const control = event.target.closest('a, button');
+      if (location?.marker && !mapFailed && !card.hidden && (!control || control === location.button)) {
+        selectLocation(location);
+        if (window.matchMedia('(max-width: 860px)').matches) {
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          mapPanel.scrollIntoView({ block: 'start', behavior: reduced ? 'instant' : 'smooth' });
+        }
+        return;
+      }
+    }
+    if (selected && !canvas.contains(event.target) && !mapDetails.contains(event.target)) selectLocation(null);
   });
 
   function updateMarkers(refit = true) {
@@ -605,13 +616,6 @@
     location.marker.addEventListener('gmp-click', () => {
       selectLocation(location);
       window.MyParkMapMotion.reveal(list, location.card);
-    });
-    location.button.addEventListener('click', () => {
-      selectLocation(location);
-      if (window.matchMedia('(max-width: 860px)').matches) {
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        mapPanel.scrollIntoView({ block: 'start', behavior: reduced ? 'instant' : 'smooth' });
-      }
     });
     location.button.hidden = false;
   }

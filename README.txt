@@ -38,10 +38,19 @@ Importing database.sql installs the dedicated tables and seeds the demo accounts
 when the shared workspace has no normalized or legacy accounts.
 A fresh import starts with the supplied 100 Malaysian parking locations plus
 Tawau Tanjung Market and TAR UMT Sabah.
-Reimport database.sql to add the catalog to an existing database. The import
-archives the older sample locations by their original signatures when they have
-no active session or pending bay hold. Matching and custom locations keep their
-IDs and settings. The 98 catalog locations without capacity figures start with
+To check the import, run this query in phpMyAdmin's SQL tab:
+    SELECT COUNT(*) FROM mypark_sabah.parking_locations
+    WHERE workspace_id = 'shared' AND deleted_at IS NULL;
+If the result is 4 after importing an older project copy, import the current
+sql/database.sql over the existing database to add the missing locations.
+An existing database can have more than 102 locations because the import keeps
+custom locations. Compare the query result with the record count at the top of
+Admin > Parking locations. If only the table shows fewer rows, clear the search
+and choose All cities. If the header count differs, check the PHP database
+settings above and try a private browser window to open the shared workspace.
+The import archives older sample locations by their original signatures when
+they have no active session or pending bay hold. Matching and custom locations
+keep their IDs and settings. The 98 catalog locations without capacity figures start with
 28 regular bays and 2 OKU bays as demo availability. Saving configured counts
 in Parking locations replaces the demo label. Availability reflects MyPark
 sessions and bay holds.
