@@ -588,7 +588,19 @@ CREATE TABLE IF NOT EXISTS attendance_report_holidays (
     FOREIGN KEY (scope) REFERENCES mypark_workspaces (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Reviews and counters
+-- Customer support, reviews and counters
+
+CREATE TABLE IF NOT EXISTS support_messages (
+    message_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
+    message TEXT NOT NULL,
+    submitted_at BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (message_id),
+    INDEX support_messages_by_workspace (workspace_id, submitted_at, message_id),
+    INDEX support_messages_by_user (workspace_id, user_id, submitted_at, message_id),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS reviews (
     `review_id` VARBINARY(128) NOT NULL,

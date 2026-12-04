@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/page-paths.php';
 require_once __DIR__ . '/demo-session.php';
 if (session_status() !== PHP_SESSION_ACTIVE) start_mypark_session(!defined('MYPARK_DASHBOARD_BACKGROUND'));
 require_once __DIR__ . '/localization.php';
@@ -90,12 +91,7 @@ function sign_in_account(array $user, int|string $accountKey, bool $remember): b
     $_SESSION['failures'][$user['email']] = 0;
     $_SESSION['mypark_account_key'] = (string)$accountKey;
     $_SESSION['user'] = array_intersect_key($user, array_flip(['id', 'name', 'email', 'role', 'phone', 'photo']));
-    $destination = match ($user['role']) {
-        'staff' => '../staff.php',
-        'user' => '../dashboard.php',
-        default => '../admin/dashboard.php',
-    };
-    header('Location: ' . $destination, true, 303);
+    header('Location: ' . mypark_page_url(mypark_portal_home($user['role'])), true, 303);
     return true;
 }
 
@@ -111,8 +107,8 @@ function &wallet(): array {
     MyParkData::$records['wallets'][$userId] ??= ['balance' => 30.00, 'transactions' => []];
     return MyParkData::$records['wallets'][$userId];
 }
-function require_login(string $loginPath = 'pages/login.php'){
-    if (!me()) { header('Location: ' . $loginPath); exit; }
+function require_login(){
+    if (!me()) { header('Location: ' . mypark_page_url('pages/login.php')); exit; }
     foreach (MyParkData::$records['users'] as $key => $account) {
         if ($account['id'] === me()['id'] && !$account['blocked'] && $account['role'] === me()['role']) {
             $_SESSION['mypark_account_key'] = (string)$key;
@@ -122,6 +118,13 @@ function require_login(string $loginPath = 'pages/login.php'){
     }
     clear_account_login();
     http_response_code(403); exit('Your account is no longer available. Please sign in again.');
+}
+if (defined('MYPARK_SUPERADMIN_PAGE')) {
+    require_login();
+    if (me()['role'] !== 'superadmin') {
+        http_response_code(403);
+        exit('Forbidden');
+    }
 }
 function require_customer_wallet(): void {
     require_login();
@@ -205,7 +208,7 @@ function flash(string|array|null $message = null): string|array|null {
 function profile_nav(array $account): void {
     $photo = $account['photo'] ?? '';
     $isDriver = $account['role'] === 'user';
-    $profilePage = $isDriver ? basename($_SERVER['SCRIPT_NAME'] ?? '') : '';
+    $profilePage = $isDriver ? mypark_current_page() : '';
     $role = match ($account['role']) {
         'user' => 'Member',
         'superadmin' => 'Super Admin',
@@ -227,11 +230,11 @@ function profile_nav(array $account): void {
           <strong><?= e($account['name']) ?></strong>
           <small><?= te($role) ?></small>
         </div>
-        <a href="profile.php"<?= $profilePage === 'profile.php' ? ' aria-current="page"' : '' ?>><?= te('Profile') ?></a>
+        <a href="pages/account/profile.php"<?= $profilePage === 'pages/account/profile.php' ? ' aria-current="page"' : '' ?>><?= te('Profile') ?></a>
         <?php if ($isDriver): ?>
-          <a href="oku-verification.php"<?= $profilePage === 'oku-verification.php' ? ' aria-current="page"' : '' ?>><?= te('OKU Parking Verification') ?></a>
+          <a href="pages/account/oku-verification.php"<?= $profilePage === 'pages/account/oku-verification.php' ? ' aria-current="page"' : '' ?>><?= te('OKU Parking Verification') ?></a>
         <?php endif; ?>
-        <a href="logout.php"><?= te('Logout') ?></a>
+        <a href="pages/account/logout.php"><?= te('Logout') ?></a>
       </div>
     </details>
     <?php
@@ -254,7 +257,7 @@ function head(string $title, string $bodyClass = ''): void {
         $currentUrl = '/' . ltrim(str_replace('\\', '%5C', $_SERVER['REQUEST_URI'] ?? '/'), '/');
     } else {
         $links = $user
-            ? ['dashboard.php' => 'Parking', 'receipts.php' => 'Receipts', 'compound.php' => 'Compounds']
+            ? ['pages/parking/dashboard.php' => 'Parking', 'pages/payments/receipts.php' => 'Receipts', 'pages/payments/compound.php' => 'Compounds']
             : ['pages/login.php' => 'Login', 'pages/register.php' => 'Register'];
     }
     header('Content-Language: ' . current_language());
@@ -263,7 +266,7 @@ function head(string $title, string $bodyClass = ''): void {
     <html lang="<?= e(current_language()) ?>">
     <head>
       <meta charset="utf-8">
-      <?php if (defined('MYPARK_ADMIN_PAGE') || defined('MYPARK_AUTH_PAGE')): ?><base href="../"><?php endif; ?>
+      <base href="<?= e(mypark_site_base()) ?>">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       <title><?= $title === 'MyPark' ? 'MyPark' : te($title) . ' - MyPark Sabah' ?></title>
       <link rel="icon" type="image/png" sizes="1254x1254" href="assets/images/favicon.png">
@@ -352,9 +355,9 @@ function foot(bool $showChatbot = true, array $vehicleState = []): void {
         </section>
         <section>
           <b><?= te('Help') ?></b>
-          <p><a href="support.php?view=faq"><?= te('FAQ') ?></a><br>
-            <a href="support.php"><?= te('Customer support') ?></a><br>
-            <a href="profile.php"><?= te('My profile') ?></a></p>
+          <p><a href="pages/support/support.php?view=faq"><?= te('FAQ') ?></a><br>
+            <a href="pages/support/support.php"><?= te('Customer support') ?></a><br>
+            <a href="pages/account/profile.php"><?= te('My profile') ?></a></p>
         </section>
       </footer>
       <div id="toast-stack" class="pe-toast-stack" role="region" aria-label="<?= te('Notifications') ?>"></div>

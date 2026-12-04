@@ -1,19 +1,19 @@
 <?php
-$driverPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
+$driverPage = mypark_current_page();
 $primaryPages = [
-    'dashboard.php' => 'Home',
-    'find_parking.php' => 'Find parking',
-    'wallet.php' => 'Wallet',
-    'receipts.php' => 'Receipts',
-    'compound.php' => 'Compounds',
+    'pages/parking/dashboard.php' => 'Home',
+    'pages/parking/find_parking.php' => 'Find parking',
+    'pages/payments/wallet.php' => 'Wallet',
+    'pages/payments/receipts.php' => 'Receipts',
+    'pages/payments/compound.php' => 'Compounds',
 ];
 ?>
 <header class="site-header driver-header">
-  <a class="logo" href="dashboard.php" aria-label="MyPark Sabah · <?= te('Home') ?>"></a>
+  <a class="logo" href="pages/parking/dashboard.php" aria-label="MyPark Sabah · <?= te('Home') ?>"></a>
   <nav class="driver-nav" aria-label="<?= te('Main menu') ?>">
     <?php foreach ($primaryPages as $href => $label): ?>
-      <?php $isFinder = $href === 'find_parking.php'; ?>
-      <?php $current = $driverPage === $href ? 'page' : ($isFinder && $driverPage === 'parking-details.php' ? 'location' : ''); ?>
+      <?php $isFinder = $href === 'pages/parking/find_parking.php'; ?>
+      <?php $current = $driverPage === $href ? 'page' : ($isFinder && $driverPage === 'pages/parking/parking-details.php' ? 'location' : ''); ?>
       <a class="driver-nav__entry" href="<?= e($href) ?>"<?= $current !== '' ? ' aria-current="' . e($current) . '"' : '' ?>><?= te($label) ?></a>
     <?php endforeach; ?>
     <details class="nav-overflow" data-driver-pass-menu name="driver-header-panels">
@@ -21,8 +21,8 @@ $primaryPages = [
         <span class="nav-overflow-icon" aria-hidden="true"><span class="nav-overflow-icon__middle"></span></span>
       </summary>
       <div class="nav-overflow-links">
-        <a href="parking-pass.php"<?= $driverPage === 'parking-pass.php' ? ' aria-current="page"' : '' ?>><?= te('Parking pass') ?></a>
-        <a href="parking-insights.php"<?= $driverPage === 'parking-insights.php' ? ' aria-current="page"' : '' ?>><?= te('My parking insights') ?></a>
+        <a href="pages/parking/parking-pass.php"<?= $driverPage === 'pages/parking/parking-pass.php' ? ' aria-current="page"' : '' ?>><?= te('Parking pass') ?></a>
+        <a href="pages/parking/parking-insights.php"<?= $driverPage === 'pages/parking/parking-insights.php' ? ' aria-current="page"' : '' ?>><?= te('My parking insights') ?></a>
       </div>
     </details>
   </nav>

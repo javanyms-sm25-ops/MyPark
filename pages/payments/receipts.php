@@ -1,13 +1,13 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
-require_once __DIR__ . '/includes/receipt-data.php';
+require dirname(__DIR__, 2) . '/includes/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/includes/receipt-data.php';
 require_login();
 
 header('Cache-Control: private, no-store');
 header('Referrer-Policy: no-referrer');
 if (me()['role'] === 'staff') {
     if (in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
-        header('Location: profile.php', true, 303);
+        header('Location: ' . mypark_page_url('pages/account/profile.php'), true, 303);
         exit;
     }
     http_response_code(403);
@@ -48,7 +48,7 @@ if (!is_string($category) || !array_key_exists($category, ['all' => 'All receipt
 }
 $filters = ['type' => $category, 'start' => $start->format('Y-m-d'), 'end' => $end->format('Y-m-d')];
 $dateQuery = $datesApplied ? ['start' => $filters['start'], 'end' => $filters['end']] : [];
-$listUrl = 'receipts.php?' . http_build_query(['type' => $category] + $dateQuery);
+$listUrl = 'pages/payments/receipts.php?' . http_build_query(['type' => $category] + $dateQuery);
 $showDetails = isset($_GET['id']);
 $showParking = !$manageReceipts && !$showDetails && $category === 'parking';
 $showParkingActions = !$manageReceipts && !$showDetails && in_array($category, ['all', 'parking'], true);
@@ -59,7 +59,7 @@ $parkingUrl = $parkingListUrl . ($showParking ? '#parking-sessions' : '#receipt-
 $bayError = '';
 $from = $start->getTimestamp();
 $until = $end->modify('+1 day')->getTimestamp();
-if ($showParkingActions) require_once __DIR__ . '/includes/parking-booking.php';
+if ($showParkingActions) require_once dirname(__DIR__, 2) . '/includes/parking-booking.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             change_parking_bay(me(), $id, $_POST['bay_type'] ?? '');
             flash('Parking bay type updated.');
         }
-        header('Location: ' . $parkingUrl, true, 303);
+        header('Location: ' . mypark_page_url($parkingUrl), true, 303);
         exit;
     } catch (RuntimeException $error) {
         $bayError = $error->getMessage();
@@ -129,13 +129,13 @@ if ($pageFragment) header('X-MyPark-Page: receipts');
 else head($pageTitle);
 ?>
 <?php if (!$pageFragment): ?>
-<link rel="stylesheet" href="assets/css/receipts.css?v=<?= filemtime(__DIR__ . '/assets/css/receipts.css') ?>">
-<?php require __DIR__ . '/includes/page-navigation-status.php'; ?>
+<link rel="stylesheet" href="assets/css/receipts.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/receipts.css') ?>">
+<?php require dirname(__DIR__, 2) . '/includes/page-navigation-status.php'; ?>
 <?php endif; ?>
 <div class="receipts-page" data-ajax-page="receipts">
   <?php if ($showParkingActions && isset($_GET['cancel_session']) && ajax_table_fragment() === null) {
       $cancelReturn = $parkingUrl;
-      require __DIR__ . '/includes/parking-cancellation-review.php';
+      require dirname(__DIR__, 2) . '/includes/parking-cancellation-review.php';
   } ?>
   <?php if (!$showDetails): ?>
     <div class="receipts-hero">
@@ -147,13 +147,13 @@ else head($pageTitle);
     <div data-table-filter-navigation>
       <nav class="receipts-categories" aria-label="Receipt categories">
         <?php foreach (['all' => 'All receipts'] + RECEIPT_TYPES as $key => $label): ?>
-          <a data-table-filter-link href="receipts.php?<?= e(http_build_query(['type' => $key] + $dateQuery)) ?>" <?= $key === $category ? 'aria-current="page"' : '' ?>><?= te($label) ?></a>
+          <a data-table-filter-link href="pages/payments/receipts.php?<?= e(http_build_query(['type' => $key] + $dateQuery)) ?>" <?= $key === $category ? 'aria-current="page"' : '' ?>><?= te($label) ?></a>
         <?php endforeach; ?>
       </nav>
       <p class="table-filter-status muted" data-table-filter-status role="status" hidden><?= te('Refreshing records…') ?></p>
     </div>
 
-    <form class="card receipts-filter" method="get" action="receipts.php" aria-labelledby="receipts-filter-title" data-date-range data-table-filter-navigation>
+    <form class="card receipts-filter" method="get" action="pages/payments/receipts.php" aria-labelledby="receipts-filter-title" data-date-range data-table-filter-navigation>
       <h2 id="receipts-filter-title"><?= te('Filter by date') ?></h2>
       <p id="receipts-date-help"><?= te('Choose dates from {start} to {end} (Malaysia time).', [
           'start' => $firstDay->format('j M Y'), 'end' => $today->format('j M Y'),
@@ -168,21 +168,21 @@ else head($pageTitle);
           </div>
         <?php endforeach; ?>
         <button type="submit" data-date-range-submit><?= te('Apply dates') ?></button>
-        <a class="receipts-link" data-table-filter-link href="receipts.php?type=<?= e($category) ?>"><?= te('Reset dates') ?></a>
+        <a class="receipts-link" data-table-filter-link href="pages/payments/receipts.php?type=<?= e($category) ?>"><?= te('Reset dates') ?></a>
       </div>
       <p class="table-filter-status muted" data-table-filter-status role="status" hidden><?= te('Refreshing records…') ?></p>
       <?php if ($filterError): ?><p class="error" role="alert"><?= te($filterError) ?></p><?php endif; ?>
     </form>
 
     <?php if ($showParking): ?>
-      <?php require __DIR__ . '/includes/parking-receipts.php'; ?>
+      <?php require dirname(__DIR__, 2) . '/includes/parking-receipts.php'; ?>
     <?php else: ?>
       <section aria-labelledby="receipt-results-title"<?= $manageReceipts ? ' data-page-result' : '' ?>>
         <h2 id="receipt-results-title"><?= te($receiptCount === 1 ? '{count} receipt found' : '{count} receipts found', ['count' => $receiptCount]) ?></h2>
         <?php if ($bayError): ?>
           <p class="booking-error" role="alert">
             <?= te($bayError) ?>
-            <?php if ($bayError === OKU_APPROVAL_REQUIRED): ?><a href="oku-verification.php"><?= te('OKU Parking Verification') ?></a><?php endif; ?>
+            <?php if ($bayError === OKU_APPROVAL_REQUIRED): ?><a href="pages/account/oku-verification.php"><?= te('OKU Parking Verification') ?></a><?php endif; ?>
           </p>
         <?php endif; ?>
         <?php if (!$receipts): ?>
@@ -197,7 +197,7 @@ else head($pageTitle);
             <?php
             $booking = $bookingsByReceipt[$item['id']] ?? null;
             $at = $item['at'];
-            require __DIR__ . '/includes/receipt-card.php';
+            require dirname(__DIR__, 2) . '/includes/receipt-card.php';
             ?>
           <?php endforeach; ?>
         </ul>
@@ -239,6 +239,6 @@ else head($pageTitle);
   <?php endif; ?>
 </div>
 <?php if ($pageFragment) exit; ?>
-<?php require __DIR__ . '/includes/date-range-dialog.php'; ?>
-<script src="assets/js/page-navigation.js?v=<?= filemtime(__DIR__ . '/assets/js/page-navigation.js') ?>" defer></script>
+<?php require dirname(__DIR__, 2) . '/includes/date-range-dialog.php'; ?>
+<script src="assets/js/page-navigation.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/page-navigation.js') ?>" defer></script>
 <?php foot(false); ?>

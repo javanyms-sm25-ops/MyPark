@@ -2,12 +2,7 @@
 require_once __DIR__ . '/includes/bootstrap.php';
 
 if (me()) {
-    $home = match (me()['role']) {
-        'admin', 'superadmin' => 'admin/dashboard.php',
-        'staff' => 'staff.php',
-        default => 'dashboard.php',
-    };
-    header('Location: ' . $home);
+    header('Location: ' . mypark_page_url(mypark_portal_home(me()['role'])));
     exit;
 }
 

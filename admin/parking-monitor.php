@@ -1,10 +1,10 @@
 <?php
 
-require __DIR__ . '/includes/bootstrap.php';
-require_once __DIR__ . '/includes/parking-monitor-data.php';
-require_once __DIR__ . '/includes/parking-space-view.php';
-require_once __DIR__ . '/includes/parking-layout-image.php';
-require_once __DIR__ . '/includes/staff-data.php';
+require dirname(__DIR__) . '/includes/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/parking-monitor-data.php';
+require_once dirname(__DIR__) . '/includes/parking-space-view.php';
+require_once dirname(__DIR__) . '/includes/parking-layout-image.php';
+require_once dirname(__DIR__) . '/includes/staff-data.php';
 
 require_login();
 header('Cache-Control: private, no-store');
@@ -120,7 +120,7 @@ try {
         }
         unset($record);
         flash(['message' => $success, 'type' => 'success']);
-        header('Location: parking-monitor.php?lot_id=' . $lotId . '#' . $formSection, true, 303);
+        header('Location: ' . mypark_page_url('admin/parking-monitor.php?lot_id=' . $lotId . '#' . $formSection), true, 303);
         exit;
     }
 } catch (RuntimeException $failure) {
@@ -144,19 +144,19 @@ $upcoming = $payload['operations']['upcoming'] ?? [];
 $upcomingCount = $payload['operations']['upcomingCount'] ?? 0;
 $overallUsage = $payload['operations']['overallUsage'] ?? null;
 $usage = $site['usage'] ?? null;
-$manageAction = $site ? 'parking-monitor.php?lot_id=' . $lotId : '';
+$manageAction = $site ? 'admin/parking-monitor.php?lot_id=' . $lotId : '';
 $layoutRevision = $lot ? parking_spaces_revision($lot) : 0;
 $audit = $super && $site ? array_slice(array_reverse(MyParkData::$records['staff_audit']['parking-bay-layout:' . $lotId] ?? []), 0, 20) : [];
 $bayValue = parking_space_id($isPost && $action === 'update_bay' ? ($_POST['space_id'] ?? null) : null);
-$backLink = $staff ? 'staff-attendance.php' : 'admin/parking-locations.php';
+$backLink = $staff ? 'staff/attendance.php' : 'admin/parking-locations.php';
 $bayStatus = array_column($payload['layout']['bays'] ?? [], 'status', 'id');
 $currentBayState = $bayStatus[$bayValue] ?? '';
 $layoutPhoto = $super && $lot ? parking_layout_public_background($lot) : null;
 $editorPoints = $points ?? json_encode((object)array_column($layout['bays'] ?? [], 'polygon', 'id'), JSON_THROW_ON_ERROR);
 head($title);
 ?>
-<link rel="stylesheet" href="assets/css/parking-monitor.css?v=<?= filemtime(__DIR__ . '/assets/css/parking-monitor.css') ?>">
-<script src="assets/js/parking-monitor.js?v=<?= filemtime(__DIR__ . '/assets/js/parking-monitor.js') ?>" defer></script>
+<link rel="stylesheet" href="assets/css/parking-monitor.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/parking-monitor.css') ?>">
+<script src="assets/js/parking-monitor.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-monitor.js') ?>" defer></script>
 <div class="parking-monitor" data-parking-monitor>
   <header class="parking-monitor-heading">
     <div>
@@ -174,7 +174,7 @@ head($title);
       <?php if ($lots): ?>
         <h2><?= te('Choose an available location') ?></h2>
         <ul class="parking-monitor-links"><?php foreach ($lots as $location): ?>
-          <li><a href="parking-monitor.php?lot_id=<?= e($location['id']) ?>"><?= e($location['name']) ?></a></li>
+          <li><a href="admin/parking-monitor.php?lot_id=<?= e($location['id']) ?>"><?= e($location['name']) ?></a></li>
         <?php endforeach; ?></ul>
       <?php elseif ($error === ''): ?>
         <h2><?= te($staff ? 'No active shift assignment' : 'No parking locations assigned') ?></h2>
@@ -186,10 +186,10 @@ head($title);
   <?php else: ?>
     <p class="parking-monitor-access" role="alert" data-monitor-restricted hidden>
       <?= te('Live parking access changed. Reload to see your assigned locations.') ?>
-      <a href="parking-monitor.php"><?= te('Reload live parking') ?></a>
+      <a href="admin/parking-monitor.php"><?= te('Reload live parking') ?></a>
     </p>
     <div class="parking-monitor-data" data-monitor-data>
-      <form method="get" action="parking-monitor.php" class="card parking-monitor-location">
+      <form method="get" action="admin/parking-monitor.php" class="card parking-monitor-location">
         <label><?= te('Parking location') ?>
           <select name="lot_id">
             <?php foreach ($lots as $location): ?>
@@ -250,7 +250,7 @@ head($title);
           <ul>
             <?php foreach ($portfolio as $row): ?>
               <li>
-                <a href="parking-monitor.php?lot_id=<?= e($row['id']) ?>" data-monitor-site="<?= e($row['id']) ?>"
+                <a href="admin/parking-monitor.php?lot_id=<?= e($row['id']) ?>" data-monitor-site="<?= e($row['id']) ?>"
                    <?= $row['id'] === $lotId ? 'aria-current="page"' : '' ?>>
                   <strong><?= e($row['name']) ?></strong>
                   <span><b data-site-usage><?= $row['usage'] === null ? '—' : e($row['usage'] . '%') ?></b>
@@ -279,7 +279,7 @@ head($title);
               <div data-inspect-session hidden><dt><?= te('Session reference') ?></dt><dd data-inspect-reference></dd></div>
               <div data-inspect-upcoming hidden><dt><?= te('Next reservation') ?></dt><dd data-inspect-next-reservation></dd></div>
             </dl>
-            <?php if ($canManageBays): ?><a href="#manage-bay" data-monitor-maintenance-link><?= te('Manage bay availability') ?></a><?php endif; ?>
+            <?php if ($canManageBays): ?><a href="<?= e(mypark_page_anchor('manage-bay')) ?>" data-monitor-maintenance-link><?= te('Manage bay availability') ?></a><?php endif; ?>
           </div>
         </section>
       </div>
@@ -335,7 +335,7 @@ head($title);
       <?php endif; ?>
 
       <?php if ($super): ?>
-        <script src="assets/js/parking-layout-editor.js?v=<?= filemtime(__DIR__ . '/assets/js/parking-layout-editor.js') ?>" defer></script>
+        <script src="assets/js/parking-layout-editor.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-layout-editor.js') ?>" defer></script>
         <details class="card parking-monitor-panel" id="manage-layout" <?= $layout === null || $formSection === 'manage-layout' ? 'open' : '' ?>>
           <summary><?= te('Manage numbered bay layout') ?></summary>
           <p><?= te('Set the bay numbers and trace them on a parking photo. Publish when the preview matches the site.') ?></p>

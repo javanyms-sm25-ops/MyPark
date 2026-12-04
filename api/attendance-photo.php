@@ -2,7 +2,7 @@
 require dirname(__DIR__) . '/includes/bootstrap.php';
 require_once dirname(__DIR__) . '/includes/employee-attendance.php';
 
-require_login('../pages/login.php');
+require_login();
 header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
 header('Cross-Origin-Resource-Policy: same-origin');

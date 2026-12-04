@@ -1,6 +1,6 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
-require_once __DIR__ . '/includes/staff-data.php';
+require dirname(__DIR__) . '/includes/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/staff-data.php';
 $json = defined('MYPARK_JSON_REQUEST') || ($_GET['format'] ?? '') === 'json';
 $page = $_GET['page'] ?? 'dashboard';
 $pages = ['dashboard' => 'Staff dashboard', 'fines' => 'Fine Management', 'vehicles' => 'Vehicle Lookup', 'maintenance' => 'Parking Maintenance'];
@@ -20,7 +20,7 @@ try {
             $message = staff_change($actor, $_POST, $_FILES['photo'] ?? null);
             if ($json) staff_json(['message' => $message, 'data' => staff_client_data(staff_snapshot($actor), $page)]);
             flash($message);
-            header('Location: ' . ($leaveSubmission ? 'staff.php#leave-requests' : 'staff.php?page=' . $page), true, $leaveSubmission ? 303 : 302);
+            header('Location: ' . mypark_page_url(($leaveSubmission ? 'staff/dashboard.php#leave-requests' : 'staff/dashboard.php?page=' . $page)), true, $leaveSubmission ? 303 : 302);
             exit;
         } catch (RuntimeException $error) {
             if ($json || !$leaveSubmission || $page !== 'dashboard' || !in_array($error->getCode(), [409, 422], true)) {
@@ -36,7 +36,7 @@ try {
 } catch (RuntimeException $error) {
     $status = in_array($error->getCode(), [400, 401, 403, 404, 409, 422, 503], true) ? $error->getCode() : 500;
     if ($json) staff_json(['error' => $error->getMessage(), 'fields' => $error instanceof StaffValidationException ? $error->fields : (object)[]], $status);
-    if ($status === 401) { header('Location: pages/login.php'); exit; }
+    if ($status === 401) { header('Location: ' . mypark_page_url('pages/login.php')); exit; }
     http_response_code($status); echo e($error->getMessage()); exit;
 }
 header('Cache-Control: private, no-store');
@@ -61,7 +61,7 @@ head($pages[$page]);
     <?php endif; ?>
   </div>
   <?php if ($page === 'dashboard'): ?>
-    <?php require __DIR__ . '/includes/staff-dashboard-shift.php'; ?>
+    <?php require dirname(__DIR__) . '/includes/staff-dashboard-shift.php'; ?>
     <?php
       $urgentMaintenance = $snapshot['summary']['urgent_maintenance'];
       $unassignedMaintenance = $snapshot['summary']['unassigned_maintenance'];
@@ -74,10 +74,10 @@ head($pages[$page]);
         <?php else: ?>
           <div class="staff-attention-links">
             <?php if ($urgentMaintenance): ?>
-              <a class="staff-button staff-secondary staff-attention-urgent" href="staff.php?page=maintenance&amp;focus=urgent"><?= te('Urgent: {count}', ['count' => $urgentMaintenance]) ?> <span aria-hidden="true">→</span></a>
+              <a class="staff-button staff-secondary staff-attention-urgent" href="staff/dashboard.php?page=maintenance&amp;focus=urgent"><?= te('Urgent: {count}', ['count' => $urgentMaintenance]) ?> <span aria-hidden="true">→</span></a>
             <?php endif; ?>
             <?php if ($unassignedMaintenance): ?>
-              <a class="staff-button staff-secondary" href="staff.php?page=maintenance&amp;focus=unassigned"><?= te('Unassigned: {count}', ['count' => $unassignedMaintenance]) ?> <span aria-hidden="true">→</span></a>
+              <a class="staff-button staff-secondary" href="staff/dashboard.php?page=maintenance&amp;focus=unassigned"><?= te('Unassigned: {count}', ['count' => $unassignedMaintenance]) ?> <span aria-hidden="true">→</span></a>
             <?php endif; ?>
           </div>
         <?php endif; ?>
@@ -88,7 +88,7 @@ head($pages[$page]);
       <div class="staff-section-heading">
         <h2 id="staff-recent-heading"><?= te('Recent fine records') ?></h2>
         <?php if ($recentFines): ?>
-          <a class="staff-button staff-secondary" href="staff.php?page=fines"><?= te('Manage fines') ?></a>
+          <a class="staff-button staff-secondary" href="staff/dashboard.php?page=fines"><?= te('Manage fines') ?></a>
         <?php endif; ?>
       </div>
       <?php if ($recentFines): ?>
@@ -109,7 +109,7 @@ head($pages[$page]);
       <?php else: ?>
         <div class="staff-recent-empty">
           <p><?= te('No fine records yet.') ?></p>
-          <a class="staff-button staff-secondary" href="staff.php?page=fines#staff-new"><?= te('New Fine') ?></a>
+          <a class="staff-button staff-secondary" href="staff/dashboard.php?page=fines#staff-new"><?= te('New Fine') ?></a>
         </div>
       <?php endif; ?>
     </section>
@@ -122,7 +122,7 @@ head($pages[$page]);
         <article><span><?= te('Open maintenance') ?></span><strong><?= $snapshot['summary']['open_maintenance'] ?></strong><small><?= te('Open or in progress') ?></small></article>
       </div>
     </section>
-    <?php require __DIR__ . '/includes/staff-leave-panel.php'; ?>
+    <?php require dirname(__DIR__) . '/includes/staff-leave-panel.php'; ?>
   <?php elseif ($page === 'fines' || $page === 'maintenance'): ?>
     <section class="staff-card"><div class="staff-section-heading"><div><h2><?= te($page === 'fines' ? 'Fine records' : 'Maintenance records') ?></h2><span id="staff-record-count" class="staff-muted"></span></div>
       <button type="button" class="staff-button" id="staff-new"><?= te($page === 'fines' ? 'New Fine' : 'New maintenance record') ?></button></div>
@@ -167,6 +167,6 @@ head($pages[$page]);
 </dialog>
 <script type="application/json" id="staff-data"><?= json_encode(staff_client_data($snapshot, $page), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 <?php else: ?>
-  <?php require __DIR__ . '/includes/date-range-dialog.php'; ?>
+  <?php require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>
 <?php endif; ?>
 <?php foot(); ?>

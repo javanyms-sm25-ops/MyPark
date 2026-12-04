@@ -1,19 +1,19 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
+require dirname(__DIR__, 2) . '/includes/bootstrap.php';
 require_login();
 
 $role = me()['role'];
 if ($role === 'superadmin' || $role === 'staff') {
-    header('Location: ' . ($role === 'superadmin' ? 'admin/dashboard.php' : 'staff.php'), true, 303);
+    header('Location: ' . mypark_page_url(mypark_portal_home($role)), true, 303);
     exit;
 }
 
-require_once __DIR__ . '/includes/parking-availability.php';
-require_once __DIR__ . '/includes/oku-verification.php';
+require_once dirname(__DIR__, 2) . '/includes/parking-availability.php';
+require_once dirname(__DIR__, 2) . '/includes/oku-verification.php';
 
 $canBook = can_use_customer_wallet(me());
 if ($canBook && $_SERVER['REQUEST_METHOD'] === 'GET') {
-    require_once __DIR__ . '/includes/customer-onboarding.php';
+    require_once dirname(__DIR__, 2) . '/includes/customer-onboarding.php';
     customer_onboarding_visit_parking();
 }
 $showOkuHelp = $canBook && !oku_is_approved(me()['id']);
@@ -29,7 +29,7 @@ $smartInput = [];
 $smartRequest = false;
 $smartSettings = $canBook ? business_value('recommendations') : ['enabled' => 0];
 if ($smartSettings['enabled']) {
-    require_once __DIR__ . '/includes/smart-parking.php';
+    require_once dirname(__DIR__, 2) . '/includes/smart-parking.php';
     $smartVehicleState = ['vehicles' => [], 'selected_id' => null];
     $smartVehicles = $smartResults = [];
     $smartError = '';
@@ -66,20 +66,20 @@ header('Cache-Control: private, no-store');
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && ($_GET['_locations'] ?? '') === '1') {
     header('Content-Type: text/html; charset=utf-8');
     header('X-MyPark-Parking-Locations: ' . $catalogVersion);
-    require __DIR__ . '/includes/find-parking-list.php';
+    require dirname(__DIR__, 2) . '/includes/find-parking-list.php';
     exit;
 }
 
-$mapsConfigPath = __DIR__ . '/config/maps.local.php';
+$mapsConfigPath = dirname(__DIR__, 2) . '/config/maps.local.php';
 $mapsConfig = is_file($mapsConfigPath) ? require $mapsConfigPath : [];
 
 head('Find parking');
 ?>
-<link rel="stylesheet" href="assets/css/find-parking.css?v=<?= filemtime(__DIR__ . '/assets/css/find-parking.css') ?>">
+<link rel="stylesheet" href="assets/css/find-parking.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/find-parking.css') ?>">
 <h1><?= te('Find parking') ?></h1>
 <?php if ($smartSettings['enabled'] && ($_GET['map'] ?? '') !== '1'): ?>
-  <link rel="stylesheet" href="assets/css/smart-parking.css?v=<?= filemtime(__DIR__ . '/assets/css/smart-parking.css') ?>">
-  <?php require __DIR__ . '/includes/smart-parking-finder.php'; ?>
+  <link rel="stylesheet" href="assets/css/smart-parking.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/smart-parking.css') ?>">
+  <?php require dirname(__DIR__, 2) . '/includes/smart-parking-finder.php'; ?>
   <script src="assets/js/smart-parking.js" defer></script>
 <?php endif; ?>
 <div class="find-parking<?= $okuOnly ? ' is-oku-search' : '' ?>" data-find-parking
@@ -87,7 +87,7 @@ head('Find parking');
      data-maps-key="<?= e(trim($mapsConfig['api_key'] ?? '')) ?>"
      data-map-id="<?= e($mapsConfig['map_id'] ?? 'DEMO_MAP_ID') ?>">
   <section class="find-parking-search card" aria-label="<?= te('Search parking locations') ?>">
-    <form id="find-parking-filters" method="get" action="find_parking.php" data-parking-filters>
+    <form id="find-parking-filters" method="get" action="pages/parking/find_parking.php" data-parking-filters>
       <div class="find-parking-filter-row">
         <div class="find-parking-query">
           <label for="find-parking-query"><?= te('Search parking locations') ?></label>
@@ -134,7 +134,7 @@ head('Find parking');
           <?= te($visibleCount === 1 ? '{count} location found' : '{count} locations found', ['count' => $visibleCount]) ?>
         </p>
       </div>
-      <a class="btn btn-secondary" href="find_parking.php" data-parking-clear <?= $query !== '' || $availableOnly || $okuOnly ? '' : 'hidden' ?>><?= te('Clear filters') ?></a>
+      <a class="btn btn-secondary" href="pages/parking/find_parking.php" data-parking-clear <?= $query !== '' || $availableOnly || $okuOnly ? '' : 'hidden' ?>><?= te('Clear filters') ?></a>
     </div>
     <p class="find-parking-note find-parking-map-message" data-map-message role="status"></p>
     <noscript><p class="find-parking-note"><?= te('Enable JavaScript to use the parking map.') ?></p></noscript>
@@ -157,7 +157,7 @@ head('Find parking');
           </div>
         <?php endif; ?>
       </div>
-      <?php require __DIR__ . '/includes/find-parking-list.php'; ?>
+      <?php require dirname(__DIR__, 2) . '/includes/find-parking-list.php'; ?>
     </div>
   </section>
 
@@ -168,7 +168,7 @@ head('Find parking');
         <a href="https://www.geonames.org/">GeoNames</a> ·
         <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
       </small>
-      <a class="find-parking-map-back" href="#find-parking-heading"><?= te('Back to results') ?></a>
+      <a class="find-parking-map-back" href="<?= e(mypark_page_anchor('find-parking-heading')) ?>"><?= te('Back to results') ?></a>
     </div>
     <template data-map-locate-template>
       <button class="find-parking-map-locate" type="button"
@@ -198,7 +198,7 @@ head('Find parking');
 
 </div>
 <?php if ($canBook): ?><script src="assets/js/parking-favourites.js" defer></script><?php endif; ?>
-<script src="assets/js/map-theme.js?v=<?= filemtime(__DIR__ . '/assets/js/map-theme.js') ?>" defer></script>
-<script src="assets/js/parking-map-motion.js?v=<?= filemtime(__DIR__ . '/assets/js/parking-map-motion.js') ?>" defer></script>
-<script src="assets/js/find-parking.js?v=<?= filemtime(__DIR__ . '/assets/js/find-parking.js') ?>" defer></script>
+<script src="assets/js/map-theme.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/map-theme.js') ?>" defer></script>
+<script src="assets/js/parking-map-motion.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/parking-map-motion.js') ?>" defer></script>
+<script src="assets/js/find-parking.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/find-parking.js') ?>" defer></script>
 <?php foot(); ?>

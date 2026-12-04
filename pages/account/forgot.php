@@ -1,7 +1,7 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
-require __DIR__ . '/includes/password-reset.php';
-require __DIR__ . '/includes/registration-smtp.php';
+require dirname(__DIR__, 2) . '/includes/bootstrap.php';
+require dirname(__DIR__, 2) . '/includes/password-reset.php';
+require dirname(__DIR__, 2) . '/includes/registration-smtp.php';
 
 header('Cache-Control: private, no-store');
 $pending = $_SESSION['password_reset_pending'] ?? null;
@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Please enter a valid email address.', 422);
             }
             password_reset_issue_code($email, 'send_password_reset_code');
-            header('Location: forgot.php?step=reset', true, 303);
+            header('Location: ' . mypark_page_url('pages/account/forgot.php?step=reset'), true, 303);
             exit;
         }
         if ($pending === null) throw new RuntimeException('Request a password reset code first.', 422);
@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $email = $pending['email'];
         if ($action === 'resend') {
             password_reset_issue_code($email, 'send_password_reset_code');
-            header('Location: forgot.php?step=reset', true, 303);
+            header('Location: ' . mypark_page_url('pages/account/forgot.php?step=reset'), true, 303);
             exit;
         }
         if ($action === 'verify') {
@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 password_reset_verify_code(trim($_POST['code'] ?? ''));
                 session_regenerate_id(true);
             }
-            header('Location: forgot.php?step=reset', true, 303);
+            header('Location: ' . mypark_page_url('pages/account/forgot.php?step=reset'), true, 303);
             exit;
         }
         if ($action !== 'reset') throw new RuntimeException('Invalid request fields.', 400);
@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         unset($_SESSION['csrf']);
         session_regenerate_id(true);
         flash('Password updated. Sign in with your new password.');
-        header('Location: pages/login.php', true, 303);
+        header('Location: ' . mypark_page_url('pages/login.php'), true, 303);
         exit;
     } catch (RuntimeException $error) {
         http_response_code($error->getCode());
@@ -90,7 +90,7 @@ head('Password recovery');
     </p>
   <?php endif; ?>
   <?php if ($showCode): ?>
-    <form method="post" action="forgot.php?step=reset" id="reset-code-form">
+    <form method="post" action="pages/account/forgot.php?step=reset" id="reset-code-form">
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <input type="hidden" name="action" value="verify">
       <div class="email-code-field">
@@ -106,7 +106,7 @@ head('Password recovery');
         </div>
       </div>
     </form>
-    <form method="post" action="forgot.php?step=reset" id="reset-resend-form"
+    <form method="post" action="pages/account/forgot.php?step=reset" id="reset-resend-form"
           class="password-reset-resend" data-resend-seconds="<?= email_delivery_wait('password_reset_delivery') ?>">
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <input type="hidden" name="action" value="resend">
@@ -116,7 +116,7 @@ head('Password recovery');
     </form>
     <button type="submit" id="verify-reset-code" form="reset-code-form" class="email-code-submit"><?= te('Verify email OTP') ?></button>
   <?php elseif ($showPassword): ?>
-    <form method="post" action="forgot.php?step=reset">
+    <form method="post" action="pages/account/forgot.php?step=reset">
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <input type="hidden" name="action" value="reset">
       <div class="email-code-field">
@@ -135,7 +135,7 @@ head('Password recovery');
     </form>
   <?php else: ?>
     <p class="email-code-intro" id="password-reset-request-intro"><?= te('Provide the email address associated with your account to recover your password.') ?></p>
-    <form method="post" action="forgot.php">
+    <form method="post" action="pages/account/forgot.php">
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <input type="hidden" name="action" value="request">
       <div class="email-code-field">
@@ -148,7 +148,7 @@ head('Password recovery');
         <?php endif; ?>
         <?php if ($unknownEmail): ?>
           <div class="password-reset-email-actions">
-            <a class="btn btn-secondary" href="forgot.php#reset-email" data-reset-try-email><?= te('Try another email') ?></a>
+            <a class="btn btn-secondary" href="pages/account/forgot.php#reset-email" data-reset-try-email><?= te('Try another email') ?></a>
             <a href="pages/register.php"><?= te('Create an account') ?></a>
           </div>
         <?php endif; ?>
@@ -162,6 +162,6 @@ head('Password recovery');
 </section>
 </div>
 <?php if ($showCode || $unknownEmail): ?>
-  <script src="assets/js/password-reset.js?v=<?= filemtime(__DIR__ . '/assets/js/password-reset.js') ?>" defer></script>
+  <script src="assets/js/password-reset.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/password-reset.js') ?>" defer></script>
 <?php endif; ?>
 <?php foot(false); ?>

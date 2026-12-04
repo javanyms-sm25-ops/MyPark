@@ -63,7 +63,7 @@ $view = ajax_table_view($tableId, $matchingFines, [
     'numeric' => ['amount_cents', 'payment'],
 ]) + [
     'submit_label' => 'Apply filters',
-    'clear_url' => $_SERVER['SCRIPT_NAME'] ?? '/compound.php',
+    'clear_url' => mypark_page_url('pages/payments/compound.php'),
     'date_range' => !$isSuperAdmin,
 ];
 if ($isSuperAdmin) {

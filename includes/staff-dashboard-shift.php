@@ -32,7 +32,7 @@ try {
 $canCheckOut = $shift !== null && attendance_can_check_out($shift, $now);
 $canCheckIn = !$canCheckOut && $shift !== null && attendance_can_check_in($shift, $now);
 $hasAttendanceAction = $canCheckIn || $canCheckOut;
-$attendanceUrl = 'staff-attendance.php';
+$attendanceUrl = 'staff/attendance.php';
 $attendanceAction = 'View schedule';
 if ($shift !== null) {
     $statusLabel = in_array($status, ['on_time', 'late'], true) ? 'Checked in' : ATTENDANCE_LABELS[$status];
@@ -106,16 +106,16 @@ if ($displayShift !== null) {
     <?php endif; ?>
     <div class="staff-shift-actions">
       <a class="staff-button<?= $hasAttendanceAction ? '' : ' staff-secondary' ?>" href="<?= e($attendanceUrl) ?>"><?= te($attendanceAction) ?></a>
-      <a class="staff-shift-leave" href="#leave-requests"><?= te('Leave requests') ?></a>
+      <a class="staff-shift-leave" href="<?= e(mypark_page_anchor('leave-requests')) ?>"><?= te('Leave requests') ?></a>
     </div>
   </section>
   <section class="staff-card staff-dashboard-actions" aria-labelledby="staff-quick-actions">
     <h2 id="staff-quick-actions"><?= te('Quick actions') ?></h2>
-    <a class="staff-button<?= $hasAttendanceAction ? ' staff-secondary' : '' ?>" href="staff.php?page=vehicles#lookup-plate">
+    <a class="staff-button<?= $hasAttendanceAction ? ' staff-secondary' : '' ?>" href="staff/dashboard.php?page=vehicles#lookup-plate">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
       <?= te('Look up a vehicle') ?>
     </a>
-    <a class="staff-button staff-secondary" href="staff.php?page=maintenance#staff-new">
+    <a class="staff-button staff-secondary" href="staff/dashboard.php?page=maintenance#staff-new">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.6a2 2 0 0 1 3.4 0l7 12.1a2 2 0 0 1-1.7 3H5a2 2 0 0 1-1.7-3zM12 9v4m0 3h.01"/></svg>
       <?= te('Report a parking issue') ?>
     </a>

@@ -67,7 +67,7 @@ $checkedAt = new DateTimeImmutable();
 ?>
 <?php if (!$paymentFragment): ?>
 <section class="ops-panel ops-payments" id="payment-summary" aria-labelledby="payment-summary-heading"
-  data-payment-refresh-url="<?= e('admin/dashboard.php?' . $refreshQuery) ?>">
+  data-payment-refresh-url="<?= e('superadmin/dashboard.php?' . $refreshQuery) ?>">
   <div class="ops-payments__header">
     <div>
       <h2 id="payment-summary-heading"><?= te('Payment summary') ?></h2>
@@ -79,7 +79,7 @@ $checkedAt = new DateTimeImmutable();
     </div>
   </div>
 
-  <form class="ops-payments__filters" method="get" action="admin/dashboard.php#payment-summary">
+  <form class="ops-payments__filters" method="get" action="superadmin/dashboard.php#payment-summary">
     <label><?= te('Year') ?>
       <select name="payment_year">
         <?php for ($choice = $thisYear; $choice >= $firstYear; $choice--): ?>
@@ -158,7 +158,7 @@ $checkedAt = new DateTimeImmutable();
             'first' => $offset + 1, 'last' => $offset + count($payments), 'total' => $count,
         ]) ?></span>
         <?php if ($pages > 1) pagination_nav($page, $pages, static fn(int $number): string =>
-            'admin/dashboard.php?' . http_build_query($paymentOptions + ['payment_page' => $number]) . '#payment-history'); ?>
+            'superadmin/dashboard.php?' . http_build_query($paymentOptions + ['payment_page' => $number]) . '#payment-history'); ?>
       </div>
     <?php endif; ?>
   </div>

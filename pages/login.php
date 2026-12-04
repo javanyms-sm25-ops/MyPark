@@ -122,7 +122,7 @@ head('Login');
       <input type="checkbox" name="remember_me" value="1" <?= $rememberMe ? 'checked' : '' ?>>
       <span><?= te('Remember Me') ?></span>
     </label>
-    <a class="login-forgot" href="forgot.php"><?= te('Forgot password?') ?></a>
+    <a class="login-forgot" href="pages/account/forgot.php"><?= te('Forgot password?') ?></a>
   </div>
   <p class="login-error<?= $error === GOOGLE_SIGN_IN_CANCELLED ? ' login-error--notice' : '' ?>" id="login-request-error" role="alert" tabindex="-1" <?= !$error ? 'hidden' : '' ?>><span data-request-error><?= te($error) ?></span></p>
   <button class="login-submit" type="submit"><span class="login-spinner" aria-hidden="true" hidden></span><span data-submit-label><?= te('Sign in') ?></span></button>

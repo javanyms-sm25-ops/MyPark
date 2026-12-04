@@ -20,8 +20,8 @@ $durations = ['0.5' => '30 minutes', '1' => '1 hour', '2' => '2 hours', '3' => '
 $durationChoice = isset($durations[(string)$draftHours]) ? (string)$draftHours : 'custom';
 $manualVehicle = !$customer;
 $bookingContext = parking_resume_fields($draft);
-$manageVehiclesUrl = 'profile.php?' . http_build_query(['from' => 'booking'] + $bookingContext) . '#my-vehicles';
-$okuProfileUrl = 'oku-verification.php?' . http_build_query(['from' => 'booking'] + $bookingContext);
+$manageVehiclesUrl = 'pages/account/profile.php?' . http_build_query(['from' => 'booking'] + $bookingContext) . '#my-vehicles';
+$okuProfileUrl = 'pages/account/oku-verification.php?' . http_build_query(['from' => 'booking'] + $bookingContext);
 $selectedBayStatus = '';
 $paidZone = $selectedLot === null ? 'regular' : parking_lot_zone($selectedLot);
 $okuSelected = $customer && ($draft['bay_type'] ?? '') === 'oku';
@@ -32,11 +32,11 @@ $draftQuote = $draftHours === false || ($scheduling && $period === null)
 $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
 ?>
 <section class="card" id="bookingPanel" aria-labelledby="parking-heading">
-  <p><a class="btn btn-secondary" href="find_parking.php"><?= te('Back to parking locations') ?></a></p>
+  <p><a class="btn btn-secondary" href="pages/parking/find_parking.php"><?= te('Back to parking locations') ?></a></p>
   <h1 id="parking-heading" tabindex="-1"><?= te('Parking details') ?></h1>
   <p><?= te('Choose when you’ll park, then check the available bays for your stay.') ?>
     <?php if (isset($selectedLot['parking_layout']['background'])): ?>
-      <a href="#parking-space-heading"><?= te('View 3D bay map') ?></a>
+      <a href="<?= e(mypark_page_anchor('parking-space-heading')) ?>"><?= te('View 3D bay map') ?></a>
     <?php endif; ?>
   </p>
   <?php if ($topupCredited && !$review): ?>
@@ -49,9 +49,9 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
   <?php endif; ?>
   <p id="bookingError" class="booking-error" role="alert" tabindex="-1" <?= !$bookingError && !$errors ? 'hidden' : '' ?>>
     <?= te($bookingError ?: ($errors ? 'Check the highlighted booking details.' : '')) ?>
-    <?php if ($bookingError === PARKING_WALLET_INSUFFICIENT): ?><a href="wallet.php"><?= te('Top up wallet') ?></a><?php endif; ?>
+    <?php if ($bookingError === PARKING_WALLET_INSUFFICIENT): ?><a href="pages/payments/wallet.php"><?= te('Top up wallet') ?></a><?php endif; ?>
   </p>
-  <form method="post" action="parking-details.php" id="bookForm" data-quote-start="<?= e($quoteStart) ?>"
+  <form method="post" action="pages/parking/parking-details.php" id="bookForm" data-quote-start="<?= e($quoteStart) ?>"
         data-schedule-limit="<?= e($scheduleLimit) ?>" data-holiday-days="<?= e(json_encode($holidayDays)) ?>" novalidate<?= $review ? ' inert' : '' ?>>
     <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
     <input type="hidden" name="action" value="review_parking">
@@ -236,7 +236,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     </dialog>
     <dialog class="parking-vehicle-dialog" id="bookingVehicleDialog" aria-labelledby="bookingVehicleDialogTitle" <?= $addVehicleError ? 'data-reopen' : '' ?>>
       <h2 id="bookingVehicleDialogTitle"><?= te('Add vehicle') ?></h2>
-      <form method="post" action="parking-details.php" id="addBookingVehicleForm">
+      <form method="post" action="pages/parking/parking-details.php" id="addBookingVehicleForm">
         <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
         <input type="hidden" name="action" value="add_booking_vehicle">
         <input type="hidden" name="lot_id" value="<?= e($bookingContext['lot_id'] ?? '') ?>">
@@ -337,7 +337,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       <p class="hint"><a href="<?= e($walletPinUrl) ?>"><?= te('Forgot wallet PIN?') ?></a></p>
     <?php endif; ?>
     <div class="parking-actions">
-      <form method="post" action="parking-details.php" id="editParkingForm">
+      <form method="post" action="pages/parking/parking-details.php" id="editParkingForm">
         <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
         <input type="hidden" name="action" value="edit_parking">
         <input type="hidden" name="review_token" value="<?= e($review['token']) ?>">
@@ -346,7 +346,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       <?php if ($canPay && $needsPin && !$hasWalletPin): ?>
         <a class="btn" href="<?= e($walletPinUrl) ?>"><?= te('Set up wallet PIN') ?></a>
       <?php elseif ($canPay): ?>
-        <form method="post" action="parking-details.php" id="startParkingForm" data-submit-once>
+        <form method="post" action="pages/parking/parking-details.php" id="startParkingForm" data-submit-once>
           <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
           <input type="hidden" name="action" value="start_parking">
           <input type="hidden" name="review_token" value="<?= e($review['token']) ?>">
@@ -355,7 +355,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
               : ($review['fee'] > 0 ? 'Pay and start parking' : 'Start parking now')) ?></button>
         </form>
       <?php else: ?>
-        <form method="post" action="parking-details.php" id="parkingTopupForm">
+        <form method="post" action="pages/parking/parking-details.php" id="parkingTopupForm">
           <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
           <input type="hidden" name="action" value="top_up_parking">
           <input type="hidden" name="review_token" value="<?= e($review['token']) ?>">

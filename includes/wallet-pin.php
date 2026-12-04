@@ -11,7 +11,7 @@ function wallet_pin_is_set(array $wallet): bool {
 }
 
 function wallet_pin_settings_url(array $context = []): string {
-    return 'profile.php?' . http_build_query(['pin' => '1'] + $context) . '#wallet-pin';
+    return 'pages/account/profile.php?' . http_build_query(['pin' => '1'] + $context) . '#wallet-pin';
 }
 
 function wallet_pin_payment_context(array $query): array {
@@ -26,9 +26,9 @@ function wallet_pin_payment_context(array $query): array {
 
 function wallet_pin_payment_url(array $context): ?string {
     return match ($context['return'] ?? '') {
-        'parking' => 'parking-details.php?step=review#parkingReview',
-        'pass' => 'parking-pass.php?review=1',
-        'compound' => 'compound.php?' . http_build_query(['q' => $context['q']]),
+        'parking' => 'pages/parking/parking-details.php?step=review#parkingReview',
+        'pass' => 'pages/parking/parking-pass.php?review=1',
+        'compound' => 'pages/payments/compound.php?' . http_build_query(['q' => $context['q']]),
         default => null,
     };
 }

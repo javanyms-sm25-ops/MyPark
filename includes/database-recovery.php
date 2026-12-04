@@ -1,8 +1,9 @@
 <?php
+require_once __DIR__ . '/page-paths.php';
 $escape = static fn(string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $label = static fn(string $text): string => $escape(t($text));
 $script = $_SERVER['SCRIPT_NAME'] ?? '';
-$assets = preg_match('~/(?:admin|pages)/[^/]+$~', $script) ? '../assets/' : 'assets/';
+$assets = $escape(mypark_site_base() . 'assets/');
 $failedPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 $query = http_build_query($_GET);
 $retryUrl = './' . rawurlencode(basename($script)) . ($query === '' ? '' : '?' . $query);

@@ -3,10 +3,10 @@ $onboarding = customer_onboarding_state();
 if (!empty($onboarding['new_customer']) && empty($onboarding['checklist_hidden'])):
     $checklist = [
         ['Complete account registration', true, null],
-        ['Add your first vehicle', $vehicleState['vehicles'] !== [], 'profile.php?vehicle_edit=new#vehicle-editor'],
-        ['Explore parking locations', !empty($onboarding['explored_parking']), 'find_parking.php'],
+        ['Add your first vehicle', $vehicleState['vehicles'] !== [], 'pages/account/profile.php?vehicle_edit=new#vehicle-editor'],
+        ['Explore parking locations', !empty($onboarding['explored_parking']), 'pages/parking/find_parking.php'],
         ['Make your first reservation', (bool)array_filter($bookings,
-            static fn(array $booking): bool => in_array($booking['status'], ['active', 'scheduled', 'completed'], true)), 'find_parking.php'],
+            static fn(array $booking): bool => in_array($booking['status'], ['active', 'scheduled', 'completed'], true)), 'pages/parking/find_parking.php'],
     ];
     $done = count(array_filter(array_column($checklist, 1)));
 ?>
@@ -25,7 +25,7 @@ if (!empty($onboarding['new_customer']) && empty($onboarding['checklist_hidden']
       </li>
     <?php endforeach; ?>
   </ul>
-  <a class="btn btn-secondary" href="dashboard.php?guide=1"><?= te(customer_onboarding_guide_label($onboarding)) ?></a>
+  <a class="btn btn-secondary" href="pages/parking/dashboard.php?guide=1"><?= te(customer_onboarding_guide_label($onboarding)) ?></a>
   <p data-onboarding-error role="alert" hidden><?= te('We couldn’t save your progress. Try again.') ?></p>
 </section>
 <?php endif; ?>

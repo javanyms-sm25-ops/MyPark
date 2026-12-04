@@ -30,7 +30,7 @@
     body.append(heading, text);
     if (options.action || options.details) {
       const link = document.createElement('a');
-      link.href = options.action?.href ?? 'receipts.php?type=parking#parking-sessions';
+      link.href = options.action?.href ?? 'pages/payments/receipts.php?type=parking#parking-sessions';
       link.textContent = options.action?.textContent.trim() ?? translate('View parking details');
       if (options.action) link.className = 'btn btn-secondary';
       body.append(link);

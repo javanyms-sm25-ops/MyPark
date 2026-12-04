@@ -20,7 +20,7 @@ $queueToday = new DateTimeImmutable('today');
       <?php foreach (MyParkData::$records['users'] as $account): ?>
         <?php if ($account['role'] !== 'admin') continue; ?>
         <?php $granted = ($account['can_review_oku'] ?? false) === true; ?>
-        <form method="post" action="admin/dashboard.php" class="ops-oku-access-row">
+        <form method="post" action="<?= e(mypark_portal_home(me()['role'])) ?>" class="ops-oku-access-row">
           <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
           <input type="hidden" name="action" value="oku_reviewer_access">
           <input type="hidden" name="admin_id" value="<?= e($account['id']) ?>">
@@ -55,7 +55,7 @@ $queueToday = new DateTimeImmutable('today');
                     <input type="hidden" name="submission_id" value="<?= e($row['id']) ?>">
                     <button class="ops-button" type="submit"><?= te('Open proof in a new tab') ?></button>
                   </form>
-                  <form method="post" action="admin/dashboard.php" class="ops-oku-decision">
+                  <form method="post" action="<?= e(mypark_portal_home(me()['role'])) ?>" class="ops-oku-decision">
                     <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
                     <input type="hidden" name="action" value="oku_decide">
                     <input type="hidden" name="submission_id" value="<?= e($row['id']) ?>">

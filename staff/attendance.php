@@ -1,10 +1,10 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
-require_once __DIR__ . '/includes/attendance-actions.php';
+require dirname(__DIR__) . '/includes/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/attendance-actions.php';
 
-require_once __DIR__ . '/includes/attendance-view.php';
-require_once __DIR__ . '/includes/attendance-report.php';
-require_once __DIR__ . '/includes/attendance-report-view.php';
+require_once dirname(__DIR__) . '/includes/attendance-view.php';
+require_once dirname(__DIR__) . '/includes/attendance-report.php';
+require_once dirname(__DIR__) . '/includes/attendance-report-view.php';
 
 require_login();
 $actor = me();
@@ -25,7 +25,7 @@ $monthlyRequest = $calendarView && $_SERVER['REQUEST_METHOD'] === 'GET' && !isse
     && ($_SERVER['HTTP_X_MYPARK_MONTHLY_ATTENDANCE'] ?? '') === '1';
 $month = date('Y-m', $now);
 $workday = '';
-$page = 'staff-attendance.php';
+$page = 'staff/attendance.php';
 try {
     $db = attendance_db();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -41,7 +41,7 @@ try {
             };
             flash($message);
             $back = $calendarView ? array_filter(array_intersect_key($_GET, array_flip(['view', 'month', 'workday'])), 'is_string') : [];
-            header('Location: ' . attendance_report_links($back, $page, ['shift' => $shiftId]) . '#shift-attendance', true, 303);
+            header('Location: ' . mypark_page_url(attendance_report_links($back, $page, ['shift' => $shiftId]) . '#shift-attendance'), true, 303);
             exit;
         } catch (RuntimeException $failure) {
             $error = attendance_error($failure);
@@ -78,13 +78,13 @@ try {
 
 if ($monthlyRequest) {
     header('X-MyPark-Monthly-Attendance: 1');
-    require __DIR__ . '/includes/attendance-monthly-panel.php';
+    require dirname(__DIR__) . '/includes/attendance-monthly-panel.php';
     exit;
 }
 
 head('My Attendance');
 ?>
-<link rel="stylesheet" href="assets/css/employee-attendance.css?v=<?= filemtime(__DIR__ . '/assets/css/employee-attendance.css') ?>">
+<link rel="stylesheet" href="assets/css/employee-attendance.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/employee-attendance.css') ?>">
 <div class="employee-attendance staff-attendance">
   <div class="staff-page-heading staff-attendance-heading">
     <div><h1><?= te('My Attendance') ?></h1><p><?= te('Check in when you arrive and check out when you leave. All times are in Malaysia time (MYT).') ?></p></div>
@@ -210,11 +210,11 @@ head('My Attendance');
         </div>
       <?php endif; ?>
       <?php if ($requests): ?>
-        <a class="attendance-quick-date attendance-review-link" href="#shift-reviews"><?= te(!empty($row['awaiting_reply']) ? 'Reply to your supervisor' : 'Attendance reviews') ?></a>
+        <a class="attendance-quick-date attendance-review-link" href="<?= e(mypark_page_anchor('shift-reviews')) ?>"><?= te(!empty($row['awaiting_reply']) ? 'Reply to your supervisor' : 'Attendance reviews') ?></a>
       <?php endif; ?>
       <?php
         $staffAttendanceSummaryShown = true;
-        require __DIR__ . '/includes/attendance-detail.php';
+        require dirname(__DIR__) . '/includes/attendance-detail.php';
       ?>
       <?php if ($row['review_status'] !== 'pending' && $now >= $row['starts_at'] - 1800 && !attendance_leave($row) && ($shiftStatus !== 'holiday')): ?>
         <details class="attendance-details">
@@ -242,19 +242,19 @@ head('My Attendance');
             <p><?= e($nextShift['lot_name']) ?> · <?= e(date('D, j M Y', $nextShift['starts_at'])) ?>
               · <?= e(attendance_break_label($nextShift['starts_at'], $nextShift['ends_at'], $nextShift['starts_at'])) ?></p>
           </div>
-          <a class="btn btn-secondary" href="staff-attendance.php?shift=<?= e($nextShift['id']) ?>#shift-attendance"><?= te('View shift') ?></a>
+          <a class="btn btn-secondary" href="staff/attendance.php?shift=<?= e($nextShift['id']) ?>#shift-attendance"><?= te('View shift') ?></a>
         </div>
       <?php endif; ?>
     <?php endif; ?>
   </section>
 
   <nav class="attendance-actions staff-attendance-links" aria-label="<?= te('Attendance sections') ?>">
-    <a class="btn btn-secondary" href="#attendance-history"><?= te('Attendance History') ?></a>
-    <a class="btn btn-secondary" href="staff-attendance.php?view=calendar#attendance-calendar"<?= $calendarView ? ' aria-current="page"' : '' ?>><?= te('Monthly Calendar') ?></a>
-    <a class="btn btn-secondary" href="staff.php#leave-requests"><?= te('Leave requests') ?></a>
+    <a class="btn btn-secondary" href="<?= e(mypark_page_anchor('attendance-history')) ?>"><?= te('Attendance History') ?></a>
+    <a class="btn btn-secondary" href="staff/attendance.php?view=calendar#attendance-calendar"<?= $calendarView ? ' aria-current="page"' : '' ?>><?= te('Monthly Calendar') ?></a>
+    <a class="btn btn-secondary" href="staff/dashboard.php#leave-requests"><?= te('Leave requests') ?></a>
   </nav>
 
-  <?php if ($calendarView) require __DIR__ . '/includes/attendance-monthly-panel.php'; ?>
+  <?php if ($calendarView) require dirname(__DIR__) . '/includes/attendance-monthly-panel.php'; ?>
 
   <section class="staff-card" id="attendance-history" aria-labelledby="attendance-history-heading">
     <h2 id="attendance-history-heading"><?= te('Attendance History') ?></h2>
@@ -282,12 +282,12 @@ head('My Attendance');
           <tr><th scope="row"><?= e($entry['shift_date']) ?></th><td><?= e($entry['lot_name']) ?></td>
             <td><?= e(attendance_clock($in)) ?></td><td><?= e(attendance_clock($out)) ?></td><td><?= e(attendance_duration($entry)) ?></td>
             <td><?= attendance_badge(attendance_status($entry, $now)) ?></td><td><?= attendance_badge($entry['in_zone']) ?></td>
-            <td><a class="btn btn-secondary" href="staff-attendance.php?shift=<?= $entry['id'] ?>#shift-attendance"><?= te('View details') ?></a></td></tr>
+            <td><a class="btn btn-secondary" href="staff/attendance.php?shift=<?= $entry['id'] ?>#shift-attendance"><?= te('View details') ?></a></td></tr>
         <?php endforeach; ajax_table_empty($view); ?></tbody>
       </table></div>
     <?php ajax_table_end($view); ?>
   </section>
 </div>
 <script src="assets/js/employee-attendance.js" defer></script>
-<?php if ($calendarView) require __DIR__ . '/includes/month-picker-dialog.php'; ?>
+<?php if ($calendarView) require dirname(__DIR__) . '/includes/month-picker-dialog.php'; ?>
 <?php foot(false); ?>

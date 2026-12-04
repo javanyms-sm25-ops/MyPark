@@ -16,6 +16,6 @@ $unread = count(array_filter($notices, fn($notice) => !$notice['read']));
   <div class="notification-preview" aria-labelledby="notification-preview-heading">
     <h2 id="notification-preview-heading"><?= te('Latest notifications') ?></h2>
     <div data-notification-preview><?= parking_notice_list(array_slice($notices, 0, 3)) ?></div>
-    <a class="notification-more" href="notifications.php"><?= te('View all notifications') ?> <span aria-hidden="true">→</span></a>
+    <a class="notification-more" href="pages/account/notifications.php"><?= te('View all notifications') ?> <span aria-hidden="true">→</span></a>
   </div>
 </details>

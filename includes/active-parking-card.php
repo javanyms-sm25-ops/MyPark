@@ -68,7 +68,7 @@
         <p class="muted"><?= te('Parking fee') ?> · RM <?= e(number_format((float)$session['fee'], 2)) ?></p>
       </div>
       <div class="active-parking__actions">
-        <a class="btn" href="ticket.php?id=<?= e($session['id']) ?>"><?= te('View ticket') ?> <span aria-hidden="true">→</span></a>
+        <a class="btn" href="pages/support/ticket.php?id=<?= e($session['id']) ?>"><?= te('View ticket') ?> <span aria-hidden="true">→</span></a>
         <details class="active-parking__manage" <?= $showActionError ? 'open' : '' ?>>
           <summary class="btn btn-secondary"><?= te('Manage session') ?><span class="active-parking__chevron" aria-hidden="true"></span></summary>
           <div class="active-parking__controls">
@@ -77,11 +77,11 @@
             <?php endif; ?>
             <div class="active-parking__control-row">
               <?php if ($canCancel): ?>
-                <a class="btn btn-secondary active-parking__cancel" href="dashboard.php?cancel_session=<?= e($session['id']) ?>#cancel-parking"
+                <a class="btn btn-secondary active-parking__cancel" href="pages/parking/dashboard.php?cancel_session=<?= e($session['id']) ?>#cancel-parking"
                    data-cancel-deadline="<?= e($deadline) ?>" aria-describedby="<?= e($cancelHintId) ?>"><?= te('Cancel session') ?></a>
               <?php endif; ?>
               <?php if ($end !== null && !$needsApproval && !parking_requires_new_booking($session, $destination)): ?>
-                <form method="post" action="dashboard.php#active-parking-title">
+                <form method="post" action="pages/parking/dashboard.php#active-parking-title">
                   <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
                   <input type="hidden" name="manage_session" value="1">
                   <input type="hidden" name="id" value="<?= e($session['id']) ?>">
@@ -92,7 +92,7 @@
             </div>
             <?php if ($end !== null && $needsApproval): ?>
               <p class="active-parking__deadline"><?= te('Approval is required to book OKU parking.') ?>
-                <a href="oku-verification.php"><?= te('OKU Parking Verification') ?></a>
+                <a href="pages/account/oku-verification.php"><?= te('OKU Parking Verification') ?></a>
               </p>
             <?php elseif ($end !== null && parking_requires_new_booking($session, $destination)): ?>
               <p class="active-parking__deadline"><?= te(PARKING_PAID_NEW_BOOKING) ?></p>
@@ -107,7 +107,7 @@
   </div>
   <div class="active-parking__more" data-parking-session-list <?= $parkingCount < 2 ? 'hidden' : '' ?>>
     <p class="muted" data-parking-session-count><?= te('{count} active sessions', ['count' => $parkingCount]) ?></p>
-    <a class="btn btn-secondary" href="receipts.php?type=parking#parking-sessions"><?= te('View parking sessions') ?></a>
+    <a class="btn btn-secondary" href="pages/payments/receipts.php?type=parking#parking-sessions"><?= te('View parking sessions') ?></a>
   </div>
   <p class="validation-sr-only" data-parking-announcement role="status"></p>
 </section>

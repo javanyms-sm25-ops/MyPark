@@ -104,7 +104,7 @@ head('Pricing & rewards');
 <link rel="stylesheet" href="assets/css/business.css">
 <div class="business-page">
 <header class="business-title"><h1><?= te('Pricing & rewards') ?></h1><p><?= te('Manage parking prices, member benefits and promotional spending.') ?></p></header>
-<nav class="business-tabs" aria-label="<?= te('Business settings') ?>"><?php foreach ($tabs as $k=>$label): ?><a href="admin/business.php?tab=<?= e($k) ?>" <?= $k===$tab?'aria-current="page"':'' ?>><?= te($label) ?></a><?php endforeach; ?></nav>
+<nav class="business-tabs" aria-label="<?= te('Business settings') ?>"><?php foreach ($tabs as $k=>$label): ?><a href="<?= $super ? 'superadmin' : 'admin' ?>/business.php?tab=<?= e($k) ?>" <?= $k===$tab?'aria-current="page"':'' ?>><?= te($label) ?></a><?php endforeach; ?></nav>
 <section class="card business-panel"><h2><?= te($tabs[$tab]) ?></h2>
 <?php if ($error): ?><p role="alert"><?= te($error) ?></p><?php endif; ?>
 <?php if ($pending): ?>

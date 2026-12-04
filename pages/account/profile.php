@@ -1,9 +1,9 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
+require dirname(__DIR__, 2) . '/includes/bootstrap.php';
 require_login();
-require __DIR__ . '/includes/parking-booking.php';
-require_once __DIR__ . '/includes/oku-verification.php';
-require_once __DIR__ . '/includes/wallet-pin.php';
+require dirname(__DIR__, 2) . '/includes/parking-booking.php';
+require_once dirname(__DIR__, 2) . '/includes/oku-verification.php';
+require_once dirname(__DIR__, 2) . '/includes/wallet-pin.php';
 
 // Older open Profile forms still submit their proof to the dedicated page.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['oku_action'])) {
@@ -13,8 +13,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['oku_action'])) {
 
 $fromParking = ($_GET['from'] ?? '') === 'parking';
 $bookingContext = ($_GET['from'] ?? '') === 'booking' ? ['from' => 'booking'] + parking_resume_fields($_GET) : ($fromParking ? ['from' => 'parking'] : []);
-$profilePage = 'profile.php' . ($bookingContext ? '?' . http_build_query($bookingContext) : '');
-$editProfilePage = 'profile.php?' . http_build_query($bookingContext + ['edit' => '1']);
+$profilePage = 'pages/account/profile.php' . ($bookingContext ? '?' . http_build_query($bookingContext) : '');
+$editProfilePage = 'pages/account/profile.php?' . http_build_query($bookingContext + ['edit' => '1']);
 $editingProfile = ($_GET['edit'] ?? '') === '1';
 $isStaff = me()['role'] === 'staff';
 $canManageWallet = can_use_customer_wallet(me());
@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
     try {
         wallet_pin_save($wallet, $_POST['wallet_pin'] ?? '', $_POST['confirm_pin'] ?? '', $_POST['current_password'] ?? '', $account['password']);
         flash(['message' => 'Wallet PIN saved.', 'type' => 'success']);
-        header('Location: ' . (wallet_pin_payment_url($pinContext) ?? 'profile.php#wallet-pin'), true, 303);
+        header('Location: ' . mypark_page_url((wallet_pin_payment_url($pinContext) ?? 'pages/account/profile.php#wallet-pin')), true, 303);
         exit;
     } catch (WalletPinException $error) {
         $editingProfile = false;
@@ -54,11 +54,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
         if ($fromParking && $_POST['vehicle_action'] === 'add') {
             change_saved_vehicle(me()['id'], ['vehicle_action' => 'select', 'vehicle_id' => $updated['id']]);
             flash($updated['message']);
-            header('Location: dashboard.php#selected-vehicle', true, 303);
+            header('Location: ' . mypark_page_url('pages/parking/dashboard.php#selected-vehicle'), true, 303);
             exit;
         }
         flash($updated['message']);
-        header('Location: ' . $profilePage . '#my-vehicles', true, 303);
+        header('Location: ' . mypark_page_url($profilePage . '#my-vehicles'), true, 303);
         exit;
     } catch (InvalidArgumentException | RuntimeException $error) {
         $vehicleError = $error->getMessage();
@@ -117,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
         MyParkData::$records['users'][$accountKey]['phone'] = $phone;
         MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
         flash('Profile updated.');
-        header('Location: ' . $profilePage, true, 303);
+        header('Location: ' . mypark_page_url($profilePage), true, 303);
         exit;
     }
 }
@@ -144,7 +144,7 @@ $profileRole = match ($profile['role']) {
 preg_match('/[\p{L}\p{N}]/u', $profile['name'], $profileInitial);
 head($editingProfile ? 'Edit profile' : 'Profile');
 ?>
-<link rel="stylesheet" href="assets/css/profile.css?v=<?= filemtime(__DIR__ . '/assets/css/profile.css') ?>">
+<link rel="stylesheet" href="assets/css/profile.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/profile.css') ?>">
 <div class="profile-page">
 <?php if ($editingProfile): ?>
 <h1 class="profile-page-title"><?= te('Edit profile') ?></h1>
@@ -210,7 +210,7 @@ head($editingProfile ? 'Edit profile' : 'Profile');
 </section>
 <div class="profile-overview<?= $profile['role'] === 'user' ? ' profile-overview--member' : ($isStaff ? ' profile-overview--staff' : '') ?>">
 <?php if ($isStaff): ?>
-  <?php require __DIR__ . '/includes/staff-profile.php'; ?>
+  <?php require dirname(__DIR__, 2) . '/includes/staff-profile.php'; ?>
 <?php else: ?>
   <section class="card profile-details-card" aria-labelledby="profile-details-title">
     <h2 id="profile-details-title"><?= te('Account details') ?></h2>
@@ -223,8 +223,8 @@ head($editingProfile ? 'Edit profile' : 'Profile');
       </div>
     </dl>
     <?php if ($canManageWallet): ?><h3 class="profile-security-title"><?= te('Account security') ?></h3><?php endif; ?>
-    <a class="profile-account-link" href="pages/change-email.php"><?= te('Change email address') ?> <span aria-hidden="true">→</span></a>
-    <a class="profile-account-link" href="pages/change-password.php"><?= te('Change password') ?> <span aria-hidden="true">→</span></a>
+    <a class="profile-account-link" href="pages/account/change-email.php"><?= te('Change email address') ?> <span aria-hidden="true">→</span></a>
+    <a class="profile-account-link" href="pages/account/change-password.php"><?= te('Change password') ?> <span aria-hidden="true">→</span></a>
     <?php if ($canManageWallet): ?>
       <?php
         $hasWalletPin = wallet_pin_is_set(wallet());
@@ -266,17 +266,17 @@ head($editingProfile ? 'Edit profile' : 'Profile');
 <?php endif; ?>
 <?php if ($profile['role'] === 'user'): ?>
   <div class="profile-member-tools">
-  <?php require __DIR__ . '/includes/customer-onboarding-profile.php'; ?>
+  <?php require dirname(__DIR__, 2) . '/includes/customer-onboarding-profile.php'; ?>
   <?php
     $editVehicle = $vehicles[$editor] ?? null;
     $editing = $editor === 'new' || $editVehicle !== null;
     $initialVehicle = $vehicleFormInput ?? $editVehicle ?? ['plate' => '', 'name' => ''];
-    $editorUrl = 'profile.php?' . http_build_query($bookingContext + ['vehicle_edit' => $editor]) . '#vehicle-editor';
+    $editorUrl = 'pages/account/profile.php?' . http_build_query($bookingContext + ['vehicle_edit' => $editor]) . '#vehicle-editor';
   ?>
   <section class="card profile-vehicles-card" id="my-vehicles" aria-labelledby="my-vehicles-title">
     <div class="vehicle-toolbar">
       <h2 id="my-vehicles-title"><?= te('My vehicles') ?></h2>
-      <a class="btn" href="<?= e('profile.php?' . http_build_query($bookingContext + ['vehicle_edit' => 'new']) . '#vehicle-editor') ?>"><?= te('Add vehicle') ?></a>
+      <a class="btn" href="<?= e('pages/account/profile.php?' . http_build_query($bookingContext + ['vehicle_edit' => 'new']) . '#vehicle-editor') ?>"><?= te('Add vehicle') ?></a>
     </div>
     <?php if ($vehicleError): ?><p class="booking-error" role="alert"><?= te($vehicleError) ?></p><?php endif; ?>
     <?php if ($editing): ?>
@@ -307,7 +307,7 @@ head($editingProfile ? 'Edit profile' : 'Profile');
               <?php if ($vehicle['name'] !== ''): ?><div class="muted"><?= e($vehicle['name']) ?></div><?php endif; ?>
             </div>
             <div class="parking-actions">
-              <a class="vehicle-secondary-link" href="<?= e('profile.php?' . http_build_query($bookingContext + ['vehicle_edit' => $vehicleId]) . '#vehicle-editor') ?>" aria-label="<?= te('Edit {plate}', ['plate' => $vehicle['plate']]) ?>"><?= te('Edit') ?></a>
+              <a class="vehicle-secondary-link" href="<?= e('pages/account/profile.php?' . http_build_query($bookingContext + ['vehicle_edit' => $vehicleId]) . '#vehicle-editor') ?>" aria-label="<?= te('Edit {plate}', ['plate' => $vehicle['plate']]) ?>"><?= te('Edit') ?></a>
               <form method="post" action="<?= e($profilePage . '#my-vehicles') ?>" class="parking-actions">
                 <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
                 <input type="hidden" name="vehicle_id" value="<?= e($vehicleId) ?>">
@@ -322,7 +322,7 @@ head($editingProfile ? 'Edit profile' : 'Profile');
       </ul>
     <?php endif; ?>
   </section>
-  <?php require __DIR__ . '/includes/oku-profile.php'; ?>
+  <?php require dirname(__DIR__, 2) . '/includes/oku-profile.php'; ?>
   </div>
 <?php endif; ?>
 </div>

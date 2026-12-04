@@ -15,9 +15,9 @@ function parking_topup_context(int $userId, mixed $reference): ?array {
 }
 
 function parking_topup_wallet_url(string $reference): string {
-    return 'wallet.php?parking=' . $reference . '#bookingTopup';
+    return 'pages/payments/wallet.php?parking=' . $reference . '#bookingTopup';
 }
 
 function parking_topup_review_url(string $reference): string {
-    return 'parking-details.php?step=resume&parking=' . $reference . '#parkingReview';
+    return 'pages/parking/parking-details.php?step=resume&parking=' . $reference . '#parkingReview';
 }

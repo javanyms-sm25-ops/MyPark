@@ -9,7 +9,7 @@
   const cardButton = document.getElementById('paypal-card-button');
   const methodChoices = document.getElementById('checkout-methods');
   const translate = window.MyParkLocale?.text ?? (message => message);
-  const successUrl = checkout.dataset.successUrl || 'wallet.php';
+  const successUrl = new URL(checkout.dataset.successUrl || 'pages/payments/wallet.php', document.baseURI);
   let busy = false;
 
   function setBusy(value) {

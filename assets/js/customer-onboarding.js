@@ -86,7 +86,7 @@
 
     next.addEventListener('click', async () => {
       if (step < sections.length) return move(step + 1);
-      if (await save(guide, 'guide_finish')) location.assign('find_parking.php');
+      if (await save(guide, 'guide_finish')) location.assign(new URL('pages/parking/find_parking.php', document.baseURI));
     });
     back.addEventListener('click', () => move(step - 1));
     async function dismiss() {

@@ -1,12 +1,12 @@
 <?php
 const MYPARK_AUTH_PAGE = true;
-require dirname(__DIR__) . '/includes/bootstrap.php';
-require dirname(__DIR__) . '/includes/email-change.php';
-require dirname(__DIR__) . '/includes/registration-smtp.php';
+require dirname(__DIR__, 2) . '/includes/bootstrap.php';
+require dirname(__DIR__, 2) . '/includes/email-change.php';
+require dirname(__DIR__, 2) . '/includes/registration-smtp.php';
 
 header('Cache-Control: private, no-store');
 header('Referrer-Policy: no-referrer');
-require_login('login.php');
+require_login();
 
 foreach (MyParkData::$records['users'] as $index => $candidate) {
     if ($candidate['id'] === me()['id']) {
@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['verify'])) {
     } catch (RuntimeException $error) {
         $_SESSION['email_change_error'] = $error->getMessage();
     }
-    header('Location: change-email.php', true, 303);
+    header('Location: ' . mypark_page_url('pages/account/change-email.php'), true, 303);
     exit;
 }
 
@@ -48,16 +48,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $email = $pending['new_email'] ?? '';
                 email_change_complete($account);
                 flash('Email address updated.');
-                header('Location: ../profile.php', true, 303);
+                header('Location: ' . mypark_page_url('pages/account/profile.php'), true, 303);
                 exit;
             case 'cancel':
                 unset($_SESSION['email_change_pending']);
-                header('Location: ../profile.php', true, 303);
+                header('Location: ' . mypark_page_url('pages/account/profile.php'), true, 303);
                 exit;
             default:
                 throw new RuntimeException('Invalid request fields.', 400);
         }
-        header('Location: change-email.php', true, 303);
+        header('Location: ' . mypark_page_url('pages/account/change-email.php'), true, 303);
         exit;
     } catch (RuntimeException $error) {
         http_response_code($error->getCode());
@@ -72,7 +72,7 @@ head('Change email address');
   <h2 id="change-email-heading"><?= te('Change email address') ?></h2>
   <p class="email-code-intro"><?= te('Current email address') ?><br><strong><?= e($account['email']) ?></strong></p>
   <?php if ($message !== ''): ?><p class="registration-summary" role="alert"><?= te($message) ?></p><?php endif; ?>
-  <form method="post" action="pages/change-email.php">
+  <form method="post" action="pages/account/change-email.php">
     <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
     <?php if ($pending === null): ?>
       <div class="email-code-field">
@@ -100,6 +100,6 @@ head('Change email address');
       </div>
     <?php endif; ?>
   </form>
-  <p class="email-code-back"><a href="profile.php"><?= te('Back to profile') ?></a></p>
+  <p class="email-code-back"><a href="pages/account/profile.php"><?= te('Back to profile') ?></a></p>
 </section>
 <?php foot(showChatbot: false); ?>

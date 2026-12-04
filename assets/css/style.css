@@ -3102,6 +3102,78 @@ header:has(.notification-menu[open]) {
   border-radius: 10px;
 }
 
+.parking-support__forms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-block: 20px;
+}
+
+.parking-support__forms > .card,
+.parking-support__form {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.parking-support__forms > .card { margin: 0; }
+.parking-support__forms h2 { margin: 0 0 12px; }
+.parking-support__form { flex: 1; gap: 8px; }
+.parking-support__form label,
+.parking-support__form select { margin: 0; }
+.parking-support__form select + label { margin-block-start: 6px; }
+
+.parking-support__form textarea {
+  display: block;
+  width: 100%;
+  min-height: 7rem;
+  padding: 10px 12px;
+  border: 1px solid var(--glass-field-border);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+.parking-support__form > button { align-self: flex-start; margin-block-start: auto; }
+.parking-support__entry-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.support-inbox { margin-block: 1rem; }
+.support-inbox__table { min-width: 42rem; }
+.support-inbox__table td { vertical-align: top; }
+.support-inbox__member { white-space: normal; overflow-wrap: anywhere; max-width: 16rem; }
+.support-inbox__table .parking-support__entry-text { width: 50%; white-space: pre-wrap; }
+
+@media (max-width: 760px) {
+  .parking-support__forms { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media screen {
+  [data-theme="dark"] body:has(.parking-support) {
+    --glass-header: #1a202d;
+    background: #1a202d;
+  }
+
+  [data-theme="dark"] .parking-support {
+    --card: #191f2b;
+    --glass-panel: var(--card);
+    --glass-rim: #a0a9b7;
+    --glass-field-border: var(--glass-rim);
+    --muted-text: #cdd5e0;
+  }
+
+  [data-theme="dark"] .parking-support__form > button {
+    background-color: #006df8;
+    color: #fff;
+  }
+  [data-theme="dark"] .parking-support__form > button:hover { background-color: #005ed6; }
+
+  [data-theme="dark"] body:has(.parking-support) > footer {
+    border-color: #a0a9b7;
+    background: #1a202d;
+  }
+}
+
 .ticket {
   max-width: 420px;
   margin: 30px auto;

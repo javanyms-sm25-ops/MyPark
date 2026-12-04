@@ -52,7 +52,7 @@ $conflicts = array_diff_key($shiftPlan['entries'], $readyEntries, $skipped);
                   <a class="btn btn-secondary" href="<?= e($page) ?>?tab=records&amp;shift=<?= e($existing['id']) ?>#record"
                     target="_blank" rel="noopener"><?= te('View shift') ?></a>
                 <?php endif; ?>
-                <a class="btn btn-secondary" href="#shift-replacement" data-replace-shift="<?= e($key) ?>"><?= te('Choose another employee') ?></a>
+                <a class="btn btn-secondary" href="<?= e(mypark_page_anchor('shift-replacement')) ?>" data-replace-shift="<?= e($key) ?>"><?= te('Choose another employee') ?></a>
                 <button type="submit" class="btn btn-secondary" form="shift-replacement" formnovalidate
                   name="skip_key" value="<?= e($key) ?>"><?= te('Skip this shift') ?></button>
               </div>

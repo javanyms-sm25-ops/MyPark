@@ -1,4 +1,4 @@
-<a class="btn" href="ticket.php?id=<?= e($booking['id']) ?>"><?= te('Ticket') ?></a>
+<a class="btn" href="pages/support/ticket.php?id=<?= e($booking['id']) ?>"><?= te('Ticket') ?></a>
 <?php if (in_array($status, ['active', 'scheduled'], true) && can_cancel_own_parking()):
     $deadline = booking_cancellation_deadline($booking);
     $canCancel = $deadline !== null && time() < $deadline;

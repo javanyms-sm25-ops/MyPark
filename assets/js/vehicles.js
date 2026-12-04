@@ -95,7 +95,7 @@
   select.addEventListener('change', saveSelection);
   form.addEventListener('submit', saveSelection);
   // A location click waits until the visible selection is safely stored.
-  document.querySelectorAll('a[href^="parking-details.php"]').forEach(link => {
+  document.querySelectorAll('a[href^="pages/parking/parking-details.php"]').forEach(link => {
     link.addEventListener('click', event => {
       if (!saving) return;
       event.preventDefault();

@@ -1,17 +1,17 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
+require dirname(__DIR__, 2) . '/includes/bootstrap.php';
 require_customer_wallet();
-require_once __DIR__ . '/includes/parking-topup.php';
-require_once __DIR__ . '/includes/paypal-checkout.php';
-require_once __DIR__ . '/includes/wallet-pin.php';
-require_once __DIR__ . '/includes/parking-pass.php';
-require_once __DIR__ . '/includes/wallet-rewards.php';
+require_once dirname(__DIR__, 2) . '/includes/parking-topup.php';
+require_once dirname(__DIR__, 2) . '/includes/paypal-checkout.php';
+require_once dirname(__DIR__, 2) . '/includes/wallet-pin.php';
+require_once dirname(__DIR__, 2) . '/includes/parking-pass.php';
+require_once dirname(__DIR__, 2) . '/includes/wallet-rewards.php';
 header('Cache-Control: private, no-store');
 
 $wallet =& wallet();
 $rewardError = '';
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['pin'] ?? '') === '1') {
-    header('Location: ' . wallet_pin_settings_url(wallet_pin_payment_context($_GET)), true, 303);
+    header('Location: ' . mypark_page_url(wallet_pin_settings_url(wallet_pin_payment_context($_GET))), true, 303);
     exit;
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 redeem_wallet_reward($_POST['points_redeemed'] ?? '',$_POST['pool'] ?? 'legacy');
                 flash(['message' => 'Reward redeemed. Your balance has been updated.', 'type' => 'success']);
-                header('Location: wallet.php#rewards', true, 303);
+                header('Location: ' . mypark_page_url('pages/payments/wallet.php#rewards'), true, 303);
                 exit;
             } catch (RuntimeException $error) {
                 http_response_code($error->getCode());
@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             break;
         case 'save_wallet_pin':
             // Forward an already-open wallet form to the Profile handler with its POST body.
-            header('Location: ' . wallet_pin_settings_url(wallet_pin_payment_context($_GET)), true, 307);
+            header('Location: ' . mypark_page_url(wallet_pin_settings_url(wallet_pin_payment_context($_GET))), true, 307);
             exit;
         default:
             http_response_code(400);
@@ -82,7 +82,7 @@ head('Wallet');
       </button>
     </div>
     <div class="wallet-balance__actions">
-      <a href="compound.php"><?= te('Pay compounds') ?> <span aria-hidden="true">→</span></a>
+      <a href="pages/payments/compound.php"><?= te('Pay compounds') ?> <span aria-hidden="true">→</span></a>
     </div>
   </section>
 
@@ -103,14 +103,14 @@ head('Wallet');
     <?php elseif ($fromPass): ?>
       <div class="booking-wallet-notice">
         <?php if ($passShortfall > 0): ?><p><?= te('You need RM {amount} more', ['amount' => number_format($passShortfall / 100, 2)]) ?></p><?php endif; ?>
-        <a class="btn btn-secondary" href="<?= e($passReview ? 'parking-pass.php?review=1#pass-purchase' : 'parking-pass.php#pass-purchase') ?>"><?= te('Back to parking pass') ?></a>
+        <a class="btn btn-secondary" href="<?= e($passReview ? 'pages/parking/parking-pass.php?review=1#pass-purchase' : 'pages/parking/parking-pass.php#pass-purchase') ?>"><?= te('Back to parking pass') ?></a>
       </div>
     <?php elseif (isset($_GET['parking'])): ?>
       <p class="muted"><?= te('This booking is no longer saved. Choose your parking details again.') ?></p>
-      <a class="btn btn-secondary" href="find_parking.php"><?= te('Find parking') ?></a>
+      <a class="btn btn-secondary" href="pages/parking/find_parking.php"><?= te('Find parking') ?></a>
     <?php endif; ?>
     <?php if ((!$parkingReview || $shortfall > 0) && (!$passReview || $passShortfall > 0)): ?>
-    <form method="post" action="checkout.php">
+    <form method="post" action="pages/payments/checkout.php">
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <?php if ($parking): ?><input type="hidden" name="parking" value="<?= e($parking['topup']) ?>"><?php endif; ?>
       <?php if ($passReview): ?><input type="hidden" name="return" value="pass"><?php endif; ?>
@@ -135,14 +135,14 @@ head('Wallet');
   </section>
 </div>
 
-<?php require __DIR__.'/includes/business-rewards-centre.php'; ?>
+<?php require dirname(__DIR__, 2).'/includes/business-rewards-centre.php'; ?>
 <section class="wallet-activity" aria-labelledby="wallet-activity-title">
   <div class="wallet-activity__heading">
     <div>
       <h2 id="wallet-activity-title"><?= te('Recent activity') ?></h2>
       <p class="muted"><?= te('Review wallet top-ups, payments and rewards.') ?></p>
     </div>
-    <a class="btn btn-secondary wallet-activity__receipts" href="receipts.php?type=topup"><?= te('Top-up receipts') ?></a>
+    <a class="btn btn-secondary wallet-activity__receipts" href="pages/payments/receipts.php?type=topup"><?= te('Top-up receipts') ?></a>
   </div>
 <?php
 $transactionTypes = ['topup' => 'Top up', 'parking' => 'Parking booking', 'compound' => 'Compounds',
@@ -182,14 +182,14 @@ ajax_table_begin($view);
             <?php if ($type === 'compound'): ?>
               Compound <?= e($transaction['compound']) ?><br><small>Receipt <?= e($transaction['reference']) ?></small>
             <?php elseif ($type === 'reward'): ?>
-              <a href="wallet.php#rewards"><?= te('Reward credit') ?></a><br>
+              <a href="pages/payments/wallet.php#rewards"><?= te('Reward credit') ?></a><br>
               <small><?= te('{count} points redeemed', ['count' => $transaction['points_spent']]) ?></small>
             <?php elseif ($type === 'parking_refund'): ?><?= te('Parking refund') ?> #<?= e($transaction['booking_id']) ?>
             <?php elseif ($type === 'parking_pass'): ?>
-              <a href="parking-pass.php"><?= te('Monthly parking pass') ?></a><br><small><?= e($transaction['reference']) ?></small>
+              <a href="pages/parking/parking-pass.php"><?= te('Monthly parking pass') ?></a><br><small><?= e($transaction['reference']) ?></small>
             <?php elseif ($type === 'parking'): ?>
               <?php if (($bookings[$transaction['booking_id']]['user_id'] ?? null) === $userId): ?>
-                <a href="ticket.php?id=<?= e($transaction['booking_id']) ?>"><?= te('Parking booking') ?> #<?= e($transaction['booking_id']) ?></a>
+                <a href="pages/support/ticket.php?id=<?= e($transaction['booking_id']) ?>"><?= te('Parking booking') ?> #<?= e($transaction['booking_id']) ?></a>
               <?php else: ?>
                 <?= te('Parking booking') ?> #<?= e($transaction['booking_id']) ?>
               <?php endif; ?>

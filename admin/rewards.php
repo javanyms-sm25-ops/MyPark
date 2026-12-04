@@ -2,7 +2,7 @@
 
 const MYPARK_ADMIN_PAGE = true;
 require dirname(__DIR__) . '/includes/bootstrap.php';
-if (!me()) require_login('../pages/login.php');
+if (!me()) require_login();
 require_admin();
 require_once dirname(__DIR__) . '/includes/wallet-rewards.php';
 require_once dirname(__DIR__) . '/includes/receipt-data.php';

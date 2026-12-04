@@ -23,6 +23,10 @@ email addresses, password hashes, roles, blocked status and contact details.
 Profile photos use user_photo_parts to support the default XAMPP packet size.
 Parking locations, bookings, wallets, wallet transactions, receipts, reviews,
 notifications, OKU submissions and staff records each use dedicated tables.
+For the Support inbox on an existing installation, run the support_messages
+CREATE TABLE statement from sql/database.sql in the existing MyPark database.
+Member messages and reviews are available under More > Support inbox for Admin
+and Super Admin.
 For an existing installation, back up the database, then run:
     C:\xampp\php\php.exe scripts/migrate-records.php
 The script upgrades older dedicated tables to the current column names, then
@@ -68,7 +72,21 @@ Alternatively run php -S localhost:8000 router.php from this folder, with
 the same MariaDB database running, and open http://localhost:8000.
 
 The PHP development server uses router.php for the site's pages, API routes and
-static assets.
+static assets. It forwards older page URLs to the reorganized PHP files.
+
+Project folders:
+    pages/account/   Profile, password reset, email/password changes and OKU
+    pages/parking/   Member home, parking finder, booking and parking passes
+    pages/payments/  Wallet, checkout, receipts and compounds
+    pages/support/   Parking support, feedback and tickets
+    staff/           Staff dashboard, attendance and fine payments
+    admin/           Operations and shared management controllers
+    superadmin/      Super Admin dashboard, pricing and support inbox entry points
+    scripts/         Maintenance and migration commands
+
+The login and registration endpoints remain at pages/login.php and
+pages/register.php for existing Google OAuth and account verification URLs.
+The XAMPP forwarding installation on this machine also retains older URLs.
 
 Test accounts:
 Super Admin: superadmin@park.com / super123
@@ -79,7 +97,8 @@ Member: user@park.com / user123
 Styles: assets/css/
 Scripts: assets/js/
 Images: assets/images/
-Admin Dashboard: admin/dashboard.php; staff: staff.php; browser data endpoints: api/
+Admin dashboard: admin/dashboard.php. Super Admin: superadmin/dashboard.php.
+Staff dashboard: staff/dashboard.php. Browser data endpoints: api/.
 Legacy SQLite archive: storage/parking.db. Keep it as a separate archive.
 If config/recaptcha.local.php is missing, create it with the following content.
 Replace both placeholders with your development reCAPTCHA v3 keys. Use the

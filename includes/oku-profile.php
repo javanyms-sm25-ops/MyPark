@@ -7,7 +7,7 @@ $okuBadge = match ($okuStatus) {
     'rejected' => 'cancelled',
     default => '',
 };
-$okuUrl = 'oku-verification.php' . ($bookingContext ? '?' . http_build_query($bookingContext) : '');
+$okuUrl = 'pages/account/oku-verification.php' . ($bookingContext ? '?' . http_build_query($bookingContext) : '');
 ?>
 <section class="card profile-oku-card" id="oku-parking-verification" aria-labelledby="oku-profile-heading">
   <div class="profile-oku-heading">

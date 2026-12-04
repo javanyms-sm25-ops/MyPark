@@ -4,30 +4,30 @@ require_once __DIR__ . '/staff-data.php';
 function staff_head(string $title): void {
     try { staff_actor(); }
     catch (RuntimeException $error) { http_response_code($error->getCode()); exit(e($error->getMessage())); }
-    $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
-    $profilePreferences = $script === 'profile.php' && ($_GET['edit'] ?? '') !== '1'
+    $script = mypark_current_page();
+    $profilePreferences = $script === 'pages/account/profile.php' && ($_GET['edit'] ?? '') !== '1'
         && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET';
     $page = match ($script) {
-        'profile.php', 'change-email.php', 'change-password.php' => 'profile', 'staff-fine-payment.php' => 'fines', 'staff-attendance.php' => 'attendance',
-        'support.php' => 'support',
-        'parking-monitor.php' => 'live-parking',
+        'pages/account/profile.php', 'pages/account/change-email.php', 'pages/account/change-password.php' => 'profile', 'staff/fine-payment.php' => 'fines', 'staff/attendance.php' => 'attendance',
+        'pages/support/support.php' => 'support',
+        'admin/parking-monitor.php' => 'live-parking',
         default => is_string($_GET['page'] ?? null) ? $_GET['page'] : 'dashboard',
     };
     $profile = $page === 'profile';
     $links = [
-        'dashboard' => ['Dashboard', 'staff.php', 'M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z'],
-        'live-parking' => ['Live parking', 'parking-monitor.php', 'M3 5h7v14H3zM14 5h7v14h-7zM6.5 8v8m11-8v8'],
-        'fines' => ['Fines', 'staff.php?page=fines', 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7'],
-        'vehicles' => ['Vehicle lookup', 'staff.php?page=vehicles', 'M16 11a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-1 4 5 5'],
-        'maintenance' => ['Maintenance', 'staff.php?page=maintenance', 'M20 5a5 5 0 0 1-6.4 6.4L6 19a1.4 1.4 0 0 1-2-2l7.6-7.6A5 5 0 0 1 18 3l-3 3 3 3z'],
-        'attendance' => ['Attendance', 'staff-attendance.php', 'M4 6h16v14H4zM8 3v5m8-5v5M4 10h16m-11 5 2 2 4-4'],
-        'profile' => ['My profile', 'profile.php', 'M16 8a4 4 0 1 0-8 0 4 4 0 0 0 8 0ZM5 21v-2a7 7 0 0 1 14 0v2'],
+        'dashboard' => ['Dashboard', 'staff/dashboard.php', 'M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z'],
+        'live-parking' => ['Live parking', 'admin/parking-monitor.php', 'M3 5h7v14H3zM14 5h7v14h-7zM6.5 8v8m11-8v8'],
+        'fines' => ['Fines', 'staff/dashboard.php?page=fines', 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7'],
+        'vehicles' => ['Vehicle lookup', 'staff/dashboard.php?page=vehicles', 'M16 11a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-1 4 5 5'],
+        'maintenance' => ['Maintenance', 'staff/dashboard.php?page=maintenance', 'M20 5a5 5 0 0 1-6.4 6.4L6 19a1.4 1.4 0 0 1-2-2l7.6-7.6A5 5 0 0 1 18 3l-3 3 3 3z'],
+        'attendance' => ['Attendance', 'staff/attendance.php', 'M4 6h16v14H4zM8 3v5m8-5v5M4 10h16m-11 5 2 2 4-4'],
+        'profile' => ['My profile', 'pages/account/profile.php', 'M16 8a4 4 0 1 0-8 0 4 4 0 0 0 8 0ZM5 21v-2a7 7 0 0 1 14 0v2'],
     ];
     $message = flash();
     header('Content-Language: ' . current_language());
     ?>
     <!doctype html><html lang="<?= e(current_language()) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <?php if (defined('MYPARK_ADMIN_PAGE') || defined('MYPARK_AUTH_PAGE')): ?><base href="../"><?php endif; ?>
+    <base href="<?= e(mypark_site_base()) ?>">
     <title><?= te($title) ?> · MyPark Sabah</title>
     <link rel="icon" type="image/png" sizes="1254x1254" href="assets/images/favicon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,11 +38,11 @@ function staff_head(string $title): void {
     <link rel="stylesheet" href="assets/css/ajax-tables.css">
     <link rel="stylesheet" href="assets/css/staff.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/staff.css') ?>"></head>
     <body class="staff-portal<?= $profile ? ' staff-profile-page' : '' ?>">
-    <a class="staff-skip" href="#staff-main"><?= te('Skip to content') ?></a>
+    <a class="staff-skip" href="<?= e(mypark_page_anchor('staff-main')) ?>"><?= te('Skip to content') ?></a>
     <div class="staff-backdrop" id="staff-backdrop" hidden></div>
     <aside class="staff-sidebar" id="staff-sidebar" aria-label="<?= te('Staff navigation') ?>">
       <button type="button" class="staff-sidebar-close staff-button staff-secondary"><?= te('Close menu') ?></button>
-      <a class="staff-brand" href="staff.php">
+      <a class="staff-brand" href="staff/dashboard.php">
         <span class="logo" role="img" aria-label="MyPark Sabah"></span>
       </a>
       <nav aria-label="<?= te('Staff pages') ?>">

@@ -25,7 +25,7 @@ function receipt_for_owner(int $userId, mixed $id): ?array {
 }
 
 function receipt_url(array $receipt): string {
-    return 'receipts.php?' . http_build_query(['type' => $receipt['type'], 'id' => $receipt['id']]);
+    return 'pages/payments/receipts.php?' . http_build_query(['type' => $receipt['type'], 'id' => $receipt['id']]);
 }
 
 function receipt_checkout_url(int $userId, mixed $checkout): ?string {

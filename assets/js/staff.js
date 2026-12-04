@@ -753,7 +753,7 @@
         }
         if (unpaid.count > unpaid.items.length) {
           const history = el('a', '', translate('View full fine history'));
-          history.href = 'staff.php?' + new URLSearchParams({ page: 'vehicles', plate: parkingCheck.plate, lot_id: parkingCheck.lot_id });
+          history.href = 'staff/dashboard.php?' + new URLSearchParams({ page: 'vehicles', plate: parkingCheck.plate, lot_id: parkingCheck.lot_id });
           panel.append(history);
         }
         result.replaceChildren(panel);
@@ -935,7 +935,7 @@
     dialogBody.append(details);
     if (kind === 'fine' && record.has_payment_record) {
       const link = el('a', 'staff-button staff-secondary staff-payment-link', translate('View payment record'));
-      link.href = 'staff-fine-payment.php?' + new URLSearchParams({ fine: record.code });
+      link.href = 'staff/fine-payment.php?' + new URLSearchParams({ fine: record.code });
       dialogBody.append(link);
     }
     if (kind === 'fine' && record.parking_evidence) {

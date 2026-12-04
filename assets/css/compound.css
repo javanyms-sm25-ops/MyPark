@@ -247,6 +247,44 @@
   margin-inline-start: 6px;
 }
 
+@media screen {
+  [data-theme="dark"] body:has(.compound-page[data-ajax-page="compound"]) {
+    --glass-header: #182230;
+    background: #0d1523;
+  }
+
+  [data-theme="dark"] .compound-page[data-ajax-page="compound"] {
+    --card: #17212f;
+    --border: #4e6075;
+    --glass-panel: var(--card);
+    --glass-rim: var(--border);
+    --glass-hero: #0d1523;
+    --glass-hero-rim: var(--border);
+    --glass-field-border: #77899d;
+    --glass-control: var(--card);
+    --glass-control-hover: #223249;
+  }
+
+  [data-theme="dark"] body:has(.compound-page[data-ajax-page="compound"]) .driver-nav__entry[href="pages/payments/compound.php"][aria-current] {
+    background-color: #294676;
+    color: #fff;
+  }
+
+  [data-theme="dark"] .compound-page .compound-search-row input { background-color: #151f2d; }
+  [data-theme="dark"] .compound-page .compound-search-row input::placeholder { color: #aab7c8; }
+  [data-theme="dark"] .compound-page .compound-search-row button {
+    background-color: #316cbd;
+    color: #fff;
+  }
+  [data-theme="dark"] .compound-page .compound-search-row button:hover { background-color: #285ca4; }
+
+  [data-theme="dark"] .compound-page .compound-scan-button { color: #fff; }
+  [data-theme="dark"] .compound-page .compound-wallet .btn.btn-secondary {
+    border-color: #628fcc;
+    color: #80b8ff;
+  }
+}
+
 .compound-results {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));

@@ -44,7 +44,7 @@
     <?php if ($bayError): ?>
       <p class="booking-error" role="alert">
         <?= te($bayError) ?>
-        <?php if ($bayError === OKU_APPROVAL_REQUIRED): ?><a href="profile.php#oku-parking-verification"><?= te('OKU Parking Verification') ?></a><?php endif; ?>
+        <?php if ($bayError === OKU_APPROVAL_REQUIRED): ?><a href="pages/account/profile.php#oku-parking-verification"><?= te('OKU Parking Verification') ?></a><?php endif; ?>
       </p>
     <?php endif; ?>
     <?php if (!$view['rows']): ?>

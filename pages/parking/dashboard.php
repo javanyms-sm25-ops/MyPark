@@ -1,22 +1,22 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
-require_once __DIR__ . '/includes/parking-location-photo.php';
+require dirname(__DIR__, 2) . '/includes/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/includes/parking-location-photo.php';
 require_login();
 
 if (in_array(me()['role'], ['admin', 'superadmin'], true)) {
-    header('Location: admin/dashboard.php', true, 303);
+    header('Location: ' . mypark_page_url(mypark_portal_home(me()['role'])), true, 303);
     exit;
 }
 if (me()['role'] === 'staff') {
-    header('Location: staff.php', true, 303);
+    header('Location: ' . mypark_page_url('staff/dashboard.php'), true, 303);
     exit;
 }
 
 $userId = me()['id'];
-require_once __DIR__ . '/includes/parking-booking.php';
-require_once __DIR__ . '/includes/wallet-rewards.php';
-require_once __DIR__ . '/includes/smart-parking.php';
-require_once __DIR__ . '/includes/customer-onboarding.php';
+require_once dirname(__DIR__, 2) . '/includes/parking-booking.php';
+require_once dirname(__DIR__, 2) . '/includes/wallet-rewards.php';
+require_once dirname(__DIR__, 2) . '/includes/smart-parking.php';
+require_once dirname(__DIR__, 2) . '/includes/customer-onboarding.php';
 $vehicleSelectionError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -45,14 +45,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if (!isset($managementError)) {
             flash(['message' => $managementMessage, 'type' => 'success']);
-            header('Location: dashboard.php#active-parking-title', true, 303);
+            header('Location: ' . mypark_page_url('pages/parking/dashboard.php#active-parking-title'), true, 303);
             exit;
         }
     } elseif ($action === 'select_vehicle' && me()['role'] === 'user') {
         try {
             $updated = change_saved_vehicle($userId, ['vehicle_action' => 'select', 'vehicle_id' => $_POST['vehicle_id'] ?? '']);
             flash($updated['message']);
-            header('Location: dashboard.php#selected-vehicle', true, 303);
+            header('Location: ' . mypark_page_url('pages/parking/dashboard.php#selected-vehicle'), true, 303);
             exit;
         } catch (InvalidArgumentException | RuntimeException $error) {
             $vehicleSelectionError = $error->getMessage();
@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             http_response_code(400);
             exit;
         }
-        header('Location: receipts.php?type=parking#parking-sessions', true, 308);
+        header('Location: ' . mypark_page_url('pages/payments/receipts.php?type=parking#parking-sessions'), true, 308);
         exit;
     }
 }
@@ -73,7 +73,7 @@ if (is_string($_GET['vehicle_id'] ?? null)) {
     $resume['vehicle_id'] = $_GET['vehicle_id'];
 }
 if ($resume) {
-    header('Location: parking-details.php?' . http_build_query($resume), true, 303);
+    header('Location: ' . mypark_page_url('pages/parking/parking-details.php?' . http_build_query($resume)), true, 303);
     exit;
 }
 
@@ -142,16 +142,16 @@ if ($focusSession !== false && $focusSession > 0) {
 $quickRebook = smart_rebook($completedBookings, $lots, $vehicleState['vehicles'], me());
 head('MyPark', 'member-home');
 ?>
-<link rel="stylesheet" href="assets/css/smart-parking.css?v=<?= filemtime(__DIR__ . '/assets/css/smart-parking.css') ?>">
+<link rel="stylesheet" href="assets/css/smart-parking.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/smart-parking.css') ?>">
 
 <?php if (isset($_GET['cancel_session'])) {
-    $cancelReturn = 'dashboard.php#active-parking-title';
+    $cancelReturn = 'pages/parking/dashboard.php#active-parking-title';
     $cancelFromDashboard = true;
-    require __DIR__ . '/includes/parking-cancellation-review.php';
+    require dirname(__DIR__, 2) . '/includes/parking-cancellation-review.php';
 } ?>
 
 <?php if ($parkingCount || !empty($managementError)): ?>
-  <?php require __DIR__ . '/includes/active-parking-card.php'; ?>
+  <?php require dirname(__DIR__, 2) . '/includes/active-parking-card.php'; ?>
 <?php endif; ?>
 
 <?php if ($upcomingBookings): ?>
@@ -164,11 +164,11 @@ head('MyPark', 'member-home');
             <strong><?= e($upcoming['lot']) ?> · <?= te('Bay {bay}', ['bay' => $upcoming['space_id']]) ?></strong>
             <p class="hint"><?= e($upcoming['plate']) ?> · <time datetime="<?= e(date(DATE_ATOM, $upcoming['starts_at'])) ?>"><?= e(date('d M Y, H:i', $upcoming['starts_at'])) ?> MYT</time></p>
           </div>
-          <a class="btn btn-secondary" href="ticket.php?id=<?= e($upcoming['id']) ?>"><?= te('View ticket') ?></a>
+          <a class="btn btn-secondary" href="pages/support/ticket.php?id=<?= e($upcoming['id']) ?>"><?= te('View ticket') ?></a>
         </li>
       <?php endforeach; ?>
     </ul>
-    <a href="receipts.php?type=parking#parking-sessions"><?= te('Manage parking sessions') ?></a>
+    <a href="pages/payments/receipts.php?type=parking#parking-sessions"><?= te('Manage parking sessions') ?></a>
   </section>
 <?php endif; ?>
 
@@ -180,7 +180,7 @@ head('MyPark', 'member-home');
     <h1 id="dashboard-heading"><?= te('Find your space.') ?><br><span><?= te('Enjoy the journey.') ?></span></h1>
     <p><?= te('Discover convenient parking in Kota Kinabalu, Sandakan, Tawau and beyond.') ?></p>
     <div class="row">
-      <a class="btn" href="find_parking.php"><?= te('Find parking') ?> <span aria-hidden="true">→</span></a>
+      <a class="btn" href="pages/parking/find_parking.php"><?= te('Find parking') ?> <span aria-hidden="true">→</span></a>
     </div>
   </div>
   <aside class="dashboard-wallet" aria-labelledby="dashboard-wallet-title"
@@ -198,16 +198,16 @@ head('MyPark', 'member-home');
         </svg>
       </button>
     </div>
-    <a class="dashboard-wallet__link" href="wallet.php"><?= te('Manage wallet') ?> <span aria-hidden="true">→</span></a>
+    <a class="dashboard-wallet__link" href="pages/payments/wallet.php"><?= te('Manage wallet') ?> <span aria-hidden="true">→</span></a>
   </aside>
   <p class="dashboard-hero__caption"><?= e('Kota Kinabalu Waterfront') ?></p>
 </section>
 
 <?php if (!$parkingCount && empty($managementError)): ?>
-  <?php require __DIR__ . '/includes/active-parking-card.php'; ?>
+  <?php require dirname(__DIR__, 2) . '/includes/active-parking-card.php'; ?>
 <?php endif; ?>
 
-<?php if (me()['role'] === 'user') require __DIR__ . '/includes/vehicle-selector.php'; ?>
+<?php if (me()['role'] === 'user') require dirname(__DIR__, 2) . '/includes/vehicle-selector.php'; ?>
 
 <section class="stats">
   <div class="card dashboard-rewards">
@@ -218,15 +218,15 @@ head('MyPark', 'member-home');
         <small><?= te('Valid until') ?> · <?= e(parking_pass_time($activeMemberPass['ends_at'])) ?></small>
       <?php endif; ?>
     </div>
-    <a class="btn btn-secondary" href="parking-pass.php"><?= te('View parking pass') ?></a>
+    <a class="btn btn-secondary" href="pages/parking/parking-pass.php"><?= te('View parking pass') ?></a>
   </div>
   <div class="card dashboard-rewards">
     <div><small><?= te('Reward points') ?></small><b><?= e($reward['available']) ?></b></div>
-    <a class="btn btn-secondary" href="wallet.php#rewards"><?= te($reward['needed'] === 0 ? 'Claim wallet reward' : 'View rewards') ?></a>
+    <a class="btn btn-secondary" href="pages/payments/wallet.php#rewards"><?= te($reward['needed'] === 0 ? 'Claim wallet reward' : 'View rewards') ?></a>
   </div>
 </section>
 
-<?php require __DIR__ . '/includes/customer-onboarding-checklist.php'; ?>
+<?php require dirname(__DIR__, 2) . '/includes/customer-onboarding-checklist.php'; ?>
 
 <?php if ($quickRebook): ?>
 <section class="card smart-panel smart-rebook" aria-labelledby="quick-rebook-title">
@@ -238,7 +238,7 @@ head('MyPark', 'member-home');
 
 <div class="dashboard-location-heading">
   <h2 id="locations" tabindex="-1"><?= te('Popular parking locations') ?></h2>
-  <a class="btn btn-secondary" href="find_parking.php?favourites=1" data-view-favourites hidden><?= te('View favourites') ?></a>
+  <a class="btn btn-secondary" href="pages/parking/find_parking.php?favourites=1" data-view-favourites hidden><?= te('View favourites') ?></a>
 </div>
 
 <section class="row card filters" aria-label="Search parking locations">
@@ -255,7 +255,7 @@ head('MyPark', 'member-home');
   <?php foreach ($popularLots as $index => $lot): ?>
     <?php
     $photo = parking_location_photo_src($lot);
-    $detailsUrl = 'parking-details.php?' . http_build_query(['lot_id' => $lot['id']]);
+    $detailsUrl = 'pages/parking/parking-details.php?' . http_build_query(['lot_id' => $lot['id']]);
     $region = ($lot['state'] ?? 'Sabah') . ', Malaysia';
     $addressParts = array_filter([$lot['address'] ?? '', $lot['city'] ?? '', $lot['state'] ?? '']);
     $mapParams = [
@@ -305,8 +305,8 @@ head('MyPark', 'member-home');
   <?php endforeach; ?>
 </section>
 
-<p class="section-link"><span><?= te('{count} completed visits', ['count' => count($completedBookings)]) ?> · </span><a class="btn btn-secondary" href="receipts.php?type=parking#parking-sessions"><?= te('View parking sessions') ?></a>
-  <a class="btn btn-secondary" href="parking-insights.php"><?= te('My parking insights') ?></a></p>
+<p class="section-link"><span><?= te('{count} completed visits', ['count' => count($completedBookings)]) ?> · </span><a class="btn btn-secondary" href="pages/payments/receipts.php?type=parking#parking-sessions"><?= te('View parking sessions') ?></a>
+  <a class="btn btn-secondary" href="pages/parking/parking-insights.php"><?= te('My parking insights') ?></a></p>
 
 <script src="assets/js/parking-favourites.js" defer></script>
 <?php foot(vehicleState: $vehicleState); ?>

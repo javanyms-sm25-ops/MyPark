@@ -1,7 +1,7 @@
 <?php
-require_once __DIR__ . '/includes/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/includes/bootstrap.php';
 require_login();
-require_once __DIR__ . '/includes/parking-booking.php';
+require_once dirname(__DIR__, 2) . '/includes/parking-booking.php';
 
 if (me()['role'] !== 'user') {
     http_response_code(403);
@@ -12,10 +12,10 @@ header('Cache-Control: private, no-store');
 $bookingContext = ($_GET['from'] ?? '') === 'booking'
     ? ['from' => 'booking'] + parking_resume_fields($_GET) : [];
 $query = $bookingContext ? '?' . http_build_query($bookingContext) : '';
-$verificationPage = 'oku-verification.php' . $query;
-$profileUrl = 'profile.php' . $query . '#oku-parking-verification';
+$verificationPage = 'pages/account/oku-verification.php' . $query;
+$profileUrl = 'pages/account/profile.php' . $query . '#oku-parking-verification';
 $parkingUrl = $bookingContext
-    ? 'parking-details.php?' . http_build_query(parking_resume_fields($bookingContext)) : 'dashboard.php#locations';
+    ? 'pages/parking/parking-details.php?' . http_build_query(parking_resume_fields($bookingContext)) : 'pages/parking/dashboard.php#locations';
 $okuError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (($_POST['oku_action'] ?? '') !== 'submit') throw new RuntimeException('Unknown OKU operation.', 400);
         oku_submit(me(), $_FILES['oku_proof'] ?? []);
         flash('OKU proof submitted for review.');
-        header('Location: ' . $verificationPage, true, 303);
+        header('Location: ' . mypark_page_url($verificationPage), true, 303);
         exit;
     } catch (RuntimeException $error) {
         $okuError = $error->getMessage();

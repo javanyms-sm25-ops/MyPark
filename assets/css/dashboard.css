@@ -152,6 +152,41 @@
   outline-offset: 2px;
 }
 
+@media screen {
+  [data-theme="dark"] .ops-overview-page {
+    --overview-surface: #0f1728;
+    --glass-header: #162941;
+    background: var(--overview-surface);
+  }
+
+  [data-theme="dark"] .ops-overview-page .management-header .site-nav .management-nav__link.nav-active {
+    background-color: #275c8e;
+    color: #fff;
+  }
+  [data-theme="dark"] .ops-overview-page .management-header .notification-trigger { color: #fff; }
+
+  [data-theme="dark"] .ops-overview-page .ops-overview-heading { background: var(--overview-surface); }
+  [data-theme="dark"] .ops-overview-page :is(.ops-overview-role, .ops-clock__time) { color: var(--muted-text); }
+
+  [data-theme="dark"] .ops-overview-page .ops-attention:has([data-attention-empty]:not([hidden])) {
+    border-color: #267042;
+    background: #154125;
+  }
+  [data-theme="dark"] .ops-overview-page .ops-attention-empty { color: #e5f2e9; }
+  [data-theme="dark"] .ops-overview-page .ops-attention-empty span {
+    background-color: #205237;
+    color: #fff;
+  }
+
+  [data-theme="dark"] .ops-overview-page .ops-overview-stats .card {
+    border-color: #4c6f90;
+    background: #162e49;
+  }
+  [data-theme="dark"] .ops-overview-page .ops-overview-stats .ops-stat-link:hover { background: #1c3958; }
+  [data-theme="dark"] .ops-overview-page .ops-overview-stats small { color: #dce5f2; }
+  [data-theme="dark"] .ops-overview-page .ops-overview-stats b { color: #fff; }
+}
+
 @media (max-width: 760px) {
   .ops-clock {
     justify-items: start;
@@ -364,6 +399,46 @@
 .ops-empty strong { display: block; margin-bottom: 12px; font-weight: 500; }
 .ops-table-footer { padding: 14px 20px; min-height: 64px; }
 .ops-result-count { margin: 0; font-size: 12px; }
+
+@media screen {
+  [data-theme="dark"] body:has(#reservation-management) {
+    --background: #191c21;
+    --glass-page-glow: rgb(53 66 80 / 12%);
+  }
+
+  [data-theme="dark"] #reservation-management {
+    --card: #1e2228;
+    --border: #59636d;
+    --glass-panel: #191c21;
+    --glass-rim: #515a64;
+    --glass-control: #262c33;
+    --glass-control-hover: #343f49;
+    --glass-field-border: #687480;
+    --light-blue: #2b3540;
+    --muted-text: #c1c8d1;
+  }
+
+  [data-theme="dark"] #reservation-management .ops-toolbar :is(input, select) { background-color: #1c2025; }
+  [data-theme="dark"] #reservation-management .ops-table th {
+    background-color: #2a3540;
+    color: var(--text);
+  }
+
+  [data-theme="dark"] #reservation-management .ops-export-button {
+    background-color: #191e25;
+    border-color: #a6b9ce;
+    color: var(--text);
+  }
+  [data-theme="dark"] #reservation-management .ops-export-button:hover { background-color: var(--glass-control-hover); }
+
+  [data-theme="dark"] #reservation-management .pagination__item[aria-current="page"] {
+    background-color: #2e70bf;
+    border-color: #2e70bf;
+    color: #fff;
+  }
+  [data-theme="dark"] #reservation-management .ops-table-footer .table-page-size select { color: var(--text); }
+}
+
 .ops-dialog { width: min(540px, calc(100% - 32px)); max-height: calc(100dvh - 48px); overflow: auto; padding: 24px; border: 1px solid var(--glass-field-border); border-radius: 18px; background: var(--glass-panel); color: var(--text); box-shadow: var(--shadow-hover); }
 .ops-dialog::backdrop { background: rgb(17 34 55 / 40%); }
 .ops-dialog h2 { margin: 0 0 18px; font-size: 20px; color: var(--text); }
@@ -526,6 +601,82 @@
 .operations-page .ops-location-list .ops-table { min-width: 580px; }
 .ops-location-list .ops-table td { overflow-wrap: anywhere; white-space: normal; }
 .ops-location-list .ops-table :is(th, td):nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media screen {
+  [data-theme="dark"] :is(body.parking-location-editor, body:has(.ops-location-list)) {
+    --background: #131a25;
+    --glass-page-glow: rgb(34 48 68 / 20%);
+    --glass-header: #151d29;
+    --location-action: #1763c7;
+    --location-action-hover: #1455ab;
+  }
+
+  [data-theme="dark"] body:has(.ops-location-list) .management-nav__group:has(a[href="admin/parking-locations.php"][aria-current]) > .management-nav__trigger {
+    background-color: #1957ad;
+    color: #fff;
+    box-shadow: inset 0 -2px var(--location-action);
+  }
+
+  [data-theme="dark"] .ops-location-list {
+    --card: #151d2a;
+    --border: #687688;
+    --glass-panel: #141c28;
+    --glass-rim: #465063;
+    --glass-control: #1e2938;
+    --glass-control-hover: #2d3c50;
+    --glass-field-border: #78869a;
+    --light-blue: #202c3d;
+    --navy: #78bdff;
+  }
+
+  [data-theme="dark"] .ops-location-list .ajax-table-tools { background-color: #1b293c; }
+  [data-theme="dark"] .ops-location-list .ops-table th { color: var(--text); }
+  [data-theme="dark"] .ops-location-list :is(.ops-panel-heading .btn, .ajax-table-tools .btn[type="submit"]) {
+    background-color: var(--location-action);
+    border-color: var(--location-action);
+    color: #fff;
+  }
+  [data-theme="dark"] .ops-location-list :is(.ops-panel-heading .btn, .ajax-table-tools .btn[type="submit"]):hover {
+    background-color: var(--location-action-hover);
+    border-color: var(--location-action-hover);
+  }
+
+  [data-theme="dark"] .parking-location-editor .ops-location-form {
+    --card: #17212f;
+    --border: #6e7c90;
+    --glass-panel: #131b28;
+    --glass-rim: #465063;
+    --glass-field-border: #79879b;
+    --glass-control: #17212f;
+    --glass-control-hover: #253347;
+    --light-blue: #223248;
+    --navy: #78bdff;
+    --muted-text: #c4cedd;
+  }
+
+  [data-theme="dark"] .parking-location-editor .ops-location-heading .btn-secondary { color: #78bdff; }
+  [data-theme="dark"] .parking-location-editor .ops-location-submit .btn-secondary { color: var(--text); }
+
+  [data-theme="dark"] .parking-location-editor .ops-location-photo .profile-photo-action {
+    background-color: #e1e6ee;
+    border-color: #e1e6ee;
+    color: #131b28;
+  }
+
+  [data-theme="dark"] .parking-location-editor .ops-location-photo .profile-photo-action:hover {
+    background-color: #f2f5fa;
+  }
+
+  [data-theme="dark"] .parking-location-editor .ops-location-submit button[type="submit"] {
+    background-color: var(--location-action);
+    color: #fff;
+  }
+
+  [data-theme="dark"] .parking-location-editor .ops-location-submit button[type="submit"]:enabled:hover {
+    background-color: var(--location-action-hover);
+  }
+}
+
 .ops-location-identity {
   display: grid;
   grid-template-columns: 56px minmax(min-content, 1fr);

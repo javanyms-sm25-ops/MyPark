@@ -76,6 +76,33 @@
 .rewards-change[data-change="credit"] { color: var(--green); }
 .rewards-metrics dd, .rewards-bars strong, .rewards-table td { font-variant-numeric: tabular-nums; }
 
+[data-theme="dark"] #reward-rankings {
+  --card: #101c2e;
+  --border: #405675;
+  --glass-panel: linear-gradient(155deg, #192b45, #121e31 70%);
+  --glass-rim: var(--border);
+  --glass-control: #1a2c45;
+  --glass-control-hover: #253d5d;
+  --glass-field-border: #597597;
+  --light-blue: #233b5c;
+}
+
+[data-theme="dark"] #reward-rankings .rewards-table thead th { color: var(--text); }
+[data-theme="dark"] #reward-rankings .rewards-table tbody th[scope="row"] {
+  background-color: transparent;
+  color: var(--text);
+}
+
+[data-theme="dark"] #reward-rankings .ajax-table-tools button[type="submit"].btn {
+  border-color: #568ce0;
+  background-color: #265fb5;
+  color: #fff;
+}
+
+[data-theme="dark"] #reward-rankings .ajax-table-tools button[type="submit"].btn:hover {
+  background-color: #1e509d;
+}
+
 @media (max-width: 660px) {
   .rewards-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rewards-table-wrap { overscroll-behavior-inline: contain; }

@@ -1,11 +1,12 @@
 <?php
+require_once __DIR__ . '/page-paths.php';
 
 function send_registration_link(string $recipient, string $token): void {
     send_account_email($recipient, $token, 'Verify your email address', 'Confirm that {email} is your email address to finish setting up your MyPark Sabah account.', 'pages/register.php');
 }
 
 function send_email_change_link(string $recipient, string $token): void {
-    send_account_email($recipient, $token, 'Verify your new email address', 'Confirm that {email} is the new email address for your MyPark Sabah account.', 'pages/change-email.php');
+    send_account_email($recipient, $token, 'Verify your new email address', 'Confirm that {email} is the new email address for your MyPark Sabah account.', 'pages/account/change-email.php');
 }
 
 function send_password_reset_code(string $recipient, string $code): void {
@@ -22,12 +23,7 @@ function account_verification_url(array $config, string $token, string $page): s
             throw new RuntimeException('Email verification is temporarily unavailable. Please try again later.', 503);
         }
         $scheme = !empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off' ? 'https' : 'http';
-        $prefix = trim(dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/pages/register.php')), '/\\');
-        $appUrl = $scheme . '://' . $host;
-        if ($prefix !== '') {
-            $segments = array_map(static fn(string $part): string => rawurlencode(rawurldecode($part)), explode('/', $prefix));
-            $appUrl .= '/' . implode('/', $segments);
-        }
+        $appUrl = $scheme . '://' . $host . mypark_site_base();
     } else {
         $url = parse_url($appUrl);
         if (!filter_var($appUrl, FILTER_VALIDATE_URL)

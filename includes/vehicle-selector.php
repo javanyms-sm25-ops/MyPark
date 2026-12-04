@@ -14,7 +14,7 @@ $selectedVehicle = $vehicleState['vehicles'][$selectedVehicleId ?? ''] ?? null;
   </div>
   <div class="selected-vehicle__controls">
     <?php if ($vehicleState['vehicles']): ?>
-      <form method="post" action="dashboard.php#selected-vehicle" id="vehicle-selection-form" data-endpoint="api/vehicles.php">
+      <form method="post" action="pages/parking/dashboard.php#selected-vehicle" id="vehicle-selection-form" data-endpoint="api/vehicles.php">
         <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
         <input type="hidden" name="action" value="select_vehicle">
         <label for="parking-vehicle-selector"><?= te('Switch vehicle') ?></label>
@@ -31,8 +31,8 @@ $selectedVehicle = $vehicleState['vehicles'][$selectedVehicleId ?? ''] ?? null;
       </form>
     <?php endif; ?>
     <div class="parking-actions">
-      <a class="btn" href="profile.php?from=parking&amp;vehicle_edit=new#vehicle-editor"><?= te($selectedVehicle ? 'Add vehicle' : 'Add your vehicle to start parking') ?></a>
-      <a class="btn btn-secondary vehicle-secondary-link" href="profile.php#my-vehicles"><?= te('Manage vehicles') ?></a>
+      <a class="btn" href="pages/account/profile.php?from=parking&amp;vehicle_edit=new#vehicle-editor"><?= te($selectedVehicle ? 'Add vehicle' : 'Add your vehicle to start parking') ?></a>
+      <a class="btn btn-secondary vehicle-secondary-link" href="pages/account/profile.php#my-vehicles"><?= te('Manage vehicles') ?></a>
     </div>
   </div>
   <p class="selected-vehicle__feedback hint" id="vehicle-selection-status" role="status" aria-live="polite"></p>

@@ -1,16 +1,16 @@
 <?php
 require_once __DIR__ . '/customer-onboarding.php';
 $onboarding = customer_onboarding_state();
-$onboardingPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
+$onboardingPage = mypark_current_page();
 $guideManual = ($_GET['guide'] ?? '') === '1';
-$guideOpen = $onboardingPage === 'dashboard.php' && $_SERVER['REQUEST_METHOD'] === 'GET'
+$guideOpen = $onboardingPage === 'pages/parking/dashboard.php' && $_SERVER['REQUEST_METHOD'] === 'GET'
     && !isset($_GET['tour']) && !isset($_GET['cancel_session'])
     && ($guideManual || (!empty($onboarding['new_customer']) && ($onboarding['status'] ?? '') === 'pending'));
 $stepKey = ($onboarding['status'] ?? '') === 'completed' ? 'replay_step' : 'step';
 $guideStep = max(1, min(CUSTOMER_ONBOARDING_STEPS, (int)($onboarding[$stepKey] ?? 1)));
 $tourStops = isset($_GET['tour']) ? customer_tour_stops() : [];
 $tourStop = customer_tour_step($tourStops);
-if (!$guideOpen && !$tourStop && ($onboardingPage !== 'dashboard.php' || empty($onboarding['new_customer']))) return;
+if (!$guideOpen && !$tourStop && ($onboardingPage !== 'pages/parking/dashboard.php' || empty($onboarding['new_customer']))) return;
 ?>
 <div data-onboarding-config data-csrf="<?= e(csrf()) ?>" data-endpoint="api/customer-onboarding.php"
      data-step-text="<?= te('Step {step} of {total}') ?>"></div>
@@ -42,7 +42,7 @@ if (!$guideOpen && !$tourStop && ($onboardingPage !== 'dashboard.php' || empty($
             <p><?= te('You already have a saved vehicle. You can choose it when you book or add another plate in My vehicles.') ?></p>
           <?php else: ?>
             <p><?= te('Save one or more number plates in your profile. At checkout, choose the vehicle you will park.') ?></p>
-            <a class="btn btn-secondary" href="profile.php?vehicle_edit=new#vehicle-editor" data-guide-vehicle><?= te('Add vehicle') ?></a>
+            <a class="btn btn-secondary" href="pages/account/profile.php?vehicle_edit=new#vehicle-editor" data-guide-vehicle><?= te('Add vehicle') ?></a>
           <?php endif; ?>
         </section>
         <section data-guide-step="3" hidden>
@@ -61,8 +61,8 @@ if (!$guideOpen && !$tourStop && ($onboardingPage !== 'dashboard.php' || empty($
         <section data-guide-step="5" hidden>
           <h2 tabindex="-1" id="guide-title-5"><?= te('Ready to park') ?></h2>
           <p><?= te('Choose a location to get started. If you need an accessible bay, you can apply for OKU parking verification from My Profile.') ?></p>
-          <a class="btn btn-secondary" href="profile.php#my-vehicles" data-guide-finish><?= te('Manage my vehicles') ?></a>
-          <a class="btn btn-secondary" href="dashboard.php" data-guide-finish><?= te('Explore my dashboard') ?></a>
+          <a class="btn btn-secondary" href="pages/account/profile.php#my-vehicles" data-guide-finish><?= te('Manage my vehicles') ?></a>
+          <a class="btn btn-secondary" href="pages/parking/dashboard.php" data-guide-finish><?= te('Explore my dashboard') ?></a>
         </section>
       </div>
       <p data-onboarding-error role="alert" hidden><?= te('We couldn’t save your progress. Try again.') ?></p>

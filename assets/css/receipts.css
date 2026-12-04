@@ -355,7 +355,7 @@
     --light-blue: #273752;
   }
 
-  [data-theme="dark"] body:has(.receipts-page) .driver-nav__entry[href="receipts.php"][aria-current] {
+  [data-theme="dark"] body:has(.receipts-page) .driver-nav__entry[href="pages/payments/receipts.php"][aria-current] {
     background-color: #20468a;
     color: #fff;
   }

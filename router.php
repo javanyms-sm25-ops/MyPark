@@ -1,5 +1,6 @@
 <?php
 // Run from the project directory: php -S localhost:8000 router.php
+require __DIR__ . '/includes/page-paths.php';
 $path = rawurldecode(explode('?', $_SERVER['REQUEST_URI'] ?? '/', 2)[0]);
 if (preg_match('~(?:^|/)(?:config|includes|storage)(?:/|$)|(?:^|/)\.|[\\\\\x00-\x1f]~i', $path)) {
     http_response_code(403);
@@ -9,6 +10,8 @@ if (preg_match('~(?:^|/)(?:config|includes|storage)(?:/|$)|(?:^|/)\.|[\\\\\x00-\
 $page = match ($path) {
     '/' => 'index.php',
     '/admin/' => 'admin/index.php',
+    '/staff', '/staff/' => 'staff/index.php',
+    '/superadmin', '/superadmin/' => 'superadmin/index.php',
     '/api/operations.php' => 'api/dashboard.php',
     default => ltrim($path, '/'),
 };
@@ -22,17 +25,20 @@ if ($path === '/admin') {
     exit;
 }
 $pages = [
-    'index.php', 'pages/login.php', 'logout.php', 'pages/register.php', 'pages/change-email.php', 'pages/change-password.php', 'forgot.php',
-    'dashboard.php', 'find_parking.php', 'parking-details.php', 'parking.php', 'history.php', 'parking-insights.php', 'profile.php', 'oku-verification.php', 'support.php', 'ticket.php', 'notifications.php',
-    'wallet.php', 'checkout.php', 'compound.php', 'receipts.php', 'staff.php', 'admin/index.php', 'admin/dashboard.php', 'admin/attendance.php', 'api/availability.php',
+    ...array_values(MYPARK_MOVED_PAGES),
+    'index.php', 'pages/login.php', 'pages/register.php',
+    'admin/index.php', 'admin/dashboard.php', 'admin/attendance.php', 'api/availability.php',
+    'staff/index.php', 'superadmin/index.php', 'superadmin/dashboard.php', 'superadmin/support-inbox.php', 'superadmin/business.php',
     'api/export.php', 'api/dashboard.php', 'api/staff.php', 'api/oku-proof.php', 'api/paypal.php', 'api/vehicles.php', 'api/notifications.php',
-    'staff-attendance.php', 'staff-fine-payment.php', 'admin/employee-attendance.php', 'admin/parking-locations.php', 'admin/add-parking-location.php',
-    'admin/reservations.php', 'admin/accounts.php', 'admin/rewards.php', 'admin/business.php', 'parking-pass.php', 'admin/parking-passes.php',
+    'admin/employee-attendance.php', 'admin/parking-locations.php', 'admin/add-parking-location.php',
+    'admin/reservations.php', 'admin/accounts.php', 'admin/rewards.php', 'admin/business.php', 'admin/parking-passes.php',
     'api/customer-onboarding.php', 'api/attendance-photo.php', 'api/maintenance-photo.php', 'api/fine-photo.php', 'api/parking-location-photo.php',
-    'parking-monitor.php', 'api/parking-spaces.php', 'api/parking-layout-image.php',
+    'api/parking-spaces.php', 'api/parking-layout-image.php', 'admin/support-inbox.php',
 ];
+$requestedPage = $page;
+$page = MYPARK_MOVED_PAGES[$page] ?? $page;
 if (in_array($page, $pages, true)) {
-    $_SERVER['SCRIPT_NAME'] = '/' . $page;
+    $_SERVER['SCRIPT_NAME'] = '/' . $requestedPage;
     $_SERVER['SCRIPT_FILENAME'] = __DIR__ . '/' . $page;
     require $_SERVER['SCRIPT_FILENAME'];
     return;

@@ -32,6 +32,9 @@ function parking_notification_items(array $account): array {
     if ($account['role'] !== 'user') {
         $items = array_filter($items, static fn(array $notice): bool => $notice['type'] !== 'zone');
     }
+    if (!in_array($account['role'], ['admin', 'superadmin'], true)) {
+        $items = array_filter($items, static fn(array $notice): bool => $notice['type'] !== 'support_feedback');
+    }
     return array_reverse($items, true);
 }
 
@@ -79,11 +82,13 @@ function parking_notice_title(array $notice): string {
         'cancelled' => 'Parking cancelled',
         'zone' => 'Paid parking nearby',
         'payment' => 'Payment successful',
+        'support_feedback' => $notice['support_kind'] === 'review' ? 'New customer review' : 'New support message',
     });
 }
 
 function parking_notice_message(array $notice): string {
     return match ($notice['type']) {
+        'support_feedback' => t('A member submitted feedback. Open Support inbox to read it.'),
         'ending' => t('Parking for {plate} at {location} ends at {time} MYT.', [
             'plate' => $notice['plate'], 'location' => $notice['location'], 'time' => date('H:i', $notice['expires_at']),
         ]),
@@ -117,14 +122,15 @@ function parking_notice_list(array $items, bool $showLinks = false): string {
               <time datetime="<?= e(date(DATE_ATOM, $notice['created_at'])) ?>"><?= e(date('j M, H:i', $notice['created_at'])) ?> MYT</time>
             </div>
             <p><?= e(parking_notice_message($notice)) ?></p>
-            <?php if ($showLinks):
+            <?php if ($showLinks || $notice['type'] === 'support_feedback'):
                 [$url, $label] = match ($notice['type']) {
-                    'ending', 'cancelled' => ['receipts.php?type=parking#parking-sessions', 'View parking sessions'],
-                    'zone' => ['parking-details.php?lot_id=' . $notice['lot_id'], 'View parking details'],
+                    'support_feedback' => [(me()['role'] === 'superadmin' ? 'superadmin' : 'admin') . '/support-inbox.php', 'Open Support inbox'],
+                    'ending', 'cancelled' => ['pages/payments/receipts.php?type=parking#parking-sessions', 'View parking sessions'],
+                    'zone' => ['pages/parking/parking-details.php?lot_id=' . $notice['lot_id'], 'View parking details'],
                     'payment' => match (true) {
-                        isset($notice['location']) => ['receipts.php?type=parking', 'View parking receipts'],
-                        isset($notice['compound']) => ['receipts.php?type=compound', 'View compound receipts'],
-                        default => ['receipts.php?type=topup', 'View wallet top-up receipts'],
+                        isset($notice['location']) => ['pages/payments/receipts.php?type=parking', 'View parking receipts'],
+                        isset($notice['compound']) => ['pages/payments/receipts.php?type=compound', 'View compound receipts'],
+                        default => ['pages/payments/receipts.php?type=topup', 'View wallet top-up receipts'],
                     },
                 };
             ?>

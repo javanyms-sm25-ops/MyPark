@@ -1,5 +1,6 @@
 <?php
-require __DIR__ . '/includes/demo-session.php';
+require_once dirname(__DIR__, 2) . '/includes/page-paths.php';
+require dirname(__DIR__, 2) . '/includes/demo-session.php';
 start_mypark_session();
 
 // Signing out also works when MariaDB is offline.
@@ -12,5 +13,5 @@ unset(
 );
 session_regenerate_id(true);
 session_write_close();
-header('Location: pages/login.php');
+header('Location: ' . mypark_page_url('pages/login.php'));
 exit;

@@ -5,7 +5,7 @@
   <p class="attendance-notice" data-monthly-error role="alert" <?= $monthlyRequest && $error !== '' ? '' : 'hidden' ?>><?= $monthlyRequest ? te($error) : '' ?></p>
   <span class="validation-sr-only table-filter-status" data-monthly-status role="status"></span>
   <?php if ($staffView): ?>
-    <form method="get" action="staff-attendance.php#attendance-calendar" class="attendance-controls">
+    <form method="get" action="staff/attendance.php#attendance-calendar" class="attendance-controls">
       <input type="hidden" name="view" value="calendar">
       <div class="attendance-fields">
         <?php require __DIR__ . '/attendance-month-field.php'; ?>

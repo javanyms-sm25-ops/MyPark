@@ -2,9 +2,9 @@
   <summary><?= te('Smart parking recommendations') ?></summary>
   <p class="muted"><?= te('Compare availability and estimated fees for your vehicle and parking time.') ?></p>
   <?php if (!$smartVehicles): ?>
-    <a class="btn btn-secondary" href="profile.php?vehicle_edit=new#vehicle-editor"><?= te('Add vehicle') ?></a>
+    <a class="btn btn-secondary" href="pages/account/profile.php?vehicle_edit=new#vehicle-editor"><?= te('Add vehicle') ?></a>
   <?php else: ?>
-    <form method="post" action="find_parking.php#smart-comparison" class="smart-form" data-smart-form>
+    <form method="post" action="pages/parking/find_parking.php#smart-comparison" class="smart-form" data-smart-form>
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <input type="hidden" name="action" value="recommend">
       <input type="hidden" name="latitude">

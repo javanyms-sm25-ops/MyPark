@@ -1,10 +1,10 @@
 <?php
-require_once __DIR__ . '/includes/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/includes/bootstrap.php';
 require_customer_wallet();
 
-require_once __DIR__ . '/includes/parking-booking.php';
-require_once __DIR__ . '/includes/parking-topup.php';
-require_once __DIR__ . '/includes/receipt-data.php';
+require_once dirname(__DIR__, 2) . '/includes/parking-booking.php';
+require_once dirname(__DIR__, 2) . '/includes/parking-topup.php';
+require_once dirname(__DIR__, 2) . '/includes/receipt-data.php';
 
 $userId = me()['id'];
 $customer = me()['role'] === 'user';
@@ -72,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $added = change_saved_vehicle($userId, ['vehicle_action' => 'add'] + $_POST);
                 change_saved_vehicle($userId, ['vehicle_action' => 'select', 'vehicle_id' => $added['id']]);
                 flash($added['message']);
-                header('Location: parking-details.php?' . http_build_query($resume + ['vehicle_id' => $added['id']]), true, 303);
+                header('Location: ' . mypark_page_url('pages/parking/parking-details.php?' . http_build_query($resume + ['vehicle_id' => $added['id']])), true, 303);
                 exit;
             } catch (InvalidArgumentException | RuntimeException $error) {
                 $addVehicleError = $error->getMessage();
@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($customer) change_saved_vehicle($userId, ['vehicle_action' => 'select', 'vehicle_id' => $draft['vehicle_id']]);
                 $newReview = parking_create_review(me(), $draft, $checked['details']);
                 $_SESSION['parking_reviews'][$userId] = ['draft' => $draft, 'review' => $newReview];
-                header('Location: parking-details.php?step=review#parkingReview', true, 303);
+                header('Location: ' . mypark_page_url('pages/parking/parking-details.php?step=review#parkingReview'), true, 303);
                 exit;
             }
         } elseif ($action === 'top_up_parking') {
@@ -113,8 +113,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $wallet = wallet();
                 $returnTo = parking_wallet_shortfall($checked['details']['fee'], $wallet['balance']) > 0
                     ? parking_topup_wallet_url($pending['topup'])
-                    : 'parking-details.php?step=review#parkingReview';
-                header('Location: ' . $returnTo, true, 303);
+                    : 'pages/parking/parking-details.php?step=review#parkingReview';
+                header('Location: ' . mypark_page_url($returnTo), true, 303);
                 exit;
             }
         } elseif ($action === 'start_parking' || $action === 'edit_parking') {
@@ -133,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } elseif ($action === 'edit_parking') {
                     parking_release_review($confirmation, $userId);
                     $_SESSION['parking_reviews'][$userId] = ['draft' => $draft];
-                    header('Location: parking-details.php?step=edit#bookingPanel', true, 303);
+                    header('Location: ' . mypark_page_url('pages/parking/parking-details.php?step=edit#bookingPanel'), true, 303);
                     exit;
                 } elseif (($_POST['payment_method'] ?? '') !== 'wallet') {
                     http_response_code(409);
@@ -156,7 +156,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     $bookingId = start_parking(me(), $details + $confirmation, is_string($pin) ? $pin : '');
                                     if ($details['scheduled']) flash('Parking reservation confirmed. Your e-ticket is ready.');
                                     elseif ($details['fee'] <= 0) flash('Parking session created. Your e-ticket is ready.');
-                                    header('Location: ticket.php?id=' . $bookingId, true, 303);
+                                    header('Location: ' . mypark_page_url('pages/support/ticket.php?id=' . $bookingId), true, 303);
                                     exit;
                                 } catch (WalletPinException $error) {
                                     // Keep this review available for a PIN retry without starting a session.
@@ -168,7 +168,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 } catch (RuntimeException $error) {
                                     if ($error->getMessage() === PARKING_WALLET_INSUFFICIENT) {
                                         $_SESSION['parking_reviews'][$userId] = $pending;
-                                        header('Location: parking-details.php?step=review#parkingReview', true, 303);
+                                        header('Location: ' . mypark_page_url('pages/parking/parking-details.php?step=review#parkingReview'), true, 303);
                                         exit;
                                     }
                                     $bookingError = $error->getMessage();
@@ -206,7 +206,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $saved['review'] = parking_create_review(me(), $draft, $checked['details']);
                 $saved['draft'] = $draft;
                 $_SESSION['parking_reviews'][$userId] = $saved;
-                header('Location: parking-details.php?step=review#parkingReview', true, 303);
+                header('Location: ' . mypark_page_url('pages/parking/parking-details.php?step=review#parkingReview'), true, 303);
                 exit;
             } catch (InvalidArgumentException | RuntimeException $error) {
                 http_response_code(409);
@@ -246,6 +246,6 @@ $lots = active_parking_locations();
 head('Parking details');
 ?>
 
-<?php require __DIR__ . '/includes/booking-panel.php'; ?>
+<?php require dirname(__DIR__, 2) . '/includes/booking-panel.php'; ?>
 
 <?php foot(); ?>

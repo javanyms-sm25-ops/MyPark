@@ -1,8 +1,8 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
-require_once __DIR__ . '/includes/receipt-data.php';
-require_once __DIR__ . '/includes/staff-data.php';
-require_once __DIR__ . '/includes/wallet-pin.php';
+require dirname(__DIR__, 2) . '/includes/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/includes/receipt-data.php';
+require_once dirname(__DIR__, 2) . '/includes/staff-data.php';
+require_once dirname(__DIR__, 2) . '/includes/wallet-pin.php';
 require_login();
 
 $actor = me();
@@ -20,7 +20,7 @@ if ($isPaymentRequest) {
 }
 staff_store();
 if (!$canPay) {
-    require __DIR__ . '/includes/admin-compounds.php';
+    require dirname(__DIR__, 2) . '/includes/admin-compounds.php';
     exit;
 }
 $pageFragment = !$isPaymentRequest && ($_SERVER['HTTP_X_MYPARK_PAGE'] ?? '') === 'compound';
@@ -97,7 +97,7 @@ if ($isPaymentRequest) {
                 'reference' => $paid['payment_reference'],
             ],
         ]);
-        header('Location: compound.php?q=' . rawurlencode($query), true, 303);
+        header('Location: ' . mypark_page_url('pages/payments/compound.php?q=' . rawurlencode($query)), true, 303);
         exit;
     }
     http_response_code($paymentStatus);
@@ -124,14 +124,14 @@ if (!$isPaymentRequest && $canPay && ($payment['user_id'] ?? null) === $actor['i
     if ($paidReceipt) $paymentMessage = flash()['message'];
 }
 
-$lookupUrl = 'compound.php?q=' . rawurlencode($query);
+$lookupUrl = 'pages/payments/compound.php?q=' . rawurlencode($query);
 $walletPinUrl = wallet_pin_settings_url(['return' => 'compound', 'q' => $query]);
 if ($pageFragment) header('X-MyPark-Page: compound');
 else head($title);
 ?>
 <?php if (!$pageFragment): ?>
-<link rel="stylesheet" href="assets/css/compound.css">
-<?php require __DIR__ . '/includes/page-navigation-status.php'; ?>
+<link rel="stylesheet" href="assets/css/compound.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/compound.css') ?>">
+<?php require dirname(__DIR__, 2) . '/includes/page-navigation-status.php'; ?>
 <?php endif; ?>
 <div class="compound-page" data-ajax-page="compound">
   <?php if ($paidReceipt): ?>
@@ -143,7 +143,7 @@ else head($title);
   <section class="compound-hero" aria-labelledby="compound-title">
     <h1 id="compound-title"><?= te($title) ?></h1>
     <div class="card compound-search">
-      <form action="compound.php" method="get" id="compound-lookup" role="search">
+      <form action="pages/payments/compound.php" method="get" id="compound-lookup" role="search">
         <label for="compound-query"><?= te('Compound number or vehicle plate') ?></label>
         <div class="compound-search-row">
           <input id="compound-query" name="q" value="<?= e($query) ?>" maxlength="24" placeholder="F-000001 or SAB 1234" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
@@ -162,8 +162,8 @@ else head($title);
   <?php if ($canPay): ?>
     <div class="compound-wallet">
       <span><?= te('Wallet balance') ?> <strong><?= staff_money($balanceCents) ?></strong></span>
-      <a class="btn btn-secondary" href="wallet.php"><?= te('Top up wallet') ?></a>
-      <a class="btn btn-secondary" href="receipts.php?type=compound"><?= te('View compound receipts') ?></a>
+      <a class="btn btn-secondary" href="pages/payments/wallet.php"><?= te('Top up wallet') ?></a>
+      <a class="btn btn-secondary" href="pages/payments/receipts.php?type=compound"><?= te('View compound receipts') ?></a>
     </div>
   <?php endif; ?>
   <?php if ($error): ?><p class="error" role="alert"><?= te($error) ?></p><?php endif; ?>
@@ -205,7 +205,7 @@ else head($title);
                 <button type="submit" aria-haspopup="dialog"><?= te('Pay {amount} with wallet', ['amount' => staff_money($fine['amount_cents'])]) ?></button>
               </form>
             <?php elseif ($fine['status'] === 'paid' && $receiptId !== null): ?>
-              <a class="btn" href="receipts.php?type=compound&amp;id=<?= e($receiptId) ?>"><?= te('View receipt') ?><span class="validation-sr-only"> <?= e($fine['code']) ?></span></a>
+              <a class="btn" href="pages/payments/receipts.php?type=compound&amp;id=<?= e($receiptId) ?>"><?= te('View receipt') ?><span class="validation-sr-only"> <?= e($fine['code']) ?></span></a>
             <?php endif; ?>
           </article>
         <?php endforeach; ?>
@@ -238,6 +238,6 @@ else head($title);
   <video muted playsinline aria-label="Barcode camera preview"></video>
   <form method="dialog"><button type="submit"><?= te('Close camera') ?></button></form>
 </dialog>
-<script src="assets/js/compound.js?v=<?= filemtime(__DIR__ . '/assets/js/compound.js') ?>" defer></script>
-<script src="assets/js/page-navigation.js?v=<?= filemtime(__DIR__ . '/assets/js/page-navigation.js') ?>" defer></script>
+<script src="assets/js/compound.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/compound.js') ?>" defer></script>
+<script src="assets/js/page-navigation.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/page-navigation.js') ?>" defer></script>
 <?php foot(); ?>

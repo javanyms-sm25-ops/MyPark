@@ -5,7 +5,7 @@ require_once dirname(__DIR__) . '/includes/attendance-shift-planner.php';
 require_once dirname(__DIR__) . '/includes/attendance-report.php';
 require_once dirname(__DIR__) . '/includes/attendance-report-view.php';
 
-require_login('../pages/login.php');
+require_login();
 $actor = me();
 if (!in_array($actor['role'], ['admin', 'superadmin'], true)) {
     http_response_code(403);

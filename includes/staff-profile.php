@@ -36,8 +36,8 @@ try {
   <section class="card" aria-labelledby="profile-security-title">
     <h2 id="profile-security-title"><?= te('Account security') ?></h2>
     <dl class="profile-info"><div><dt><?= te('Email') ?></dt><dd><?= e($profile['email']) ?></dd></div></dl>
-    <a class="profile-account-link" href="pages/change-email.php"><?= te('Change email address') ?> <span aria-hidden="true">→</span></a>
-    <a class="profile-account-link" href="pages/change-password.php"><?= te('Change password') ?> <span aria-hidden="true">→</span></a>
+    <a class="profile-account-link" href="pages/account/change-email.php"><?= te('Change email address') ?> <span aria-hidden="true">→</span></a>
+    <a class="profile-account-link" href="pages/account/change-password.php"><?= te('Change password') ?> <span aria-hidden="true">→</span></a>
   </section>
   <section class="card" aria-labelledby="profile-preferences-title">
     <h2 id="profile-preferences-title"><?= te('Preferences') ?></h2>

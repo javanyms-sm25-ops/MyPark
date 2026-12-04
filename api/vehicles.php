@@ -7,7 +7,7 @@ header('Cache-Control: private, no-store');
 
 try {
     if (!me()) throw new RuntimeException('Please sign in again.', 401);
-    require_login('../pages/login.php');
+    require_login();
     if (me()['role'] !== 'user') throw new RuntimeException('You can only manage your own saved vehicles.', 403);
     $message = '';
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {

@@ -18,7 +18,7 @@ if (!business_available()) $rules['enabled']=0; ?>
 <h3><?= te($legacy?'Original wallet rewards':'Parking rewards') ?> · <?= e(business_money($pool['credit'])) ?></h3>
 <p><?= e($pool['balance'].' / '.$pool['threshold']) ?> <?= te('points') ?> · <?= te($legacy?'Wallet credit':'Parking credit') ?></p>
 <progress aria-label="<?= te('Progress towards your next reward') ?>" max="<?= $pool['threshold'] ?>" value="<?= max(0,min($pool['balance'],$pool['threshold'])) ?>"></progress>
-<?php if (min($reward['available'],$pool['balance']) >= $pool['threshold']): ?><form method="post" action="wallet.php#rewards" data-submit-once><input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="action" value="redeem_reward"><input type="hidden" name="points_redeemed" value="<?= $reward['redeemed'] ?>"><input type="hidden" name="pool" value="<?= e($key) ?>"><button><?= te('Redeem reward') ?></button></form><?php endif; ?>
+<?php if (min($reward['available'],$pool['balance']) >= $pool['threshold']): ?><form method="post" action="pages/payments/wallet.php#rewards" data-submit-once><input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="action" value="redeem_reward"><input type="hidden" name="points_redeemed" value="<?= $reward['redeemed'] ?>"><input type="hidden" name="pool" value="<?= e($key) ?>"><button><?= te('Redeem reward') ?></button></form><?php endif; ?>
 </article>
 <?php endforeach; ?>
 </div>
@@ -34,4 +34,4 @@ if (!business_available()) $rules['enabled']=0; ?>
 <?php $campaigns=business_campaigns(time()); if ($campaigns): ?><h3><?= te('Active promotions') ?></h3><?php foreach ($campaigns as $r): $c=$r['new_value']; ?><p><strong><?= e($c['name']) ?></strong> · <?= e($c['description']) ?> · <?= e($c['from_time'].'–'.$c['until_time']) ?> MYT</p><?php endforeach; endif; ?>
 <?php $rewardPlan=parking_pass_plan();$offer=parking_pass_offer($rewardPlan,$userId,time());
 if ($rewardPlan['on_sale'] && $rewardPlan['days']===30 && business_recommendation($userId,$rewardPlan,time())>$offer['price_cents']): ?><p><?= te('A pass could cost less based on your last 30 days.') ?></p><?php endif; ?>
-<a href="parking-pass.php#pass-estimator"><?= te('Compare monthly pass savings') ?></a></section>
+<a href="pages/parking/parking-pass.php#pass-estimator"><?= te('Compare monthly pass savings') ?></a></section>

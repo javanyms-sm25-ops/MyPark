@@ -7,7 +7,7 @@ if (!me()) {
     http_response_code(401);
     exit('{}');
 }
-require_login('../pages/login.php');
+require_login();
 $account = me();
 if ($account['role'] === 'staff') {
     http_response_code(403);

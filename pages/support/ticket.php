@@ -1,5 +1,5 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
+require dirname(__DIR__, 2) . '/includes/bootstrap.php';
 require_login();
 
 $user = me();
@@ -20,7 +20,7 @@ $booking = MyParkData::$records['bookings'][$bookingKey];
 $receipt = null;
 $end = booking_expiry($booking);
 if ($booking['user_id'] === $user['id'] && $user['role'] !== 'staff') {
-    require_once __DIR__ . '/includes/receipt-data.php';
+    require_once dirname(__DIR__, 2) . '/includes/receipt-data.php';
     receipt_sync();
     $receipt = receipt_for_owner($user['id'], MyParkData::$records['bookings'][$bookingKey]['receipt_id'] ?? null);
 }

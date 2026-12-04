@@ -1,15 +1,16 @@
 <?php
 require_once __DIR__ . '/oku-verification.php';
 
-$overviewPath = 'admin/dashboard.php';
+$portal = $user['role'] === 'superadmin' ? 'superadmin' : 'admin';
+$overviewPath = mypark_portal_home($user['role']);
 $overviewSections = $overviewPath;
-if (str_ends_with($_SERVER['SCRIPT_NAME'] ?? '', '/' . $overviewPath) && $_GET) {
+if (in_array(mypark_current_page(), ['admin/dashboard.php', 'superadmin/dashboard.php'], true) && $_GET) {
     $overviewSections .= '?' . http_build_query($_GET);
 }
 
 $managementGroups = [
     'Parking' => [
-        'parking-monitor.php' => 'Live parking',
+        'admin/parking-monitor.php' => 'Live parking',
         'admin/parking-locations.php' => 'Parking locations',
         'admin/reservations.php' => 'Parking sessions',
     ],
@@ -20,7 +21,7 @@ $managementGroups = [
         'admin/attendance.php' => 'Leave requests',
     ],
     'Payments' => [
-        'compound.php' => 'Compounds',
+        'pages/payments/compound.php' => 'Compounds',
         'admin/parking-passes.php' => 'Parking passes',
     ],
     'Accounts & access' => [
@@ -29,7 +30,7 @@ $managementGroups = [
     ],
 ];
 if (business_capabilities($user)) {
-    $managementGroups['Payments']['admin/business.php'] = 'Pricing & rewards';
+    $managementGroups['Payments'][$portal . '/business.php'] = 'Pricing & rewards';
 }
 if ($user['role'] === 'superadmin') {
     $managementGroups['Payments'] = [$overviewSections . '#payment-summary' => 'Payment summary']
@@ -39,7 +40,7 @@ $currentAccount = MyParkData::$records['users'][$_SESSION['mypark_account_key'] 
 if ($currentAccount !== null && oku_can_review($currentAccount)) {
     $managementGroups['Accounts & access'][$overviewSections . '#oku-verification'] = 'OKU Verification';
 }
-$receiptCurrent = basename($_SERVER['SCRIPT_NAME'] ?? '') === 'receipts.php' ? ' aria-current="page"' : '';
+$currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
 ?>
 <div class="management-nav" data-management-pages>
   <a class="management-nav__link" href="<?= e($overviewPath) ?>"><?= te('Overview') ?></a>
@@ -54,11 +55,12 @@ $receiptCurrent = basename($_SERVER['SCRIPT_NAME'] ?? '') === 'receipts.php' ? '
     </details>
   <?php endforeach; ?>
   <details class="management-nav__group nav-overflow" name="management-sections">
-    <summary class="nav-overflow-trigger" aria-label="<?= te('Receipt') ?>">
+    <summary class="nav-overflow-trigger" aria-label="<?= te('More') ?>">
       <span class="nav-overflow-icon" aria-hidden="true"><span class="nav-overflow-icon__middle"></span></span>
     </summary>
     <div class="nav-overflow-links">
-      <a href="receipts.php"<?= $receiptCurrent ?>><?= te('Receipt') ?></a>
+      <a href="pages/payments/receipts.php"<?= $currentPage === 'receipts.php' ? ' aria-current="page"' : '' ?>><?= te('Receipt') ?></a>
+      <a href="<?= e($portal . '/support-inbox.php') ?>"<?= $currentPage === 'support-inbox.php' ? ' aria-current="page"' : '' ?>><?= te('Support inbox') ?></a>
     </div>
   </details>
 </div>

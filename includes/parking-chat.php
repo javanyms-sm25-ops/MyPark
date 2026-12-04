@@ -5,15 +5,15 @@ require_once __DIR__ . '/paypal-checkout.php';
 
 $chatMember = can_use_customer_wallet(me());
 $chatPages = [
-    'parkingGuide' => ['find_parking.php', 'Find parking'],
-    'rates' => ['find_parking.php', 'Find parking'],
-    'cancel' => ['dashboard.php', 'Parking'],
-    'wallet' => ['wallet.php', 'Wallet'],
-    'topup' => ['wallet.php#bookingTopup', 'Top up wallet'],
-    'receipts' => ['receipts.php', 'Receipts'],
-    'oku' => ['oku-verification.php', 'OKU Parking Verification'],
-    'payment' => ['wallet.php', 'Wallet'],
-    'pass' => ['parking-pass.php', 'Parking pass'],
+    'parkingGuide' => ['pages/parking/find_parking.php', 'Find parking'],
+    'rates' => ['pages/parking/find_parking.php', 'Find parking'],
+    'cancel' => ['pages/parking/dashboard.php', 'Parking'],
+    'wallet' => ['pages/payments/wallet.php', 'Wallet'],
+    'topup' => ['pages/payments/wallet.php#bookingTopup', 'Top up wallet'],
+    'receipts' => ['pages/payments/receipts.php', 'Receipts'],
+    'oku' => ['pages/account/oku-verification.php', 'OKU Parking Verification'],
+    'payment' => ['pages/payments/wallet.php', 'Wallet'],
+    'pass' => ['pages/parking/parking-pass.php', 'Parking pass'],
 ];
 $chatPass = parking_pass_plan();
 $chatExtraHelp = [
@@ -76,7 +76,7 @@ foreach (array_keys(MYPARK_LANGUAGES) as $chatLanguage) {
             $chatTopics[$chatIntent]['link'] = ['href' => $chatHref, 'label' => t($chatLabel, language: $chatLanguage)];
         }
     }
-    $chatTopics['help']['link'] = ['href' => 'support.php?view=faq', 'label' => t('FAQ', language: $chatLanguage)];
+    $chatTopics['help']['link'] = ['href' => 'pages/support/support.php?view=faq', 'label' => t('FAQ', language: $chatLanguage)];
     $chatRates = [];
     foreach (PARKING_BAY_TYPES as $chatBay => $chatName) {
         $chatPrices = [];

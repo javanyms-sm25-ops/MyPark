@@ -9,11 +9,12 @@ $isJson = defined('MYPARK_JSON_REQUEST') || ($_GET['format'] ?? '') === 'json';
 $okuReviewAction = in_array($_POST['action'] ?? '', ['oku_decide', 'oku_reviewer_access'], true);
 $okuCapacityAction = ($_POST['action'] ?? '') === 'set_oku_capacity';
 $leaveReviewAction = ($_POST['action'] ?? '') === 'leave_review';
+$overviewPath = (me()['role'] ?? '') === 'superadmin' ? 'superadmin/dashboard.php' : 'admin/dashboard.php';
 $redirect = match (true) {
-    $okuReviewAction => 'dashboard.php?oku_status=' . oku_queue_filter($_POST['oku_status'] ?? null) . '#oku-verification',
-    $okuCapacityAction => 'parking-locations.php',
-    $leaveReviewAction => 'attendance.php',
-    default => 'dashboard.php',
+    $okuReviewAction => $overviewPath . '?oku_status=' . oku_queue_filter($_POST['oku_status'] ?? null) . '#oku-verification',
+    $okuCapacityAction => 'admin/parking-locations.php',
+    $leaveReviewAction => 'admin/attendance.php',
+    default => $overviewPath,
 };
 try {
     $actor = ops_actor();
@@ -29,13 +30,13 @@ try {
         $message = ops_mutate($actor, $_POST);
         if ($isJson) ops_json(['message' => $message, 'data' => ops_snapshot($actor)]);
         flash($message);
-        header('Location: ' . $redirect, true, 303);
+        header('Location: ' . mypark_page_url($redirect), true, 303);
         exit;
     }
     // Keep older links from the dashboard's capacity alerts working.
     $legacyLocation = filter_var($_GET['reservation_location'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     if (!$isJson && $actor['role'] === 'superadmin' && $legacyLocation !== false) {
-        header('Location: reservations.php?' . http_build_query(['location' => $legacyLocation, 'status' => 'active']), true, 302);
+        header('Location: ' . mypark_page_url('admin/reservations.php?' . http_build_query(['location' => $legacyLocation, 'status' => 'active'])), true, 302);
         exit;
     }
     $snapshot = ops_snapshot($actor);
@@ -56,10 +57,10 @@ try {
         http_response_code($status);
         exit;
     }
-    if ($status === 401) { header('Location: ../pages/login.php'); exit; }
+    if ($status === 401) require_login();
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($status !== 403 || !($okuReviewAction || $leaveReviewAction))) {
         flash($okuReviewAction || $okuCapacityAction || $leaveReviewAction ? $error->getMessage() : 'Operation failed: ' . $error->getMessage());
-        header('Location: ' . $redirect, true, 303);
+        header('Location: ' . mypark_page_url($redirect), true, 303);
         exit;
     }
     http_response_code($status);
@@ -79,7 +80,7 @@ $statCards = [
     'reservations' => ['Parking sessions', 'admin/reservations.php'],
     'active' => ['Active sessions', 'admin/reservations.php?status=active'],
     'revenue' => ['Parking payments recorded', $isSuperAdmin
-        ? 'admin/dashboard.php' . ($paymentQuery === '' ? '' : '?' . $paymentQuery) . '#payment-summary'
+        ? $overviewPath . ($paymentQuery === '' ? '' : '?' . $paymentQuery) . '#payment-summary'
         : 'admin/reservations.php?payment=paid'],
 ];
 $mapsApiKey = $mapsId = '';

@@ -155,7 +155,7 @@ function smart_recommendations(array $actor, array $input, array $sites, array $
             'distance' => $point ? smart_distance($origin, $point) : null,
             'favourite' => $favourite, 'visits' => $visitCount, 'covered' => !empty($quote['parking_pass_id']),
             'preference' => 2 * (int)($preferred === $id) + (int)$favourite + min($visitCount, 10) / 10,
-            'url' => 'parking-details.php?' . http_build_query($fields + ['vehicle_id' => $vehicleId]),
+            'url' => 'pages/parking/parking-details.php?' . http_build_query($fields + ['vehicle_id' => $vehicleId]),
         ];
     }
     return smart_rank_locations($rows, business_value('recommendations'), $mode);
@@ -179,7 +179,7 @@ function smart_rebook(array $bookings, array $sites, array $vehicles, array $act
                 break;
             }
         }
-        return ['name' => $lot['name'], 'hours' => $hours, 'url' => 'parking-details.php?' . http_build_query($fields)];
+        return ['name' => $lot['name'], 'hours' => $hours, 'url' => 'pages/parking/parking-details.php?' . http_build_query($fields)];
     }
     return null;
 }

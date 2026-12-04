@@ -30,22 +30,22 @@ function customer_onboarding_guide_label(array $state): string {
 }
 
 function customer_tour_stops(): array {
-    $map = 'find_parking.php';
+    $map = 'pages/parking/find_parking.php';
     foreach (active_parking_locations() as $lot) {
         if (parking_spaces_layout($lot) !== null) {
-            $map = 'parking-details.php?step=details&lot_id=' . $lot['id'];
+            $map = 'pages/parking/parking-details.php?step=details&lot_id=' . $lot['id'];
             break;
         }
     }
     return [
-        1 => ['dashboard.php', '.driver-nav a[href="find_parking.php"], main a[href="find_parking.php"]',
+        1 => ['pages/parking/dashboard.php', '.driver-nav a[href="pages/parking/find_parking.php"], main a[href="pages/parking/find_parking.php"]',
             'Find parking', 'Search by location and check available bays before you choose where to park.'],
-        2 => ['profile.php', '#my-vehicles', 'My vehicles', 'Save your plates here. When you book, check that the selected plate matches the vehicle you are parking.'],
+        2 => ['pages/account/profile.php', '#my-vehicles', 'My vehicles', 'Save your plates here. When you book, check that the selected plate matches the vehicle you are parking.'],
         3 => [$map, '[data-parking-space-map][data-has-layout="true"]', 'Choose a parking bay',
             'At sites with a bay map, select a numbered space or use the bay list. Availability uses your chosen start time and duration.'],
-        4 => ['receipts.php?type=parking', '#parking-sessions', 'Parking sessions', 'See upcoming, active and past sessions here. Open a session to view its ticket or available actions.'],
-        5 => ['wallet.php', '#rewards', 'Wallet and rewards', 'Check your points here. Wallet activity shows your top-ups, payments and reward credits.'],
-        6 => ['profile.php', '#profile-details-title', 'My profile', 'Manage your account, vehicles and optional OKU verification from your profile.'],
+        4 => ['pages/payments/receipts.php?type=parking', '#parking-sessions', 'Parking sessions', 'See upcoming, active and past sessions here. Open a session to view its ticket or available actions.'],
+        5 => ['pages/payments/wallet.php', '#rewards', 'Wallet and rewards', 'Check your points here. Wallet activity shows your top-ups, payments and reward credits.'],
+        6 => ['pages/account/profile.php', '#profile-details-title', 'My profile', 'Manage your account, vehicles and optional OKU verification from your profile.'],
     ];
 }
 
@@ -56,7 +56,7 @@ function customer_tour_url(array $stops, int $step): string {
 
 function customer_tour_step(array $stops): int {
     $step = filter_var($_GET['tour'] ?? null, FILTER_VALIDATE_INT);
-    $page = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    $page = mypark_current_page();
     return isset($stops[$step]) && parse_url($stops[$step][0], PHP_URL_PATH) === $page ? $step : 0;
 }
 

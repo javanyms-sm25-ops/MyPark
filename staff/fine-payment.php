@@ -1,7 +1,7 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
-require_once __DIR__ . '/includes/staff-data.php';
-require_once __DIR__ . '/includes/receipt-data.php';
+require dirname(__DIR__) . '/includes/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/staff-data.php';
+require_once dirname(__DIR__) . '/includes/receipt-data.php';
 
 require_login();
 try {
@@ -25,9 +25,9 @@ if (is_string($code) && preg_match('/\AF-[0-9]{6,20}\z/', $code)) {
 if ($payment === null) http_response_code(404);
 head('Fine payment record');
 ?>
-<link rel="stylesheet" href="assets/css/receipts.css?v=<?= filemtime(__DIR__ . '/assets/css/receipts.css') ?>">
+<link rel="stylesheet" href="assets/css/receipts.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/receipts.css') ?>">
 <div class="receipts-page">
-  <a class="receipts-link receipt-back" href="staff.php?page=fines<?= $payment ? '&amp;q=' . e(rawurlencode($payment['code'])) : '' ?>"><?= te('Back to Fine Management') ?></a>
+  <a class="receipts-link receipt-back" href="staff/dashboard.php?page=fines<?= $payment ? '&amp;q=' . e(rawurlencode($payment['code'])) : '' ?>"><?= te('Back to Fine Management') ?></a>
   <?php if ($payment === null): ?>
     <section class="card">
       <h1><?= te('Fine payment record unavailable') ?></h1>

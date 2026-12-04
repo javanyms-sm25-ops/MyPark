@@ -1,7 +1,7 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
+require dirname(__DIR__, 2) . '/includes/bootstrap.php';
 require_customer_wallet();
-require_once __DIR__ . '/includes/parking-insights-data.php';
+require_once dirname(__DIR__, 2) . '/includes/parking-insights-data.php';
 header('Cache-Control: private, no-store');
 $days = filter_var($_GET['days'] ?? 30, FILTER_VALIDATE_INT);
 $days = in_array($days, [7, 30, 90], true) ? $days : 30;
@@ -15,7 +15,7 @@ $recentSpend = business_recommendation($userId, $plan, $now);
 $hasActivePass = array_filter(parking_pass_member_terms($userId), static fn(array $p): bool => parking_pass_status($p, $now) === 'active');
 head('My parking insights');
 ?>
-<link rel="stylesheet" href="assets/css/smart-parking.css?v=<?= filemtime(__DIR__ . '/assets/css/smart-parking.css') ?>">
+<link rel="stylesheet" href="assets/css/smart-parking.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/smart-parking.css') ?>">
 <header class="smart-insights-head">
   <div><h1><?= te('My parking insights') ?></h1><p class="muted"><?= te('Completed, non-refunded parking sessions in Malaysia time.') ?></p></div>
   <form method="get" class="smart-period">
@@ -33,7 +33,7 @@ head('My parking insights');
   <section class="card smart-panel">
     <h2><?= te('No completed parking in this period') ?></h2>
     <p><?= te('Choose a longer date range or find a location to start parking.') ?></p>
-    <a class="btn btn-secondary" href="find_parking.php"><?= te('Find parking') ?></a>
+    <a class="btn btn-secondary" href="pages/parking/find_parking.php"><?= te('Find parking') ?></a>
   </section>
 <?php else: ?>
   <section class="smart-metrics" aria-label="<?= te('Parking summary') ?>">
@@ -82,7 +82,7 @@ head('My parking insights');
       <?php if (!$hasActivePass && $plan['on_sale'] && $plan['days'] === 30 && $recentSpend > $passPrice): ?>
         <p><?= te('With similar usage, a pass could save {amount}.', ['amount' => business_money($recentSpend - $passPrice)]) ?></p>
       <?php endif; ?>
-      <a href="parking-pass.php#pass-estimator"><?= te('Compare monthly pass savings') ?></a>
+      <a href="pages/parking/parking-pass.php#pass-estimator"><?= te('Compare monthly pass savings') ?></a>
     </section>
   </div>
   <p class="muted"><?= te('Parking spend excludes wallet top-ups, pass purchases and promotional credit. Duration uses the start and end times recorded by MyPark.') ?></p>

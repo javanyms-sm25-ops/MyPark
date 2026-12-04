@@ -1,11 +1,11 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
-require __DIR__ . '/includes/paypal-checkout.php';
+require dirname(__DIR__, 2) . '/includes/bootstrap.php';
+require dirname(__DIR__, 2) . '/includes/paypal-checkout.php';
 require_customer_wallet();
-require_once __DIR__ . '/includes/parking-topup.php';
-require_once __DIR__ . '/includes/receipt-data.php';
-require_once __DIR__ . '/includes/wallet-demo-topup.php';
-require_once __DIR__ . '/includes/parking-pass.php';
+require_once dirname(__DIR__, 2) . '/includes/parking-topup.php';
+require_once dirname(__DIR__, 2) . '/includes/receipt-data.php';
+require_once dirname(__DIR__, 2) . '/includes/wallet-demo-topup.php';
+require_once dirname(__DIR__, 2) . '/includes/parking-pass.php';
 header('Cache-Control: private, no-store');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -20,13 +20,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 exit(te($error->getMessage()));
             }
             flash(['message' => $error->getMessage(), 'type' => 'error']);
-            header('Location: checkout.php', true, 303);
+            header('Location: ' . mypark_page_url('pages/payments/checkout.php'), true, 303);
             exit;
         }
         $parking = parking_topup_context(me()['id'], $checkout['parking'] ?? null);
         $resultQuery = ['topup' => 'complete'] + ($parking ? ['parking' => $parking['topup']] : []);
         if (!empty($checkout['return_to_pass'])) $resultQuery['return'] = 'pass';
-        header('Location: wallet.php?' . http_build_query($resultQuery), true, 303);
+        header('Location: ' . mypark_page_url('pages/payments/wallet.php?' . http_build_query($resultQuery)), true, 303);
         exit;
     }
     $amount = $_POST['amount'] ?? '';
@@ -34,18 +34,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $parking = parking_topup_context(me()['id'], $_POST['parking'] ?? null);
     if (isset($_POST['parking']) && $parking === null) {
         flash('This booking is no longer saved. Choose your parking details again.');
-        header('Location: parking-details.php', true, 303);
+        header('Location: ' . mypark_page_url('pages/parking/parking-details.php'), true, 303);
         exit;
     }
     if ($parking && parking_wallet_shortfall($parking['review']['fee'], wallet()['balance']) === 0) {
-        header('Location: ' . parking_topup_review_url($parking['topup']), true, 303);
+        header('Location: ' . mypark_page_url(parking_topup_review_url($parking['topup'])), true, 303);
         exit;
     }
     $returnToPass = !$parking && ($_POST['return'] ?? '') === 'pass' && parking_pass_pending_review(me()['id'], time()) !== null;
     if ($cents === null) {
         $_SESSION['wallet_topup_invalid_amount'][me()['id']] = substr($amount, 0, 32);
-        $walletUrl = $parking ? parking_topup_wallet_url($parking['topup']) : ($returnToPass ? 'wallet.php?return=pass#topupAmount' : 'wallet.php#topupAmount');
-        header('Location: ' . $walletUrl, true, 303);
+        $walletUrl = $parking ? parking_topup_wallet_url($parking['topup']) : ($returnToPass ? 'pages/payments/wallet.php?return=pass#topupAmount' : 'pages/payments/wallet.php#topupAmount');
+        header('Location: ' . mypark_page_url($walletUrl), true, 303);
         exit;
     }
     $_SESSION['paypal_checkout'] = [
@@ -54,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'nonce' => bin2hex(random_bytes(16)),
         'return_to_pass' => $returnToPass,
     ] + ($parking ? ['parking' => $parking['topup']] : []);
-    header('Location: checkout.php', true, 303);
+    header('Location: ' . mypark_page_url('pages/payments/checkout.php'), true, 303);
     exit;
 }
 
@@ -62,16 +62,16 @@ $checkout = $_SESSION['paypal_checkout'] ?? null;
 if (!is_array($checkout) || ($checkout['user_id'] ?? null) !== me()['id']) $checkout = null;
 $parking = parking_topup_context(me()['id'], $checkout['parking'] ?? null);
 $returnToPass = !empty($checkout['return_to_pass']);
-$walletUrl = $parking ? parking_topup_wallet_url($parking['topup']) : ($returnToPass ? 'wallet.php?return=pass#bookingTopup' : 'wallet.php');
+$walletUrl = $parking ? parking_topup_wallet_url($parking['topup']) : ($returnToPass ? 'pages/payments/wallet.php?return=pass#bookingTopup' : 'pages/payments/wallet.php');
 $showDemoCard = wallet_demo_card_available($_SERVER) && empty($checkout['order_id']);
-$successUrl = $parking ? parking_topup_review_url($parking['topup']) : ('wallet.php?topup=complete' . ($returnToPass ? '&return=pass#bookingTopup' : ''));
+$successUrl = $parking ? parking_topup_review_url($parking['topup']) : ('pages/payments/wallet.php?topup=complete' . ($returnToPass ? '&return=pass#bookingTopup' : ''));
 $topupReceiptUrl = receipt_checkout_url(me()['id'], $checkout);
 $config = paypal_config();
 $configured = !empty($config['client_id']) && !empty($config['client_secret']);
 $credited = !empty($checkout['credited']);
 head('Checkout');
 ?>
-<link rel="stylesheet" href="assets/css/checkout.css?v=<?= filemtime(__DIR__ . '/assets/css/checkout.css') ?>">
+<link rel="stylesheet" href="assets/css/checkout.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/checkout.css') ?>">
 <div class="checkout-page">
   <a class="checkout-back" href="<?= e($walletUrl) ?>"><span aria-hidden="true">←</span> <?= te($parking ? 'Change top-up amount' : 'Back to wallet') ?></a>
   <div class="checkout-heading">
@@ -139,7 +139,7 @@ head('Checkout');
             <p class="checkout-environment"><?= te('Simulated card top-up') ?></p>
             <p class="muted"><?= te('Use sample card details. This top-up adds test credit without charging a card.') ?></p>
             <?php // These sample fields are local only. Single-row text areas avoid payment and password autofill. ?>
-            <form class="checkout-card-fields" id="checkout-card-simulation" method="post" action="checkout.php" autocomplete="off" novalidate>
+            <form class="checkout-card-fields" id="checkout-card-simulation" method="post" action="pages/payments/checkout.php" autocomplete="off" novalidate>
               <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
               <input type="hidden" name="action" value="demo_card_topup">
               <input type="hidden" name="checkout_nonce" value="<?= e($checkout['nonce']) ?>">
@@ -188,14 +188,14 @@ head('Checkout');
           <p id="checkout-simulation-status" role="status" data-complete="<?= te('Simulation complete. Your wallet balance is unchanged.') ?>"></p>
           <noscript><?= te('Enable JavaScript to choose a payment method.') ?></noscript>
           <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-          <script src="assets/js/checkout-methods.js?v=<?= filemtime(__DIR__ . '/assets/js/checkout-methods.js') ?>" defer></script>
+          <script src="assets/js/checkout-methods.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/checkout-methods.js') ?>" defer></script>
         <?php endif; ?>
       </section>
     </div>
   <?php else: ?>
     <div class="checkout-card checkout-empty">
       <p><?= te('Select an amount in your wallet to start checkout.') ?></p>
-      <a class="btn" href="wallet.php"><?= te('Choose amount') ?></a>
+      <a class="btn" href="pages/payments/wallet.php"><?= te('Choose amount') ?></a>
     </div>
   <?php endif; ?>
 </div>

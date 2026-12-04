@@ -73,7 +73,7 @@
                 <div class="find-parking-eligibility" data-parking-eligibility <?= $bay['capacity'] > 0 ? '' : 'hidden' ?>>
                   <p><?= te('Reserved for drivers with approved OKU verification.') ?></p>
                   <?php if ($showOkuHelp): ?>
-                    <a href="oku-verification.php" data-verify-oku><?= te('Verify OKU eligibility') ?></a>
+                    <a href="pages/account/oku-verification.php" data-verify-oku><?= te('Verify OKU eligibility') ?></a>
                   <?php endif; ?>
                 </div>
               <?php endif; ?>
@@ -83,7 +83,7 @@
       </dl>
       <div class="find-parking-actions">
         <?php if ($canBook): ?>
-          <a class="btn" href="<?= e('parking-details.php?' . http_build_query(['lot_id' => $lot['id']] + ($okuOnly ? ['bay_type' => 'oku'] : []))) ?>"
+          <a class="btn" href="<?= e('pages/parking/parking-details.php?' . http_build_query(['lot_id' => $lot['id']] + ($okuOnly ? ['bay_type' => 'oku'] : []))) ?>"
              data-select-parking><?= te($hasVisualLayout ? 'Choose a bay' : 'Select location') ?></a>
         <?php endif; ?>
         <?php if ($hasPosition): ?>
