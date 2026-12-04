@@ -47,15 +47,19 @@ function business_validate(array $input,array $actor): array {
     if ($when!=='' && (!$date || $date->format('Y-m-d\TH:i')!==$when || $date->getTimestamp()<time()-60)) business_reject('Choose a current or future effective time.');
     $effective=max(time(),$date?->getTimestamp() ?? 0);
     $value=[];
+    $passCoverage = $kind === 'pass' ? business_value('pass', $subject, $scope, $effective) : [];
     foreach (BUSINESS_DEFAULTS[$kind] as $key=>$default) {
+        if ($kind === 'pass' && in_array($key, ['locations', 'zones'], true)) {
+            $value[$key] = $passCoverage[$key] ?? $default;
+            continue;
+        }
         $spec=BUSINESS_FIELDS[$key];
         [$label,$type]=$spec;
         $raw=$input[$key] ?? null;
-        if (in_array($type,['zones','locations','rights'],true)) {
+        if (in_array($type,['locations','rights'],true)) {
             $list=$raw ?? [];
             if (!is_array($list) || array_diff($list,array_keys(business_choices($key,$actor,$scope)))) business_reject('Invalid selection: '.$label);
             $value[$key]=array_values(array_unique($key==='locations'?array_map('intval',$list):$list));
-            if ($key==='zones' && !$list) business_reject('Choose at least one covered zone.');
         } elseif ($type==='switch') {
             if (!in_array($raw,[null,'1'],true)) business_reject('Invalid switch.');
             $value[$key]=(int)($raw==='1');

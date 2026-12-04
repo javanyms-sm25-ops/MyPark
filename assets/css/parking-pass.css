@@ -19,6 +19,28 @@
 }
 .parking-pass-hero h1 { font-size: clamp(1.85rem, 4vw, 2.8rem); line-height: 1.12; color: inherit; }
 .parking-pass-hero p { margin-top: .65rem; color: #dfedf7; }
+.pass-hero-actions {
+  display: grid;
+  justify-items: end;
+  gap: .7rem;
+  min-width: 0;
+}
+.parking-pass-hero .pass-pricing-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .5rem .85rem;
+  border: 1px solid #d8f3ff;
+  background: #e5f3fc;
+  color: #12335b;
+  font-size: .9rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.parking-pass-hero .pass-pricing-link:hover { background: #cfebfb; }
+.parking-pass-hero .pass-pricing-link:focus-visible { outline-color: #d8f3ff; }
+.pass-pricing-link svg { flex: none; }
 .pass-hero-price {
   display: grid;
   gap: .2rem;
@@ -87,5 +109,6 @@
   .pass-panels, .pass-plan-form { grid-template-columns: minmax(0, 1fr); }
   .pass-plan-form { justify-content: stretch; }
   .pass-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pass-hero-actions { justify-items: start; }
   .pass-hero-price { padding: .65rem 1rem; }
 }

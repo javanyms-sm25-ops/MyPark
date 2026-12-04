@@ -42,8 +42,19 @@ head('Parking passes');
       <h1><?= te('Parking passes') ?></h1>
       <p><?= te('Verify vehicle coverage and review monthly pass purchases.') ?></p>
     </div>
-    <div class="pass-hero-price"><strong><?= e(receipt_money($plan['price_cents'])) ?></strong>
-      <span><?= te($plan['on_sale'] ? 'Sales open' : 'Sales paused') ?> · <?= te('{count} days',['count'=>$plan['days']]) ?></span></div>
+    <div class="pass-hero-actions">
+      <?php if (business_allowed($actor, 'pass', 0)): ?>
+        <a class="btn pass-pricing-link" href="admin/business.php?tab=pass">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="M4 6h5m4 0h7M4 12h9m4 0h3M4 18h3m4 0h9M11 4v4m4 2v4m-6 2v4"/>
+          </svg>
+          <span><?= te('Manage pass pricing') ?></span>
+        </a>
+      <?php endif; ?>
+      <div class="pass-hero-price"><strong><?= e(receipt_money($plan['price_cents'])) ?></strong>
+        <span><?= te($plan['on_sale'] ? 'Sales open' : 'Sales paused') ?> · <?= te('{count} days',['count'=>$plan['days']]) ?></span></div>
+    </div>
   </header>
 
   <dl class="pass-metrics">
@@ -75,7 +86,5 @@ head('Parking passes');
       </div>
     <?php ajax_table_end($view); ?>
   </section>
-
-  <?php if (business_allowed($actor,'pass',0)): ?><a class="btn" href="admin/business.php?tab=pass"><?= te('Manage pass pricing') ?></a><?php endif; ?>
 </div>
 <?php foot(); ?>
