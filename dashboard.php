@@ -87,7 +87,19 @@ foreach (parking_pass_member_terms($userId) as $memberPass) {
     }
 }
 $lots = active_parking_locations();
-$lotAreas = array_map(static fn(array $lot): string => $lot['city'] ?? $lot['state'] ?? '', $lots);
+$parkingPaymentCounts = [];
+foreach (MyParkData::$records['bookings'] as $booking) {
+    $lotId = $booking['lot_id'] ?? null;
+    $paidCents = $booking['paid_amount_cents'] ?? (int)round((float)($booking['fee'] ?? 0) * 100);
+    if ($lotId === null || $paidCents <= 0 || !empty($booking['refunded_at'])
+        || !in_array($booking['status'] ?? '', ['scheduled', 'active', 'completed'], true)) continue;
+    $parkingPaymentCounts[$lotId] = ($parkingPaymentCounts[$lotId] ?? 0) + 1;
+}
+$popularLots = $lots;
+usort($popularLots, static fn(array $first, array $second): int =>
+    ($parkingPaymentCounts[$second['id']] ?? 0) <=> ($parkingPaymentCounts[$first['id']] ?? 0));
+$popularLots = array_slice($popularLots, 0, 8);
+$lotAreas = array_map(static fn(array $lot): string => $lot['city'] ?? $lot['state'] ?? '', $popularLots);
 $locationMapLinks = [
     'Kota Kinabalu Waterfront' => 'https://www.google.com/maps/search/?api=1&query=KK%20Waterfront%2C%20Kota%20Kinabalu&query_place_id=ChIJgY6SMZJpOzIR0-2MreF6hDA',
     'Sandakan Central Parking' => 'https://www.google.com/maps?cid=2288017653792329171',
@@ -240,7 +252,7 @@ head('MyPark', 'member-home');
 </section>
 
 <section class="lot-grid dashboard-location-grid" aria-labelledby="locations">
-  <?php foreach ($lots as $index => $lot): ?>
+  <?php foreach ($popularLots as $index => $lot): ?>
     <?php
     $photo = parking_location_photo_src($lot);
     $detailsUrl = 'parking-details.php?' . http_build_query(['lot_id' => $lot['id']]);

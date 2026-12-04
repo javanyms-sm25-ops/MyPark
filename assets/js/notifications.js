@@ -52,6 +52,7 @@
       const state = await response.json();
 
       badge.hidden = state.unread === 0;
+      badge.textContent = state.unread || '';
       trigger.setAttribute('aria-label', state.unread
         ? translate('Parking notifications ({count} unread)', { count: state.unread })
         : translate('Parking notifications'));

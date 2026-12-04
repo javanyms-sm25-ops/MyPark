@@ -2337,6 +2337,7 @@
   "We couldn’t save your progress. Try again.": {"zh-Hans":"暂时无法保存进度，请重试。","ms":"Kemajuan anda tidak dapat disimpan. Cuba lagi."},
   "Step {step} of {total}": {"zh-Hans":"第 {step} 步，共 {total} 步","ms":"Langkah {step} daripada {total}"},
   "Welcome guide progress": {"zh-Hans":"欢迎指南进度","ms":"Kemajuan panduan alu-aluan"},
+  "Welcome": {"zh-Hans":"欢迎","ms":"Selamat datang"},
   "Welcome to MyPark Sabah, {name}": {"zh-Hans":"{name}，欢迎使用 MyPark Sabah","ms":"Selamat datang ke MyPark Sabah, {name}"},
   "Find a place to park, reserve a space and manage your parking from one account.": {"zh-Hans":"使用同一个账号查找停车地点、预订车位和管理停车记录。","ms":"Cari tempat parkir, tempah petak dan urus parkir anda melalui satu akaun."},
   "You already have a saved vehicle. You can choose it when you book or add another plate in My vehicles.": {"zh-Hans":"你已保存车辆。预订时可选用该车辆，也可在「我的车辆」添加其他车牌。","ms":"Anda sudah mempunyai kenderaan yang disimpan. Pilihnya semasa membuat tempahan atau tambah nombor plat lain dalam Kenderaan saya."},

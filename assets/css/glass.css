@@ -223,12 +223,6 @@ body dialog:modal {
 
 .profile-nav-options { border-radius: 14px; }
 
-.notification-trigger {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-}
-
 .notification-trigger:focus-visible { outline-color: var(--glass-focus); }
 
 body dialog::backdrop { background: rgb(7 21 38 / 58%); }
@@ -262,6 +256,11 @@ textarea::placeholder {
 :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--glass-focus);
   outline-offset: 3px;
+}
+
+/* Keep focus on headings and sections for announcements without boxing in the text. */
+:is(h1, h2, h3, h4, h5, h6, main, section)[tabindex="-1"]:focus {
+  outline: none;
 }
 
 .btn {

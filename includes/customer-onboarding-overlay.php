@@ -17,44 +17,54 @@ if (!$guideOpen && !$tourStop && ($onboardingPage !== 'dashboard.php' || empty($
 <?php if ($guideOpen): ?>
   <dialog class="welcome-guide" aria-labelledby="guide-title-<?= $guideStep ?>" data-guide data-start="<?= $guideStep ?>">
     <div class="welcome-guide__banner">
-      <span>MyPark Sabah</span>
-      <div class="welcome-guide__bays" aria-hidden="true"><i></i><b>P</b><i></i></div>
+      <span class="logo" role="img" aria-label="MyPark"></span>
     </div>
     <div class="welcome-guide__body">
-      <p class="onboarding-meta" data-guide-progress aria-live="polite"><?= te('Step {step} of {total}', ['step' => $guideStep, 'total' => 5]) ?></p>
-      <progress data-guide-meter max="5" value="<?= $guideStep ?>" aria-label="<?= te('Welcome guide progress') ?>"></progress>
-      <section data-guide-step="1" hidden>
-        <h2 tabindex="-1" id="guide-title-1"><?= te('Welcome to MyPark Sabah, {name}', ['name' => me()['name']]) ?></h2>
-        <p><?= te('Find a place to park, reserve a space and manage your parking from one account.') ?></p>
-      </section>
-      <section data-guide-step="2" hidden>
-        <h2 tabindex="-1" id="guide-title-2"><?= te('Add your first vehicle') ?></h2>
-        <?php if (!empty($vehicleState['vehicles'])): ?>
-          <p><?= te('You already have a saved vehicle. You can choose it when you book or add another plate in My vehicles.') ?></p>
-        <?php else: ?>
-          <p><?= te('Save one or more number plates in your profile. At checkout, choose the vehicle you will park.') ?></p>
-          <a class="btn btn-secondary" href="profile.php?vehicle_edit=new#vehicle-editor" data-guide-vehicle><?= te('Add vehicle') ?></a>
-        <?php endif; ?>
-      </section>
-      <section data-guide-step="3" hidden>
-        <h2 tabindex="-1" id="guide-title-3"><?= te('Find and reserve parking') ?></h2>
-        <ol class="welcome-guide__steps">
-          <li><?= te('Pick a location, then choose when to park and for how long.') ?></li>
-          <li><?= te('Check availability. Where there is a bay map, choose a numbered space on the map or from the list.') ?></li>
-          <li><?= te('Choose your vehicle, check the plate and total, then confirm your reservation.') ?></li>
+      <p class="validation-sr-only" data-guide-progress aria-live="polite" aria-atomic="true"><?= te('Step {step} of {total}', ['step' => $guideStep, 'total' => CUSTOMER_ONBOARDING_STEPS]) ?></p>
+      <div data-guide-content>
+        <ol class="welcome-guide__progress" role="list" aria-label="<?= te('Welcome guide progress') ?>">
+          <?php foreach (['Welcome', 'Add vehicle', 'Find parking', 'Wallet', 'Ready to park'] as $index => $label):
+              $number = $index + 1;
+          ?>
+            <li data-guide-milestone<?= $guideStep === $number ? ' aria-current="step"' : '' ?>>
+              <span class="welcome-guide__step-marker" aria-hidden="true"><span><?= $number ?></span></span>
+              <span class="welcome-guide__step-label"><?= te($label) ?></span>
+            </li>
+          <?php endforeach; ?>
         </ol>
-      </section>
-      <section data-guide-step="4" hidden>
-        <h2 tabindex="-1" id="guide-title-4"><?= te('Wallet and rewards') ?></h2>
-        <p><?= te('Check your balance and top up when needed. Use your wallet to pay for parking and check wallet activity for top-ups, payments and reward credits.') ?></p>
-        <p><?= te('Earn points on eligible completed parking and redeem them for parking credit. View the current terms in your wallet.') ?></p>
-      </section>
-      <section data-guide-step="5" hidden>
-        <h2 tabindex="-1" id="guide-title-5"><?= te('Ready to park') ?></h2>
-        <p><?= te('Choose a location to get started. If you need an accessible bay, you can apply for OKU parking verification from My Profile.') ?></p>
-        <a class="btn btn-secondary" href="profile.php#my-vehicles" data-guide-finish><?= te('Manage my vehicles') ?></a>
-        <a class="btn btn-secondary" href="dashboard.php" data-guide-finish><?= te('Explore my dashboard') ?></a>
-      </section>
+        <section data-guide-step="1" hidden>
+          <h2 tabindex="-1" id="guide-title-1"><?= te('Welcome to MyPark Sabah, {name}', ['name' => me()['name']]) ?></h2>
+          <p><?= te('Find a place to park, reserve a space and manage your parking from one account.') ?></p>
+        </section>
+        <section data-guide-step="2" hidden>
+          <h2 tabindex="-1" id="guide-title-2"><?= te('Add your first vehicle') ?></h2>
+          <?php if (!empty($vehicleState['vehicles'])): ?>
+            <p><?= te('You already have a saved vehicle. You can choose it when you book or add another plate in My vehicles.') ?></p>
+          <?php else: ?>
+            <p><?= te('Save one or more number plates in your profile. At checkout, choose the vehicle you will park.') ?></p>
+            <a class="btn btn-secondary" href="profile.php?vehicle_edit=new#vehicle-editor" data-guide-vehicle><?= te('Add vehicle') ?></a>
+          <?php endif; ?>
+        </section>
+        <section data-guide-step="3" hidden>
+          <h2 tabindex="-1" id="guide-title-3"><?= te('Find and reserve parking') ?></h2>
+          <ol class="welcome-guide__steps">
+            <li><?= te('Pick a location, then choose when to park and for how long.') ?></li>
+            <li><?= te('Check availability. Where there is a bay map, choose a numbered space on the map or from the list.') ?></li>
+            <li><?= te('Choose your vehicle, check the plate and total, then confirm your reservation.') ?></li>
+          </ol>
+        </section>
+        <section data-guide-step="4" hidden>
+          <h2 tabindex="-1" id="guide-title-4"><?= te('Wallet and rewards') ?></h2>
+          <p><?= te('Check your balance and top up when needed. Use your wallet to pay for parking and check wallet activity for top-ups, payments and reward credits.') ?></p>
+          <p><?= te('Earn points on eligible completed parking and redeem them for parking credit. View the current terms in your wallet.') ?></p>
+        </section>
+        <section data-guide-step="5" hidden>
+          <h2 tabindex="-1" id="guide-title-5"><?= te('Ready to park') ?></h2>
+          <p><?= te('Choose a location to get started. If you need an accessible bay, you can apply for OKU parking verification from My Profile.') ?></p>
+          <a class="btn btn-secondary" href="profile.php#my-vehicles" data-guide-finish><?= te('Manage my vehicles') ?></a>
+          <a class="btn btn-secondary" href="dashboard.php" data-guide-finish><?= te('Explore my dashboard') ?></a>
+        </section>
+      </div>
       <p data-onboarding-error role="alert" hidden><?= te('We couldn’t save your progress. Try again.') ?></p>
       <button type="button" class="btn btn-secondary" data-onboarding-close hidden><?= te('Close for now') ?></button>
       <div class="onboarding-actions">

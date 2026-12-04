@@ -384,7 +384,7 @@ main {
   box-shadow: 0 2px 10px rgba(23, 59, 104, 0.05);
 }
 
-:is(.site-header, .staff-brand) .logo {
+:is(.site-header, .staff-brand, .welcome-guide__banner) .logo {
   display: block;
   flex: 0 0 auto;
   width: clamp(116px, 12vw, 160px);
@@ -393,7 +393,8 @@ main {
   background: url("../images/mypark-logo-light.png") center 55% / 150% auto no-repeat;
 }
 
-[data-theme="dark"] :is(.site-header, .staff-brand) .logo {
+[data-theme="dark"] :is(.site-header, .staff-brand) .logo,
+.welcome-guide__banner .logo {
   background-image: url("../images/mypark-logo-dark.png");
 }
 
@@ -2884,22 +2885,32 @@ header:has(.notification-menu[open]) {
 .notification-trigger {
   position: relative;
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border-radius: 10px;
+  color: var(--navy);
   cursor: pointer;
   list-style: none;
-  font-size: 1.2rem;
 }
+
+.notification-trigger::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: inherit;
+  background: var(--light-blue);
+}
+
+.notification-trigger > svg { position: relative; }
 
 .notification-trigger::-webkit-details-marker {
   display: none;
 }
 
-.notification-trigger:hover,
-.notification-menu[open] .notification-trigger {
-  background: var(--light-blue);
+.notification-trigger:hover::before,
+.notification-menu[open] .notification-trigger::before {
+  background: var(--glass-control-hover, var(--light-blue));
 }
 
 .notification-trigger:focus-visible {
@@ -2909,14 +2920,22 @@ header:has(.notification-menu[open]) {
 
 .notification-badge {
   position: absolute;
-  inset-block-start: 6px;
-  inset-inline-end: 6px;
-  width: 10px;
-  height: 10px;
-  background: var(--red);
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--card);
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  display: grid;
+  place-items: center;
+  min-width: 14px;
+  height: 14px;
+  padding-inline: 2px;
+  border-radius: 999px;
+  background: #d92329;
+  color: #fff;
+  box-shadow: 0 0 0 1.5px var(--card);
+  font: 700 9px/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
+
+.notification-badge[hidden] { display: none; }
 
 .notification-preview {
   position: absolute;

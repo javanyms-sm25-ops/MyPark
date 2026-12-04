@@ -17,39 +17,14 @@
 .welcome-guide::backdrop { background: rgb(9 25 45 / 66%); }
 
 .welcome-guide__banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .75rem;
   padding: .85rem clamp(1rem, 4vw, 1.6rem);
-  color: #eef7ff;
   background: #132f53;
-  font-weight: 700;
 }
 
-.welcome-guide__bays {
-  display: flex;
-  align-items: stretch;
-  gap: 4px;
-  transform: skew(-11deg);
+.welcome-guide__body {
+  overflow-x: clip;
+  padding: clamp(1rem, 4vw, 1.6rem);
 }
-
-.welcome-guide__bays > * {
-  display: grid;
-  place-items: center;
-  inline-size: clamp(14px, 7vw, 32px);
-  block-size: 30px;
-  border: 1px solid #a4ccec;
-  border-radius: 3px;
-}
-
-.welcome-guide__bays b {
-  color: #132f53;
-  background: #bfeaff;
-  line-height: 1;
-}
-
-.welcome-guide__body { padding: clamp(1rem, 4vw, 1.6rem); }
 
 .onboarding-meta {
   color: var(--muted-text);
@@ -58,13 +33,85 @@
   margin: 0 0 .35rem;
 }
 
-.welcome-guide progress,
 .getting-started progress {
   display: block;
   width: 100%;
   height: .55rem;
   accent-color: var(--navy);
   margin: 0 0 1.15rem;
+}
+
+.welcome-guide__progress {
+  --step-marker-size: 1.75rem;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.welcome-guide__progress > li {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: .4rem;
+  min-width: 0;
+  padding-inline-end: .45rem;
+  color: var(--muted-text);
+}
+
+.welcome-guide__progress > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(var(--step-marker-size) / 2 - 1.5px);
+  inset-inline: calc(var(--step-marker-size) + 4px) 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--glass-field-border);
+}
+
+.welcome-guide__step-marker {
+  display: grid;
+  place-items: center;
+  width: var(--step-marker-size);
+  height: var(--step-marker-size);
+  border: 1px solid var(--glass-field-border);
+  border-radius: 50%;
+  background: var(--glass-control);
+  font-size: .78rem;
+  font-weight: 700;
+}
+
+.welcome-guide__progress > li[aria-current="step"] { color: var(--navy); }
+.welcome-guide__progress > li[aria-current="step"] .welcome-guide__step-marker {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--button-text);
+}
+
+.welcome-guide__progress > li:has(~ [aria-current="step"]) { color: var(--text); }
+.welcome-guide__progress > li:has(~ [aria-current="step"])::after { background: var(--green); }
+.welcome-guide__progress > li:has(~ [aria-current="step"]) .welcome-guide__step-marker {
+  border-color: var(--green);
+  background: var(--glass-success-bg);
+  color: var(--green);
+}
+.welcome-guide__progress > li:has(~ [aria-current="step"]) .welcome-guide__step-marker span { display: none; }
+.welcome-guide__progress > li:has(~ [aria-current="step"]) .welcome-guide__step-marker::before {
+  content: "";
+  width: .64rem;
+  height: .35rem;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+.welcome-guide__step-label {
+  font-size: clamp(.69rem, 2.1vw, .82rem);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .welcome-guide h2,
@@ -125,10 +172,22 @@
 html:has(.product-tour:not([hidden])) { scroll-padding-bottom: 45dvh; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .welcome-guide[open], .product-tour:not([hidden]) { animation: show-onboarding 180ms ease-out; }
+  .product-tour:not([hidden]) { animation: show-onboarding 180ms ease-out; }
   @keyframes show-onboarding {
     from { opacity: 0; transform: translateY(5px); }
     to { opacity: 1; transform: translateY(0); }
+  }
+
+  .product-tour[data-tour-motion]:not([hidden]) {
+    --tour-slide-offset: 2rem;
+    animation: slide-in-tour 220ms ease-out;
+  }
+
+  .product-tour[data-tour-motion="back"]:not([hidden]) { --tour-slide-offset: -2rem; }
+
+  @keyframes slide-in-tour {
+    from { opacity: 0; translate: var(--tour-slide-offset); }
+    to { opacity: 1; translate: 0; }
   }
 }
 

@@ -34,7 +34,7 @@ function staff_head(string $title): void {
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="assets/js/theme.js"></script>
     <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/style.css') ?>">
-    <link rel="stylesheet" href="assets/css/glass.css">
+    <link rel="stylesheet" href="assets/css/glass.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/glass.css') ?>">
     <link rel="stylesheet" href="assets/css/ajax-tables.css">
     <link rel="stylesheet" href="assets/css/staff.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/staff.css') ?>"></head>
     <body class="staff-portal<?= $profile ? ' staff-profile-page' : '' ?>">

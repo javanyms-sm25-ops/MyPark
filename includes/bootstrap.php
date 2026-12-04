@@ -364,7 +364,7 @@ function foot(bool $showChatbot = true, array $vehicleState = []): void {
       <script src="assets/js/ajax-tables.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/ajax-tables.js') ?>"></script>
       <script src="assets/js/toasts.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/toasts.js') ?>"></script>
       <script src="assets/js/app.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/app.js') ?>"></script>
-      <?php if (me()): ?><script src="assets/js/notifications.js"></script><?php endif; ?>
+      <?php if (me()): ?><script src="assets/js/notifications.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/notifications.js') ?>"></script><?php endif; ?>
       <?php if ($showChatbot && in_array(me()['role'] ?? 'guest', ['guest', 'user'], true)) require __DIR__ . '/parking-chat.php'; ?>
       <?php if ((me()['role'] ?? '') === 'user') require __DIR__ . '/customer-onboarding-overlay.php'; ?>
     </body>

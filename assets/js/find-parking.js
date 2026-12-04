@@ -13,8 +13,8 @@
   const favouritesOnly = favourites ? filters.elements.namedItem('favourites') : null;
   const countLabel = finder.querySelector('[data-parking-result-count]');
   const clear = finder.querySelector('[data-parking-clear]');
-  const list = finder.querySelector('.find-parking-list-wrap');
   const locationList = finder.querySelector('#find-parking-list');
+  const listViewport = finder.querySelector('.find-parking-list-wrap');
   const locationsHeading = finder.querySelector('#find-parking-heading');
   const locate = finder.querySelector('[data-use-location]');
   const clearLocation = finder.querySelector('[data-clear-location]');
@@ -69,6 +69,38 @@
   let mapFailed = false, mapLoading = false;
   let refreshTimer;
   let refreshing = false;
+  finder.classList.add('is-location-scrollable');
+  listViewport.setAttribute('role', 'region');
+  listViewport.setAttribute('aria-labelledby', locationsHeading.id);
+
+  function scrollToLocation(card, behavior = 'instant') {
+    const top = card.getBoundingClientRect().top - listViewport.getBoundingClientRect().top;
+    listViewport.scrollTo({ top: listViewport.scrollTop + top, behavior });
+  }
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let lastWheelStep = -Infinity;
+  let lastWheelDirection;
+  listViewport.addEventListener('wheel', event => {
+    if (event.ctrlKey || event.metaKey || !event.cancelable || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    const direction = Math.sign(event.deltaY);
+    const now = performance.now();
+    // Bound trackpad momentum without extending the cooldown on every wheel event.
+    if (direction === lastWheelDirection && now - lastWheelStep < 110) {
+      event.preventDefault();
+      return;
+    }
+
+    const top = listViewport.getBoundingClientRect().top;
+    const cards = Array.from(locationList.children).filter(card => !card.hidden);
+    const current = cards.findIndex(card => Math.abs(card.getBoundingClientRect().top - top) <= 2);
+    const next = cards[current + direction];
+    if (current < 0 || !next || cards[current].offsetHeight > listViewport.clientHeight + 1) return;
+    event.preventDefault();
+    scrollToLocation(next);
+    lastWheelStep = now;
+    lastWheelDirection = direction;
+  }, { passive: false });
 
   function centerUserPosition() {
     if (!map || mapFailed || !userPosition) return;
@@ -100,7 +132,7 @@
     return 12742 * Math.asin(Math.sqrt(Math.min(1, arc)));
   }
 
-  function sortByDistance(resetScroll = false) {
+  function sortByDistance(showNearest = false) {
     if (!mapped.length) return;
     const format = new Intl.NumberFormat(document.documentElement.lang || 'en', { maximumFractionDigits: 1 });
     const ranked = mapped.map(location => ({ location, distance: distanceInKm(userPosition, location.position) }));
@@ -113,7 +145,7 @@
     }
     locations.filter(location => !location.position).forEach(location => locationList.append(location.card));
     locationsHeading.textContent = translate('Nearest parking locations');
-    if (resetScroll) list.scrollTop = 0;
+    if (showNearest) listViewport.scrollTop = 0;
   }
 
   function updateLocationButtons() {
@@ -163,6 +195,7 @@
       locationList.append(location.card);
     }
     locationsHeading.textContent = translate('Parking locations');
+    listViewport.scrollTop = 0;
     locationStatus.textContent = '';
     clearLocation.hidden = true;
     locate.focus();
@@ -212,8 +245,8 @@
         if (!projection || !mapDetails.isConnected) return;
         const top = mapDetails.offsetHeight + pinClearance + margin;
         const minHeight = `${top + bottomClearance}px`;
-        if (canvas.style.getPropertyValue('--find-parking-popup-height') !== minHeight) {
-          canvas.style.setProperty('--find-parking-popup-height', minHeight);
+        if (finder.style.getPropertyValue('--find-parking-popup-height') !== minHeight) {
+          finder.style.setProperty('--find-parking-popup-height', minHeight);
           fitPopup();
           return;
         }
@@ -253,7 +286,7 @@
       cancelAnimationFrame(fitFrame);
       observer.disconnect();
       mapDetails.remove();
-      canvas.style.removeProperty('--find-parking-popup-height');
+      finder.style.removeProperty('--find-parking-popup-height');
     };
     return popup;
   }
@@ -442,6 +475,7 @@
       }
     }
     const countKey = count === 1 ? '{count} location found' : '{count} locations found';
+    listViewport.tabIndex = count > 1 ? 0 : -1;
     const countText = translate(countKey, { count });
     if (countLabel.textContent.trim() !== countText) countLabel.textContent = countText;
     empty.hidden = count > 0;
@@ -460,7 +494,7 @@
     searchTimeout = undefined;
     renderResults(normalize(search.value));
     finder.classList.toggle('is-oku-search', okuOnly.checked);
-    list.scrollTop = 0;
+    listViewport.scrollTop = 0;
 
     const url = new URL(window.location.href);
     const values = {
@@ -544,7 +578,9 @@
     const nextList = fragment.querySelector('#find-parking-list');
     if (!nextList) throw new Error('Parking locations missing');
 
-    const scrollTop = list.scrollTop;
+    const listTop = listViewport.getBoundingClientRect().top;
+    const visibleId = Array.from(locationList.children).find(card => !card.hidden
+      && card.getBoundingClientRect().bottom > listTop + 1)?.dataset.parkingLocation;
     const active = document.activeElement;
     const focusId = active?.closest('[data-parking-location]')?.dataset.parkingLocation;
     const focusControl = ['[data-wish]', '[data-select-parking]', '[data-show-on-map]', '[data-verify-oku]']
@@ -575,10 +611,10 @@
     } else {
       loadMap();
     }
-    list.scrollTop = scrollTop;
+    const restored = locations.find(location => location.id === (focusId ?? visibleId) && !location.card.hidden);
+    if (restored) scrollToLocation(restored.card);
     if (focusId) {
-      const card = locations.find(location => location.id === focusId && !location.card.hidden)?.card;
-      const target = focusControl && card?.querySelector(focusControl);
+      const target = focusControl && restored?.card.querySelector(focusControl);
       (target && !target.closest('[hidden]') ? target : locationsHeading).focus({ preventScroll: true });
     }
   }
@@ -709,7 +745,7 @@
     });
     location.marker.addEventListener('gmp-click', () => {
       selectLocation(location);
-      window.MyParkMapMotion.reveal(list, location.card);
+      scrollToLocation(location.card, reducedMotion.matches ? 'instant' : 'smooth');
     });
     location.button.hidden = false;
   }

@@ -1,9 +1,10 @@
 (async () => {
   const config = document.querySelector('[data-onboarding-config]');
   if (!config) return;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   async function save(container, action, step) {
-    if (container.dataset.saving) return false;
+    if (container.dataset.saving || container.dataset.sliding) return false;
     const error = container.querySelector('[data-onboarding-error]');
     error.hidden = true;
     container.dataset.saving = 'true';
@@ -27,10 +28,11 @@
   const guide = document.querySelector('[data-guide]');
   if (guide && typeof guide.showModal === 'function') {
     let step = Number(guide.dataset.start);
+    const content = guide.querySelector('[data-guide-content]');
     const sections = Array.from(guide.querySelectorAll('[data-guide-step]'));
     const next = guide.querySelector('[data-guide-next]');
     const back = guide.querySelector('[data-guide-back]');
-    const meter = guide.querySelector('[data-guide-meter]');
+    const milestones = guide.querySelectorAll('[data-guide-milestone]');
     const progress = guide.querySelector('[data-guide-progress]');
     const trigger = document.querySelector('[data-onboarding-checklist] a[href*="guide="]') || document.querySelector('main');
 
@@ -41,7 +43,10 @@
       guide.setAttribute('aria-labelledby', title.id);
       back.hidden = step === 1;
       next.textContent = ({1: next.dataset.start, 2: next.dataset.skip, 5: next.dataset.finish})[step] || next.dataset.next;
-      meter.value = step;
+      milestones.forEach((milestone, index) => {
+        if (index + 1 === step) milestone.setAttribute('aria-current', 'step');
+        else milestone.removeAttribute('aria-current');
+      });
       progress.textContent = config.dataset.stepText.replace('{step}', step).replace('{total}', sections.length);
       if (!guide.open) guide.showModal();
       guide.scrollTop = 0;
@@ -49,9 +54,33 @@
     }
 
     async function move(newStep) {
-      if (await save(guide, 'guide_step', newStep)) {
+      if (!(await save(guide, 'guide_step', newStep)) || !guide.open) return;
+      if (reducedMotion.matches || typeof content?.animate !== 'function') {
         step = newStep;
         show();
+        return;
+      }
+
+      const direction = newStep > step ? 1 : -1;
+      guide.dataset.sliding = 'true';
+      try {
+        const exit = content.animate([
+          { translate: '0', opacity: 1 },
+          { translate: `${-direction * 100}%`, opacity: 0 },
+        ], { duration: 160, easing: 'ease-in', fill: 'forwards' });
+        await exit.finished.catch(() => {});
+        exit.cancel();
+        if (!guide.open) return;
+
+        step = newStep;
+        show();
+        const enter = content.animate([
+          { translate: `${direction * 100}%`, opacity: 0 },
+          { translate: '0', opacity: 1 },
+        ], { duration: 220, easing: 'ease-out' });
+        await enter.finished.catch(() => {});
+      } finally {
+        delete guide.dataset.sliding;
       }
     }
 
@@ -61,6 +90,7 @@
     });
     back.addEventListener('click', () => move(step - 1));
     async function dismiss() {
+      if (guide.dataset.sliding) return;
       if (await save(guide, 'guide_skip')) guide.close();
       else guide.querySelector('[data-onboarding-close]').focus();
     }
@@ -100,6 +130,14 @@
 
   const tour = document.querySelector('[data-product-tour]');
   if (!tour) return;
+
+  const tourUrl = new URL(location.href);
+  const arrival = tourUrl.searchParams.get('tour_motion');
+  if (arrival === 'next' || arrival === 'back') {
+    tour.dataset.tourMotion = arrival;
+    tourUrl.searchParams.delete('tour_motion');
+    history.replaceState(history.state, '', tourUrl);
+  }
 
   const root = document.documentElement;
   if (root.classList.contains('page-loading')) {
@@ -143,11 +181,29 @@
   }
   tour.querySelector('h2').focus({preventScroll: true});
   const tourStarted = save(tour, 'tour_step', tour.dataset.step);
+  let tourExit;
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    tourExit?.cancel();
+    delete tour.dataset.sliding;
+  });
   tour.querySelectorAll('[data-tour-next]').forEach(link => {
     link.addEventListener('click', async event => {
       event.preventDefault();
       await tourStarted;
-      if (await save(tour, 'tour_step', link.dataset.tourNext)) location.assign(link.href);
+      if (!(await save(tour, 'tour_step', link.dataset.tourNext)) || tour.hidden) return;
+      tour.dataset.sliding = 'true';
+      const destination = new URL(link.href);
+      if (!reducedMotion.matches && typeof tour.animate === 'function') {
+        const forward = Number(link.dataset.tourNext) > Number(tour.dataset.step);
+        destination.searchParams.set('tour_motion', forward ? 'next' : 'back');
+        tourExit = tour.animate([
+          { translate: '0', opacity: 1 },
+          { translate: forward ? '-2rem' : '2rem', opacity: 0 },
+        ], { duration: 140, easing: 'ease-in', fill: 'forwards' });
+        await tourExit.finished.catch(() => {});
+      }
+      location.assign(destination);
     });
   });
   async function endTour(action) {
@@ -157,7 +213,9 @@
   tour.querySelectorAll('[data-tour-close]').forEach(button => {
     button.addEventListener('click', () => endTour('tour_' + button.dataset.tourClose));
   });
-  tour.querySelector('[data-onboarding-close]').addEventListener('click', closeTour);
+  tour.querySelector('[data-onboarding-close]').addEventListener('click', () => {
+    if (!tour.dataset.sliding) closeTour();
+  });
   document.addEventListener('keydown', event => {
     if (!tour.hidden && event.key === 'Escape' && tour.contains(document.activeElement)) {
       event.preventDefault();
