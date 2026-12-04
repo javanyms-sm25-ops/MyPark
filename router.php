@@ -34,6 +34,7 @@ $pages = [
     'admin/reservations.php', 'admin/accounts.php', 'admin/rewards.php', 'admin/business.php', 'admin/parking-passes.php',
     'api/customer-onboarding.php', 'api/attendance-photo.php', 'api/maintenance-photo.php', 'api/fine-photo.php', 'api/parking-location-photo.php',
     'api/parking-spaces.php', 'api/parking-layout-image.php', 'admin/support-inbox.php',
+    'api/work-patrol.php', 'staff/patrol.php', 'admin/patrol.php',
 ];
 $requestedPage = $page;
 $page = MYPARK_MOVED_PAGES[$page] ?? $page;

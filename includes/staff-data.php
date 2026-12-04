@@ -163,6 +163,9 @@ function staff_change(array $actor, array $input, ?array $photoFile = null): str
             'created_at' => staff_now(), 'updated_at' => staff_now(), 'created_by' => $actor['id'], 'created_by_name' => $actor['name'], 'version' => 1];
         if ($kind === 'fine') $record += ['status' => 'unpaid', 'paid_at' => null, 'payment_reference' => '', 'paid_amount_cents' => 0, 'voided_at' => null, 'void_reason' => ''];
         else $record['deleted_at'] = null;
+        require_once __DIR__ . '/work-patrol.php';
+        $patrol = patrol_activity_id(mypark_database(),$actor['id'],(int)$record['lot_id'],time());
+        if ($patrol !== null) $record['patrol_id'] = $patrol;
         if ($photo !== null) {
             staff_record_photo_write($kind, $id, $photo);
             $record['photo_version'] = $record['version'];

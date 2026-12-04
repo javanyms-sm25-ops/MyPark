@@ -19,6 +19,7 @@ $managementGroups = [
         'admin/employee-attendance.php?tab=schedule' => 'Shift roster',
         'admin/employee-attendance.php?tab=records' => 'Attendance Records',
         'admin/attendance.php' => 'Leave requests',
+        'admin/patrol.php' => 'Work patrols',
     ],
     'Payments' => [
         'pages/payments/compound.php' => 'Compounds',
