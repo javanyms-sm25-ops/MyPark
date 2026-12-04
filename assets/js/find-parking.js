@@ -26,6 +26,8 @@
   const canvas = finder.querySelector('#find-parking-map');
   const camera = window.MyParkMapMotion.createCamera(canvas);
   const mapPanel = canvas.closest('.find-parking-map-panel');
+  const mapLocate = mapPanel.querySelector('[data-map-locate-template]').content.firstElementChild.cloneNode(true);
+  const locateButtons = [locate, mapLocate];
   const mapDetails = mapPanel.querySelector('[data-map-location-template]').content.firstElementChild.cloneNode(true);
   const mapDetailsTitle = mapDetails.querySelector('[data-map-location-title]');
   const mapDetailsContent = mapDetails.querySelector('[data-map-location-content]');
@@ -114,17 +116,25 @@
     if (resetScroll) list.scrollTop = 0;
   }
 
-  locate.hidden = !mapped.length;
+  function updateLocationButtons() {
+    locateButtons.forEach(button => { button.hidden = !mapped.length; });
+  }
+
+  function setLocating(isLocating) {
+    locateButtons.forEach(button => { button.disabled = isLocating; });
+  }
+
+  updateLocationButtons();
   function findLocation(manual) {
     if (locate.disabled || !mapped.length) return;
     if (!window.isSecureContext || !navigator.geolocation) {
       locationStatus.textContent = translate('Location access requires HTTPS or localhost. You can still search for parking.');
       return;
     }
-    locate.disabled = true;
+    setLocating(true);
     locationStatus.textContent = translate('Finding your location…');
     navigator.geolocation.getCurrentPosition(({ coords }) => {
-      locate.disabled = false;
+      setLocating(false);
       if (!Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude)
           || !Number.isFinite(coords.accuracy) || coords.accuracy > 1000) {
         locationStatus.textContent = translate('Location is too imprecise. Try again or search by name.');
@@ -136,14 +146,14 @@
       sortByDistance(manual);
       if (manual) centerUserPosition();
     }, error => {
-      locate.disabled = false;
+      setLocating(false);
       locationStatus.textContent = translate(error.code === 1
         ? 'Allow location access or search by name.'
         : 'Couldn’t find your location. Try again or search by name.');
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: manual ? 0 : 30000 });
   }
 
-  locate.addEventListener('click', () => findLocation(true));
+  locateButtons.forEach(button => button.addEventListener('click', () => findLocation(true)));
   clearLocation.addEventListener('click', () => {
     userPosition = null;
     if (userMarker) userMarker.map = null;
@@ -550,7 +560,7 @@
     finder.dataset.catalogVersion = version;
     locations = readLocations();
     mapped = locations.filter(location => location.position);
-    locate.hidden = !mapped.length;
+    updateLocationButtons();
     emptyDefault.querySelector('h3').textContent = translate(locations.length
       ? 'No matching parking locations.' : 'No parking locations yet.');
     emptyDefault.querySelector('p').hidden = !locations.length;
@@ -717,7 +727,7 @@
     window.myParkInitFindParking = async () => {
       if (mapFailed) return;
       try {
-        const { ColorScheme } = await google.maps.importLibrary('core');
+        const { ColorScheme, ControlPosition } = await google.maps.importLibrary('core');
         if (mapFailed) return;
         google.maps.OverlayView.preventMapHitsAndGesturesFrom(mapDetails);
         mapPanel.hidden = false;
@@ -735,6 +745,7 @@
           mapPopup?.setMap(null);
           clearClusterMarkers();
           map = nextMap;
+          map.controls[ControlPosition.INLINE_END_BLOCK_END].push(mapLocate);
           mapPopup = createMapPopup();
           map.addListener('dragstart', camera.cancel);
           map.addListener('idle', renderMapMarkers);

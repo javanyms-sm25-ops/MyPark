@@ -295,6 +295,14 @@
   text-align: center;
 }
 
+[data-theme="dark"] .find-parking-actions :is([data-select-parking], [data-show-on-map]) {
+  color: #fff;
+}
+[data-theme="dark"] .find-parking-actions [data-select-parking] { background-color: #386fcc; }
+[data-theme="dark"] .find-parking-actions [data-select-parking]:hover { background-color: #2f62b7; }
+[data-theme="dark"] .find-parking-actions [data-show-on-map] { background-color: var(--card); }
+[data-theme="dark"] .find-parking-actions [data-show-on-map]:hover { background-color: var(--glass-control-hover); }
+
 .find-parking-empty { margin: 0; padding: 20px; }
 .find-parking-empty h3 { margin: 0 0 4px; }
 .find-parking-empty .btn { margin-top: 12px; }
@@ -324,6 +332,25 @@
   background: var(--light-blue);
   color: var(--text);
 }
+
+.find-parking-map .find-parking-map-locate {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 8px 10px;
+  padding: 0;
+  border: 1px solid var(--glass-field-border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.find-parking-map .find-parking-map-locate[hidden] { display: none; }
+.find-parking-map .find-parking-map-locate:hover { background: var(--glass-control); transform: none; }
+.find-parking-map .find-parking-map-locate:disabled { cursor: wait; opacity: .65; }
+.find-parking-map-locate svg { width: 23px; height: 23px; }
 
 .find-parking-location-dot {
   display: block;

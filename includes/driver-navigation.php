@@ -4,10 +4,6 @@ $primaryPages = [
     'dashboard.php' => 'Home',
     'find_parking.php' => 'Find parking',
     'wallet.php' => 'Wallet',
-];
-$secondaryPages = [
-    'parking-pass.php' => 'Parking pass',
-    'parking-insights.php' => 'My parking insights',
     'receipts.php' => 'Receipts',
     'compound.php' => 'Compounds',
 ];
@@ -21,19 +17,20 @@ $secondaryPages = [
       <a class="driver-nav__entry" href="<?= e($href) ?>"<?= $current !== '' ? ' aria-current="' . e($current) . '"' : '' ?>><?= te($label) ?></a>
     <?php endforeach; ?>
     <details class="nav-overflow" data-driver-pass-menu name="driver-header-panels">
-      <summary class="nav-overflow-trigger"><?= te('More') ?><span class="driver-more-chevron" aria-hidden="true"></span></summary>
+      <summary class="nav-overflow-trigger" aria-label="<?= te('More') ?>">
+        <span class="nav-overflow-icon" aria-hidden="true"><span class="nav-overflow-icon__middle"></span></span>
+      </summary>
       <div class="nav-overflow-links">
-        <?php foreach ($secondaryPages as $href => $label): ?>
-          <a href="<?= e($href) ?>"<?= $driverPage === $href ? ' aria-current="page"' : '' ?>><?= te($label) ?></a>
-        <?php endforeach; ?>
-        <div class="driver-header__preferences">
-          <?php language_switcher(true); ?>
-          <?php $showThemeLabel = true; require __DIR__ . '/theme-toggle.php'; ?>
-        </div>
+        <a href="parking-pass.php"<?= $driverPage === 'parking-pass.php' ? ' aria-current="page"' : '' ?>><?= te('Parking pass') ?></a>
+        <a href="parking-insights.php"<?= $driverPage === 'parking-insights.php' ? ' aria-current="page"' : '' ?>><?= te('My parking insights') ?></a>
       </div>
     </details>
   </nav>
   <div class="driver-header__controls">
+    <div class="driver-header__preferences">
+      <?php language_switcher(); ?>
+      <?php require __DIR__ . '/theme-toggle.php'; ?>
+    </div>
     <div class="driver-header__utilities">
       <?php require __DIR__ . '/notification-menu.php'; ?>
       <?php profile_nav($user); ?>

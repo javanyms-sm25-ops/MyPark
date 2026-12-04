@@ -273,7 +273,7 @@ function head(string $title, string $bodyClass = ''): void {
       <script src="assets/js/loading.js"></script>
       <script src="assets/js/theme.js"></script>
       <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/style.css') ?>">
-      <link rel="stylesheet" href="assets/css/glass.css">
+      <link rel="stylesheet" href="assets/css/glass.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/glass.css') ?>">
       <link rel="stylesheet" href="assets/css/ajax-tables.css">
       <?php if ($isManagement): ?>
         <link rel="stylesheet" href="assets/css/management.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/management.css') ?>">

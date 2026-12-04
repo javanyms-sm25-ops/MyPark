@@ -152,6 +152,10 @@ body {
   transform: none;
 }
 
+[data-theme="dark"] .login-page .nav-preferences :is(.language-switcher__trigger, .theme-toggle) {
+  color: #fff;
+}
+
 @media (1120px < width <= 1280px) {
   .site-header { padding-inline: 14px; gap: 10px; }
   .site-header .site-nav { gap: 5px; }
