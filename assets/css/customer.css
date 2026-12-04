@@ -489,7 +489,6 @@
 
 .driver-header__controls { justify-self: end; gap: 8px; }
 .driver-header__preferences .language-switcher__trigger { min-width: 0; }
-[data-theme="dark"] .driver-header__preferences :is(.language-switcher__trigger, .theme-toggle) { color: #fff; }
 
 .driver-header__utilities {
   flex-shrink: 0;

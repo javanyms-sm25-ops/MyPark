@@ -140,9 +140,9 @@ Open Receipts to find parking bookings, compound payments and wallet top-ups.
 Parking cards and the Parking tab show session details and let you open tickets,
 check the countdown or switch to an eligible bay type. Drivers can cancel a session
 within the first three minutes and receive a notification once it is cancelled.
-The receipt date range
-includes today and the previous 29 days in Malaysia time. View or print receipts
-from the original account. Receipt numbers contain the
+The receipt date picker covers at least one year through today in Malaysia time.
+It also includes any older receipts available to the current account. View or
+print receipts from the original account. Receipt numbers contain the
 transaction date and time in Malaysia, followed by the vehicle plate or receipt
 type. Matching numbers get a short sequence suffix.
 

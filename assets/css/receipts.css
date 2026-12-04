@@ -331,6 +331,60 @@
   white-space: nowrap;
 }
 
+@media screen {
+  [data-theme="dark"] body:has(.receipts-page) {
+    --receipt-surface: #162439;
+    --receipt-field: #111e32;
+    --receipt-border: #5c6f8a;
+    --receipt-selection: #376fc9;
+    --receipt-action: #2372de;
+    --receipt-action-hover: #1b60c2;
+    background: #0e1728;
+  }
+
+  [data-theme="dark"] .receipts-page,
+  [data-theme="dark"] body:has(.receipts-page) #date-range-picker {
+    --card: var(--receipt-field);
+    --border: var(--receipt-border);
+    --glass-panel: var(--receipt-surface);
+    --glass-rim: var(--receipt-border);
+    --glass-field-border: var(--receipt-border);
+    --glass-control: var(--receipt-surface);
+    --glass-control-hover: #21334e;
+    --glass-focus: #589fec;
+    --light-blue: #273752;
+  }
+
+  [data-theme="dark"] body:has(.receipts-page) .driver-nav__entry[href="receipts.php"][aria-current] {
+    background-color: #20468a;
+    color: #fff;
+  }
+
+  [data-theme="dark"] .receipts-hero {
+    border-color: var(--receipt-border);
+    background: var(--receipt-surface);
+  }
+  [data-theme="dark"] .receipts-hero p { color: var(--text); }
+
+  [data-theme="dark"] .receipts-categories a { color: #fff; }
+  [data-theme="dark"] .receipts-categories a[aria-current="page"] { background: var(--receipt-selection); }
+
+  [data-theme="dark"] .receipts-page :is(.receipt-row > .btn, .receipt-actions > button, [data-date-range-submit]) {
+    background: var(--receipt-action);
+    color: #fff;
+  }
+  [data-theme="dark"] .receipts-page :is(.receipt-row > .btn, .receipt-actions > button, [data-date-range-submit]):hover {
+    background: var(--receipt-action-hover);
+    color: #fff;
+  }
+
+  [data-theme="dark"] body:has(.receipts-page) #date-range-picker {
+    --navy: var(--receipt-action);
+    --navy-hover: var(--receipt-action-hover);
+    --button-text: #fff;
+  }
+}
+
 @media (max-width: 620px) {
   .receipts-filter-fields,
   .receipts-filter.has-date-picker .receipts-filter-fields,

@@ -135,7 +135,7 @@ body {
   border: 1px solid var(--glass-field-border);
   border-radius: 999px;
   background: var(--glass-control);
-  color: var(--navy);
+  color: var(--glass-control-text, var(--navy));
   box-shadow: inset 0 1px var(--glass-highlight);
 }
 
@@ -148,12 +148,12 @@ body {
 .language-switcher__trigger:hover,
 .language-switcher__menu[open] .language-switcher__trigger {
   background: var(--glass-control-hover);
-  color: var(--navy);
+  color: var(--glass-control-text, var(--navy));
   transform: none;
 }
 
-[data-theme="dark"] .login-page .nav-preferences :is(.language-switcher__trigger, .theme-toggle) {
-  color: #fff;
+[data-theme="dark"] :is(.language-switcher__trigger, .theme-toggle) {
+  --glass-control-text: #fff;
 }
 
 @media (1120px < width <= 1280px) {
@@ -323,6 +323,27 @@ button.ghost:hover {
 }
 
 /* Keep sign-in, registration and password recovery in the same palette. */
+#registration-form { max-width: 520px; }
+
+[data-theme="dark"] #registration-form {
+  background: linear-gradient(155deg, #101b2e, #0e1829 70%);
+}
+
+[data-theme="dark"] #registration-form input:not([type="hidden"]) { background-color: #0d1728; }
+[data-theme="dark"] #registration-form input::placeholder { color: #a6b1c2; }
+
+[data-theme="dark"] #registration-form .password-requirements li:not(.is-met, .is-unmet) .password-rule-icon {
+  background-color: #b3b5bb;
+  color: #0f1a2c;
+}
+
+[data-theme="dark"] #registration-form > button[type="submit"] {
+  background-color: #156ce5;
+  color: #fff;
+}
+
+[data-theme="dark"] #registration-form > button[type="submit"]:hover { background-color: #125bc5; }
+
 .login-form.card {
   border-color: var(--glass-rim);
   background: var(--glass-panel);

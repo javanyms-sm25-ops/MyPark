@@ -16,8 +16,6 @@
   const locationList = finder.querySelector('#find-parking-list');
   const listViewport = finder.querySelector('.find-parking-list-wrap');
   const locationsHeading = finder.querySelector('#find-parking-heading');
-  const locate = finder.querySelector('[data-use-location]');
-  const clearLocation = finder.querySelector('[data-clear-location]');
   const locationStatus = finder.querySelector('[data-location-status]');
   const empty = finder.querySelector('[data-parking-empty]');
   const emptyDefault = finder.querySelector('[data-parking-empty-default]');
@@ -27,7 +25,6 @@
   const camera = window.MyParkMapMotion.createCamera(canvas);
   const mapPanel = canvas.closest('.find-parking-map-panel');
   const mapLocate = mapPanel.querySelector('[data-map-locate-template]').content.firstElementChild.cloneNode(true);
-  const locateButtons = [locate, mapLocate];
   const mapDetails = mapPanel.querySelector('[data-map-location-template]').content.firstElementChild.cloneNode(true);
   const mapDetailsTitle = mapDetails.querySelector('[data-map-location-title]');
   const mapDetailsContent = mapDetails.querySelector('[data-map-location-content]');
@@ -148,59 +145,35 @@
     if (showNearest) listViewport.scrollTop = 0;
   }
 
-  function updateLocationButtons() {
-    locateButtons.forEach(button => { button.hidden = !mapped.length; });
-  }
-
-  function setLocating(isLocating) {
-    locateButtons.forEach(button => { button.disabled = isLocating; });
-  }
-
-  updateLocationButtons();
+  mapLocate.hidden = !mapped.length;
   function findLocation(manual) {
-    if (locate.disabled || !mapped.length) return;
+    if (mapLocate.disabled || !mapped.length) return;
     if (!window.isSecureContext || !navigator.geolocation) {
       locationStatus.textContent = translate('Location access requires HTTPS or localhost. You can still search for parking.');
       return;
     }
-    setLocating(true);
+    mapLocate.disabled = true;
     locationStatus.textContent = translate('Finding your location…');
     navigator.geolocation.getCurrentPosition(({ coords }) => {
-      setLocating(false);
+      mapLocate.disabled = false;
       if (!Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude)
           || !Number.isFinite(coords.accuracy) || coords.accuracy > 1000) {
         locationStatus.textContent = translate('Location is too imprecise. Try again or search by name.');
         return;
       }
       userPosition = { lat: coords.latitude, lng: coords.longitude };
-      locationStatus.textContent = translate('Sorted by distance.');
-      clearLocation.hidden = false;
+      locationStatus.textContent = '';
       sortByDistance(manual);
       if (manual) centerUserPosition();
     }, error => {
-      setLocating(false);
+      mapLocate.disabled = false;
       locationStatus.textContent = translate(error.code === 1
         ? 'Allow location access or search by name.'
         : 'Couldn’t find your location. Try again or search by name.');
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: manual ? 0 : 30000 });
   }
 
-  locateButtons.forEach(button => button.addEventListener('click', () => findLocation(true)));
-  clearLocation.addEventListener('click', () => {
-    userPosition = null;
-    if (userMarker) userMarker.map = null;
-    userMarker = null;
-    for (const location of locations) {
-      location.distanceLabel.hidden = true;
-      locationList.append(location.card);
-    }
-    locationsHeading.textContent = translate('Parking locations');
-    listViewport.scrollTop = 0;
-    locationStatus.textContent = '';
-    clearLocation.hidden = true;
-    locate.focus();
-    updateMarkers();
-  });
+  mapLocate.addEventListener('click', () => findLocation(true));
 
   if (mapped.length && window.isSecureContext && navigator.geolocation && navigator.permissions) {
     // Let the driver initiate the permission prompt. Subsequent visits can show nearby parking immediately.
@@ -596,7 +569,7 @@
     finder.dataset.catalogVersion = version;
     locations = readLocations();
     mapped = locations.filter(location => location.position);
-    updateLocationButtons();
+    mapLocate.hidden = !mapped.length;
     emptyDefault.querySelector('h3').textContent = translate(locations.length
       ? 'No matching parking locations.' : 'No parking locations yet.');
     emptyDefault.querySelector('p').hidden = !locations.length;

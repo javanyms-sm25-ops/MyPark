@@ -21,7 +21,7 @@ $chatExtraHelp = [
         ['Open Find parking. Pick a location, vehicle and duration, then review the price.'],
     ]],
     'wallet' => ['How do I use my wallet?', [['Top up in Wallet. Set a 6-digit PIN to pay.']]],
-    'receipts' => ['Where can I find my receipts?', [['Open Receipts for your last 30 days.']]],
+    'receipts' => ['Where can I find my receipts?', [['Open Receipts and use the date filter to find an older receipt.']]],
     'oku' => ['How do I use OKU parking?', [['Apply under OKU Parking Verification. Once approved, you can use OKU bays.']]],
     'topup' => ['How do I top up my wallet?', [
         ['In Wallet, pick a preset or choose Other amount (RM {min}–{max}), then tap the top-up button.', [

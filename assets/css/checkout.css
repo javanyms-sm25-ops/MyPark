@@ -1,5 +1,5 @@
 .checkout-page {
-  width: min(100%, 1000px);
+  width: 100%;
   margin: clamp(12px, 3vw, 32px) auto 64px;
 }
 
@@ -19,7 +19,7 @@
 
 .checkout-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 5fr);
   align-items: start;
   gap: 20px;
 }
@@ -190,6 +190,30 @@
 #paypal-button[hidden],
 #paypal-card[hidden] {
   display: none;
+}
+
+[data-theme="dark"] .checkout-page {
+  --card: #172539;
+  --border: #465c7b;
+  --glass-rim: var(--border);
+  --glass-field-border: #587297;
+  --light-blue: #1f3657;
+  --navy: #6bb0ff;
+}
+
+[data-theme="dark"] .checkout-payment { background: var(--card); }
+[data-theme="dark"] .checkout-item { color: var(--text); }
+[data-theme="dark"] .checkout-card-field textarea {
+  background-color: var(--card);
+  color: var(--text);
+}
+
+[data-theme="dark"] .checkout-page :is(#checkout-card-submit, [data-simulate-payment]) {
+  background-color: #2d6fd1;
+  color: #fff;
+}
+[data-theme="dark"] .checkout-page :is(#checkout-card-submit, [data-simulate-payment]):hover:not(:disabled) {
+  background-color: #275faf;
 }
 
 @media (max-width: 700px) {

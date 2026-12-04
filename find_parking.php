@@ -116,13 +116,11 @@ head('Find parking');
         </fieldset>
       </div>
     </form>
-    <div class="find-parking-tools">
-      <div class="find-parking-tool-actions">
-        <noscript><button type="submit" class="btn btn-secondary" form="find-parking-filters"><?= te('Apply filters') ?></button></noscript>
-        <button type="button" class="btn btn-secondary" data-use-location aria-controls="find-parking-map find-parking-list" hidden><?= te('Use my location') ?></button>
-        <button type="button" class="btn btn-secondary" data-clear-location aria-controls="find-parking-map find-parking-list" hidden><?= te('Clear my location') ?></button>
+    <noscript>
+      <div class="find-parking-tools">
+        <button type="submit" class="btn btn-secondary" form="find-parking-filters"><?= te('Apply filters') ?></button>
       </div>
-    </div>
+    </noscript>
     <p class="find-parking-note parking-search-status" data-parking-search-status role="status"></p>
     <p class="find-parking-note" data-parking-refresh-status role="status"></p>
     <p class="find-parking-note" data-location-status role="status"></p>

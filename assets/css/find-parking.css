@@ -89,7 +89,6 @@
 .find-parking .find-parking-note { color: var(--muted-text); font-size: .9rem; }
 
 .find-parking-tools,
-.find-parking-tool-actions,
 .find-parking-result-heading,
 .find-parking-actions,
 .find-parking-map-heading {
@@ -109,8 +108,7 @@
   border-top: 1px solid var(--glass-rim);
 }
 
-.find-parking-tools:not(:has(.btn:not([hidden]))) { display: none; }
-
+.find-parking [data-location-status]:empty { display: none; }
 .find-parking [data-location-status]:not(:empty),
 .find-parking [data-parking-refresh-status]:not(:empty) { margin-top: 8px; }
 

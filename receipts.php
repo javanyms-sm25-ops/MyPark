@@ -21,7 +21,13 @@ if ($manageReceipts && !in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], tr
 }
 $pageTitle = $manageReceipts ? 'Receipt' : 'Digital receipts';
 
-[$firstDay, $today] = receipt_window();
+$userId = me()['id'];
+$driverNames = $manageReceipts ? array_column(array_filter(MyParkData::$records['users'],
+    static fn(array $account): bool => $account['role'] === 'user'), 'name', 'id') : [];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') check_csrf();
+receipt_sync();
+$today = new DateTimeImmutable('today');
+$firstDay = receipt_history_start($today, $manageReceipts ? array_keys($driverNames) : [$userId]);
 $minDate = $firstDay->format('Y-m-d');
 $maxDate = $today->format('Y-m-d');
 $startInput = $_GET['start'] ?? $minDate;
@@ -35,7 +41,7 @@ $filterError = '';
 if (!$start || !$end || $start < $firstDay || $end > $today || $start > $end) {
     $start = $firstDay;
     $end = $today;
-    $filterError = 'Choose a start and end date within the past 30 days. The full 30-day range is shown below.';
+    $filterError = 'Choose a valid start and end date. The full available range is shown below.';
 }
 if (!is_string($category) || !array_key_exists($category, ['all' => 'All receipts'] + RECEIPT_TYPES)) {
     $category = 'all';
@@ -43,9 +49,6 @@ if (!is_string($category) || !array_key_exists($category, ['all' => 'All receipt
 $filters = ['type' => $category, 'start' => $start->format('Y-m-d'), 'end' => $end->format('Y-m-d')];
 $dateQuery = $datesApplied ? ['start' => $filters['start'], 'end' => $filters['end']] : [];
 $listUrl = 'receipts.php?' . http_build_query(['type' => $category] + $dateQuery);
-$userId = me()['id'];
-$driverNames = $manageReceipts ? array_column(array_filter(MyParkData::$records['users'],
-    static fn(array $account): bool => $account['role'] === 'user'), 'name', 'id') : [];
 $showDetails = isset($_GET['id']);
 $showParking = !$manageReceipts && !$showDetails && $category === 'parking';
 $showParkingActions = !$manageReceipts && !$showDetails && in_array($category, ['all', 'parking'], true);
@@ -59,7 +62,6 @@ $until = $end->modify('+1 day')->getTimestamp();
 if ($showParkingActions) require_once __DIR__ . '/includes/parking-booking.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    check_csrf();
     $action = $_POST['action'] ?? '';
     if (!$showParkingActions || !in_array($action, ['cancel', 'change_parking_bay'], true)) {
         http_response_code(400);
@@ -84,7 +86,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-receipt_sync();
 $receipts = [];
 $receipt = null;
 $driverId = null;
@@ -140,9 +141,7 @@ else head($pageTitle);
     <div class="receipts-hero">
       <h1><?= te($pageTitle) ?></h1>
       <?php if ($manageReceipts): ?><p><?= te('View receipts from all drivers.') ?></p><?php endif; ?>
-      <p><?= te('Receipts are available for the last {days} days, including today. Save a PDF if you need a copy for later.', [
-          'days' => RECEIPT_WINDOW_DAYS,
-      ]) ?></p>
+      <p><?= te('Browse your receipt history by date. You can print or save individual receipts as PDFs.') ?></p>
     </div>
 
     <div data-table-filter-navigation>
@@ -209,8 +208,8 @@ else head($pageTitle);
   <?php elseif (!$receipt): ?>
     <section class="card">
       <h1><?= te('Receipt unavailable') ?></h1>
-      <p><?= te($manageReceipts ? 'Only driver receipts from the past 30 days are available.'
-          : 'Only receipts from your account and from the past 30 days are available.') ?></p>
+      <p><?= te($manageReceipts ? 'The selected driver’s receipt could not be found.'
+          : 'Only receipts from your account are available.') ?></p>
       <a class="btn" href="<?= e($parkingListUrl) ?>"><?= te('Back to receipts') ?></a>
     </section>
   <?php else: ?>
@@ -234,9 +233,6 @@ else head($pageTitle);
       </dl>
       <p><?= te(receipt_payment_note($receipt)) ?></p>
       <div class="receipt-actions">
-        <p><?= te('Available through {date} (Malaysia time).', [
-            'date' => receipt_available_through($receipt['at'])->format('j M Y'),
-        ]) ?></p>
         <button type="button" onclick="window.print()"><?= te('Print or save as PDF') ?></button>
       </div>
     </article>

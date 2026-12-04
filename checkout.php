@@ -71,7 +71,7 @@ $configured = !empty($config['client_id']) && !empty($config['client_secret']);
 $credited = !empty($checkout['credited']);
 head('Checkout');
 ?>
-<link rel="stylesheet" href="assets/css/checkout.css">
+<link rel="stylesheet" href="assets/css/checkout.css?v=<?= filemtime(__DIR__ . '/assets/css/checkout.css') ?>">
 <div class="checkout-page">
   <a class="checkout-back" href="<?= e($walletUrl) ?>"><span aria-hidden="true">←</span> <?= te($parking ? 'Change top-up amount' : 'Back to wallet') ?></a>
   <div class="checkout-heading">

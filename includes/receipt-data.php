@@ -7,22 +7,21 @@ const RECEIPT_TYPES = [
     'parking_pass' => 'Parking passes',
 ];
 
-const RECEIPT_WINDOW_DAYS = 30;
-
-function receipt_window(): array {
-    $today = new DateTimeImmutable('today');
-    return [$today->modify('-' . (RECEIPT_WINDOW_DAYS - 1) . ' days'), $today];
-}
-
-function receipt_available_through(int $timestamp): DateTimeImmutable {
-    return (new DateTimeImmutable())->setTimestamp($timestamp)->modify('+' . (RECEIPT_WINDOW_DAYS - 1) . ' days');
+function receipt_history_start(DateTimeImmutable $today, array $ownerIds): DateTimeImmutable {
+    $firstDay = $today->modify('-1 year');
+    $oldest = $firstDay->getTimestamp();
+    foreach ($ownerIds as $ownerId) {
+        foreach (MyParkData::$records['receipts'][$ownerId] ?? [] as $receipt) {
+            $oldest = min($oldest, $receipt['at']);
+        }
+    }
+    return $firstDay->setTimestamp($oldest)->setTime(0, 0);
 }
 
 function receipt_for_owner(int $userId, mixed $id): ?array {
     if (!is_string($id) || !preg_match('/\A[0-9A-F]{16}\z/', $id)) return null;
     $receipt = MyParkData::$records['receipts'][$userId][$id] ?? null;
-    [$firstDay] = receipt_window();
-    return $receipt && $receipt['at'] >= $firstDay->getTimestamp() ? $receipt : null;
+    return $receipt && $receipt['at'] <= time() ? $receipt : null;
 }
 
 function receipt_url(array $receipt): string {
@@ -98,18 +97,22 @@ function receipt_title(array $receipt): string {
     };
 }
 
-function receipt_add(array &$source, int $userId, string $type, int $amountCents, array $details, int $oldest): void {
-    if (isset($source['receipt_id'])) return;
-    $created = receipt_date($source['created_at'], 'Y-m-d H:i');
-    if (!$created || $created->getTimestamp() < $oldest || $created->getTimestamp() > time()) return;
+function receipt_add(array &$source, int $userId, string $type, int $amountCents, array $details): void {
+    $id = $source['receipt_id'] ?? '';
+    if (isset(MyParkData::$records['receipts'][$userId][$id])) return;
+    $created = mypark_payment_date($source['created_at'] ?? null);
+    if ($created === null || $created > time()) return;
 
-    do {
-        $id = strtoupper(bin2hex(random_bytes(8)));
-    } while (isset(MyParkData::$records['receipts'][$userId][$id]));
+    // Restore an expired receipt under its original ID when its transaction is still stored.
+    if (!preg_match('/\A[0-9A-F]{16}\z/', $id)) {
+        do {
+            $id = strtoupper(bin2hex(random_bytes(8)));
+        } while (isset(MyParkData::$records['receipts'][$userId][$id]));
+    }
     MyParkData::$records['receipts'][$userId][$id] = [
         'id' => $id,
         'type' => $type,
-        'at' => $created->getTimestamp(),
+        'at' => $created,
         'amount_cents' => $amountCents,
         'details' => $details,
     ];
@@ -141,23 +144,13 @@ function receipt_assign_numbers(): void {
 }
 
 function receipt_sync(): void {
-    [$firstDay] = receipt_window();
-    $oldest = $firstDay->getTimestamp();
     MyParkData::$records['receipts'] ??= [];
 
-    foreach (MyParkData::$records['receipts'] as $userId => $receipts) {
-        $recent = array_filter($receipts, static fn($receipt) => $receipt['at'] >= $oldest);
-        if ($recent) {
-            MyParkData::$records['receipts'][$userId] = $recent;
-        } else {
-            unset(MyParkData::$records['receipts'][$userId]);
-        }
-    }
-
     foreach (MyParkData::$records['bookings'] as &$booking) {
-        $issued = receipt_date($booking['created_at'], 'Y-m-d H:i');
-        if (!$issued || $issued->getTimestamp() < $oldest || isset($booking['receipt_id'])) continue;
-        $start = booking_start($booking) ?? $issued->getTimestamp();
+        if (isset(MyParkData::$records['receipts'][$booking['user_id']][$booking['receipt_id'] ?? ''])) continue;
+        $issued = mypark_payment_date($booking['created_at'] ?? null);
+        if ($issued === null || $issued > time()) continue;
+        $start = booking_start($booking) ?? $issued;
 
         $details = [
             'Booking number' => '#' . $booking['id'],
@@ -174,7 +167,7 @@ function receipt_sync(): void {
         if (isset($booking['space_id'])) $details['Parking bay'] = $booking['space_id'];
         if (($booking['paid_amount_cents'] ?? 0) > 0) $details['Payment method'] = 'MyPark wallet';
         if (!empty($booking['parking_pass_id'])) $details['Payment method'] = 'Monthly parking pass';
-        receipt_add($booking, $booking['user_id'], 'parking', (int) round($booking['fee'] * 100), $details, $oldest);
+        receipt_add($booking, $booking['user_id'], 'parking', (int) round($booking['fee'] * 100), $details);
     }
     unset($booking);
 
@@ -201,7 +194,7 @@ function receipt_sync(): void {
             if ($type === 'compound' && !empty($transaction['plate'])) {
                 $details['Vehicle plate'] = $transaction['plate'];
             }
-            receipt_add($transaction, $userId, $type, (int) round($transaction['amount'] * 100), $details, $oldest);
+            receipt_add($transaction, $userId, $type, (int) round($transaction['amount'] * 100), $details);
         }
         unset($transaction);
     }
@@ -214,7 +207,7 @@ function receipt_parking_rows(int $userId, array $receipts, ?int $from, int $unt
     $rows = [];
     foreach (MyParkData::$records['bookings'] as $booking) {
         if ($booking['user_id'] !== $userId) continue;
-        $at = receipt_date($booking['created_at'], 'Y-m-d H:i')?->getTimestamp() ?? 0;
+        $at = mypark_payment_date($booking['created_at'] ?? null) ?? 0;
         if ($from !== null && ($at < $from || $at >= $until)) continue;
 
         // Booking numbers can be reused after logout. The receipt ID joins only the original stay.

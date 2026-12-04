@@ -109,8 +109,10 @@ function ajax_table_begin(array $view, ?callable $renderFilters = null, array $v
         <?php if (empty($view['order_options'])): ?>
           <input type="hidden" name="<?= e($prefix) ?>order" value="<?= e($view['order']) ?>" data-table-order>
         <?php endif; ?>
-        <label class="ajax-table-search table-search-field"><span class="ajax-table-label"><?= te($view['search_label']) ?></span>
-          <input type="search" maxlength="150" name="<?= e($prefix) ?>q" value="<?= e($view['search']) ?>" data-table-search>
+        <label class="ajax-table-search"><span class="ajax-table-label"><?= te($view['search_label']) ?></span>
+          <span class="table-search-field">
+            <input type="search" maxlength="150" name="<?= e($prefix) ?>q" value="<?= e($view['search']) ?>" data-table-search>
+          </span>
         </label>
         <?php if ($view['filter']): ?>
           <label><span class="ajax-table-label"><?= te($view['filter']['label']) ?></span>

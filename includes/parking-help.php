@@ -14,7 +14,7 @@ function parking_help_questions(?string $language = null): array {
         ]],
         'receipts' => ['Where can I find my receipts?', [
             $translate('Open Receipts and choose Parking, Compounds or Wallet top-ups.'),
-            $translate('Only receipts from your account and from the past 30 days are available.'),
+            $translate('Only receipts from your account are available.'),
         ]],
         'oku' => ['How do I use OKU parking?', [
             $translate('Open OKU Parking Verification from your profile menu and submit your parking proof for review. Once approved, you can choose an available OKU bay.'),
