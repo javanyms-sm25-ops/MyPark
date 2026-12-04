@@ -88,7 +88,7 @@ function me(){return $_SESSION['user']??null;}
 function sign_in_account(array $user, int|string $accountKey, bool $remember): bool {
     if (!start_account_login($user['password'], $remember)) return false;
 
-    $_SESSION['failures'][$user['email']] = 0;
+    unset(MyParkData::$records['users'][$accountKey]['login_attempts'], $_SESSION['failures'], $_SESSION['unknown_login_attempts']);
     $_SESSION['mypark_account_key'] = (string)$accountKey;
     $_SESSION['user'] = array_intersect_key($user, array_flip(['id', 'name', 'email', 'role', 'phone', 'photo']));
     header('Location: ' . mypark_page_url(mypark_portal_home($user['role'])), true, 303);

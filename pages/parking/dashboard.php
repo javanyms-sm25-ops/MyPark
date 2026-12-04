@@ -1,6 +1,6 @@
 <?php
 require dirname(__DIR__, 2) . '/includes/bootstrap.php';
-require_once dirname(__DIR__, 2) . '/includes/parking-location-photo.php';
+require_once dirname(__DIR__, 2) . '/includes/parking-banner.php';
 require_login();
 
 if (in_array(me()['role'], ['admin', 'superadmin'], true)) {
@@ -87,18 +87,9 @@ foreach (parking_pass_member_terms($userId) as $memberPass) {
     }
 }
 $lots = active_parking_locations();
-$parkingPaymentCounts = [];
-foreach (MyParkData::$records['bookings'] as $booking) {
-    $lotId = $booking['lot_id'] ?? null;
-    $paidCents = $booking['paid_amount_cents'] ?? (int)round((float)($booking['fee'] ?? 0) * 100);
-    if ($lotId === null || $paidCents <= 0 || !empty($booking['refunded_at'])
-        || !in_array($booking['status'] ?? '', ['scheduled', 'active', 'completed'], true)) continue;
-    $parkingPaymentCounts[$lotId] = ($parkingPaymentCounts[$lotId] ?? 0) + 1;
-}
-$popularLots = $lots;
-usort($popularLots, static fn(array $first, array $second): int =>
-    ($parkingPaymentCounts[$second['id']] ?? 0) <=> ($parkingPaymentCounts[$first['id']] ?? 0));
-$popularLots = array_slice($popularLots, 0, 8);
+$rankedLots = popular_parking_locations($lots, MyParkData::$records['bookings']);
+$popularLots = array_slice($rankedLots, 0, 8);
+$bannerSlides = parking_banner_slides($rankedLots);
 $lotAreas = array_map(static fn(array $lot): string => $lot['city'] ?? $lot['state'] ?? '', $popularLots);
 $locationMapLinks = [
     'Kota Kinabalu Waterfront' => 'https://www.google.com/maps/search/?api=1&query=KK%20Waterfront%2C%20Kota%20Kinabalu&query_place_id=ChIJgY6SMZJpOzIR0-2MreF6hDA',
@@ -143,6 +134,7 @@ $quickRebook = smart_rebook($completedBookings, $lots, $vehicleState['vehicles']
 head('MyPark', 'member-home');
 ?>
 <link rel="stylesheet" href="assets/css/smart-parking.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/smart-parking.css') ?>">
+<link rel="stylesheet" href="assets/css/parking-banner.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/parking-banner.css') ?>">
 
 <?php if (isset($_GET['cancel_session'])) {
     $cancelReturn = 'pages/parking/dashboard.php#active-parking-title';
@@ -172,9 +164,8 @@ head('MyPark', 'member-home');
   </section>
 <?php endif; ?>
 
-<section class="hero dashboard-hero" aria-labelledby="dashboard-heading">
-  <img class="dashboard-hero__photo" src="assets/images/parkingmaps/kota-kinabalu-waterfront.webp" alt=""
-    width="960" height="480" fetchpriority="high">
+<section class="hero dashboard-hero parking-banner" aria-labelledby="dashboard-heading" data-parking-banner>
+  <?php parking_banner_photo($bannerSlides); ?>
   <div class="dashboard-hero__content">
     <p class="eyebrow"><?= te('WELCOME BACK, {name}', ['name' => me()['name']]) ?></p>
     <h1 id="dashboard-heading"><?= te('Find your space.') ?><br><span><?= te('Enjoy the journey.') ?></span></h1>
@@ -200,7 +191,7 @@ head('MyPark', 'member-home');
     </div>
     <a class="dashboard-wallet__link" href="pages/payments/wallet.php"><?= te('Manage wallet') ?> <span aria-hidden="true">→</span></a>
   </aside>
-  <p class="dashboard-hero__caption"><?= e('Kota Kinabalu Waterfront') ?></p>
+  <?php parking_banner_controls($bannerSlides); ?>
 </section>
 
 <?php if (!$parkingCount && empty($managementError)): ?>

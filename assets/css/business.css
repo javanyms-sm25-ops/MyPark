@@ -8,16 +8,28 @@
 .business-title { padding-block: 1rem .25rem; }
 .business-title h1, .business-panel h2 { margin: 0; }
 .business-title p, .business-panel > p { color: var(--muted-text); margin: .5rem 0 1rem; }
-.business-tabs { display: flex; flex-wrap: wrap; gap: .25rem; }
+.business-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  min-width: 0;
+  padding: clamp(.5rem, 1.2vw, .75rem);
+  border: 1px solid var(--glass-rim);
+  border-radius: 1rem;
+  background: var(--glass-panel);
+  box-shadow: var(--glass-elevation);
+}
 .business-tabs a {
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
   min-height: 44px;
   padding: .55rem .8rem;
   border-radius: .65rem;
   color: var(--text);
   font-size: .875rem;
   font-weight: 600;
+  overflow-wrap: anywhere;
   text-decoration: none;
 }
 .business-tabs a:hover { background: var(--glass-control-hover); }
@@ -27,6 +39,7 @@
   box-shadow: inset 0 -2px var(--navy);
 }
 .business-panel { padding: clamp(1rem, 3vw, 2rem); min-width: 0; }
+.business-panel :is(h2, [role="alert"]) { scroll-margin-top: 7rem; }
 .business-fields, .business-results, .reward-offers {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));

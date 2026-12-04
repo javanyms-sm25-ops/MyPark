@@ -33,6 +33,20 @@ function active_parking_locations(?array $lots = null): array {
     return array_values(array_filter($lots ?? MyParkData::$records['lots'], static fn(array $lot): bool => !isset($lot['deleted_at'])));
 }
 
+function popular_parking_locations(array $lots, array $bookings): array {
+    $paymentCounts = [];
+    foreach ($bookings as $booking) {
+        $lotId = $booking['lot_id'] ?? null;
+        $paidCents = $booking['paid_amount_cents'] ?? (int)round((float)($booking['fee'] ?? 0) * 100);
+        if ($lotId === null || $paidCents <= 0 || !empty($booking['refunded_at'])
+            || !in_array($booking['status'] ?? '', ['scheduled', 'active', 'completed'], true)) continue;
+        $paymentCounts[$lotId] = ($paymentCounts[$lotId] ?? 0) + 1;
+    }
+    usort($lots, static fn(array $first, array $second): int =>
+        ($paymentCounts[$second['id']] ?? 0) <=> ($paymentCounts[$first['id']] ?? 0));
+    return $lots;
+}
+
 function parking_lot_capacity(array $lot): ?int {
     $capacity = filter_var($lot['capacity'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
     return $capacity === false ? null : $capacity;

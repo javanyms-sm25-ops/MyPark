@@ -4,16 +4,23 @@
   let root = document.querySelector('[data-ajax-page]');
   if (!root || !window.fetch || !window.AbortController) return;
   const page = root.dataset.ajaxPage;
+  const supportsPost = root.hasAttribute('data-ajax-post');
   const endpoint = new URL(location.href);
   const loading = document.querySelector('[data-page-loading]');
   const error = document.querySelector('[data-page-error]');
+  const refreshMessage = loading.textContent;
+  const loadError = error.textContent;
+  const translate = window.MyParkLocale?.text ?? (message => message);
   const header = 'X-MyPark-Page';
   const isPage = url => url.origin === endpoint.origin && url.pathname === endpoint.pathname;
   let renderedQuery = location.search;
   let current;
+  let restoreAfterWrite = false;
 
-  function setBusy(busy) {
+  function setBusy(busy, writing = false) {
     root.setAttribute('aria-busy', String(busy));
+    root.inert = busy && writing;
+    loading.textContent = writing ? translate('Saving…') : refreshMessage;
     loading.hidden = !busy;
     loading.toggleAttribute('data-filtering', busy);
   }
@@ -30,42 +37,62 @@
     (section ?? target).scrollIntoView({ block: 'start' });
   }
 
-  async function load(url, restoring = false) {
-    current?.abort();
-    const request = new AbortController();
+  async function load(url, { restoring = false, data = null } = {}) {
+    if (current?.writing) return;
+    current?.controller.abort();
+    const request = { controller: new AbortController(), writing: data !== null };
     current = request;
-    const timeout = setTimeout(() => request.abort(), 15000);
+    const timeout = setTimeout(() => request.controller.abort(), 15000);
     error.hidden = true;
-    setBusy(true);
+    setBusy(true, request.writing);
     try {
       const response = await fetch(url, {
-        headers: { [header]: page }, credentials: 'same-origin', cache: 'no-store', signal: request.signal,
+        headers: { [header]: page }, credentials: 'same-origin', cache: 'no-store', signal: request.controller.signal,
+        ...(request.writing ? { method: 'POST', body: data } : {}),
       });
       const responseTime = performance.now();
       if (current !== request) return;
-      if (response.redirected && new URL(response.url).origin === endpoint.origin) {
-        location.assign(response.url);
-        return;
+      if (response.redirected) {
+        const destination = new URL(response.url);
+        if (destination.origin !== endpoint.origin) throw new Error('Invalid page redirect');
+        if (!request.writing || !isPage(destination)) {
+          location.assign(destination.href);
+          return;
+        }
+        url = destination;
       }
       if (response.status >= 500 || response.headers.get(header) !== page) throw new Error('Invalid page response');
       const next = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-ajax-page]');
-      if (current !== request) return;
+      if (current !== request || restoreAfterWrite) return;
       if (next?.dataset.ajaxPage !== page) throw new Error('Missing page content');
       root.replaceWith(next);
       root = next;
-      renderedQuery = url.search;
-      if (!restoring && url.href !== location.href) history.pushState(history.state, '', url);
+      const navigated = !request.writing || response.redirected;
+      renderedQuery = navigated ? url.search : null;
+      if (navigated && !restoring && url.href !== location.href) history.pushState(history.state, '', url);
       document.dispatchEvent(new CustomEvent('mypark:page-updated', { detail: { root, responseTime } }));
+      const flash = root.querySelector('.flash');
+      if (request.writing && flash && window.MyParkToast) {
+        window.MyParkToast.show(flash.textContent.trim(), flash.dataset.toastType || 'success', { title: flash.dataset.toastTitle });
+        flash.hidden = true;
+      }
       focusResult(url);
     } catch (_) {
       if (current !== request) return;
       if (restoring) location.reload();
-      else error.hidden = false;
+      else {
+        error.textContent = request.writing ? translate('Could not confirm the save. Reload this page before trying again.') : loadError;
+        error.hidden = false;
+      }
     } finally {
       clearTimeout(timeout);
       if (current === request) {
         current = null;
         setBusy(false);
+        if (restoreAfterWrite) {
+          restoreAfterWrite = false;
+          load(new URL(location.href), { restoring: true });
+        }
       }
     }
   }
@@ -86,22 +113,28 @@
     const submitter = event.submitter;
     const target = submitter?.getAttribute('formtarget') ?? form.target;
     const method = submitter?.getAttribute('formmethod')?.toLowerCase() ?? form.method;
-    if (method !== 'get' || (target && target !== '_self')) return;
-    const url = new URL(submitter?.hasAttribute('formaction') ? submitter.formAction : form.action);
+    if ((method !== 'get' && !(supportsPost && method === 'post')) || (target && target !== '_self')) return;
+    const action = submitter?.getAttribute('formaction') ?? form.getAttribute('action');
+    const url = new URL(action || location.href, document.baseURI);
     if (!isPage(url)) return;
-    url.search = new URLSearchParams(new FormData(form, submitter)).toString();
+    const data = submitter ? new FormData(form, submitter) : new FormData(form);
+    if (method === 'get') url.search = new URLSearchParams(data).toString();
     event.preventDefault();
-    load(url);
-  });
+    load(url, { data: method === 'post' ? data : null });
+  }, { capture: supportsPost });
 
   document.addEventListener('mypark:table-updated', event => {
     if (root.contains(event.target)) renderedQuery = location.search;
   });
 
   window.addEventListener('popstate', () => {
-    if (location.search !== renderedQuery) load(new URL(location.href), true);
+    if (current?.writing) {
+      restoreAfterWrite = true;
+      return;
+    }
+    if (location.search !== renderedQuery) load(new URL(location.href), { restoring: true });
     else {
-      current?.abort();
+      current?.controller.abort();
       current = null;
       setBusy(false);
     }

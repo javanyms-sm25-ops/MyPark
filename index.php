@@ -6,12 +6,12 @@ if (me()) {
     exit;
 }
 
-require_once __DIR__ . '/includes/parking-capacity.php';
-require_once __DIR__ . '/includes/parking-location-photo.php';
+require_once __DIR__ . '/includes/parking-banner.php';
 
 $lots = active_parking_locations();
 $locationCount = count($lots);
 $previewLots = array_slice($lots, 0, 3);
+$bannerSlides = parking_banner_slides(popular_parking_locations($lots, MyParkData::$records['bookings']));
 $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
 $rates = [
     PARKING_BAY_TYPES['regular'] => parking_rate_label('regular'),
@@ -24,10 +24,10 @@ head('Home', 'public-home');
 ?>
 
 <link rel="stylesheet" href="assets/css/home.css?v=<?= filemtime(__DIR__ . '/assets/css/home.css') ?>">
+<link rel="stylesheet" href="assets/css/parking-banner.css?v=<?= filemtime(__DIR__ . '/assets/css/parking-banner.css') ?>">
 
-<section class="home-hero hero" aria-labelledby="home-heading">
-  <img class="home-hero__photo" src="assets/images/parkingmaps/kota-kinabalu-waterfront.webp" alt=""
-    width="960" height="480" fetchpriority="high">
+<section class="home-hero hero parking-banner" aria-labelledby="home-heading" data-parking-banner>
+  <?php parking_banner_photo($bannerSlides); ?>
   <div class="home-hero__content">
     <p class="eyebrow"><?= te('SMART PARKING FOR SABAH') ?></p>
     <h1 id="home-heading"><?= te('Park smarter.') ?><br><span><?= te('Drive easier.') ?></span></h1>
@@ -43,7 +43,7 @@ head('Home', 'public-home');
     <?php endif; ?>
   </div>
 
-  <p class="home-hero__caption">Kota Kinabalu Waterfront</p>
+  <?php parking_banner_controls($bannerSlides); ?>
 </section>
 
 <div class="home-parking">
@@ -74,9 +74,14 @@ head('Home', 'public-home');
           </li>
         <?php endforeach; ?>
       </ul>
-      <p class="home-parking__note"><?= te('Counts reflect active MyPark sessions when this page loads.') ?></p>
       <?php if ($locationCount > count($previewLots)): ?>
-        <a class="home-parking__more" href="pages/login.php"><?= te('Log in to see all parking locations') ?> <span aria-hidden="true">→</span></a>
+        <a class="home-parking__more" href="pages/login.php">
+          <span><?= te('Log in to see all parking locations') ?></span>
+          <svg class="home-parking__more-arrow" width="30" height="30" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M5 12h14m-6-6 6 6-6 6"/>
+          </svg>
+        </a>
       <?php endif; ?>
     <?php else: ?>
       <p class="home-parking__note"><?= te('No parking locations yet.') ?></p>
@@ -93,7 +98,6 @@ head('Home', 'public-home');
         </div>
       <?php endforeach; ?>
     </dl>
-    <p class="home-parking__note"><?= te('Free OKU parking requires approved MyPark verification and an available OKU bay.') ?></p>
   </section>
 </div>
 

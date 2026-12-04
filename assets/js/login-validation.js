@@ -144,7 +144,7 @@
         showRequestError(translate('Unable to connect. Check your connection and try again.'));
         return;
       }
-      if (!response.ok) {
+      if (!response.ok && response.status !== 429) {
         showRequestError(translate('Sign in is temporarily unavailable. Please refresh the page and try again.'));
         return;
       }

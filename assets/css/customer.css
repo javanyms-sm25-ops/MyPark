@@ -639,23 +639,15 @@
   overflow: hidden;
 }
 
-.member-home .dashboard-hero::before,
-.member-home .dashboard-hero__photo {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.member-home .dashboard-hero__photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 68% 53%;
-  z-index: -2;
+.member-home .dashboard-hero:has(.parking-banner__footer) {
+  padding-bottom: clamp(64px, 7vw, 85px);
 }
 
 .member-home .dashboard-hero::before {
   content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   background: var(--member-hero-scrim), linear-gradient(0deg, rgb(5 19 37 / 80%), transparent 27%);
   z-index: -1;
 }
@@ -687,16 +679,6 @@
 
 .member-home .dashboard-wallet :is(.dashboard-wallet__amount, .dashboard-wallet__toggle) {
   color: var(--glass-on-hero);
-}
-
-.member-home .dashboard-hero__caption {
-  position: absolute;
-  inset-inline-end: clamp(16px, 5vw, 52px);
-  bottom: 12px;
-  margin: 0;
-  color: var(--glass-on-hero);
-  font-size: .78rem;
-  text-shadow: 0 1px 6px #061934;
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and
@@ -779,7 +761,6 @@
 @media (max-width: 480px) {
   .member-home > main { margin-top: 20px; }
   .member-home .dashboard-hero { gap: 17px; }
-  .member-home .dashboard-hero__photo { object-position: 63% center; }
   .member-home .dashboard-location-grid .lot-cover { aspect-ratio: 16 / 8; }
   .member-home .filters > :is(input, select) { width: 100%; min-width: 0; }
 }
