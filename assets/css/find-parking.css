@@ -85,7 +85,6 @@
 
 .find-parking p { margin: 0; }
 .find-parking .find-parking-note { color: var(--muted-text); font-size: .9rem; }
-.find-parking #find-parking-filter-help { margin-top: 9px; }
 
 .find-parking-tools,
 .find-parking-tool-actions,

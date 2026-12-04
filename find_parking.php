@@ -99,8 +99,7 @@ head('Find parking');
           <legend><?= te('Filter locations') ?></legend>
           <div class="find-parking-filter-options">
             <label>
-              <input type="checkbox" name="available" value="1" aria-controls="find-parking-list"
-                     aria-describedby="find-parking-filter-help" <?= $availableOnly ? 'checked' : '' ?>>
+              <input type="checkbox" name="available" value="1" aria-controls="find-parking-list" <?= $availableOnly ? 'checked' : '' ?>>
               <?= te('Available now') ?>
             </label>
             <label>
@@ -116,7 +115,6 @@ head('Find parking');
           </div>
         </fieldset>
       </div>
-      <p class="find-parking-note" id="find-parking-filter-help"><?= te('Available now checks paid bays, or OKU bays when the OKU filter is on.') ?></p>
     </form>
     <div class="find-parking-tools">
       <div class="find-parking-tool-actions">

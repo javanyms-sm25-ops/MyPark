@@ -160,8 +160,8 @@ head('My Attendance');
       <?php if ($canCheckIn): ?>
         <form id="attendance-action" tabindex="-1" method="post" class="attendance-controls" data-attendance-camera data-attendance-location data-location-accuracy="<?= e($locationAccuracy) ?>"
           data-camera-working="<?= te('Opening the camera…') ?>"
-          data-camera-failed="<?= te('Camera unavailable. Request an exception below or allow camera access and try again.') ?>"
-          data-photo-ready="<?= te('Photo ready. Submit your check-in to record your location.') ?>">
+          data-camera-failed="<?= te('Allow camera access and retry, or request an exception below.') ?>"
+          data-photo-ready="<?= te('Photo ready. Submit to record your check-in and location.') ?>">
           <?= attendance_fields('check_in', $row['id']) ?>
           <input type="hidden" name="photo">
           <button type="button" class="staff-button" data-start-camera data-retake="<?= te('Retake photo') ?>" hidden><?= te('Open camera') ?></button>
@@ -178,7 +178,7 @@ head('My Attendance');
         </form>
         <details class="attendance-details">
           <summary><?= te('Camera unavailable? Request an exception') ?></summary>
-          <p><?= te('Your check-in time will be recorded and sent for review.') ?></p>
+          <p><?= te('We’ll save your check-in time for review.') ?></p>
           <form method="post" class="attendance-controls" data-attendance-location data-location-accuracy="<?= e($locationAccuracy) ?>">
             <?= attendance_fields('exception', $row['id']) ?>
             <label><?= te('Reason') ?><textarea name="reason" maxlength="500" required></textarea></label>

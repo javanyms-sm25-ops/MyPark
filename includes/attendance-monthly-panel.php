@@ -54,6 +54,6 @@
       $subject = $staffView ? $actor['name'] . ' · ' . attendance_staff_id($actor['id']) : $monthlyOptions[$calendarEmployee];
       require __DIR__ . '/attendance-calendar-view.php';
   elseif (!$staffView): ?>
-    <p class="attendance-empty"><?= te($monthlyStaff ? 'Choose an employee and month to see scheduled shifts.' : 'No employees are available in your attendance scope.') ?></p>
+    <p class="attendance-empty"><?= te($monthlyStaff ? 'Choose an employee and month to view shifts.' : 'No employees are available in your attendance scope.') ?></p>
   <?php endif; ?>
 </section>

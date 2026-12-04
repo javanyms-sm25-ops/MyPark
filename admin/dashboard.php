@@ -188,8 +188,8 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
         <div>
           <h2 id="parking-availability-heading"><?= te('Parking Availability Map') ?></h2>
           <p class="ops-caption">
-            <?= te('Select a marker or location, then choose View parking sessions.') ?>
-            <?= te($isSuperAdmin ? 'Updates every minute while this page is open.' : 'Updates every 20 seconds while this page is open.') ?>
+            <?= te('Select a location, then choose View parking sessions.') ?>
+            <?= te($isSuperAdmin ? 'Updates every minute.' : 'Updates every 20 seconds.') ?>
           </p>
           <?php if ($mapsApiKey !== ''): ?>
             <small>

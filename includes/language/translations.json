@@ -1559,7 +1559,6 @@
   "This location no longer offers your original parking zone.": {"zh-Hans":"此地点已不再提供你原先使用的停车分区。","ms":"Lokasi ini tidak lagi menyediakan zon parkir asal anda."},
   "No paid bays are available at this location. Choose another location.": {"zh-Hans":"此地点暂无付费车位，请选择其他地点。","ms":"Tiada petak berbayar tersedia di lokasi ini. Pilih lokasi lain."},
   "The parking zone, fee or vehicle details changed. Review the updated details before starting.": {"zh-Hans":"停车分区、费用或车辆资料已更改。请确认最新资料后再开始停车。","ms":"Zon parkir, caj atau butiran kenderaan telah berubah. Semak butiran terkini sebelum mula."},
-  "Available now checks paid bays, or OKU bays when the OKU filter is on.": {"zh-Hans":"“现在有空位”会检查付费车位。开启 OKU 筛选后则检查 OKU 车位。","ms":"Penapis tersedia sekarang menyemak petak berbayar, atau petak OKU apabila penapis OKU diaktifkan."},
   "Zone A (uncovered)": {"zh-Hans":"A 区（无顶棚）","ms":"Zon A (terbuka)"},
   "Zone B (covered)": {"zh-Hans":"B 区（有顶棚）","ms":"Zon B (berbumbung)"},
   "Zone A bays": {"zh-Hans":"A 区车位","ms":"Petak Zon A"},

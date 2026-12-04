@@ -152,7 +152,7 @@ head($pages[$page]);
         </div>
         <button class="staff-button"><?= te('Check parking') ?></button>
       </div>
-      <p class="staff-help" id="lookup-hint"><?= te('Exact plate match; spaces, hyphens and letter case are ignored.') ?></p>
+      <p class="staff-help" id="lookup-hint"><?= te('Enter the full plate. Spaces, hyphens and case are ignored.') ?></p>
       <p class="staff-field-error" id="lookup-error" role="alert" hidden></p>
       <p class="staff-help" id="lookup-status" role="status"></p>
     </form></section>

@@ -127,19 +127,19 @@
       locate.disabled = false;
       if (!Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude)
           || !Number.isFinite(coords.accuracy) || coords.accuracy > 1000) {
-        locationStatus.textContent = translate('Your location is too approximate to sort nearby parking. Try again or search by name.');
+        locationStatus.textContent = translate('Location is too imprecise. Try again or search by name.');
         return;
       }
       userPosition = { lat: coords.latitude, lng: coords.longitude };
-      locationStatus.textContent = translate('Showing parking nearest to your approximate location. Choose the site you want.');
+      locationStatus.textContent = translate('Sorted by distance.');
       clearLocation.hidden = false;
       sortByDistance(manual);
       if (manual) centerUserPosition();
     }, error => {
       locate.disabled = false;
       locationStatus.textContent = translate(error.code === 1
-        ? 'Location access was denied. You can still search for parking.'
-        : 'Your location could not be found. Try again or search for parking.');
+        ? 'Allow location access or search by name.'
+        : 'Couldn’t find your location. Try again or search by name.');
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: manual ? 0 : 30000 });
   }
 
@@ -618,7 +618,7 @@
       }
       setRefreshStatus('');
     } catch (_) {
-      setRefreshStatus('Could not refresh availability. Showing the last successful check.', true);
+      setRefreshStatus('Parking counts may be out of date.', true);
     } finally {
       clearTimeout(deadline);
       refreshing = false;
@@ -636,7 +636,7 @@
   });
   window.addEventListener('online', refreshAvailability);
   window.addEventListener('offline', () => {
-    setRefreshStatus('Could not refresh availability. Showing the last successful check.', true);
+    setRefreshStatus('Parking counts may be out of date.', true);
   });
   scheduleRefresh();
 
