@@ -285,6 +285,17 @@
 .find-parking-tools .btn,
 .find-parking-result-heading .btn { min-height: 44px; padding-inline: 11px; }
 
+.find-parking-actions [data-select-parking],
+.find-parking-map-info .find-parking-map-book {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 11px;
+  font: 400 1rem/1.5 "Poppins", Arial, sans-serif;
+  text-align: center;
+}
+
 .find-parking-empty { margin: 0; padding: 20px; }
 .find-parking-empty h3 { margin: 0 0 4px; }
 .find-parking-empty .btn { margin-top: 12px; }
@@ -390,11 +401,7 @@
 
 .find-parking-map-info .find-parking-bay { padding: 8px 9px; }
 
-.find-parking-map-book {
-  justify-self: start;
-  min-height: 44px;
-  text-align: center;
-}
+.find-parking-map-book { justify-self: start; }
 
 @media (min-width: 861px) {
   .find-parking.has-parking-map {
