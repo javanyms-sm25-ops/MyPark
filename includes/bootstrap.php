@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/demo-session.php';
-start_mypark_session(!defined('MYPARK_DASHBOARD_BACKGROUND'));
+if (session_status() !== PHP_SESSION_ACTIVE) start_mypark_session(!defined('MYPARK_DASHBOARD_BACKGROUND'));
 require_once __DIR__ . '/localization.php';
 require_once __DIR__ . '/parking-pricing.php';
 require_once __DIR__ . '/parking-capacity.php';
@@ -83,6 +83,22 @@ function check_csrf(array $listFields = []): void {
     }
 }
 function me(){return $_SESSION['user']??null;}
+
+function sign_in_account(array $user, int|string $accountKey, bool $remember): bool {
+    if (!start_account_login($user['password'], $remember)) return false;
+
+    $_SESSION['failures'][$user['email']] = 0;
+    $_SESSION['mypark_account_key'] = (string)$accountKey;
+    $_SESSION['user'] = array_intersect_key($user, array_flip(['id', 'name', 'email', 'role', 'phone', 'photo']));
+    $destination = match ($user['role']) {
+        'staff' => '../staff.php',
+        'user' => '../dashboard.php',
+        default => '../admin/dashboard.php',
+    };
+    header('Location: ' . $destination, true, 303);
+    return true;
+}
+
 const CUSTOMER_WALLET_REQUIRED = 'Only customers can use the wallet or make payments.';
 
 function can_use_customer_wallet(?array $account): bool {

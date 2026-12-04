@@ -75,6 +75,7 @@
   }
 
   function showRequestError(message) {
+    requestError.classList.remove('login-error--notice');
     requestError.querySelector('[data-request-error]').textContent = message;
     requestError.hidden = false;
     requestError.focus();

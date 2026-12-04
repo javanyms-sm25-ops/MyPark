@@ -375,6 +375,12 @@ button.ghost:hover {
 }
 
 .login-form .login-error:focus { outline-color: var(--red); }
+.login-form .login-error--notice {
+  border-color: var(--glass-field-border);
+  background-color: var(--glass-control);
+  color: var(--text);
+}
+.login-form .login-error--notice:focus { outline-color: var(--glass-focus); }
 .login-form .login-test-accounts summary:focus-visible { outline-color: var(--glass-focus); }
 
 .login-form .login-submit {
