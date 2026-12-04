@@ -3,7 +3,6 @@ require __DIR__ . '/includes/bootstrap.php';
 require_customer_wallet();
 require_once __DIR__ . '/includes/parking-topup.php';
 require_once __DIR__ . '/includes/paypal-checkout.php';
-require_once __DIR__ . '/includes/receipt-data.php';
 require_once __DIR__ . '/includes/wallet-pin.php';
 require_once __DIR__ . '/includes/parking-pass.php';
 require_once __DIR__ . '/includes/wallet-rewards.php';
@@ -42,11 +41,6 @@ $transactions = array_reverse($wallet['transactions']);
 $reward = wallet_reward_status($wallet,true);
 $rewardProgress = min($reward['available'], WALLET_REWARD_POINTS);
 $userId = me()['id'];
-$topupResult = $_GET['topup'] ?? null;
-$latestCheckout = $_SESSION['paypal_checkout'] ?? null;
-$topupReceiptUrl = $topupResult === 'complete'
-    ? receipt_checkout_url($userId, $latestCheckout)
-    : null;
 $bookings = array_column(MyParkData::$records['bookings'], null, 'id');
 $invalidAmount = $_SESSION['wallet_topup_invalid_amount'][$userId] ?? null;
 if (ajax_table_fragment() === null) unset($_SESSION['wallet_topup_invalid_amount'][$userId]);
@@ -67,14 +61,6 @@ head('Wallet');
   <h1><?= te('My wallet') ?></h1>
   <p class="wallet-page__intro"><?= te('Manage your balance and review recent wallet activity.') ?></p>
 </div>
-<?php if ($topupReceiptUrl): ?>
-  <div class="payment-confirmation" id="topup-result" data-toast-type="success" data-toast-title="<?= te('Top-up complete') ?>">
-    <p data-toast-message role="status"><?= !empty($latestCheckout['demo_card_reference'])
-        ? te('{amount} was added to your wallet as test credit.', ['amount' => receipt_money($latestCheckout['cents'])])
-        : te('Your top-up is in your wallet.') ?></p>
-    <a class="btn" href="<?= e($topupReceiptUrl) ?>" data-toast-action><?= te('View receipt') ?></a>
-  </div>
-<?php endif; ?>
 
 <div class="wallet-layout">
   <section class="wallet-balance fade-in" aria-labelledby="wallet-balance-title"

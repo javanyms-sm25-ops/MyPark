@@ -199,7 +199,7 @@ function parking_create_review(array $actor, array &$draft, array $details): arr
     $now = time();
     $review = $details + ['token' => bin2hex(random_bytes(32)), 'reviewed_at' => $now];
     // The review only needs the site's display data. Hold ownership lives in location records.
-    $review['lot'] = array_intersect_key($details['lot'], array_flip(['id', 'name', 'city', 'sample_capacity']));
+    $review['lot'] = array_intersect_key($details['lot'], array_flip(['id', 'name', 'city']));
     if ($details['space_id'] !== null) {
         $hold = parking_spaces_hold(MyParkData::$records['lots'], MyParkData::$records['bookings'],
             $details['lot']['id'], $actor['id'], $details['space_id'], $now,

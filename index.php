@@ -74,7 +74,6 @@ head('Home', 'public-home');
             <div class="home-parking__location-name">
               <strong><?= e($lot['name']) ?></strong>
               <small><?= te(PARKING_BAY_TYPES[parking_lot_zone($lot)]) ?></small>
-              <?php if (!empty($lot['sample_capacity'])): ?><small><?= te('Demo availability') ?></small><?php endif; ?>
             </div>
             <span class="home-parking__status<?= $available > 0 ? ' home-parking__status--available' : '' ?>"><?= e($availability) ?></span>
           </li>

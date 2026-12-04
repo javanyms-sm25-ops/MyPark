@@ -67,6 +67,12 @@ function parking_payment_notice(int $userId, int $amountCents, ?string $location
     ]);
 }
 
+function wallet_topup_success(int $userId, int $amountCents): void {
+    $notice = ['type' => 'payment', 'amount_cents' => $amountCents];
+    parking_add_notice($userId, $notice);
+    flash(['type' => 'success', 'message' => parking_notice_message($notice)]);
+}
+
 function parking_notice_title(array $notice): string {
     return t(match ($notice['type']) {
         'ending' => 'Parking ends soon',

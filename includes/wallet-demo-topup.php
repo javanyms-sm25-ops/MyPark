@@ -43,4 +43,5 @@ function wallet_credit_demo_card(mixed &$checkout, int $userId, string $nonce): 
     ];
     $checkout['credited'] = true;
     $checkout['demo_card_reference'] = $reference;
+    wallet_topup_success($userId, $cents);
 }

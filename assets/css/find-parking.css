@@ -309,6 +309,12 @@
 .find-parking-map-heading { margin-bottom: 10px; }
 .find-parking-map-back { display: none; }
 
+.find-parking .find-parking-map-hint {
+  margin-top: 8px;
+  color: var(--muted-text);
+  font-size: .8rem;
+}
+
 .find-parking-map {
   --find-parking-map-height: clamp(380px, 59vh, 590px);
   min-width: 0;
@@ -328,6 +334,52 @@
   border: 3px solid white;
   border-radius: 50%;
   box-shadow: 0 0 0 5px var(--glass-page-glow);
+}
+
+.find-parking-cluster {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.find-parking-cluster-count {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #76a9f5;
+  border-radius: 50%;
+  background: #edf5ff;
+  color: #124688;
+  box-shadow: 0 2px 5px rgb(0 24 67 / 30%);
+  font: 700 .75rem/1 "Poppins", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.find-parking-cluster-count::after {
+  content: "";
+  position: absolute;
+  inset-block-start: -2px;
+  inset-inline-end: -3px;
+  width: 11px;
+  height: 11px;
+  border: 1px solid #edf5ff;
+  border-radius: 50% 50% 50% 0;
+  background: radial-gradient(circle, white 0 1px, transparent 1.5px), #1b62c6;
+  transform: rotate(-45deg);
+}
+
+[data-theme="dark"] .find-parking-cluster-count {
+  border-color: #86b7ff;
+  background: #173d73;
+  color: #fff;
+}
+
+.find-parking-cluster:hover .find-parking-cluster-count {
+  outline: 2px solid #76a9f5;
+  outline-offset: 1px;
 }
 
 .find-parking-map-info {

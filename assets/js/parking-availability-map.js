@@ -78,8 +78,6 @@
       }
       if (location.capacity === null) {
         content.append(element('span', 'ops-availability-note', translate('Capacity unavailable')));
-      } else if (location.sample_capacity) {
-        content.append(element('span', 'ops-availability-note', translate('Demo availability')));
       }
       if (!location.position) {
         content.append(element('span', 'ops-availability-note', translate('Map position unavailable')));

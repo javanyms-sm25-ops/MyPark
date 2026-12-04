@@ -9,14 +9,13 @@
   const urgent = document.getElementById('toast-alert');
   const active = new Map();
   const titles = { success: translate('Success'), info: translate('Information'), warning: translate('Reminder'), error: translate('Something went wrong') };
-  const durations = { success: 5000, info: 4000, warning: 10000, error: 10000 };
+  const duration = 5000;
 
   function show(message, type = 'info', options = {}) {
     if (!Object.prototype.hasOwnProperty.call(titles, type)) type = 'info';
     const title = options.title || titles[type];
     const key = options.key || type + ':' + message;
     if (active.has(key)) return;
-    const duration = options.parkingNotice && type !== 'success' ? 8000 : durations[type];
     const origin = document.activeElement;
     const toast = document.createElement('section');
     toast.className = 'pe-toast pe-toast--' + type;

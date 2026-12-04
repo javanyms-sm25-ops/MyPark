@@ -268,7 +268,6 @@ head('MyPark', 'member-home');
       <h3><?= e($lot['name']) ?></h3>
       <?php if ($addressParts): ?><p><?= e(implode(' · ', $addressParts)) ?></p><?php endif; ?>
       <?php $bays = parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []); ?>
-      <?php if (!empty($lot['sample_capacity'])): ?><p class="hint"><?= te('Demo availability') ?></p><?php endif; ?>
       <?php $zone = parking_lot_zone($lot); ?>
       <?php if ($bays[$zone]['capacity'] === null): ?>
         <p><?= te(PARKING_BAY_TYPES[$zone]) ?> · <?= e(parking_rate_label($zone,lot:$lot['id'])) ?></p>

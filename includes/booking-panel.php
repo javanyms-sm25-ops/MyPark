@@ -74,7 +74,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
           data-zone="<?= e($zone) ?>" data-zone-rate="<?= te(PARKING_BAY_TYPES[$zone]) ?> · <?= e(parking_rate_label($zone, lot: $lot['id'])) ?>"
           <?= parking_spaces_layout($lot) !== null ? 'data-numbered-bays' : '' ?>
           data-hourly-cents="<?= parking_hourly_cents($zone, $lot['id']) ?>" data-daily-cents="<?= parking_daily_cents($zone, $lot['id']) ?>"
-          <?= $selected ? 'selected' : '' ?>><?= e($lot['name']) ?><?= !empty($lot['sample_capacity']) ? ' · ' . te('Demo availability') : '' ?></option>
+          <?= $selected ? 'selected' : '' ?>><?= e($lot['name']) ?></option>
       <?php endforeach; ?>
     </select>
     <p class="booking-error" id="bookingLocationError" <?= !isset($errors['location']) ? 'hidden' : '' ?>><?= te($errors['location'] ?? '') ?></p>
@@ -276,7 +276,6 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
 ?>
   <dialog class="parking-review-dialog" id="parkingReview" aria-labelledby="parking-review-heading"<?= $isScheduled ? ' data-scheduled' : '' ?> open>
     <h2 id="parking-review-heading" tabindex="-1"><?= te($isScheduled ? 'Review your parking reservation' : 'Review your parking session') ?></h2>
-    <?php if (!empty($review['lot']['sample_capacity'])): ?><p class="hint"><?= te('Demo availability') ?></p><?php endif; ?>
     <p><?= te(isset($review['parking_pass_id'])
       ? 'Covered by your monthly parking pass. Your wallet will be charged RM 0.00.'
       : ($isScheduled ? ($review['fee'] > 0 ? 'Your wallet is charged when you confirm. Your bay is reserved for the times shown below.' : 'Confirm to reserve this bay and get your parking e-ticket.') : ($review['fee'] > 0

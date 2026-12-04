@@ -36,7 +36,7 @@
     }
     const success = notice.type === 'payment' || notice.type === 'cancelled';
     window.MyParkToast?.show(notice.message, success ? 'success' : 'warning', {
-      key, parkingNotice: true, details: notice.type === 'ending',
+      key, details: notice.type === 'ending',
     });
   }
 

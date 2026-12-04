@@ -165,7 +165,7 @@ head('Find parking');
     </div>
   </section>
 
-  <section class="find-parking-map-panel card" aria-labelledby="find-parking-map-heading" hidden>
+  <section class="find-parking-map-panel card" aria-labelledby="find-parking-map-heading" aria-describedby="find-parking-map-hint" hidden>
     <div class="find-parking-map-heading">
       <h2 id="find-parking-map-heading"><?= te('Parking map') ?></h2>
       <small>
@@ -185,6 +185,7 @@ head('Find parking');
       </section>
     </template>
     <div class="find-parking-map" id="find-parking-map"></div>
+    <p class="find-parking-map-hint" id="find-parking-map-hint"><?= te('Numbers show grouped parking locations. Select a number to zoom in.') ?></p>
   </section>
 
 </div>

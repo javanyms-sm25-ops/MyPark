@@ -52,7 +52,8 @@ $now = time();
 $live = array_filter($unread, fn($notice) => match ($notice['type']) {
     'ending' => $notice['expires_at'] > $now && ($statuses[$notice['booking_id']] ?? '') === 'active',
     'zone', 'cancelled' => $now - $notice['created_at'] <= 120,
-    'payment' => !isset($notice['compound']) && $now - $notice['created_at'] <= 120,
+    // Wallet top-ups display their confirmation on the checkout return page.
+    'payment' => isset($notice['location']) && !isset($notice['compound']) && $now - $notice['created_at'] <= 120,
     default => false,
 });
 

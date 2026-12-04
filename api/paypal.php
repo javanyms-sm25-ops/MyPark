@@ -97,7 +97,7 @@ try {
             'reference' => $orderId,
         ];
         $checkout['credited'] = true;
-        parking_payment_notice(me()['id'], $checkout['cents']);
+        wallet_topup_success(me()['id'], $checkout['cents']);
         paypal_reply(['success' => true]);
     }
     paypal_reply(['error' => 'Unknown checkout action.'], 400);

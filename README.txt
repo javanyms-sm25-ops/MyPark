@@ -50,10 +50,9 @@ and choose All cities. If the header count differs, check the PHP database
 settings above and try a private browser window to open the shared workspace.
 The import archives older sample locations by their original signatures when
 they have no active session or pending bay hold. Matching and custom locations
-keep their IDs and settings. The 98 catalog locations without capacity figures start with
-28 regular bays and 2 OKU bays as demo availability. Saving configured counts
-in Parking locations replaces the demo label. Availability reflects MyPark
-sessions and bay holds.
+keep their IDs and settings. The 98 catalog locations without capacity figures
+start with sample capacities of 28 regular bays and 2 OKU bays. Availability
+reflects MyPark sessions and bay holds.
 The catalog and all 102 map positions are seeded by sql/database.sql.
 The parking_locations table stores approximate_lat and approximate_lng separately
 from lat and lng. Map views label reference pins as approximate and give priority
