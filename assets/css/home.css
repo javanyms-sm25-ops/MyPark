@@ -22,21 +22,11 @@
   --home-scrim: linear-gradient(90deg, rgb(4 13 31 / 99%), rgb(5 18 43 / 96%) 32%, rgb(6 22 47 / 82%) 49%, rgb(8 27 53 / 45%) 77%, rgb(7 21 42 / 34%));
 }
 
-.home-hero__photo,
 .public-home .home-hero::before {
+  content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-}
-.home-hero__photo {
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 68% 56%;
-}
-.public-home .home-hero::before {
-  content: "";
   z-index: -1;
   background: var(--home-scrim), linear-gradient(0deg, rgb(5 19 37 / 77%), transparent 31%);
 }
@@ -55,19 +45,6 @@
 .public-home .home-hero .eyebrow { font-size: .78rem; }
 .home-hero__content > p:not(.eyebrow) { max-width: 39ch; color: var(--glass-hero-muted); }
 .home-hero__content > .home-hero__coverage { margin: 0; font-size: .9rem; font-weight: 600; }
-
-.home-hero__caption {
-  position: absolute;
-  inset-inline-end: 22px;
-  bottom: 16px;
-  margin: 0;
-  padding: 5px 11px;
-  border: 1px solid var(--glass-hero-rim);
-  border-radius: 999px;
-  background: var(--glass-hero-detail);
-  color: var(--glass-on-hero);
-  font-size: .78rem;
-}
 
 .home-hero__actions { margin-block: 24px 17px; }
 .public-home :is(.home-hero__actions, .promo-panel__actions) .btn {
@@ -144,7 +121,36 @@
 .home-parking__status--available { background: var(--glass-success-bg); color: var(--green); }
 .home-parking__rate { justify-content: space-between; align-items: baseline; }
 .home-parking__rate dd { margin: 0; text-align: end; font-weight: 600; }
-.home-parking__more { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--navy); }
+.home-parking__more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 100%;
+  min-height: 46px;
+  margin-top: 10px;
+  padding: 7px 8px 7px 14px;
+  border: 1px solid var(--glass-rim);
+  border-radius: 12px;
+  background: var(--glass-control);
+  color: var(--navy);
+  box-shadow: inset 0 1px var(--glass-highlight);
+  font-size: .9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.home-parking__more:hover {
+  border-color: var(--glass-field-border);
+  background: var(--glass-control-hover);
+}
+.home-parking__more-arrow {
+  box-sizing: border-box;
+  flex: none;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--glass-tab-surface);
+}
 .public-home :is(.feature-card, .step-card) p { color: var(--muted-text); }
 .public-home .feature-card__icon,
 .public-home .step-card span { border: 1px solid var(--border); color: var(--navy); }
@@ -153,8 +159,7 @@
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and
           (background: color-mix(in srgb, white, transparent)) {
-  .public-home .home-hero__actions .btn-ghost,
-  .public-home .home-hero__caption {
+  .public-home .home-hero__actions .btn-ghost {
     background: color-mix(in srgb, var(--glass-hero-detail) 78%, transparent);
     -webkit-backdrop-filter: blur(14px) saturate(135%);
     backdrop-filter: blur(14px) saturate(135%);
@@ -169,13 +174,12 @@
     --home-scrim: linear-gradient(90deg, rgb(4 13 31 / 98%), rgb(6 22 47 / 82%) 70%, rgb(6 22 47 / 70%));
   }
   .public-home .home-hero__content { width: 100%; }
-  .home-hero__photo { object-position: 63% center; }
   .home-parking { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 480px) {
   .public-home .home-hero { min-height: 0; padding-bottom: 54px; }
-  .home-hero__caption { inset-inline-end: 12px; bottom: 12px; }
+  .public-home .home-hero:has(.parking-banner__controls:not([hidden])) { padding-bottom: 66px; }
   .home-hero__actions { gap: 8px; margin-block: 20px 14px; }
   .public-home .home-hero__actions .btn { padding-inline: 12px; }
   .home-parking__location { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; }
@@ -184,8 +188,7 @@
 }
 
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  .public-home .home-hero__actions .btn-ghost,
-  .public-home .home-hero__caption {
+  .public-home .home-hero__actions .btn-ghost {
     background: var(--glass-hero-detail);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

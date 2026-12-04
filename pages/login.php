@@ -25,6 +25,7 @@ if ($googleCallback) {
 
 require dirname(__DIR__) . '/includes/bootstrap.php';
 require dirname(__DIR__) . '/includes/login-recaptcha.php';
+require dirname(__DIR__) . '/includes/login-attempts.php';
 
 if ($googleCallback) {
     [$accountKey, $googleError] = google_sign_in_account(MyParkData::$records['users'], $googleIdentity);
@@ -39,6 +40,7 @@ $recaptchaConfig = is_file($recaptchaPath) ? require $recaptchaPath : [];
 $recaptchaSiteKey = trim((string)($recaptchaConfig['site_key'] ?? ''));
 
 $error = $_SESSION['google_sign_in_error'] ?? '';
+$errorParams = [];
 unset($_SESSION['google_sign_in_error']);
 $fieldErrors = [];
 $email = '';
@@ -68,32 +70,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$fieldErrors && $error === '') {
-        $user = null;
-        $userIndex = null;
-
-        foreach (MyParkData::$records['users'] as $index => $candidate) {
-            if ($candidate['email'] === $email) {
-                $user = $candidate;
-                $userIndex = $index;
-                break;
-            }
-        }
-
-        if ($user && $user['blocked']) {
-            $error = 'This account is blocked.';
-        } elseif ($user && password_verify($_POST['password'] ?? '', $user['password'])) {
-            if (sign_in_account($user, $userIndex, $rememberMe)) exit;
+        $attempt = password_login_attempt(MyParkData::$records['users'], $email, $_POST['password'], time());
+        if (isset($attempt['account_key'])) {
+            $key = $attempt['account_key'];
+            if (sign_in_account(MyParkData::$records['users'][$key], $key, $rememberMe)) exit;
             $error = 'Sign in is temporarily unavailable. Please refresh the page and try again.';
+        } elseif (isset($attempt['retry_after'])) {
+            http_response_code(429);
+            header('Retry-After: ' . $attempt['retry_after']);
+            $error = 'Too many sign-in attempts. Try again in {minutes} min or reset your password.';
+            $errorParams['minutes'] = (int)ceil($attempt['retry_after'] / 60);
         } else {
-            $attempts = ($_SESSION['failures'][$email] ?? 0) + 1;
-            $_SESSION['failures'][$email] = $attempts;
-
-            if ($attempts >= 3 && $user) {
-                MyParkData::$records['users'][$userIndex]['blocked'] = true;
-                $error = 'Account blocked after 3 failed attempts. Ask an administrator to unblock it.';
-            } else {
-                $error = $attempts >= 3 ? 'Too many attempts. Try again later.' : 'Incorrect email or password.';
-            }
+            $error = $attempt['error'];
         }
     }
 }
@@ -124,7 +112,7 @@ head('Login');
     </label>
     <a class="login-forgot" href="pages/account/forgot.php"><?= te('Forgot password?') ?></a>
   </div>
-  <p class="login-error<?= $error === GOOGLE_SIGN_IN_CANCELLED ? ' login-error--notice' : '' ?>" id="login-request-error" role="alert" tabindex="-1" <?= !$error ? 'hidden' : '' ?>><span data-request-error><?= te($error) ?></span></p>
+  <p class="login-error<?= $error === GOOGLE_SIGN_IN_CANCELLED ? ' login-error--notice' : '' ?>" id="login-request-error" role="alert" tabindex="-1" <?= !$error ? 'hidden' : '' ?>><span data-request-error><?= te($error, $errorParams) ?></span></p>
   <button class="login-submit" type="submit"><span class="login-spinner" aria-hidden="true" hidden></span><span data-submit-label><?= te('Sign in') ?></span></button>
   <span class="validation-sr-only" id="login-status" role="status" aria-live="polite"></span>
   <p class="login-signup"><?= te('Don’t have an account?') ?> <a href="pages/register.php"><?= te('Sign up') ?></a></p>

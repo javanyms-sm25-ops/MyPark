@@ -5,7 +5,7 @@ require dirname(__DIR__) . '/includes/registration-verification.php';
 require dirname(__DIR__) . '/includes/registration-smtp.php';
 
 const REGISTRATION_PASSWORD_RULES = [
-    'Password must be over 8 characters' => '^.{9,}',
+    'At least 8 characters' => '^.{8,}',
     'Password must contain 1 number' => '\p{Nd}',
     'Password must contain 1 special character' => '[\p{P}\p{S}]',
     'Password must contain 1 upper case and 1 lower case letter' => '^(?=.*\p{Lu})(?=.*\p{Ll})',
@@ -201,7 +201,7 @@ head($confirmation !== null || $verifyScreen ? 'Verify your email' : 'Register')
   <div class="password-field">
     <label for="register-password"><?= te('Create password') ?></label>
     <div class="password-field__control">
-      <input id="register-password" type="password" name="password" minlength="9" placeholder="<?= te('Enter password') ?>" autocomplete="new-password" aria-describedby="register-password-requirements register-password-error" aria-invalid="<?= isset($errors['password']) ? 'true' : 'false' ?>"
+      <input id="register-password" type="password" name="password" minlength="8" placeholder="<?= te('Enter password') ?>" autocomplete="new-password" aria-describedby="register-password-requirements register-password-error" aria-invalid="<?= isset($errors['password']) ? 'true' : 'false' ?>"
              data-requirements-error="<?= te(REGISTRATION_PASSWORD_REQUIREMENTS_ERROR) ?>" required>
     </div>
     <ul class="password-requirements" id="register-password-requirements">

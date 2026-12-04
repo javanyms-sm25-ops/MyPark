@@ -70,12 +70,15 @@
   listViewport.setAttribute('role', 'region');
   listViewport.setAttribute('aria-labelledby', locationsHeading.id);
 
+  let wheelTarget;
   function scrollToLocation(card, behavior = 'instant') {
+    wheelTarget = undefined;
     const top = card.getBoundingClientRect().top - listViewport.getBoundingClientRect().top;
     listViewport.scrollTo({ top: listViewport.scrollTop + top, behavior });
   }
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  listViewport.addEventListener('scrollend', () => { wheelTarget = undefined; });
   let lastWheelStep = -Infinity;
   let lastWheelDirection;
   listViewport.addEventListener('wheel', event => {
@@ -90,11 +93,19 @@
 
     const top = listViewport.getBoundingClientRect().top;
     const cards = Array.from(locationList.children).filter(card => !card.hidden);
-    const current = cards.findIndex(card => Math.abs(card.getBoundingClientRect().top - top) <= 2);
+    // Continue from the requested card while the previous slide is still in motion.
+    const targetIndex = cards.indexOf(wheelTarget);
+    const current = targetIndex >= 0 ? targetIndex
+      : cards.findIndex(card => Math.abs(card.getBoundingClientRect().top - top) <= 2);
     const next = cards[current + direction];
-    if (current < 0 || !next || cards[current].offsetHeight > listViewport.clientHeight + 1) return;
+    if (current < 0 || (targetIndex < 0 && cards[current].offsetHeight > listViewport.clientHeight + 1)) return;
+    if (!next) {
+      if (targetIndex >= 0) event.preventDefault();
+      return;
+    }
     event.preventDefault();
-    scrollToLocation(next);
+    scrollToLocation(next, reducedMotion.matches ? 'instant' : 'smooth');
+    if (!reducedMotion.matches) wheelTarget = next;
     lastWheelStep = now;
     lastWheelDirection = direction;
   }, { passive: false });
@@ -142,7 +153,10 @@
     }
     locations.filter(location => !location.position).forEach(location => locationList.append(location.card));
     locationsHeading.textContent = translate('Nearest parking locations');
-    if (showNearest) listViewport.scrollTop = 0;
+    if (showNearest) {
+      wheelTarget = undefined;
+      listViewport.scrollTop = 0;
+    }
   }
 
   mapLocate.hidden = !mapped.length;
@@ -467,6 +481,7 @@
     searchTimeout = undefined;
     renderResults(normalize(search.value));
     finder.classList.toggle('is-oku-search', okuOnly.checked);
+    wheelTarget = undefined;
     listViewport.scrollTop = 0;
 
     const url = new URL(window.location.href);

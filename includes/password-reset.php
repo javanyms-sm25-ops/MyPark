@@ -63,6 +63,7 @@ function password_reset_complete(string $password, string $confirmation): int {
     validate_new_account_password($password, $confirmation);
 
     MyParkData::$records['users'][$index]['password'] = password_hash($password, PASSWORD_DEFAULT);
+    unset(MyParkData::$records['users'][$index]['login_attempts']);
     unset($_SESSION['password_reset_pending'], $_SESSION['failures'][$pending['email']]);
     return MyParkData::$records['users'][$index]['id'];
 }
