@@ -41,7 +41,10 @@ Tawau Tanjung Market and TAR UMT Sabah.
 Reimport database.sql to add the catalog to an existing database. The import
 archives the older sample locations by their original signatures when they have
 no active session or pending bay hold. Matching and custom locations keep their
-IDs and settings. Listings without bay counts show unknown availability.
+IDs and settings. The 98 catalog locations without capacity figures start with
+28 regular bays and 2 OKU bays as demo availability. Saving configured counts
+in Parking locations replaces the demo label. Availability reflects MyPark
+sessions and bay holds.
 The catalog and all 102 map positions are seeded by sql/database.sql.
 The parking_locations table stores approximate_lat and approximate_lng separately
 from lat and lng. Map views label reference pins as approximate and give priority

@@ -249,6 +249,7 @@ function ops_change_parking_location(array $actor, string $action, int|false $id
             $updated = array_replace($lots[$index], $fields, ['rate' => parking_hourly_cents($fields['zone']) / 100]);
             ops_validate_numbered_layout_settings($lots[$index], $updated);
             ops_validate_parking_allocations($updated, $occupied);
+            unset($updated['sample_capacity']);
             $lots[$index] = $updated;
             $message = 'Parking location updated.';
         }

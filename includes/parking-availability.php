@@ -31,6 +31,7 @@ function parking_availability_catalog_version(array $lots): string {
     $catalog = array_map(static fn(array $lot): array => [
         $lot['id'], $lot['name'], $lot['city'] ?? '', $lot['state'] ?? '', $lot['address'] ?? '',
         parking_map_position($lot),
+        !empty($lot['sample_capacity']),
         parking_lot_zone($lot), isset($lot['parking_layout']['background']),
         parking_location_map_photo_url($lot),
     ], $lots);
@@ -56,6 +57,7 @@ function parking_availability_catalog(array $lots, array $bookings, bool $includ
             'position_approximate' => $mapPosition['approximate'] ?? false,
             'zone' => parking_lot_zone($lot),
             'capacity' => $capacity,
+            'sample_capacity' => !empty($lot['sample_capacity']),
             'occupied' => $occupied,
             'available' => $capacity === null ? null : array_sum(array_column($bays, 'available')),
             'bays' => $bays,

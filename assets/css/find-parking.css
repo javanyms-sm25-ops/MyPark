@@ -290,6 +290,7 @@
   --find-parking-map-height: clamp(380px, 59vh, 590px);
   min-width: 0;
   height: max(var(--find-parking-map-height), var(--find-parking-popup-height, 0px));
+  container-type: inline-size;
   border-radius: 12px;
   overflow: hidden;
   background: var(--light-blue);
@@ -319,8 +320,6 @@
   overflow-wrap: anywhere;
   box-shadow: var(--glass-elevation);
 }
-
-.find-parking-map { container-type: inline-size; }
 
 .find-parking-map-info::after {
   content: "";

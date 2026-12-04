@@ -1449,6 +1449,7 @@
   "Review pending submissions": {"zh-Hans":"审核待处理申请","ms":"Semak permohonan tertunda"},
   "Regular bays full": {"zh-Hans":"普通车位已满","ms":"Petak biasa penuh"},
   "Availability unknown": {"zh-Hans":"车位情况暂不明确","ms":"Ketersediaan belum diketahui"},
+  "Demo availability": {"zh-Hans":"示例车位数据","ms":"Ketersediaan demo"},
   "1 regular bay available": {"zh-Hans":"1 个普通车位可用","ms":"1 petak biasa tersedia"},
   "{count} regular bays available": {"zh-Hans":"{count} 个普通车位可用","ms":"{count} petak biasa tersedia"},
   "1 OKU bay available": {"zh-Hans":"1 个 OKU 专用车位可用","ms":"1 petak OKU tersedia"},

@@ -12,6 +12,7 @@
     <li class="find-parking-location" data-parking-location="<?= e($lot['id']) ?>"
         data-search="<?= e($searchText) ?>" data-paid-available="<?= e(parking_paid_bays_available($bays)) ?>"
         data-oku-capacity="<?= e($bays['oku']['capacity']) ?>" data-oku-available="<?= e($bays['oku']['available']) ?>"
+        <?= !empty($lot['sample_capacity']) ? 'data-sample-capacity' : '' ?>
         <?php if ($hasPosition): ?>data-lat="<?= e($mapPosition['lat']) ?>" data-lng="<?= e($mapPosition['lng']) ?>"<?= $mapPosition['approximate'] ? ' data-approximate-position' : '' ?><?php endif; ?>
         <?php if ($photo !== null && $hasPosition): ?>data-photo-url="<?= e($photo) ?>"<?= $generatedPhoto ? ' data-photo-generated' : '' ?><?php endif; ?>
         <?= $matches ? '' : 'hidden' ?>>
@@ -28,6 +29,7 @@
         <?php endif; ?>
       </div>
       <p class="find-parking-address"><?= e(implode(' · ', array_filter([$lot['address'] ?? '', $lot['city'] ?? '', $lot['state'] ?? '']))) ?></p>
+      <?php if (!empty($lot['sample_capacity'])): ?><p class="find-parking-note"><?= te('Demo availability') ?></p><?php endif; ?>
       <?php if ($hasPosition): ?><p class="find-parking-distance" data-parking-distance hidden></p><?php endif; ?>
       <dl class="find-parking-availability">
         <?php foreach ([$zone, 'oku'] as $type):

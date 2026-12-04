@@ -820,6 +820,10 @@ UPDATE mypark_parking_seed SET city = 'Tawau', address = 'Jalan Dunlop, Bandar T
 UPDATE mypark_parking_seed SET city = 'Kota Kinabalu', address = 'No. 1, Jalan Alamesra, Alamesra, 88450',
     capacity = 1, rate = 1.00 WHERE list_no = 102;
 
+-- Use sample bay counts where the catalog has no configured capacity.
+UPDATE mypark_parking_seed SET capacity = 30, oku_capacity = 2
+WHERE approximate_lat IS NOT NULL;
+
 -- Archive generated demo locations, keeping IDs and history.
 UPDATE parking_locations AS lot
 SET lot.deleted_at = DATE_FORMAT(UTC_TIMESTAMP(), '%Y-%m-%dT%H:%i:%sZ')
@@ -850,6 +854,15 @@ JOIN mypark_parking_seed AS seed ON seed.name = lot.name
 SET lot.state = seed.state
 WHERE @mypark_legacy_lots = 0 AND lot.workspace_id = 'shared' AND lot.state IS NULL AND lot.deleted_at IS NULL;
 
+-- Apply the same sample counts to existing sites without overwriting configured counts.
+UPDATE parking_locations AS lot
+JOIN mypark_parking_seed AS seed ON seed.name = lot.name AND seed.state = lot.state
+SET lot.capacity = GREATEST(seed.capacity, COALESCE(lot.oku_capacity, 0)),
+    lot.oku_capacity = COALESCE(lot.oku_capacity, seed.oku_capacity),
+    lot.metadata = JSON_SET(COALESCE(lot.metadata, JSON_OBJECT()), '$.sample_capacity', TRUE)
+WHERE @mypark_legacy_lots = 0 AND lot.workspace_id = 'shared' AND lot.deleted_at IS NULL
+    AND lot.capacity IS NULL AND seed.approximate_lat IS NOT NULL;
+
 -- Backfill missing reference positions on existing active catalog rows.
 UPDATE parking_locations AS lot
 JOIN mypark_parking_seed AS seed ON seed.name = lot.name AND seed.state = lot.state
@@ -863,10 +876,11 @@ INTO @mypark_location_id_base, @mypark_location_position_base
 FROM parking_locations WHERE workspace_id = 'shared';
 
 INSERT INTO parking_locations (location_id, name, state, city, address, lat, lng,
-    approximate_lat, approximate_lng, capacity, oku_capacity, rate, workspace_id, position)
+    approximate_lat, approximate_lng, capacity, oku_capacity, rate, workspace_id, position, metadata)
 SELECT @mypark_location_id_base + seed.list_no, seed.name, seed.state, seed.city, seed.address,
     seed.lat, seed.lng, seed.approximate_lat, seed.approximate_lng, seed.capacity, seed.oku_capacity,
-    seed.rate, 'shared', @mypark_location_position_base + seed.list_no - 1
+    seed.rate, 'shared', @mypark_location_position_base + seed.list_no - 1,
+    IF(seed.approximate_lat IS NOT NULL, JSON_OBJECT('sample_capacity', TRUE), NULL)
 FROM mypark_parking_seed AS seed
 WHERE @mypark_legacy_lots = 0 AND NOT EXISTS (
     SELECT 1 FROM parking_locations AS lot WHERE lot.workspace_id = 'shared' AND lot.name = seed.name
