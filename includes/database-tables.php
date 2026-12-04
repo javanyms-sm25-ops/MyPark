@@ -2,6 +2,11 @@
 
 // The named columns are the record format. Metadata retains optional legacy fields.
 const MYPARK_TABLES = [
+    'business_rules' => ['business_rule_history', 'change_id', null, null, [
+        'int' => 'scope_id effective_at changed_at actor_id',
+        'text' => 'kind subject reason',
+        'json' => 'old_value new_value',
+    ]],
     'lots' => ['parking_locations', 'location_id', null, null, [
         'int' => 'capacity oku_capacity deleted_by',
         'number' => 'rate lat lng approximate_lat approximate_lng',
@@ -265,7 +270,15 @@ function mypark_table_save(PDO $db, string $workspace, string $collection, array
 }
 
 /** Locations link to a separate photo table and wallets to their own ledger. */
+function mypark_business_schema_ready(PDO $db): bool {
+    static $checked;
+    $checked ??= new WeakMap();
+    return $checked[$db] ??= (bool)$db->query("SELECT 1 FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'business_rule_history' AND TABLE_TYPE = 'BASE TABLE'")->fetchColumn();
+}
+
 function mypark_collection_load(PDO $db, string $workspace, string $collection): array {
+    if ($collection === 'business_rules' && !mypark_business_schema_ready($db)) return [];
     $records = mypark_table_load($db, $workspace, $collection);
     if ($collection === 'lots' && $records) {
         $parts = $db->prepare('SELECT location_id, bytes FROM parking_location_photo_parts

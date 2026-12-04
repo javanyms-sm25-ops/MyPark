@@ -90,7 +90,7 @@ try {
         $wallet =& wallet();
         $wallet['balance'] += $checkout['cents'] / 100;
         $wallet['transactions'][] = [
-            'type' => 'topup',
+            'type' => 'topup', 'parking_rewards_program' => business_available(),
             'amount' => $checkout['cents'] / 100,
             'created_at' => date('Y-m-d H:i'),
             'status' => 'paid',

@@ -1,0 +1,82 @@
+.member-rewards-page {
+  width: min(100%, 68rem);
+  margin-inline: auto;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.member-rewards-page :is(h1, h2, p, dl, .card) { margin: 0; }
+
+.rewards-heading { padding-block: .35rem; overflow-wrap: anywhere; }
+.rewards-heading h1 { font-size: clamp(1.9rem, 4vw, 2.75rem); line-height: 1.12; }
+.rewards-heading p, .rewards-caption { color: var(--muted-text); }
+.rewards-heading p { margin-top: .4rem; }
+
+.rewards-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .75rem;
+}
+.rewards-metrics .card { display: grid; grid-template-rows: 1fr auto; padding: clamp(.7rem, 2.5vw, 1.15rem); }
+.rewards-metrics dt { color: var(--muted-text); font-size: .88rem; }
+.rewards-metrics dd { margin: .35rem 0 0; font-size: clamp(1.25rem, 3vw, 1.85rem); font-weight: 750; }
+
+.rewards-panel {
+  display: grid;
+  gap: .85rem;
+  padding: clamp(.85rem, 3vw, 1.5rem);
+  min-width: 0;
+  scroll-margin-top: 7rem;
+}
+.rewards-panel h2 { font-size: 1.25rem; line-height: 1.3; }
+.rewards-caption { font-size: .9rem; }
+.member-rewards-page .rewards-empty {
+  padding: .85rem 1rem;
+  border-radius: .7rem;
+  background: var(--glass-control);
+  color: var(--muted-text);
+}
+
+.rewards-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.rewards-bars li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .35rem .7rem;
+}
+.rewards-bars a { width: fit-content; font-weight: 600; overflow-wrap: anywhere; }
+.rewards-bars strong { font-size: .88rem; }
+.rewards-rank {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.4rem;
+  padding: .2rem .42rem;
+  border-radius: .45rem;
+  background: var(--glass-control);
+  color: var(--navy);
+  font-size: .88rem;
+  font-weight: 700;
+}
+.rewards-track { grid-column: 2 / -1; height: .55rem; border-radius: 1rem; background: var(--glass-control); }
+.rewards-track span { display: block; height: 100%; border-radius: inherit; background: var(--blue); }
+
+.rewards-table-wrap { max-width: 100%; overflow: auto; border: 1px solid var(--glass-rim); border-radius: .85rem; }
+.rewards-table { width: 100%; min-width: 36rem; margin: 0; }
+.rewards-table :is(th, td) { padding: .65rem .7rem; vertical-align: middle; }
+.rewards-table th[scope="row"] { overflow-wrap: anywhere; text-transform: none; letter-spacing: normal; }
+.rewards-table tbody :is(th, td) { border-bottom: 1px solid var(--glass-rim); }
+.rewards-table tbody tr:last-child > * { border-bottom: 0; }
+.rewards-table small { display: block; color: var(--muted-text); font-weight: 400; }
+.rewards-table thead { background: var(--glass-control); }
+.rewards-table--history th[scope="col"] { font-size: .86rem; }
+.rewards-view { white-space: nowrap; }
+.rewards-change { font-weight: 700; }
+.rewards-change[data-change="debit"] { color: var(--glass-warning-text); }
+.rewards-change[data-change="credit"] { color: var(--green); }
+.rewards-metrics dd, .rewards-bars strong, .rewards-table td { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 660px) {
+  .rewards-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rewards-table-wrap { overscroll-behavior-inline: contain; }
+}

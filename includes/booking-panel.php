@@ -28,7 +28,7 @@ $okuSelected = $customer && ($draft['bay_type'] ?? '') === 'oku';
 $canChooseOku = $customer && ($okuSelected || oku_is_approved($userId));
 $selectedBayType = $okuSelected ? 'oku' : $paidZone;
 $draftQuote = $draftHours === false || ($scheduling && $period === null)
-    ? null : parking_quote($draftHours, $selectedBayType, $period['start'] ?? $quoteStart, $quoteHolidays);
+    ? null : parking_quote($draftHours, $selectedBayType, $period['start'] ?? $quoteStart, $quoteHolidays, $selectedLot['id'] ?? 0);
 $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
 ?>
 <section class="card" id="bookingPanel" aria-labelledby="parking-heading">
@@ -71,16 +71,16 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
           if ($selected) $selectedBayStatus = $statuses[$selectedBayType];
       ?>
         <option value="<?= e($lot['id']) ?>" data-bay-status="<?= e(json_encode($statuses, JSON_THROW_ON_ERROR)) ?>"
-          data-zone="<?= e($zone) ?>" data-zone-rate="<?= te(PARKING_BAY_TYPES[$zone]) ?> · <?= e(parking_rate_label($zone)) ?>"
+          data-zone="<?= e($zone) ?>" data-zone-rate="<?= te(PARKING_BAY_TYPES[$zone]) ?> · <?= e(parking_rate_label($zone, lot: $lot['id'])) ?>"
           <?= parking_spaces_layout($lot) !== null ? 'data-numbered-bays' : '' ?>
-          data-hourly-cents="<?= parking_hourly_cents($zone) ?>" data-daily-cents="<?= parking_daily_cents($zone) ?>"
+          data-hourly-cents="<?= parking_hourly_cents($zone, $lot['id']) ?>" data-daily-cents="<?= parking_daily_cents($zone, $lot['id']) ?>"
           <?= $selected ? 'selected' : '' ?>><?= e($lot['name']) ?><?= !empty($lot['sample_capacity']) ? ' · ' . te('Demo availability') : '' ?></option>
       <?php endforeach; ?>
     </select>
     <p class="booking-error" id="bookingLocationError" <?= !isset($errors['location']) ? 'hidden' : '' ?>><?= te($errors['location'] ?? '') ?></p>
 
     <p class="hint" id="bookingLocationZone" aria-live="polite" <?= $selectedLot === null ? 'hidden' : '' ?>>
-      <?= te(PARKING_BAY_TYPES[$paidZone]) ?> · <?= e(parking_rate_label($paidZone)) ?>
+      <?= te(PARKING_BAY_TYPES[$paidZone]) ?> · <?= e(parking_rate_label($paidZone,lot:$selectedLot['id'] ?? 0)) ?>
     </p>
     <?php if ($canChooseOku): ?>
       <label class="vehicle-save-option">
@@ -322,7 +322,10 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       <div><dt><?= te('Duration') ?></dt><dd><?= e(parking_duration_label($review['hours'])) ?></dd></div>
       <div><dt><?= te($isScheduled ? 'Scheduled start' : 'Estimated start') ?></dt><dd><?= e(date('d M Y, H:i', $startAt)) ?> MYT</dd></div>
       <div><dt><?= te($isScheduled ? 'Scheduled end' : 'Estimated end') ?></dt><dd><?= e(date('d M Y, H:i', $endAt)) ?> MYT</dd></div>
-      <div><dt><?= te('Parking fee') ?></dt><dd><strong>RM <?= e(number_format($review['fee'], 2)) ?></strong></dd></div>
+      <?php foreach (['discount'=>'Promotion discount','parking_credit'=>'Parking credit applied'] as $field=>$label): if (!empty($review['incentive'][$field])): ?>
+        <div><dt><?= te($label) ?></dt><dd>−<?= e(business_money($review['incentive'][$field])) ?></dd></div>
+      <?php endif; endforeach; ?>
+      <div class="parking-summary__total"><dt><?= te('Amount to pay') ?></dt><dd><strong>RM <?= e(number_format($review['fee'], 2)) ?></strong></dd></div>
       <div><dt><?= te('Wallet balance') ?></dt><dd>RM <?= e(number_format($walletBalance, 2)) ?></dd></div>
     </dl>
     <?php if ($review['save_vehicle']): ?><p class="hint"><?= te('This vehicle will also be saved to your account when you start parking.') ?></p><?php endif; ?>
@@ -344,7 +347,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       <?php if ($canPay && $needsPin && !$hasWalletPin): ?>
         <a class="btn" href="<?= e($walletPinUrl) ?>"><?= te('Set up wallet PIN') ?></a>
       <?php elseif ($canPay): ?>
-        <form method="post" action="parking-details.php" id="startParkingForm">
+        <form method="post" action="parking-details.php" id="startParkingForm" data-submit-once>
           <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
           <input type="hidden" name="action" value="start_parking">
           <input type="hidden" name="review_token" value="<?= e($review['token']) ?>">

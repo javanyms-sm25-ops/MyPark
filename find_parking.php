@@ -12,6 +12,10 @@ require_once __DIR__ . '/includes/parking-availability.php';
 require_once __DIR__ . '/includes/oku-verification.php';
 
 $canBook = can_use_customer_wallet(me());
+if ($canBook && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    require_once __DIR__ . '/includes/customer-onboarding.php';
+    customer_onboarding_visit_parking();
+}
 $showOkuHelp = $canBook && !oku_is_approved(me()['id']);
 $query = $_GET['q'] ?? '';
 $query = is_string($query) && mb_check_encoding($query, 'UTF-8') ? mb_substr(trim($query), 0, 120, 'UTF-8') : '';
@@ -21,6 +25,29 @@ $favouritesOnly = $canBook && ($_GET['favourites'] ?? '') === '1';
 $searchTerm = trim(mb_convert_kana($query, 'as', 'UTF-8'));
 
 $lots = active_parking_locations();
+$smartInput = [];
+$smartRequest = false;
+$smartSettings = $canBook ? business_value('recommendations') : ['enabled' => 0];
+if ($smartSettings['enabled']) {
+    require_once __DIR__ . '/includes/smart-parking.php';
+    $smartVehicleState = ['vehicles' => [], 'selected_id' => null];
+    $smartVehicles = $smartResults = [];
+    $smartError = '';
+    $smartRequest = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'recommend';
+    if ($smartRequest) {
+        check_csrf();
+        $smartInput = $_POST;
+    }
+    try {
+        $smartVehicleState = saved_vehicle_state(me()['id']);
+        $smartVehicles = $smartVehicleState['vehicles'];
+        if ($smartRequest) $smartResults = smart_recommendations(me(), $smartInput, $lots, $smartVehicles);
+    } catch (RuntimeException | InvalidArgumentException $error) {
+        $smartError = $error->getMessage();
+        if ($smartRequest) http_response_code($error->getCode() === 503 ? 503 : 422);
+    }
+}
+
 $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
 $locations = [];
 $visibleCount = 0;
@@ -50,6 +77,11 @@ head('Find parking');
 ?>
 <link rel="stylesheet" href="assets/css/find-parking.css?v=<?= filemtime(__DIR__ . '/assets/css/find-parking.css') ?>">
 <h1><?= te('Find parking') ?></h1>
+<?php if ($smartSettings['enabled'] && ($_GET['map'] ?? '') !== '1'): ?>
+  <link rel="stylesheet" href="assets/css/smart-parking.css?v=<?= filemtime(__DIR__ . '/assets/css/smart-parking.css') ?>">
+  <?php require __DIR__ . '/includes/smart-parking-finder.php'; ?>
+  <script src="assets/js/smart-parking.js" defer></script>
+<?php endif; ?>
 <div class="find-parking<?= $okuOnly ? ' is-oku-search' : '' ?>" data-find-parking
      data-catalog-version="<?= e($catalogVersion) ?>"
      data-maps-key="<?= e(trim($mapsConfig['api_key'] ?? '')) ?>"

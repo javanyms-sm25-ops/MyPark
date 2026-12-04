@@ -3883,3 +3883,21 @@ tr[hidden] {
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* Shared keyboard focus and safe wrapping in everyday forms. */
+:where(main, .site-header, .staff-sidebar, .staff-topbar) :is(a, button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--glass-focus, var(--navy));
+  outline-offset: 3px;
+}
+:where(main, dialog) :is(h1, h2, h3, legend, th, dd) { overflow-wrap: anywhere; }
+:where(main, dialog) :is(.field-feedback, .booking-error, [role="alert"]) { overflow-wrap: anywhere; }
+form[data-submit-once][aria-busy="true"] button[type="submit"],
+form[data-submit-once][aria-busy="true"] button:not([type]) { cursor: progress; opacity: .72; }
+.parking-summary__total { border-inline-start: 3px solid var(--navy); padding-inline-start: .65rem; }
+@media (pointer: coarse) {
+  :where(main, dialog) :is(.btn, .staff-button, button[type="submit"]) { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html, :where(main, dialog) * { scroll-behavior: auto !important; }
+}

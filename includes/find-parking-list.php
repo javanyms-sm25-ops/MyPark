@@ -62,8 +62,8 @@
             <dd>
               <span class="find-parking-status" data-bay-status="<?= e($state) ?>"><?= te($status, ['count' => $bay['available']]) ?></span>
               <div class="find-parking-bay-rate" data-parking-bay-rate <?= $showRate ? '' : 'hidden' ?>>
-                <strong><?= e(parking_hourly_label($type)) ?></strong>
-                <?php if (!$isOku): ?><span><?= e(parking_maximum_label($zone)) ?></span><?php endif; ?>
+                <strong><?= e(parking_hourly_label($type,$lot['id'])) ?></strong>
+                <?php if (!$isOku): ?><span><?= e(parking_maximum_label($zone,$lot['id'])) ?></span><?php endif; ?>
               </div>
               <?php if ($isOku): ?>
                 <div class="find-parking-eligibility" data-parking-eligibility <?= $bay['capacity'] > 0 ? '' : 'hidden' ?>>

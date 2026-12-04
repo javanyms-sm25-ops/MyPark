@@ -25,8 +25,12 @@ $managementGroups = [
     ],
     'Accounts & access' => [
         'admin/accounts.php' => 'Account Management',
+        'admin/rewards.php' => 'Member rewards',
     ],
 ];
+if (business_capabilities($user)) {
+    $managementGroups['Payments']['admin/business.php'] = 'Pricing & rewards';
+}
 if ($user['role'] === 'superadmin') {
     $managementGroups['Payments'] = [$overviewSections . '#payment-summary' => 'Payment summary']
         + $managementGroups['Payments'];

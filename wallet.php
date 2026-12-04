@@ -20,8 +20,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     switch ($_POST['action'] ?? '') {
         case 'redeem_reward':
             try {
-                redeem_wallet_reward($_POST['points_redeemed'] ?? '');
-                flash(['message' => 'RM10 reward credit added to your wallet.', 'type' => 'success']);
+                redeem_wallet_reward($_POST['points_redeemed'] ?? '',$_POST['pool'] ?? 'legacy');
+                flash(['message' => 'Reward redeemed. Your balance has been updated.', 'type' => 'success']);
                 header('Location: wallet.php#rewards', true, 303);
                 exit;
             } catch (RuntimeException $error) {
@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $transactions = array_reverse($wallet['transactions']);
-$reward = wallet_reward_status($wallet);
+$reward = wallet_reward_status($wallet,true);
 $rewardProgress = min($reward['available'], WALLET_REWARD_POINTS);
 $userId = me()['id'];
 $topupResult = $_GET['topup'] ?? null;
@@ -149,38 +149,7 @@ head('Wallet');
   </section>
 </div>
 
-<section class="card wallet-rewards" id="rewards" aria-labelledby="wallet-rewards-title">
-  <div class="wallet-rewards__heading">
-    <h2 id="wallet-rewards-title"><?= te('Wallet rewards') ?></h2>
-    <?php if ($reward['available'] > $rewardProgress): ?>
-      <span class="wallet-rewards__balance"><?= te('{count} available points', ['count' => number_format($reward['available'])]) ?></span>
-    <?php endif; ?>
-  </div>
-  <div class="wallet-rewards__progress">
-    <div class="wallet-rewards__goal" id="reward-goal">
-      <strong><?= te('{current} / {target} points', ['current' => $rewardProgress, 'target' => WALLET_REWARD_POINTS]) ?></strong>
-      <span><?= $reward['needed'] === 0 ? te('Your RM10 reward is ready to claim.') : te(
-          '{points} points unlock {amount} in wallet credit.',
-          ['points' => WALLET_REWARD_POINTS, 'amount' => receipt_money(WALLET_REWARD_CENTS)]
-      ) ?></span>
-    </div>
-    <progress id="reward-progress" value="<?= e($rewardProgress) ?>" max="<?= WALLET_REWARD_POINTS ?>"
-              aria-label="<?= te('Progress towards your next reward') ?>" aria-describedby="reward-goal"></progress>
-    <p><?= te('Earn 1 point for every RM1 in completed wallet top-ups.') ?></p>
-  </div>
-  <?php if ($rewardError !== ''): ?>
-    <p class="field-feedback" role="alert"><?= te($rewardError) ?></p>
-  <?php endif; ?>
-  <?php if ($reward['needed'] === 0): ?>
-    <form method="post" action="wallet.php#rewards">
-      <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
-      <input type="hidden" name="action" value="redeem_reward">
-      <input type="hidden" name="points_redeemed" value="<?= e($reward['redeemed']) ?>">
-      <button type="submit"><?= te('Redeem 100 points for RM10') ?></button>
-    </form>
-  <?php endif; ?>
-</section>
-
+<?php require __DIR__.'/includes/business-rewards-centre.php'; ?>
 <section class="wallet-activity" aria-labelledby="wallet-activity-title">
   <div class="wallet-activity__heading">
     <div>
@@ -191,7 +160,7 @@ head('Wallet');
   </div>
 <?php
 $transactionTypes = ['topup' => 'Top up', 'parking' => 'Parking booking', 'compound' => 'Compounds',
-    'parking_pass' => 'Monthly parking pass', 'reward' => 'Reward credit'];
+    'parking_pass' => 'Monthly parking pass', 'reward' => 'Reward credit', 'parking_refund'=>'Parking refund'];
 $view = ajax_table_view('wallet-activity', $transactions, [
     'created_at' => 'Date', 'transaction' => 'Transaction', 'amount' => 'Amount', 'status' => 'Status',
 ], [
@@ -204,7 +173,7 @@ $view = ajax_table_view('wallet-activity', $transactions, [
                 . ' ' . ($transaction['compound'] ?? '') . ' ' . ($transaction['reference'] ?? '') . ' ' . ($transaction['booking_id'] ?? ''),
             'type' => $type,
             'amount' => in_array($type, ['parking', 'compound', 'parking_pass'], true) ? -(float)$transaction['amount'] : (float)$transaction['amount'],
-            'status' => t($type === 'reward' ? 'Credited' : ($simulated ? 'Simulated' : 'Paid')),
+            'status' => t(in_array($type,['reward','parking_refund'],true) ? 'Credited' : ($simulated ? 'Simulated' : 'Paid')),
         ];
     },
     'filter' => ['label' => 'Transaction', 'field' => 'type', 'choices' => ['' => 'All transactions'] + $transactionTypes],
@@ -229,6 +198,7 @@ ajax_table_begin($view);
             <?php elseif ($type === 'reward'): ?>
               <a href="wallet.php#rewards"><?= te('Reward credit') ?></a><br>
               <small><?= te('{count} points redeemed', ['count' => $transaction['points_spent']]) ?></small>
+            <?php elseif ($type === 'parking_refund'): ?><?= te('Parking refund') ?> #<?= e($transaction['booking_id']) ?>
             <?php elseif ($type === 'parking_pass'): ?>
               <a href="parking-pass.php"><?= te('Monthly parking pass') ?></a><br><small><?= e($transaction['reference']) ?></small>
             <?php elseif ($type === 'parking'): ?>
@@ -241,7 +211,7 @@ ajax_table_begin($view);
             <?php else: ?><?= te($simulated ? 'Simulated card top-up' : 'Top up') ?><?php endif; ?>
           </td>
           <td class="ajax-table-number"><?= in_array($type, ['compound', 'parking', 'parking_pass'], true) ? '−' : '+' ?> RM <?= number_format($transaction['amount'], 2) ?></td>
-          <td><span class="tag<?= $simulated ? '' : ' paid' ?>"><?= te($type === 'reward' ? 'Credited' : ($simulated ? 'Simulated' : 'Paid')) ?></span></td>
+          <td><span class="tag<?= $simulated ? '' : ' paid' ?>"><?= te(in_array($type,['reward','parking_refund'],true) ? 'Credited' : ($simulated ? 'Simulated' : 'Paid')) ?></span></td>
         </tr>
       <?php endforeach; ?>
       <?php ajax_table_empty($view); ?>

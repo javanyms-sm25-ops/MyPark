@@ -10,22 +10,9 @@ $actor = me();
 $super = $actor['role'] === 'superadmin';
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!$super) {
-        http_response_code(403);
-        exit(te('Only Super Admin can change the pass plan.'));
-    }
-    check_csrf();
-    try {
-        parking_pass_save_plan($actor, $_POST);
-        flash(['message' => 'Parking pass settings saved.', 'type' => 'success']);
-        header('Location: parking-passes.php#pass-plan', true, 303);
-        exit;
-    } catch (RuntimeException $failure) {
-        http_response_code($failure->getCode());
-        $error = $failure->getMessage();
-    }
+    http_response_code(409);
+    exit(te('Open Pricing & rewards to change the pass plan.'));
 }
-
 $plan = parking_pass_plan();
 $now = time();
 $accounts = array_column(MyParkData::$records['users'], 'name', 'id');
@@ -56,7 +43,7 @@ head('Parking passes');
       <p><?= te('Verify vehicle coverage and review monthly pass purchases.') ?></p>
     </div>
     <div class="pass-hero-price"><strong><?= e(receipt_money($plan['price_cents'])) ?></strong>
-      <span><?= te($plan['on_sale'] ? 'Sales open' : 'Sales paused') ?> · <?= te('per 30 days') ?></span></div>
+      <span><?= te($plan['on_sale'] ? 'Sales open' : 'Sales paused') ?> · <?= te('{count} days',['count'=>$plan['days']]) ?></span></div>
   </header>
 
   <dl class="pass-metrics">
@@ -89,26 +76,6 @@ head('Parking passes');
     <?php ajax_table_end($view); ?>
   </section>
 
-  <?php if ($super): ?>
-    <section class="card pass-panel" id="pass-plan" aria-labelledby="pass-plan-title">
-      <h2 id="pass-plan-title"><?= te('Pass plan settings') ?></h2>
-      <p class="muted"><?= te('Price and sales settings apply to future purchases and renewals. Paid passes keep their original price and dates.') ?></p>
-      <?php if ($error !== ''): ?><p class="error" role="alert"><?= te($error) ?></p><?php endif; ?>
-      <form method="post" action="admin/parking-passes.php#pass-plan" class="pass-plan-form">
-        <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
-        <input type="hidden" name="revision" value="<?= e($plan['revision'] ?? 0) ?>">
-        <label for="pass-price"><?= te('Price per 30 days (RM)') ?>
-          <input id="pass-price" type="number" name="price" min="1" max="500" step="0.01" required value="<?= e(number_format($plan['price_cents'] / 100, 2, '.', '')) ?>">
-        </label>
-        <label for="pass-sales"><?= te('Pass sales') ?>
-          <select name="on_sale" id="pass-sales">
-            <option value="1" <?= $plan['on_sale'] ? 'selected' : '' ?>><?= te('Sales open') ?></option>
-            <option value="0" <?= !$plan['on_sale'] ? 'selected' : '' ?>><?= te('Sales paused') ?></option>
-          </select>
-        </label>
-        <button><?= te('Save settings') ?></button>
-      </form>
-    </section>
-  <?php endif; ?>
+  <?php if (business_allowed($actor,'pass',0)): ?><a class="btn" href="admin/business.php?tab=pass"><?= te('Manage pass pricing') ?></a><?php endif; ?>
 </div>
 <?php foot(); ?>

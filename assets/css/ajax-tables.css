@@ -7,8 +7,17 @@
   gap: 8px 12px;
 }
 .ajax-table-tools, .ajax-table-footer, .ajax-table-error { padding: 12px 16px; }
-.ajax-table-tools label { margin: 0; }
-.ajax-table-tools :is(input, select) { min-height: 40px; margin: 0; max-width: 100%; }
+.ajax-table-tools { align-items: end; }
+.ajax-table-tools label {
+  display: grid;
+  gap: .35rem;
+  min-width: 0;
+  margin: 0;
+}
+.ajax-table-label { color: var(--muted-text); font-size: .8125rem; font-weight: 600; }
+.ajax-table-tools .btn { min-height: 44px; }
+.ajax-table-empty { padding-block: 1.25rem; }
+.ajax-table-tools :is(input, select) { min-height: 44px; margin: 0; max-width: 100%; }
 .ajax-table-tools .ajax-table-search { flex: 1 1 210px; max-width: 340px; }
 .ajax-table-tools .ajax-table-search input { width: 100%; }
 .ajax-table-results { min-width: 0; }

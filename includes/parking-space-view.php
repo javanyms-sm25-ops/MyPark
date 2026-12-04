@@ -25,7 +25,10 @@ function parking_space_view_render(
     $layout = $lot === null ? null : parking_spaces_view($lot, $bookings, $memberId, period: $period);
     $statuses = parking_space_status_labels();
     $types = array_map('t', PARKING_BAY_TYPES);
-    $rates = array_combine(array_keys($types), array_map('parking_rate_label', array_keys($types)));
+    $rates = array_combine(array_keys($types), array_map(
+        static fn(string $type): string => parking_rate_label($type, lot: $lot['id'] ?? 0),
+        array_keys($types)
+    ));
     $checkedAt = gmdate(DATE_ATOM);
     $updated = (new DateTimeImmutable($checkedAt))->setTimezone(new DateTimeZone('Asia/Kuala_Lumpur'))->format('H:i:s');
     $id = $monitor ? 'monitor-space' : 'parking-space';

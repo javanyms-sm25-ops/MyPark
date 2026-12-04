@@ -109,11 +109,11 @@ function ajax_table_begin(array $view, ?callable $renderFilters = null, array $v
         <?php if (empty($view['order_options'])): ?>
           <input type="hidden" name="<?= e($prefix) ?>order" value="<?= e($view['order']) ?>" data-table-order>
         <?php endif; ?>
-        <label class="ajax-table-search table-search-field"><span class="validation-sr-only"><?= te($view['search_label']) ?></span>
-          <input type="search" maxlength="150" name="<?= e($prefix) ?>q" value="<?= e($view['search']) ?>" placeholder="<?= te($view['search_label']) ?>" data-table-search>
+        <label class="ajax-table-search table-search-field"><span class="ajax-table-label"><?= te($view['search_label']) ?></span>
+          <input type="search" maxlength="150" name="<?= e($prefix) ?>q" value="<?= e($view['search']) ?>" data-table-search>
         </label>
         <?php if ($view['filter']): ?>
-          <label><span class="validation-sr-only"><?= te($view['filter']['label']) ?></span>
+          <label><span class="ajax-table-label"><?= te($view['filter']['label']) ?></span>
             <select name="<?= e($prefix) ?>filter" data-table-change>
               <?php foreach ($view['filter']['choices'] as $value => $label): ?>
                 <option value="<?= e($value) ?>" <?= (string)$value === $view['selected'] ? 'selected' : '' ?>><?= te($label) ?></option>
@@ -122,7 +122,7 @@ function ajax_table_begin(array $view, ?callable $renderFilters = null, array $v
           </label>
         <?php endif; ?>
         <?php if (!empty($view['order_options'])): ?>
-          <label><span class="validation-sr-only"><?= te('Sort order') ?></span>
+          <label><span class="ajax-table-label"><?= te('Sort order') ?></span>
             <select name="<?= e($prefix) ?>order" data-table-order data-table-change>
               <?php foreach ($view['order_options'] as $value => $label): ?>
                 <option value="<?= e($value) ?>" <?= $value === $view['order'] ? 'selected' : '' ?>><?= e($label) ?></option>

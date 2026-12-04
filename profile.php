@@ -266,6 +266,7 @@ head($editingProfile ? 'Edit profile' : 'Profile');
 <?php endif; ?>
 <?php if ($profile['role'] === 'user'): ?>
   <div class="profile-member-tools">
+  <?php require __DIR__ . '/includes/customer-onboarding-profile.php'; ?>
   <?php
     $editVehicle = $vehicles[$editor] ?? null;
     $editing = $editor === 'new' || $editVehicle !== null;

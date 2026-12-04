@@ -139,19 +139,7 @@ function validate_parking_draft(array $actor, array $draft, ?int $now = null): a
         }
     }
 
-    $start = $period['start'] ?? $now;
-    $quote = $errors ? null : parking_quote($hours, $bayType, $start, parking_upcoming_holidays($start));
-    if (($quote['fee'] ?? 0) > 0 && $actor['role'] === 'user') {
-        $coverage = parking_pass_coverage($actor['id'], $plate, $start);
-        if ($coverage !== null) {
-            if ($start + (int)($hours * 3600) <= $coverage['ends_at']) {
-                $quote['fee'] = 0.0;
-                $quote['parking_pass_id'] = $coverage['pass_id'];
-            } else {
-                $quote['pass_expires_at'] = $coverage['ends_at'];
-            }
-        }
-    }
+    $quote = $errors ? null : parking_member_quote($actor, $plate, $bayType, $lotId, $hours, $period, $now);
     return [
         'errors' => $errors,
         'details' => $errors ? null : [
@@ -169,6 +157,30 @@ function validate_parking_draft(array $actor, array $draft, ?int $now = null): a
     ];
 }
 
+/** Share checkout's payable estimate with recommendation results. */
+function parking_member_quote(array $actor, string $plate, string $bayType, int $lotId, float $hours,
+    array $period, int $now, ?array $holidays = null): array {
+    $start = $period['start'];
+    $quote = parking_quote($hours, $bayType, $start, $holidays ?? parking_upcoming_holidays($start), $lotId);
+    if (($quote['fee'] ?? 0) > 0 && $actor['role'] === 'user') {
+        $coverage = parking_pass_coverage($actor['id'],$plate,$start,$lotId,$bayType);
+        if ($coverage !== null) {
+            if ($start + (int)($hours * 3600) <= $coverage['ends_at']) {
+                $quote['covered_estimate_cents'] = (int)round($quote['fee'] * 100);
+                $quote['fee'] = 0.0;
+                $quote['parking_pass_id'] = $coverage['pass_id'];
+            } else {
+                $quote['pass_expires_at'] = $coverage['ends_at'];
+            }
+        }
+    }
+    if ($actor['role'] === 'user') {
+        $quote['incentive']=business_incentive($actor['id'],$lotId,$start,(int)round($quote['fee']*100),$now,MyParkData::$records['wallets'][$actor['id']] ?? []);
+        $quote['fee']=$quote['incentive']['cash']/100;
+    }
+    return $quote;
+}
+
 function parking_review_matches(array $details, array $review): bool {
     return $details['bay_type'] === ($review['bay_type'] ?? 'regular')
         && $details['lot']['id'] === ($review['lot']['id'] ?? null)
@@ -177,6 +189,7 @@ function parking_review_matches(array $details, array $review): bool {
         && ($details['scheduled'] ?? false) === ($review['scheduled'] ?? false)
         && (empty($details['scheduled']) || ($details['starts_at'] === $review['starts_at'] && $details['ends_at'] === $review['ends_at']))
         && ($details['space_id'] ?? null) === ($review['space_id'] ?? null)
+        && ($details['incentive'] ?? null) === ($review['incentive'] ?? null)
         && $details['fee'] === $review['fee'] && $details['plate'] === $review['plate']
         && $details['public_holiday'] === ($review['public_holiday'] ?? false)
         && ($details['parking_pass_id'] ?? null) === ($review['parking_pass_id'] ?? null);
@@ -259,6 +272,7 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
         'plate' => $details['plate'],
         'vehicle_id' => $details['vehicle_id'] ?? null,
         'hours' => $details['hours'],
+        'incentive'=>$checked['details']['incentive'],
         'fee' => $details['fee'],
         'paid_amount_cents' => $feeCents,
         'parking_pass_id' => $details['parking_pass_id'] ?? null,
@@ -266,7 +280,8 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
         'created_at' => date('Y-m-d H:i', $now),
         'starts_at' => $checked['details']['starts_at'],
         'expires_at' => $checked['details']['ends_at'],
-    ] + (isset($details['space_id']) ? ['space_id' => $details['space_id']] : []);
+    ] + array_intersect_key($checked['details'], ['covered_estimate_cents' => true]) + (isset($details['space_id']) ? ['space_id' => $details['space_id']] : []);
+    $wallet['parking_credit_cents']=($wallet['parking_credit_cents'] ?? 0)-$checked['details']['incentive']['parking_credit'];
     if ($feeCents > 0) {
         $wallet['balance'] = ($balanceCents - $feeCents) / 100;
         $wallet['transactions'][] = [
@@ -296,7 +311,7 @@ function parking_switch_destination(array $booking): string {
 function parking_requires_new_booking(array $booking, string $bayType): bool {
     $paidCents = $booking['paid_amount_cents'] ?? round((float)($booking['fee'] ?? 0) * 100);
     $covered = !empty($booking['parking_pass_id']);
-    return $bayType !== 'oku' && ((!$covered && (int)$paidCents === 0) || $bayType !== parking_booked_bay_type($booking));
+    return $bayType !== 'oku' && ((!$covered && (int)$paidCents === 0 && empty($booking['incentive']['original'])) || $bayType !== parking_booked_bay_type($booking));
 }
 
 function change_parking_bay(array $member, int $id, string $bayType): void {

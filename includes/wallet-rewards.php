@@ -4,38 +4,75 @@ const WALLET_REWARD_POINTS = 100;
 const WALLET_REWARD_CENTS = 1000;
 
 /** Use settled wallet entries as the source of truth, including past top-ups. */
-function wallet_reward_status(array $wallet): array {
+function legacy_wallet_rewards(array $wallet, bool $withHistory = false): array {
     $topupCents = $redeemedPoints = 0;
+    $history = [];
     foreach ($wallet['transactions'] ?? [] as $entry) {
         $type = $entry['type'] ?? 'topup';
         $status = $entry['status'] ?? '';
-        if ($type === 'topup' && $status === 'paid') {
-            $topupCents += (int) round($entry['amount'] * 100);
-        } elseif ($type === 'reward' && $status === 'credited') {
-            $redeemedPoints += $entry['points_spent'];
+        $cents = (int)round(($entry['amount'] ?? 0) * 100);
+        if ($type === 'topup' && $status === 'paid' && empty($entry['parking_rewards_program'])) {
+            $before = intdiv($topupCents, 100);
+            $topupCents += $cents;
+            $change = intdiv($topupCents, 100) - $before;
+        } elseif ($type === 'reward' && $status === 'credited' && empty($entry['reward_pool'])) {
+            $pointsSpent = (int)($entry['points_spent'] ?? 0);
+            $redeemedPoints += $pointsSpent;
+            $change = -$pointsSpent;
+        } else {
+            continue;
         }
+        if (!$withHistory) continue;
+        $history[] = ['type' => $type, 'created_at' => (string)($entry['created_at'] ?? ''),
+            'amount_cents' => $cents, 'change' => $change,
+            'balance' => max(0, intdiv($topupCents, 100) - $redeemedPoints)];
     }
-    $available = max(0, intdiv($topupCents, 100) - $redeemedPoints);
-    return ['available' => $available, 'redeemed' => $redeemedPoints, 'needed' => max(0, WALLET_REWARD_POINTS - $available)];
+    $earned = intdiv($topupCents, 100);
+    $available = max(0, $earned - $redeemedPoints);
+    $summary = ['available' => $available, 'earned' => $earned, 'redeemed' => $redeemedPoints,
+        'needed' => max(0, WALLET_REWARD_POINTS - $available)];
+    return $withHistory ? $summary + ['history' => array_reverse($history)] : $summary;
 }
 
-function redeem_wallet_reward(string $expectedRedeemed): void {
-    // The workspace transaction holds the lock across this check and the ledger update.
-    $wallet =& wallet();
-    $reward = wallet_reward_status($wallet);
-    if ($expectedRedeemed !== (string)$reward['redeemed']) {
-        throw new RuntimeException('Your points have changed. Review your rewards and try again.', 409);
-    }
-    if ($reward['needed'] > 0) {
-        throw new RuntimeException('You need 100 points to claim this reward.', 422);
-    }
+require_once __DIR__.'/business-incentives.php';
 
-    $wallet['balance'] = ((int) round($wallet['balance'] * 100) + WALLET_REWARD_CENTS) / 100;
-    $wallet['transactions'][] = [
-        'type' => 'reward',
-        'status' => 'credited',
-        'amount' => WALLET_REWARD_CENTS / 100,
-        'points_spent' => WALLET_REWARD_POINTS,
-        'created_at' => date('Y-m-d H:i'),
-    ];
+function wallet_reward_status(array $wallet,bool $withHistory=false): array {
+    $legacy=legacy_wallet_rewards($wallet,$withHistory);
+    $pools=[];
+    if ($legacy['earned'] || !business_available()) $pools['legacy']=['threshold'=>100,'credit'=>1000,'balance'=>$legacy['available']];
+    $rule=business_value('rewards');
+    $current=$rule['threshold'].'-'.$rule['credit'];
+    if (business_available()) $pools[$current]=['threshold'=>$rule['threshold'],'credit'=>$rule['credit'],'balance'=>0];
+    $events=$legacy['history'] ?? [];
+    $earned=$legacy['earned'];
+    $redeemed=$legacy['redeemed'];
+    foreach ($wallet['point_events'] ?? [] as $event) {
+        $key=$event['pool'];
+        $pools[$key] ??= ['threshold'=>$event['threshold'],'credit'=>$event['credit'],'balance'=>0];
+        $pools[$key]['balance']+=$event['change'];
+        if ($event['type']==='redeem') $redeemed-=$event['change'];
+        else $earned+=$event['change'];
+        if ($withHistory) $events[]=$event+['balance'=>max(0,$earned-$redeemed)];
+    }
+    if ($withHistory) usort($events,static fn($a,$b)=>strcmp($b['created_at'],$a['created_at']));
+    $available=array_sum(array_map(static fn(array $pool): int => max(0,$pool['balance']),$pools));
+    $needed=PHP_INT_MAX;
+    foreach ($pools as $pool) $needed=min($needed,max(0,$pool['threshold']-min($available,$pool['balance'])));
+    return compact('available','earned','redeemed','needed','pools')+['history'=>$events];
+}
+
+function redeem_wallet_reward(string $expectedRedeemed,string $poolKey='legacy'): void {
+    $wallet=&wallet();
+    $status=wallet_reward_status($wallet);
+    if ((string)$status['redeemed']!==$expectedRedeemed) throw new RuntimeException('Your points changed. Refresh your rewards.',409);
+    $pool=$status['pools'][$poolKey] ?? null;
+    if (!$pool || min($status['available'],$pool['balance'])<$pool['threshold']) throw new RuntimeException('You need more points for this reward.',422);
+    $legacy=$poolKey==='legacy';
+    if ($legacy) $wallet['balance']=((int)round($wallet['balance']*100)+$pool['credit'])/100;
+    else $wallet['parking_credit_cents']=($wallet['parking_credit_cents'] ?? 0)+$pool['credit'];
+    $at=date('Y-m-d H:i');
+    $wallet['transactions'][]=['type'=>'reward','status'=>'credited','amount'=>$pool['credit']/100,'points_spent'=>$pool['threshold'],
+        'reward_pool'=>$poolKey,'created_at'=>$at];
+    $wallet['point_events'][]=['type'=>'redeem','change'=>-$pool['threshold'],'pool'=>$poolKey,'threshold'=>$pool['threshold'],
+        'credit'=>$pool['credit'],'amount_cents'=>$pool['credit'],'created_at'=>$at];
 }

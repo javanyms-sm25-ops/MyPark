@@ -63,7 +63,7 @@ final class MyParkData {
         'users', 'lots', 'bookings', 'wallets', 'receipts', 'reviews',
         'staff_fines', 'staff_maintenance', 'staff_audit', 'staff_counters', 'staff_requests', 'staff_leave_requests',
         'oku_submissions', 'oku_latest', 'parking_notifications', 'parking_zone_notice_at',
-        'pending_registrations', 'parking_pass_plan', 'parking_passes',
+        'business_rules', 'pending_registrations', 'parking_pass_plan', 'parking_passes',
     ];
     private const LEGACY_COLLECTIONS = [
         'demo_users' => 'users', 'demo_lots' => 'lots', 'demo_bookings' => 'bookings',
@@ -330,7 +330,7 @@ final class MyParkData {
     public static function readParkingState(array $session, bool $withPhotos = true): array {
         $database = mypark_database();
         $workspace = self::sessionWorkspace($session);
-        $collections = ['users', 'lots', 'bookings'];
+        $collections = ['users', 'lots', 'bookings','business_rules'];
         $user = $session['user'];
         $key = $session['mypark_account_key'] ?? null;
 
@@ -340,6 +340,7 @@ final class MyParkData {
         try {
             $data = self::load($database, $workspace, $withPhotos ? $collections : ['users', 'bookings'], $key);
             if (!$withPhotos) $data['lots'] = mypark_table_load($database, $workspace, 'lots');
+            self::$records['business_rules']=$data['business_rules'] ?? [];
             $accounts = $data['users'] ?? [];
             if ($key !== null && ($accounts[$key]['id'] ?? null) !== $user['id']) {
                 $accounts = self::load($database, $workspace, ['users'])['users'] ?? [];

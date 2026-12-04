@@ -616,7 +616,7 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
 
 .attendance-overview .attendance-key-metric {
   display: grid;
-  align-content: start;
+  grid-template-rows: 1fr auto;
   gap: .3rem;
   min-height: 7rem;
   padding: clamp(.75rem, 2vw, 1.1rem);
