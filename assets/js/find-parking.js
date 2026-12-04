@@ -412,6 +412,7 @@
           : (available === 1 ? '1 regular bay available' : '{count} regular bays available'),
       }[state];
       status.dataset.bayStatus = state;
+      status.dataset.bayLevel = state === 'available' ? (available <= 5 ? 'critical' : available <= 10 ? 'low' : 'normal') : '';
       const text = translate(label, { count: available });
       if (status.textContent !== text) status.textContent = text;
       row.querySelector('[data-parking-bay-rate]').hidden = state === 'none' || (isOku && state === 'unknown');

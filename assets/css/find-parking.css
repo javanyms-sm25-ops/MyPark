@@ -266,8 +266,14 @@
   text-decoration: underline;
 }
 
-.find-parking-status[data-bay-status="available"] { background: var(--glass-success-bg); color: var(--green); }
-.find-parking-status[data-bay-status="full"] { background: var(--glass-error-bg); color: var(--red); }
+.find-parking-status[data-bay-level="normal"] { background: var(--glass-success-bg); color: var(--green); }
+.find-parking-status[data-bay-level="low"] { background: var(--glass-warning-bg); color: var(--glass-warning-text); }
+.find-parking-status[data-bay-level="critical"] { background: var(--glass-error-bg); color: var(--red); }
+.find-parking-status[data-bay-status="full"],
+.find-parking-status[data-bay-status="none"] {
+  background: color-mix(in srgb, var(--text) 10%, var(--card));
+  color: var(--muted-text);
+}
 .find-parking-actions { margin-top: auto; padding-top: 4px; }
 .find-parking-actions .btn,
 .find-parking-tools .btn,
