@@ -510,7 +510,34 @@
   white-space: nowrap;
 }
 
-.driver-nav .nav-overflow-trigger { width: 44px; }
+.driver-nav .nav-overflow-trigger {
+  width: auto;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding-inline: .7rem;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.driver-more-chevron {
+  width: .45rem;
+  height: .45rem;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg) translateY(-2px);
+}
+.driver-nav .nav-overflow[open] .driver-more-chevron { transform: rotate(225deg); }
+.driver-nav .nav-overflow-links { width: min(17.5rem, calc(100vw - 2rem)); }
+.driver-header__preferences {
+  flex-direction: column;
+  align-items: stretch;
+  margin-block-start: .35rem;
+  padding-block-start: .5rem;
+  border-block-start: 1px solid var(--glass-rim);
+}
+.driver-header__preferences :is(.language-switcher__trigger, .theme-toggle) { width: 100%; justify-content: space-between; }
+.driver-header__preferences .language-switcher__options { position: static; width: 100%; margin-block: .25rem; }
+
 
 .driver-nav .nav-overflow-links a {
   display: flex;
@@ -606,7 +633,8 @@
   .site-header.driver-header { gap: 4px; max-width: calc(100% - 16px); padding: 6px 8px; }
   .driver-header__controls { display: contents; }
   .driver-header__utilities { grid-area: 1 / 2; padding-inline-start: 0; border: 0; }
-  .driver-header__preferences { grid-area: 3 / 1 / auto / -1; justify-content: center; flex-wrap: wrap; }
+  .driver-nav { justify-content: stretch; display: grid; grid-template-columns: 1fr 1.6fr 1fr auto; }
+  .driver-nav .nav-overflow-trigger { font-size: .8125rem; }
   .driver-nav__entry { padding-inline: 6px; font-size: .8125rem; text-align: center; }
 
   .driver-header :is(.nav-overflow, .notification-menu, .profile-nav-menu) { position: static; }
@@ -812,3 +840,10 @@
   border-bottom: 1px solid var(--glass-rim);
 }
 .parking-upcoming li p { margin: .2rem 0 0; }
+
+
+.member-home .dashboard-rewards b { overflow-wrap: anywhere; }
+.member-home .dashboard-rewards small { display: block; }
+.member-home .dashboard-rewards { align-items: center; }
+.member-home .dashboard-hero__content h1 { text-wrap: balance; }
+#bookingPanel, #locations, #selected-vehicle, #getting-started-help { scroll-margin-top: 8rem; }

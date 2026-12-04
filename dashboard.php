@@ -15,6 +15,7 @@ if (me()['role'] === 'staff') {
 $userId = me()['id'];
 require_once __DIR__ . '/includes/parking-booking.php';
 require_once __DIR__ . '/includes/wallet-rewards.php';
+require_once __DIR__ . '/includes/smart-parking.php';
 require_once __DIR__ . '/includes/customer-onboarding.php';
 $vehicleSelectionError = '';
 
@@ -78,6 +79,13 @@ if ($resume) {
 
 $wallet = wallet();
 $reward = wallet_reward_status($wallet);
+$activeMemberPass = null;
+foreach (parking_pass_member_terms($userId) as $memberPass) {
+    if (parking_pass_status($memberPass, time()) === 'active') {
+        $activeMemberPass = $memberPass;
+        break;
+    }
+}
 $lots = active_parking_locations();
 $lotAreas = array_map(static fn(array $lot): string => $lot['city'] ?? $lot['state'] ?? '', $lots);
 $locationMapLinks = [
@@ -119,8 +127,10 @@ if ($focusSession !== false && $focusSession > 0) {
     array_unshift($parkingSessions, ...array_splice($parkingSessions, $focusSession, 1));
 }
 
+$quickRebook = smart_rebook($completedBookings, $lots, $vehicleState['vehicles'], me());
 head('MyPark', 'member-home');
 ?>
+<link rel="stylesheet" href="assets/css/smart-parking.css?v=<?= filemtime(__DIR__ . '/assets/css/smart-parking.css') ?>">
 
 <?php if (isset($_GET['cancel_session'])) {
     $cancelReturn = 'dashboard.php#active-parking-title';
@@ -158,7 +168,7 @@ head('MyPark', 'member-home');
     <h1 id="dashboard-heading"><?= te('Find your space.') ?><br><span><?= te('Enjoy the journey.') ?></span></h1>
     <p><?= te('Discover convenient parking in Kota Kinabalu, Sandakan, Tawau and beyond.') ?></p>
     <div class="row">
-      <a class="btn" href="#locations"><?= te('Find parking') ?> <span aria-hidden="true">→</span></a>
+      <a class="btn" href="find_parking.php"><?= te('Find parking') ?> <span aria-hidden="true">→</span></a>
     </div>
   </div>
   <aside class="dashboard-wallet" aria-labelledby="dashboard-wallet-title"
@@ -183,6 +193,35 @@ head('MyPark', 'member-home');
 
 <?php if (!$parkingCount && empty($managementError)): ?>
   <?php require __DIR__ . '/includes/active-parking-card.php'; ?>
+<?php endif; ?>
+
+<?php if (me()['role'] === 'user') require __DIR__ . '/includes/vehicle-selector.php'; ?>
+
+<section class="stats">
+  <div class="card dashboard-rewards">
+    <div>
+      <small><?= te('Monthly parking pass') ?></small>
+      <b><?= te($activeMemberPass ? 'Active pass' : 'No active pass') ?></b>
+      <?php if ($activeMemberPass): ?>
+        <small><?= te('Valid until') ?> · <?= e(parking_pass_time($activeMemberPass['ends_at'])) ?></small>
+      <?php endif; ?>
+    </div>
+    <a class="btn btn-secondary" href="parking-pass.php"><?= te('View parking pass') ?></a>
+  </div>
+  <div class="card dashboard-rewards">
+    <div><small><?= te('Reward points') ?></small><b><?= e($reward['available']) ?></b></div>
+    <a class="btn btn-secondary" href="wallet.php#rewards"><?= te($reward['needed'] === 0 ? 'Claim wallet reward' : 'View rewards') ?></a>
+  </div>
+</section>
+
+<?php require __DIR__ . '/includes/customer-onboarding-checklist.php'; ?>
+
+<?php if ($quickRebook): ?>
+<section class="card smart-panel smart-rebook" aria-labelledby="quick-rebook-title">
+  <div><h2 id="quick-rebook-title"><?= te('Park again') ?></h2>
+    <p><?= e($quickRebook['name']) ?> · <?= e(parking_duration_label($quickRebook['hours'])) ?></p></div>
+  <a class="btn btn-secondary" href="<?= e($quickRebook['url']) ?>"><?= te('Review parking details') ?></a>
+</section>
 <?php endif; ?>
 
 <div class="dashboard-location-heading">
@@ -254,19 +293,8 @@ head('MyPark', 'member-home');
   <?php endforeach; ?>
 </section>
 
-<?php if (me()['role'] === 'user') require __DIR__ . '/includes/vehicle-selector.php'; ?>
-
-<section class="stats">
-  <div class="card"><small><?= te('Completed visits') ?></small><b><?= count($completedBookings) ?></b></div>
-  <div class="card dashboard-rewards">
-    <div><small><?= te('Reward points') ?></small><b><?= e($reward['available']) ?></b></div>
-    <a class="btn btn-secondary" href="wallet.php#rewards"><?= te($reward['needed'] === 0 ? 'Claim wallet reward' : 'View rewards') ?></a>
-  </div>
-</section>
-
-<?php require __DIR__ . '/includes/customer-onboarding-checklist.php'; ?>
-
-<p class="section-link"><a class="btn" href="receipts.php?type=parking#parking-sessions"><?= te('View parking sessions') ?></a></p>
+<p class="section-link"><span><?= te('{count} completed visits', ['count' => count($completedBookings)]) ?> · </span><a class="btn btn-secondary" href="receipts.php?type=parking#parking-sessions"><?= te('View parking sessions') ?></a>
+  <a class="btn btn-secondary" href="parking-insights.php"><?= te('My parking insights') ?></a></p>
 
 <script src="assets/js/parking-favourites.js" defer></script>
 <?php foot(vehicleState: $vehicleState); ?>

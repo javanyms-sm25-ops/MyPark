@@ -60,6 +60,7 @@
 
   window.MyParkFavourites = {
     has: id => saved.has(id),
+    ids: () => [...saved],
     onChange: listener => listeners.push(listener),
     updateButtons,
   };

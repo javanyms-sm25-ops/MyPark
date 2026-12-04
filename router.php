@@ -23,7 +23,7 @@ if ($path === '/admin') {
 }
 $pages = [
     'index.php', 'pages/login.php', 'logout.php', 'pages/register.php', 'pages/change-email.php', 'pages/change-password.php', 'forgot.php',
-    'dashboard.php', 'find_parking.php', 'parking-details.php', 'parking.php', 'history.php', 'profile.php', 'oku-verification.php', 'support.php', 'ticket.php', 'notifications.php',
+    'dashboard.php', 'find_parking.php', 'parking-details.php', 'parking.php', 'history.php', 'parking-insights.php', 'profile.php', 'oku-verification.php', 'support.php', 'ticket.php', 'notifications.php',
     'wallet.php', 'checkout.php', 'compound.php', 'receipts.php', 'staff.php', 'admin/index.php', 'admin/dashboard.php', 'admin/attendance.php', 'api/availability.php',
     'api/export.php', 'api/dashboard.php', 'api/staff.php', 'api/oku-proof.php', 'api/paypal.php', 'api/vehicles.php', 'api/notifications.php',
     'staff-attendance.php', 'staff-fine-payment.php', 'admin/employee-attendance.php', 'admin/parking-locations.php', 'admin/add-parking-location.php',

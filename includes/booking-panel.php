@@ -324,7 +324,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       <?php foreach (['discount'=>'Promotion discount','parking_credit'=>'Parking credit applied'] as $field=>$label): if (!empty($review['incentive'][$field])): ?>
         <div><dt><?= te($label) ?></dt><dd>−<?= e(business_money($review['incentive'][$field])) ?></dd></div>
       <?php endif; endforeach; ?>
-      <div><dt><?= te('Amount to pay') ?></dt><dd><strong>RM <?= e(number_format($review['fee'], 2)) ?></strong></dd></div>
+      <div class="parking-summary__total"><dt><?= te('Amount to pay') ?></dt><dd><strong>RM <?= e(number_format($review['fee'], 2)) ?></strong></dd></div>
       <div><dt><?= te('Wallet balance') ?></dt><dd>RM <?= e(number_format($walletBalance, 2)) ?></dd></div>
     </dl>
     <?php if ($review['save_vehicle']): ?><p class="hint"><?= te('This vehicle will also be saved to your account when you start parking.') ?></p><?php endif; ?>
@@ -346,7 +346,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       <?php if ($canPay && $needsPin && !$hasWalletPin): ?>
         <a class="btn" href="<?= e($walletPinUrl) ?>"><?= te('Set up wallet PIN') ?></a>
       <?php elseif ($canPay): ?>
-        <form method="post" action="parking-details.php" id="startParkingForm">
+        <form method="post" action="parking-details.php" id="startParkingForm" data-submit-once>
           <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
           <input type="hidden" name="action" value="start_parking">
           <input type="hidden" name="review_token" value="<?= e($review['token']) ?>">

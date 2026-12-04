@@ -58,7 +58,7 @@ function staff_head(string $title): void {
     <div class="staff-workspace">
       <header class="staff-topbar">
         <button type="button" class="staff-menu-toggle" aria-controls="staff-sidebar" aria-expanded="false"><?= te('Menu') ?></button>
-        <span class="staff-topbar__title"><?= te('Staff workspace') ?></span>
+        <span class="staff-topbar__title"><?= te($links[$page][0] ?? $title) ?></span>
         <?php if (!$profilePreferences) require __DIR__ . '/theme-toggle.php'; ?>
         <?php profile_nav(me()); ?>
       </header>

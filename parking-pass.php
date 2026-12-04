@@ -95,10 +95,12 @@ head('Monthly parking pass');
         <span class="pass-badge" data-pass-status="active"><?= te('Active') ?></span>
         <dl class="pass-summary">
           <div><dt><?= te('Vehicle plate') ?></dt><dd><?= e($active['plate']) ?></dd></div>
-          <div><dt><?= te('Covered until') ?></dt><dd><?= e(parking_pass_time($upcoming['ends_at'] ?? $active['ends_at'])) ?></dd></div>
+          <div><dt><?= te('Covered until') ?></dt><dd><?= e(parking_pass_time($active['ends_at'])) ?></dd></div>
+          <div><dt><?= te('Coverage') ?></dt><dd><?= e(business_coverage_label($active['terms'] ?? ['locations' => [], 'zones' => ['regular', 'zone_b']])) ?></dd></div>
         </dl>
         <?php if ($upcoming): ?>
-          <p class="pass-note"><?= te('Your next pass is paid for. Renewal starts on {start}.', ['start' => parking_pass_time($upcoming['starts_at'])]) ?></p>
+          <p class="pass-note"><?= te('Your next pass is paid for. Renewal starts on {start}.', ['start' => parking_pass_time($upcoming['starts_at'])]) ?>
+          <?= te('Valid until') ?> <?= e(parking_pass_time($upcoming['ends_at'])) ?></p>
         <?php endif; ?>
         <a href="find_parking.php" class="btn"><?= te('Find parking') ?></a>
       <?php else: ?>
@@ -129,7 +131,7 @@ head('Monthly parking pass');
         <?php elseif (!wallet_pin_is_set($wallet)): ?>
           <a class="btn" href="<?= e(wallet_pin_settings_url(['return' => 'pass'])) ?>"><?= te('Set up wallet PIN') ?></a>
         <?php else: ?>
-          <form method="post" action="parking-pass.php?review=1#pass-purchase" class="pass-form">
+          <form method="post" action="parking-pass.php?review=1#pass-purchase" class="pass-form" data-submit-once>
             <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
             <input type="hidden" name="action" value="buy_pass">
             <input type="hidden" name="review_token" value="<?= e($review['token']) ?>">

@@ -14,6 +14,8 @@ const BUSINESS_FIELDS = [
     'type'=>['Campaign benefit','type'], 'discount'=>['Parking discount (RM)','money',0,100000],
     'budget'=>['Lifetime campaign budget (RM)','money',0,100000000], 'limit'=>['Uses per customer','integer',0,10000],
     'rights'=>['Granted permissions','rights'],
+    'distance'=>['Distance (%)','integer',0,100], 'availability'=>['Availability (%)','integer',0,100],
+    'cost'=>['Estimated fee (%)','integer',0,100], 'preference'=>['Preference (%)','integer',0,100],
 ];
 function business_choices(string $field,array $actor,int $scope): array {
     return match($field) {
@@ -78,6 +80,9 @@ function business_validate(array $input,array $actor): array {
             if (!isset(business_choices($key,$actor,$scope)[$raw])) business_reject('Choose a valid option.');
             $value[$key]=$raw;
         }
+    }
+    if ($kind==='recommendations' && array_sum(array_intersect_key($value, array_flip(['distance','availability','cost','preference']))) !== 100) {
+        business_reject('Recommendation weights must total 100%.');
     }
     if ($kind==='pricing' && $value['daily']<$value['hourly']) business_reject('The daily maximum must cover at least one hour.');
     if ($kind==='pass' && $value['intro']>$value['standard']) business_reject('First pass price cannot exceed the standard price.');

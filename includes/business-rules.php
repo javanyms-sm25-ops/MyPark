@@ -2,7 +2,7 @@
 // Each published revision is a separate InnoDB row. Requests hold the workspace lock.
 const BUSINESS_RIGHTS = ['pricing'=>'Parking prices', 'pass'=>'Parking passes', 'rewards'=>'Reward rules',
     'campaign'=>'Promotions', 'budget'=>'Promotion budgets', 'reports'=>'Financial reports',
-    'audit'=>'Change history', 'global'=>'All-location management'];
+    'audit'=>'Change history', 'recommendations'=>'Parking recommendations', 'global'=>'All-location management'];
 const BUSINESS_DEFAULTS = [
     'pricing'=>['enabled'=>1, 'hourly'=>100, 'daily'=>800],
     'pass'=>['enabled'=>1,'standard'=>14900,'intro'=>13900,'offer'=>1,'days'=>30,
@@ -10,6 +10,7 @@ const BUSINESS_DEFAULTS = [
     'rewards'=>['enabled'=>1,'rate'=>1,'threshold'=>100,'credit'=>500,'welcome'=>20,'multiplier'=>2,
         'from_time'=>'18:00','until_time'=>'22:00'],
     'budget'=>['monthly'=>20000],
+    'recommendations'=>['enabled'=>1, 'distance'=>35, 'availability'=>30, 'cost'=>25, 'preference'=>10],
     'campaign'=>['name'=>'','description'=>'','status'=>'draft','type'=>'discount','discount'=>100,
         'multiplier'=>2,'budget'=>0,'limit'=>1,'locations'=>[],'from'=>'','until'=>'','from_time'=>'00:00','until_time'=>'23:59'],
     'access'=>['rights'=>[]],

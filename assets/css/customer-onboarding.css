@@ -132,3 +132,9 @@ html:has(.product-tour:not([hidden])) { scroll-padding-bottom: 45dvh; }
   }
 }
 
+
+
+.welcome-guide { max-block-size: calc(100dvh - 1.5rem); }
+.welcome-guide :is(a, button):not(.welcome-guide__close) { min-block-size: 44px; }
+.welcome-guide__body :is(p, li) { line-height: 1.6; }
+.welcome-guide__body :is(p, h2, li) { overflow-wrap: anywhere; }

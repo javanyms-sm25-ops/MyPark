@@ -260,8 +260,6 @@
   if (driverPassMenu) {
     enableDesktopHover(driverPassMenu, 700);
     const trigger = driverPassMenu.querySelector('summary');
-    const languageMenu = driverPassMenu.closest('.driver-header').querySelector('[data-language-switcher]');
-    if (languageMenu) enableDesktopHover(languageMenu, 700);
 
     driverPassMenu.addEventListener('focusout', event => {
       if (event.relatedTarget && !driverPassMenu.contains(event.relatedTarget)) driverPassMenu.open = false;
@@ -296,6 +294,23 @@
     document.addEventListener('pointerdown', event => {
       if (profileMenu.open && !profileMenu.contains(event.target)) profileMenu.open = false;
     });
+  });
+
+  // Protect native checkout forms while preserving the submitted button value.
+  const pendingForms = new Set();
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (event.defaultPrevented || !form.matches('[data-submit-once]')) return;
+    if (pendingForms.has(form)) {
+      event.preventDefault();
+      return;
+    }
+    pendingForms.add(form);
+    form.setAttribute('aria-busy', 'true');
+  });
+  window.addEventListener('pageshow', () => {
+    for (const form of pendingForms) form.removeAttribute('aria-busy');
+    pendingForms.clear();
   });
 
   // Confirmation prompts
