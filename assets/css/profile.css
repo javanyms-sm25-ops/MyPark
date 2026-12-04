@@ -368,6 +368,55 @@
   font-size: 0.87rem;
 }
 
+[data-theme="dark"] .profile-overview--member {
+  --card: #111e31;
+  --glass-rim: #607795;
+  --border: #3f526e;
+  --text: #f3f7fc;
+  --muted-text: #bfcee2;
+  --navy: #79baff;
+  --navy-hover: #a5d4ff;
+  --glass-control: #142238;
+  --glass-control-hover: #1e3552;
+  --glass-field-border: #536e90;
+}
+
+[data-theme="dark"] .profile-overview--member .vehicle-toolbar > .btn {
+  background-color: #216bd1;
+  color: #fff;
+}
+
+[data-theme="dark"] .profile-overview--member .vehicle-toolbar > .btn:hover { background-color: #1a5bb6; }
+
+[data-theme="dark"] :is(.profile-vehicles-card, .profile-oku-card) {
+  --card: #111f32;
+  --glass-rim: #435c77;
+  --border: #405772;
+  --muted-text: #bdcadb;
+  --navy: #8bc7ff;
+  --navy-hover: #b1d9ff;
+  --glass-control: #13263d;
+  --glass-control-hover: #1c3651;
+  --glass-field-border: #526f8f;
+}
+
+[data-theme="dark"] .profile-vehicles-card .vehicle-editor input:not([type="hidden"]) {
+  background-color: #0d1a2c;
+}
+
+[data-theme="dark"] .profile-vehicles-card .vehicle-editor .parking-actions > button {
+  background-color: #086cdb;
+  color: #fff;
+}
+
+[data-theme="dark"] .profile-vehicles-card .vehicle-editor .parking-actions > button:hover {
+  background-color: #095cb9;
+}
+
+[data-theme="dark"] .profile-vehicles-card .profile-empty-state {
+  color: var(--muted-text);
+}
+
 @container profile (max-width: 650px) {
   .profile-overview--member {
     grid-template-columns: minmax(0, 1fr);

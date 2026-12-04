@@ -29,9 +29,9 @@ head('Home', 'public-home');
 <section class="home-hero hero parking-banner" aria-labelledby="home-heading" data-parking-banner>
   <?php parking_banner_photo($bannerSlides); ?>
   <div class="home-hero__content">
-    <p class="eyebrow"><?= te('SMART PARKING FOR SABAH') ?></p>
+    <p class="eyebrow"><?= te('SMART PARKING FOR MALAYSIA') ?></p>
     <h1 id="home-heading"><?= te('Park smarter.') ?><br><span><?= te('Drive easier.') ?></span></h1>
-    <p><?= te('Find parking across Sabah, check the rates, and start a session when you arrive.') ?></p>
+    <p><?= te('Find parking across Malaysia, check the rates, and start a session when you arrive.') ?></p>
 
     <div class="home-hero__actions">
       <a class="btn" href="pages/register.php"><?= te('Create account') ?></a>
@@ -109,19 +109,16 @@ head('Home', 'public-home');
 
   <div class="feature-grid">
     <article class="card feature-card">
-      <div class="feature-card__icon" aria-hidden="true">🚗</div>
       <h3><?= te('Saved vehicles') ?></h3>
       <p><?= te('Save your number plates so you can select a vehicle the next time you park.') ?></p>
     </article>
 
     <article class="card feature-card">
-      <div class="feature-card__icon" aria-hidden="true">📍</div>
       <h3><?= te('Parking locations') ?></h3>
       <p><?= te('Check MyPark bay availability before starting a parking session.') ?></p>
     </article>
 
     <article class="card feature-card">
-      <div class="feature-card__icon" aria-hidden="true">💳</div>
       <h3><?= te('Wallet and receipts') ?></h3>
       <p><?= te('Pay for regular parking with your MyPark wallet and find your receipts in your account.') ?></p>
     </article>

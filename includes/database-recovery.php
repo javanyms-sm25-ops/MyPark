@@ -21,6 +21,7 @@ $retryUrl = './' . rawurlencode(basename($script)) . ($query === '' ? '' : '?' .
 <body class="database-recovery">
   <main class="card database-recovery-card">
     <p class="database-recovery-brand">MyPark Sabah</p>
+    <p class="database-recovery-label"><?= $label('Connection error') ?></p>
     <h1><?= $label('MyPark is temporarily unavailable') ?></h1>
     <p><?= $escape($message) ?></p>
     <?php if ($failedPost): ?>

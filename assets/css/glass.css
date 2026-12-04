@@ -425,6 +425,30 @@ button.ghost:hover {
   border-top-color: currentColor;
 }
 
+[data-theme="dark"] .login-page {
+  --background: #09182f;
+  --glass-page-glow: rgb(26 66 116 / 20%);
+}
+
+[data-theme="dark"] .login-page .login-form {
+  --glass-panel: #10243c;
+  --glass-rim: #2d5076;
+  --card: #14304e;
+  --text: #f1f7ff;
+  --muted-text: #b7c8dd;
+  --navy: #79b7ff;
+  --glass-field-border: #597d9f;
+  --glass-focus: #83bcff;
+  --glass-control: #182e48;
+}
+
+[data-theme="dark"] .login-page .login-submit:not(:disabled) {
+  background-color: #086cdb;
+  color: #fff;
+}
+
+[data-theme="dark"] .login-page .login-submit:not(:disabled):hover { background-color: #095cb9; }
+
 footer {
   --glass-focus: var(--glass-hero-accent);
   border-top: 1px solid var(--glass-hero-rim);

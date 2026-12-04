@@ -64,54 +64,94 @@
   color: var(--button-text);
 }
 @supports (appearance: base-select) and selector(::picker(select)) {
-  .table-footer .table-page-size select,
-  .table-footer .table-page-size select::picker(select) {
-    appearance: base-select;
+  :where(form[method="get" i], table, .filters, .ops-toolbar, .staff-table-tools,
+    .parking-space-filters, .table-footer .table-page-size) select:not([multiple], [size]:not([size="1"])) {
+    &, &::picker(select) { appearance: base-select; }
+
+    align-items: center;
+    gap: .5em;
+
+    &:not(:disabled) { cursor: pointer; }
+
+    &::picker-icon {
+      content: "";
+      flex: none;
+      inline-size: .45em;
+      block-size: .45em;
+      margin-inline: auto .15em;
+      border-inline-end: 2px solid currentColor;
+      border-block-end: 2px solid currentColor;
+      rotate: 45deg;
+      translate: 0 -.12em;
+    }
+
+    &::picker(select) {
+      position-area: block-end span-inline-end;
+      position-try-fallbacks: flip-inline;
+      inline-size: anchor-size(self-inline);
+      max-inline-size: calc(100dvw - 1rem);
+      max-block-size: min(20rem, 45dvh);
+      overflow: auto;
+      margin-block: 4px;
+      padding: 5px;
+      border: 1px solid var(--glass-field-border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+
+    & option {
+      min-block-size: 2.25rem;
+      padding: .4rem .65rem;
+      border-block-end: 1px solid var(--border);
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    & option:last-child { border-block-end-color: transparent; }
+    & option::checkmark { display: none; }
+    & option:not(:disabled) { cursor: pointer; }
+
+    & option:checked {
+      background: var(--navy);
+      color: var(--button-text);
+      font-weight: 600;
+    }
+
+    & option:not(:checked, :disabled):is(:hover, :focus-visible) {
+      background: var(--glass-control-hover);
+    }
+
+    & option:focus-visible {
+      outline: 2px solid var(--glass-focus);
+      outline-offset: -2px;
+    }
   }
+
   .table-footer .table-page-size select {
     position: relative;
     justify-content: center;
-    align-items: center;
-    cursor: pointer;
   }
+
   .table-footer .table-page-size select::picker-icon {
     position: absolute;
     inset-inline-end: 5px;
     font-size: 9px;
   }
-  .table-footer .table-page-size select::picker(select) {
-    position-area: block-end;
-    position-try-fallbacks: none;
-    align-self: start;
-    margin: 4px 0 0;
-    max-block-size: none;
-    padding: 3px;
-    border: 1px solid var(--glass-field-border);
-    border-radius: 8px;
-    background: var(--card);
-    color: var(--text);
-    box-shadow: var(--shadow);
-  }
+
+  .table-footer .table-page-size select::picker(select) { padding: 3px; }
+
   .table-footer .table-page-size option {
     justify-content: center;
     min-height: 28px;
     padding: 3px 4px;
-    border-radius: 5px;
-    cursor: pointer;
   }
-  .table-footer .table-page-size option::checkmark { display: none; }
-  .table-footer .table-page-size option:checked { font-weight: 600; }
-  .table-footer .table-page-size option:not(:checked):is(:hover, :focus-visible) {
-    background-color: var(--glass-control-hover);
-  }
-  .table-footer .table-page-size option:focus-visible {
-    outline: 2px solid var(--glass-focus);
-    outline-offset: -2px;
-  }
-  body:has(.table-footer .table-page-size select:open)::after {
+
+  body:has(select:open[data-table-picker-scroll])::after {
     content: "";
     display: block;
-    block-size: 108px;
+    block-size: calc(min(20rem, 45dvh) + 8px);
   }
 }
 @container table-footer (max-width: 660px) {

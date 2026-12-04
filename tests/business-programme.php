@@ -31,6 +31,7 @@ $vehicle=change_saved_vehicle($user['id'],['vehicle_action'=>'add','plate'=>'SAB
 $q=parking_pass_quote($user,$vehicle,$now);
 verify_business($q['price_cents']===12900,'First pass RM129');
 $p=parking_pass_purchase($user,['vehicle_id'=>$vehicle,'quote'=>$q],'123456');
+$now=$p['starts_at'];
 verify_rejected(fn()=>parking_pass_purchase($user,['vehicle_id'=>$vehicle,'quote'=>$q],'123456'),'Duplicate pass confirmation rejected');
 $q=parking_pass_quote($user,$vehicle,$now);
 verify_business($q['price_cents']===13900 && $q['renewal_at']===$p['ends_at'],'Manual renewal RM139 starts at expiry');

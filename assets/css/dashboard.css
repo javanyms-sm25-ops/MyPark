@@ -247,6 +247,35 @@
 .ops-payments__history .ops-payments__table table { min-width: 32rem; }
 .ops-payments__empty { padding: 12px; background: var(--glass-control); border-radius: 10px; }
 .ops-payments__note, .ops-payments__footer { font-size: .86rem; }
+
+[data-theme="dark"] .ops-payments {
+  --glass-panel: #101b2d;
+  --glass-control: #203047;
+  --glass-rim: #485a72;
+  --glass-field-border: #52657e;
+  --card: #0e192b;
+  --border: #42546c;
+  --text: #f3f6fc;
+  --muted-text: #b7c5d8;
+}
+
+[data-theme="dark"] .ops-payments :is(.ops-payments__totals > div, .ops-payments__table table, .ops-payments__empty) {
+  background-color: #131f32;
+}
+
+[data-theme="dark"] .ops-payments__table thead th {
+  color: var(--text);
+}
+
+[data-theme="dark"] .ops-payments__filters button {
+  background-color: #1b6bcf;
+  color: #fff;
+}
+
+[data-theme="dark"] .ops-payments__filters button:hover {
+  background-color: #175bb4;
+}
+
 @media (max-width: 380px) {
   .ops-payments__totals { grid-template-columns: minmax(0, 1fr); }
 }

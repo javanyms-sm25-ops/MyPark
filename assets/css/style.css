@@ -872,7 +872,20 @@ body.database-recovery {
 }
 .database-recovery-card h1 { margin: .45rem 0 1rem; }
 .database-recovery-brand { margin: 0; font-weight: 700; color: var(--navy); }
+.database-recovery-label { margin: .75rem 0 0; color: var(--muted-text); }
 .database-recovery-card .btn { margin-top: .5rem; }
+
+[data-theme="dark"] body.database-recovery {
+  --background: #0c1324;
+  --glass-page-glow: rgb(32 51 83 / 12%);
+  --glass-panel: #111a2a;
+  --glass-rim: #51637b;
+  --muted-text: #b9c6d8;
+}
+
+[data-theme="dark"] .database-recovery-brand { color: #78baff; }
+[data-theme="dark"] .database-recovery-card .btn { background-color: #1b67cf; color: #fff; }
+[data-theme="dark"] .database-recovery-card .btn:hover { background-color: #1756ae; }
 
 button:focus-visible,
 .btn:focus-visible,
@@ -1894,18 +1907,6 @@ button.ghost {
 .feature-card,
 .step-card {
   margin: 0;
-}
-
-.feature-card__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  margin-bottom: 14px;
-  background: var(--light-blue);
-  border-radius: 14px;
-  font-size: 1.5rem;
 }
 
 .step-card {
@@ -3139,10 +3140,25 @@ header:has(.notification-menu[open]) {
 .parking-support__form > button { align-self: flex-start; margin-block-start: auto; }
 .parking-support__entry-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .support-inbox { margin-block: 1rem; }
-.support-inbox__table { min-width: 42rem; }
+.support-inbox__table {
+  table-layout: fixed;
+  min-width: 44rem;
+}
+.support-inbox__table :is(th, td) {
+  padding: .75rem .875rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.support-inbox__table th[data-column="submitted_at"] { width: clamp(9rem, 14vw, 11.25rem); }
+.support-inbox__table th[data-column="member"] { width: clamp(9rem, 15vw, 11.5rem); }
+.support-inbox__table th[data-column="kind"] { width: clamp(7.25rem, 11vw, 8.75rem); }
+.support-inbox__table th[data-column="rating"] { width: 7.75rem; }
+.support-inbox__table [data-table-sort="rating"] { white-space: nowrap; }
 .support-inbox__table td { vertical-align: top; }
-.support-inbox__member { white-space: normal; overflow-wrap: anywhere; max-width: 16rem; }
-.support-inbox__table .parking-support__entry-text { width: 50%; white-space: pre-wrap; }
+.support-inbox__table time { font-variant-numeric: tabular-nums; }
+.support-inbox__member { font-weight: 600; }
+.support-inbox__table :is(th[data-column="rating"], .support-inbox__rating) { text-align: center; }
+.support-inbox__table .parking-support__entry-text { white-space: pre-wrap; }
 
 @media (max-width: 760px) {
   .parking-support__forms { grid-template-columns: minmax(0, 1fr); }
@@ -3457,35 +3473,36 @@ body:has(> main > .faq-page) > .site-header { width: 100%; }
   margin: 0 auto;
 }
 
+.oku-verification-page > p { margin: 0 0 12px; }
+
 .oku-verification-logo {
   display: block;
+  width: 56px;
+  height: 56px;
   max-width: 100%;
-  margin: 0 auto 20px;
+  margin: 0 auto 10px;
   object-fit: contain;
   border-radius: 8px;
 }
 
-.oku-verification-card h1 {
-  margin-top: 0;
-}
-
 .oku-verification-card {
-  padding: clamp(20px, 4vw, 32px);
+  padding: clamp(14px, 2.5vw, 22px);
 }
 
 .oku-verification-card h1 {
+  margin: 0;
   font-size: clamp(1.3rem, 3.5vw, 1.65rem);
   line-height: 1.35;
   text-align: center;
 }
 
 .oku-verification-status {
-  margin: 20px 0;
+  margin: 10px 0 14px;
 }
 
 .oku-proof-drop {
-  margin: 0 0 16px;
-  padding: 14px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
   border: 1px dashed var(--muted-text);
   border-radius: 12px;
   background: var(--background);
@@ -3514,6 +3531,31 @@ body:has(> main > .faq-page) > .site-header { width: 100%; }
 .oku-proof-drop input[type="file"] {
   min-width: 0;
   max-width: 100%;
+  padding: 8px 10px;
+}
+
+[data-theme="dark"] .oku-verification-page {
+  --glass-panel: #10233c;
+  --glass-rim: #506783;
+  --card: #142941;
+  --background: #0e1d31;
+  --text: #f3f7ff;
+  --muted-text: #c4d0df;
+  --navy: #79b7ff;
+  --glass-field-border: #657f9e;
+}
+
+[data-theme="dark"] .oku-verification-card .oku-verification-status strong { color: var(--muted-text); }
+
+[data-theme="dark"] .oku-proof-drop:not(.is-dragover) { border-color: var(--glass-field-border); }
+
+[data-theme="dark"] .oku-verification-card button[type="submit"] {
+  background-color: #086cdb;
+  color: #fff;
+}
+
+[data-theme="dark"] .oku-verification-card button[type="submit"]:hover {
+  background-color: #095cb9;
 }
 
 .oku-verification-card :is(a, button, input):focus-visible {

@@ -79,20 +79,43 @@
     document.querySelectorAll(navigationFilter).forEach(scope => setNavigationLoading(scope, false));
   });
 
-  // Make room below a page-size menu opened near the viewport edge.
-  document.addEventListener('focusin', event => {
-    if (!event.target.matches('.table-footer .table-page-size select option')
-        || !CSS.supports('selector(::picker(select))')) return;
-    const select = event.target.closest('select');
-    requestAnimationFrame(() => {
-      if (!select.matches(':open')) return;
-      const last = select.options[select.options.length - 1];
-      const viewport = window.visualViewport;
-      const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
-      const overflow = last.getBoundingClientRect().bottom + 8 - bottom;
-      if (overflow > 0) window.scrollBy({ top: Math.ceil(overflow), behavior: 'instant' });
+  // Keep the picker below its field by scrolling the page when space is tight.
+  if (CSS.supports('appearance', 'base-select') && CSS.supports('selector(::picker(select))')) {
+    let pickerStart;
+
+    function rememberPickerPosition(event) {
+      const select = event.target.closest('select');
+      if (select && !select.matches(':open') && getComputedStyle(select).appearance === 'base-select') {
+        pickerStart = { select, top: window.scrollY };
+      }
+    }
+
+    document.addEventListener('pointerdown', rememberPickerPosition);
+    document.addEventListener('keydown', rememberPickerPosition);
+    document.addEventListener('focusin', event => {
+      const select = event.target.closest('select');
+      if (!select?.matches(':open') || getComputedStyle(select).appearance !== 'base-select') return;
+
+      const start = pickerStart?.select === select ? pickerStart.top : window.scrollY;
+      pickerStart = null;
+
+      requestAnimationFrame(() => {
+        if (!select.matches(':open')) return;
+        const pickerHeight = parseFloat(getComputedStyle(select, '::picker(select)').height);
+        const viewport = window.visualViewport;
+        const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+        const overflow = Math.ceil(select.getBoundingClientRect().bottom + pickerHeight + 8 - visibleBottom);
+        const top = Math.max(start, window.scrollY + overflow);
+        const page = document.scrollingElement;
+        if (!Number.isFinite(top) || !page) return;
+
+        if (top > page.scrollHeight - page.clientHeight) {
+          select.setAttribute('data-table-picker-scroll', '');
+        }
+        if (top !== window.scrollY) window.scrollTo({ top, behavior: 'instant' });
+      });
     });
-  });
+  }
 
   const resetTableBusy = new WeakMap();
 

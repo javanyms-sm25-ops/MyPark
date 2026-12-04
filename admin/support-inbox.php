@@ -32,7 +32,7 @@ head('Support inbox');
   <h1 id="support-inbox-title"><?= te('Support inbox') ?></h1>
   <p class="muted"><?= te('Read messages and parking reviews submitted by members.') ?></p>
   <?php ajax_table_begin($view); ?>
-  <div class="table-wrap">
+  <div class="table-wrap" role="region" aria-labelledby="support-inbox-title" tabindex="0">
     <table class="support-inbox__table">
       <?php ajax_table_head($view); ?>
       <tbody>
@@ -44,7 +44,7 @@ head('Support inbox');
             <?php else: ?>—<?php endif; ?></td>
             <td class="support-inbox__member"><?= e($row['member']) ?></td>
             <td><?= te($view['filter']['choices'][$row['kind']]) ?></td>
-            <td><?= $row['rating'] === null ? '—' : (int)$row['rating'] . '/5' ?></td>
+            <td class="support-inbox__rating"><?= $row['rating'] === null ? '—' : (int)$row['rating'] . '/5' ?></td>
             <td class="parking-support__entry-text"><?= e($row['text']) ?></td>
           </tr>
         <?php endforeach; ?>
