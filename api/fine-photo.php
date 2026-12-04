@@ -18,10 +18,10 @@ try {
     $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $record = $id === false ? null : (MyParkData::$records['staff_fines'][$id] ?? null);
     if (!$record || empty($record['photo_version'])) {
-        throw new RuntimeException('Fine photo not found.', 404);
+        throw new RuntimeException('Compound photo not found.', 404);
     }
     $photo = staff_record_photo_read('fine', $id);
-    if (!$photo) throw new RuntimeException('Fine photo not found.', 404);
+    if (!$photo) throw new RuntimeException('Compound photo not found.', 404);
 
     header('Content-Type: ' . $photo['mime']);
     header('Content-Length: ' . strlen($photo['bytes']));

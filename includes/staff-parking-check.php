@@ -113,7 +113,7 @@ function staff_new_fine_fields(array $input): array {
     if ($rate !== null) {
         $configuredAmount = number_format($rate / 100, 2, '.', '');
         if (($input['amount'] ?? '') !== $configuredAmount) {
-            throw new StaffValidationException(['amount' => 'The approved amount has changed. Reopen the fine form to see the current amount.']);
+            throw new StaffValidationException(['amount' => 'The approved amount has changed. Reopen the compound form to see the current amount.']);
         }
         $input['amount'] = $configuredAmount;
     }

@@ -3,7 +3,7 @@ require dirname(__DIR__) . '/includes/bootstrap.php';
 require_once dirname(__DIR__) . '/includes/staff-data.php';
 $json = defined('MYPARK_JSON_REQUEST') || ($_GET['format'] ?? '') === 'json';
 $page = $_GET['page'] ?? 'dashboard';
-$pages = ['dashboard' => 'Staff dashboard', 'fines' => 'Fine Management', 'vehicles' => 'Vehicle Lookup', 'maintenance' => 'Parking Maintenance'];
+$pages = ['dashboard' => 'Staff dashboard', 'fines' => 'Compound Management', 'vehicles' => 'Vehicle Lookup', 'maintenance' => 'Parking Maintenance'];
 $leaveError = '';
 try {
     $actor = staff_actor();
@@ -50,8 +50,8 @@ head($pages[$page]);
       <h1 id="staff-page-title" tabindex="-1"><?= te($pages[$page]) ?></h1>
       <?php if ($page !== 'dashboard'): ?>
         <p class="staff-muted"><?= te([
-          'fines' => 'Create and manage private parking fine records.',
-          'vehicles' => 'Find fine and parking records for a vehicle plate.',
+          'fines' => 'Create and manage private parking compound records.',
+          'vehicles' => 'Find compound and parking records for a vehicle plate.',
           'maintenance' => 'Track parking location issues from report to completion.',
         ][$page]) ?></p>
       <?php endif; ?>
@@ -86,9 +86,9 @@ head($pages[$page]);
     <?php $recentFines = array_slice(staff_table_page($snapshot, 'dashboard', ['table' => 'recent-fines'])['rows'], 0, 4); ?>
     <section class="staff-card" aria-labelledby="staff-recent-heading">
       <div class="staff-section-heading">
-        <h2 id="staff-recent-heading"><?= te('Recent fine records') ?></h2>
+        <h2 id="staff-recent-heading"><?= te('Recent compound records') ?></h2>
         <?php if ($recentFines): ?>
-          <a class="staff-button staff-secondary" href="staff/dashboard.php?page=fines"><?= te('Manage fines') ?></a>
+          <a class="staff-button staff-secondary" href="staff/dashboard.php?page=fines"><?= te('Manage compounds') ?></a>
         <?php endif; ?>
       </div>
       <?php if ($recentFines): ?>
@@ -108,24 +108,24 @@ head($pages[$page]);
         </ul>
       <?php else: ?>
         <div class="staff-recent-empty">
-          <p><?= te('No fine records yet.') ?></p>
-          <a class="staff-button staff-secondary" href="staff/dashboard.php?page=fines#staff-new"><?= te('New Fine') ?></a>
+          <p><?= te('No compound records yet.') ?></p>
+          <a class="staff-button staff-secondary" href="staff/dashboard.php?page=fines#staff-new"><?= te('New Compound') ?></a>
         </div>
       <?php endif; ?>
     </section>
     <section class="staff-work-summary" aria-labelledby="staff-summary-heading">
       <h2 id="staff-summary-heading"><?= te('Work summary') ?></h2>
       <div class="staff-stats">
-        <article><span><?= te('Total fines') ?></span><strong><?= $snapshot['summary']['total_fines'] ?></strong><small><?= te('All fine records, including voids') ?></small></article>
-        <article><span><?= te('Unpaid fines') ?></span><strong><?= $snapshot['summary']['unpaid_fines'] ?></strong><small><?= te('Awaiting payment') ?></small></article>
+        <article><span><?= te('Total compounds') ?></span><strong><?= $snapshot['summary']['total_fines'] ?></strong><small><?= te('All compound records, including voids') ?></small></article>
+        <article><span><?= te('Unpaid compounds') ?></span><strong><?= $snapshot['summary']['unpaid_fines'] ?></strong><small><?= te('Awaiting payment') ?></small></article>
         <article><span><?= te('Outstanding amount') ?></span><strong><?= staff_money($snapshot['summary']['outstanding_cents']) ?></strong><small><?= te('Unpaid records only') ?></small></article>
         <article><span><?= te('Open maintenance') ?></span><strong><?= $snapshot['summary']['open_maintenance'] ?></strong><small><?= te('Open or in progress') ?></small></article>
       </div>
     </section>
     <?php require dirname(__DIR__) . '/includes/staff-leave-panel.php'; ?>
   <?php elseif ($page === 'fines' || $page === 'maintenance'): ?>
-    <section class="staff-card"><div class="staff-section-heading"><div><h2><?= te($page === 'fines' ? 'Fine records' : 'Maintenance records') ?></h2><span id="staff-record-count" class="staff-muted"></span></div>
-      <button type="button" class="staff-button" id="staff-new"><?= te($page === 'fines' ? 'New Fine' : 'New maintenance record') ?></button></div>
+    <section class="staff-card"><div class="staff-section-heading"><div><h2><?= te($page === 'fines' ? 'Compound records' : 'Maintenance records') ?></h2><span id="staff-record-count" class="staff-muted"></span></div>
+      <button type="button" class="staff-button" id="staff-new"><?= te($page === 'fines' ? 'New Compound' : 'New maintenance record') ?></button></div>
       <div id="staff-records" data-kind="<?= e($page) ?>"></div>
     </section>
   <?php else: ?>

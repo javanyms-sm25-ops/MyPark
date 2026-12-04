@@ -122,16 +122,16 @@
   }
 
   const fineColumns = [
-        ['code', translate('Fine ID')], ['plate', translate('Vehicle Plate')], ['violation', translate('Violation Type')], ['occurred_ts', translate('Date')],
+        ['code', translate('Compound ID')], ['plate', translate('Vehicle Plate')], ['violation', translate('Violation Type')], ['occurred_ts', translate('Date')],
     ['amount_cents', translate('Amount (RM)'), true], ['status', translate('Status')], ['actions', translate('Actions')]
   ];
   const maintenanceColumns = [['code', translate('Record ID')], ['title', translate('Issue')], ['location', translate('Location')], ['priority', translate('Priority')], ['assignee_name', translate('Assigned to')], ['status', translate('Status')], ['updated_at', translate('Updated')], ['actions', translate('Actions')]];
   const parkingColumns = [['id', translate('Booking ID')], ['plate', translate('Vehicle Plate')], ['location', translate('Location')],
     ['hours', translate('Hours'), true], ['created_at', translate('Created')], ['status', translate('Status')]];
   const tabs = {
-    fines: { kind: 'fine', label: 'Fine records', columns: fineColumns, sort: 'occurred_ts', empty: 'No fine records yet.' },
+    fines: { kind: 'fine', label: 'Compound records', columns: fineColumns, sort: 'occurred_ts', empty: 'No compound records yet.' },
     maintenance: { kind: 'maintenance', label: 'Maintenance records', columns: maintenanceColumns, sort: 'priority', empty: 'No maintenance records yet.' },
-    'vehicle-fines': { kind: 'fine', label: 'Related fines', columns: fineColumns, sort: 'occurred_ts', empty: 'No fine records found for this vehicle.' },
+    'vehicle-fines': { kind: 'fine', label: 'Related compounds', columns: fineColumns, sort: 'occurred_ts', empty: 'No compound records found for this vehicle.' },
     'vehicle-bookings': { kind: 'booking', label: 'Parking records', columns: parkingColumns, sort: 'created_at', empty: 'No parking records found for this vehicle.' }
   };
   function statuses(kind) {
@@ -195,7 +195,7 @@
       this.state = { q: query, status: key === 'vehicle-fines' ? 'unpaid' : '', sort, dir: 'desc', page: 1, size: 10 };
       this.request = tableRequest();
       const tools = el('div', 'staff-table-tools');
-      const searchLabel = { fine: 'Search Fine ID or Vehicle Plate', maintenance: 'Search ID, issue, location or assignee',
+      const searchLabel = { fine: 'Search Compound ID or Vehicle Plate', maintenance: 'Search ID, issue, location or assignee',
         booking: 'Search parking records' }[kind];
       this.search = el('input'); this.search.type = 'search'; this.search.value = this.state.q; this.search.placeholder = translate(searchLabel);
       this.search.setAttribute('aria-label', this.search.placeholder);
@@ -360,18 +360,18 @@
     const { validity } = input;
     if (input.name === 'amount') {
       if (validity.badInput) return translate('Enter an amount with up to two decimal places');
-      if (validity.valueMissing) return translate('Enter a fine amount');
+      if (validity.valueMissing) return translate('Enter a compound amount');
       const isDecimal = /^\d{1,5}(?:\.\d{1,2})?$/.test(input.value);
       if (isDecimal && input.defaultValue !== '' && input.valueAsNumber === Number(input.defaultValue)) return '';
-      if (validity.rangeUnderflow) return translate('Minimum fine amount is {amount}', { amount: money(fineMinCents) });
-      if (validity.rangeOverflow) return translate('Maximum fine amount is {amount}', { amount: money(fineMaxCents) });
+      if (validity.rangeUnderflow) return translate('Minimum compound amount is {amount}', { amount: money(fineMinCents) });
+      if (validity.rangeOverflow) return translate('Maximum compound amount is {amount}', { amount: money(fineMaxCents) });
       if (!isDecimal || validity.stepMismatch) return translate('Enter an amount with up to two decimal places');
     }
     if (input.name === 'observation' && input.required && !input.value.trim()) {
       return translate('Enter a reason for the other parking issue.');
     }
     if (input.name === 'photo' && validity.valueMissing && !validity.customError) {
-      return translate('Attach a photo showing the vehicle plate and the fine notice.');
+      return translate('Attach a photo showing the vehicle plate and the compound notice.');
     }
     return validity.valid ? '' : input.validationMessage;
   }
@@ -406,7 +406,7 @@
   }
   function staffPhotoField(form, fields, kind, record = null) {
     const required = kind === 'fine';
-    const input = field(fields, 'photo', translate(required ? 'Fine evidence photo (required)' : 'Attach photo (optional)'),
+    const input = field(fields, 'photo', translate(required ? 'Compound evidence photo (required)' : 'Attach photo (optional)'),
       { type: 'file', required });
     input.accept = staffPhotoTypes.join(',');
     const group = input.parentElement;
@@ -415,7 +415,7 @@
     hint.id = 'staff-photo-formats';
     const descriptionIds = [input.getAttribute('aria-describedby')];
     if (required) {
-      const reminder = el('p', 'staff-help', translate('Place the fine notice on the vehicle. Take a clear photo showing the vehicle plate and the notice in the same picture.'));
+      const reminder = el('p', 'staff-help', translate('Place the compound notice on the vehicle. Take a clear photo showing the vehicle plate and the notice in the same picture.'));
       reminder.id = 'staff-fine-photo-reminder';
       group.insertBefore(reminder, input);
       descriptionIds.push(reminder.id);
@@ -427,7 +427,7 @@
     dropZone.append(dropHint, input);
     input.setAttribute('aria-describedby', [...descriptionIds, hint.id, dropHint.id].join(' '));
     const preview = el('img', 'staff-maintenance-preview');
-    preview.alt = translate(required ? 'Fine evidence photo preview' : 'Maintenance photo preview');
+    preview.alt = translate(required ? 'Compound evidence photo preview' : 'Maintenance photo preview');
     const video = el('video', 'staff-maintenance-preview');
     video.muted = true; video.playsInline = true; video.hidden = true;
     video.setAttribute('aria-label', translate('Live camera preview'));
@@ -603,10 +603,10 @@
       if (session.paid_cents != null && !session.covered_by_pass) panel.append(el('p', '', translate('Parking payment recorded') + ' · ' + money(session.paid_cents)));
     }
     if (evidence.status === 'no_active_session') {
-      panel.append(el('p', 'staff-muted', translate('Verify the plate, location and any other parking proof before issuing a fine.')));
+      panel.append(el('p', 'staff-muted', translate('Verify the plate, location and any other parking proof before issuing a compound.')));
     }
     if (['active_unconfirmed', 'unverifiable'].includes(evidence.status)) {
-      panel.append(el('p', 'staff-lookup-warning', translate('Payment is unverified. Recheck the plate and location or ask a supervisor before issuing a fine.')));
+      panel.append(el('p', 'staff-lookup-warning', translate('Payment is unverified. Recheck the plate and location or ask a supervisor before issuing a compound.')));
     }
     return panel;
   }
@@ -620,9 +620,9 @@
   }
 
   function newFineFields(form, fields, plateValue, lotValue) {
-    const titles = ['Check vehicle', 'Choose reason', 'Add evidence', 'Review fine'];
+    const titles = ['Check vehicle', 'Choose reason', 'Add evidence', 'Review compound'];
     const progress = el('ol', 'staff-fine-progress');
-    progress.setAttribute('aria-label', translate('Fine creation steps'));
+    progress.setAttribute('aria-label', translate('Compound creation steps'));
     const items = titles.map(title => el('li', '', translate(title)));
     progress.append(...items);
     const panels = titles.map(title => {
@@ -654,7 +654,7 @@
     amount.setAttribute('aria-describedby', amount.getAttribute('aria-describedby') + ' ' + rateHelp.id);
     amount.parentElement.append(rateHelp);
     const observation = field(issue, 'observation', translate('On-site observation (optional)'), { tag: 'textarea', maxLength: 500, required: false,
-      placeholder: translate('Add any details that help explain the fine.') });
+      placeholder: translate('Add any details that help explain the compound.') });
     const photo = staffPhotoField(form, evidence, 'fine');
     const reviewSummary = el('div', 'staff-fine-review');
     review.append(reviewSummary);
@@ -671,7 +671,7 @@
     form.append(actions);
 
     let step = 0, parkingCheck, request, lastReason = '';
-    const nextLabels = ['Check parking', 'Continue to photo', 'Review fine', 'Create fine record'];
+    const nextLabels = ['Check parking', 'Continue to photo', 'Review compound', 'Create compound record'];
 
     function show(index, focus = true) {
       step = index;
@@ -744,7 +744,7 @@
         parkingCheck = response.check;
         const { unpaid } = response;
         const panel = parkingEvidencePanel(parkingCheck);
-        panel.append(el('p', 'staff-unpaid-count', translate('Unpaid fines for this plate: {count}', { count: unpaid.count })));
+        panel.append(el('p', 'staff-unpaid-count', translate('Unpaid compounds for this plate: {count}', { count: unpaid.count })));
         if (unpaid.items.length) {
           const list = el('ul', 'staff-unpaid-list');
           unpaid.items.forEach(fine => list.append(el('li', '', fine.code + ' · ' + translate(fine.violation)
@@ -752,7 +752,7 @@
           panel.append(list);
         }
         if (unpaid.count > unpaid.items.length) {
-          const history = el('a', '', translate('View full fine history'));
+          const history = el('a', '', translate('View full compound history'));
           history.href = 'staff/dashboard.php?' + new URLSearchParams({ page: 'vehicles', plate: parkingCheck.plate, lot_id: parkingCheck.lot_id });
           panel.append(history);
         }
@@ -801,7 +801,7 @@
       if (index === -1) return;
       if (server && input === reason && reason.value === noSession.value) {
         show(0, false);
-        checkStatus.textContent = translate('Parking status changed. Check parking again before issuing the fine.');
+        checkStatus.textContent = translate('Parking status changed. Check parking again before issuing the compound.');
         form.querySelector('.staff-form-error').textContent = checkStatus.textContent;
         return;
       }
@@ -812,7 +812,7 @@
 
   function editRecord(kind, record, trigger, plateValue = '', lotValue = '') {
     if (kind === 'fine' && record && record.status !== 'unpaid') return;
-    openDialog(record ? translate('Edit {code}', { code: record.code }) : translate(kind === 'fine' ? 'New Fine' : 'New maintenance record'), trigger);
+    openDialog(record ? translate('Edit {code}', { code: record.code }) : translate(kind === 'fine' ? 'New Compound' : 'New maintenance record'), trigger);
     const { form, fields } = formBase(kind + (record ? '_update' : '_create'), record);
     if (kind === 'fine' && !record) {
       newFineFields(form, fields, plateValue, lotValue);
@@ -867,7 +867,7 @@
   }
   function confirmRecord(action, record, trigger, fromDetails = false) {
     const payment = action === 'fine_paid', voiding = action === 'fine_void';
-    openDialog(translate(payment ? 'Record received payment · {code}' : voiding ? 'Void fine · {code}' : 'Remove maintenance · {code}', { code: record.code }), trigger);
+    openDialog(translate(payment ? 'Record received payment · {code}' : voiding ? 'Void compound · {code}' : 'Remove maintenance · {code}', { code: record.code }), trigger);
     const { form, fields } = formBase(action, record);
     const confirmation = payment
       ? 'Record a received payment of {amount} for {plate}? No payment will be collected by this website.'
@@ -879,7 +879,7 @@
       const input = field(fields, 'confirmed', translate('I confirm this payment has already been received.'), { type: 'checkbox', value: '1' }); input.parentElement.classList.add('staff-checkbox');
     } else field(fields, 'reason', voiding ? translate('Reason for voiding') : translate('Reason for removal'), { tag: 'textarea', maxLength: 500 });
     const back = fromDetails ? () => viewRecord(record, 'fine', trigger) : null;
-    formFooter(form, payment ? translate('Confirm received payment') : voiding ? translate('Void fine') : translate('Remove record'), back);
+    formFooter(form, payment ? translate('Confirm received payment') : voiding ? translate('Void compound') : translate('Remove record'), back);
   }
   async function submitForm(event, form) {
     if (event.defaultPrevented) return;
@@ -948,22 +948,22 @@
       const link = el('a', 'staff-maintenance-photo-link');
       link.href = staffPhotoUrl(record, kind); link.target = '_blank'; link.rel = 'noopener noreferrer';
       const image = el('img', 'staff-maintenance-preview');
-      image.src = link.href; image.alt = translate(kind === 'fine' ? 'Open fine photo in a new tab' : 'Open maintenance photo in a new tab');
+      image.src = link.href; image.alt = translate(kind === 'fine' ? 'Open compound photo in a new tab' : 'Open maintenance photo in a new tab');
       link.append(image);
-      photo.append(el('h3', '', translate(kind === 'fine' ? 'Fine evidence photo' : 'Issue photo')), link);
+      photo.append(el('h3', '', translate(kind === 'fine' ? 'Compound evidence photo' : 'Issue photo')), link);
       dialogBody.append(photo);
     }
     if (kind === 'fine' && record.can_manage && record.status !== 'void') {
       const actions = el('section', 'staff-fine-detail-actions');
-      actions.append(el('h3', '', translate('Manage this fine')));
+      actions.append(el('h3', '', translate('Manage this compound')));
       const controls = el('div', 'staff-fine-detail-buttons');
       if (record.status === 'unpaid') {
         controls.append(
-          button(translate('Edit fine'), () => editRecord(kind, record, trigger)),
+          button(translate('Edit compound'), () => editRecord(kind, record, trigger)),
           button(translate('Record payment'), () => confirmRecord('fine_paid', record, trigger, true))
         );
       }
-      const voidFine = button(translate('Void fine'), () => confirmRecord('fine_void', record, trigger, true));
+      const voidFine = button(translate('Void compound'), () => confirmRecord('fine_void', record, trigger, true));
       voidFine.classList.add('staff-danger');
       controls.append(voidFine);
       actions.append(controls);
@@ -999,7 +999,7 @@
     const fields = [
       ['Parking location', check.location],
       ['Checked at', dateText(check.checked_at * 1000) + ' MYT'],
-      ['Unpaid fines', String(unpaid.count)]
+      ['Unpaid compounds', String(unpaid.count)]
     ];
     if (['paid', 'oku', 'parking_pass', 'active_unconfirmed'].includes(check.status) && check.session) {
       fields.push(['Parking ends', dateText(check.session.end * 1000) + ' MYT']);
@@ -1008,13 +1008,13 @@
     card.append(facts);
     if (check.holiday) card.append(el('p', 'staff-help', check.holiday));
     if (check.status === 'no_active_session') {
-      card.append(el('p', 'staff-help', translate('Verify the plate, location and any other parking proof before issuing a fine.')));
+      card.append(el('p', 'staff-help', translate('Verify the plate, location and any other parking proof before issuing a compound.')));
     }
     const unverified = ['active_unconfirmed', 'unverifiable'].includes(check.status);
     if (unverified) {
-      card.append(el('p', 'staff-lookup-warning', translate('Payment is unverified. Recheck the plate and location or ask a supervisor before issuing a fine.')));
+      card.append(el('p', 'staff-lookup-warning', translate('Payment is unverified. Recheck the plate and location or ask a supervisor before issuing a compound.')));
     } else {
-      const create = button(translate('New Fine'), () => editRecord('fine', null, create, check.plate, check.lot_id));
+      const create = button(translate('New Compound'), () => editRecord('fine', null, create, check.plate, check.lot_id));
       card.append(create);
     }
     host.append(card);

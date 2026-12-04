@@ -59,16 +59,16 @@ function staff_fine_fields(array $input, ?int $existingAmountCents = null): arra
     $amount = trim($input['amount'] ?? '');
     $cents = 0;
     if ($amount === '') {
-        $errors['amount'] = t('Enter a fine amount');
+        $errors['amount'] = t('Enter a compound amount');
     } elseif (!preg_match('/^\d{1,5}(?:\.\d{1,2})?$/', $amount)) {
         $errors['amount'] = t('Enter an amount with up to two decimal places');
     } else {
         $parts = explode('.', $amount);
         $cents = (int)$parts[0] * 100 + (int)str_pad($parts[1] ?? '', 2, '0');
         if ($cents !== $existingAmountCents && $cents < STAFF_FINE_MIN_CENTS) {
-            $errors['amount'] = t('Minimum fine amount is {amount}', ['amount' => staff_money(STAFF_FINE_MIN_CENTS)]);
+            $errors['amount'] = t('Minimum compound amount is {amount}', ['amount' => staff_money(STAFF_FINE_MIN_CENTS)]);
         } elseif ($cents !== $existingAmountCents && $cents > STAFF_FINE_MAX_CENTS) {
-            $errors['amount'] = t('Maximum fine amount is {amount}', ['amount' => staff_money(STAFF_FINE_MAX_CENTS)]);
+            $errors['amount'] = t('Maximum compound amount is {amount}', ['amount' => staff_money(STAFF_FINE_MAX_CENTS)]);
         }
     }
     $date = $input['occurred_at'] ?? '';
@@ -145,7 +145,7 @@ function staff_change(array $actor, array $input, ?array $photoFile = null): str
         $requestKey = $actor['id'] . ':' . $requestId;
         $photo = staff_record_photo_upload($photoFile);
         if ($kind === 'fine' && $photo === null) {
-            throw new StaffValidationException(['photo' => 'Attach a photo showing the vehicle plate and the fine notice.']);
+            throw new StaffValidationException(['photo' => 'Attach a photo showing the vehicle plate and the compound notice.']);
         }
         $fingerprintInput = $input;
         unset($fingerprintInput['csrf'], $fingerprintInput['photo_sha256']);
@@ -155,7 +155,9 @@ function staff_change(array $actor, array $input, ?array $photoFile = null): str
         if (isset(MyParkData::$records['staff_requests'][$requestKey])) {
             $previous = MyParkData::$records['staff_requests'][$requestKey];
             if ($previous['fingerprint'] !== $fingerprint) throw new RuntimeException('This submission was already used. Reopen the form for a new record.', 409);
-            return $previous['message'];
+            return $kind === 'fine' && str_starts_with($previous['message'], 'Fine ')
+                ? 'Compound ' . substr($previous['message'], strlen('Fine '))
+                : $previous['message'];
         }
         $record = $kind === 'fine' ? staff_new_fine_fields($input) : staff_maintenance_fields($input);
         $id = ++MyParkData::$records['staff_counters'][$kind];
@@ -172,7 +174,7 @@ function staff_change(array $actor, array $input, ?array $photoFile = null): str
         }
         MyParkData::$records[$store][$id] = $record;
         staff_audit($kind, $id, 'created', $actor, null, $record);
-        $message = ($kind === 'fine' ? 'Fine ' : 'Maintenance record ') . $record['code'] . ' created.';
+        $message = ($kind === 'fine' ? 'Compound ' : 'Maintenance record ') . $record['code'] . ' created.';
         MyParkData::$records['staff_requests'][$requestKey] = ['fingerprint' => $fingerprint, 'message' => $message];
         return $message;
     }
@@ -185,7 +187,7 @@ function staff_change(array $actor, array $input, ?array $photoFile = null): str
     if ((int)($input['version'] ?? 0) !== $before['version']) throw new RuntimeException('This record has changed. Refresh it before trying again.', 409);
     $record = $before; $reason = '';
     if ($action === 'fine_update') {
-        if ($before['status'] !== 'unpaid') throw new RuntimeException('Paid and void fines cannot be edited. Their financial history is retained.', 409);
+        if ($before['status'] !== 'unpaid') throw new RuntimeException('Paid and void compounds cannot be edited. Their financial history is retained.', 409);
         if (isset($before['approved_rate_cents'])) {
             $input['amount'] = number_format($before['amount_cents'] / 100, 2, '.', '');
         }
@@ -202,13 +204,13 @@ function staff_change(array $actor, array $input, ?array $photoFile = null): str
         if ($errors) throw new StaffValidationException($errors);
         $record = array_replace($record, $changes);
     } elseif ($action === 'fine_paid') {
-        if ($before['status'] !== 'unpaid') throw new RuntimeException('Only unpaid fines can be marked as paid.', 409);
+        if ($before['status'] !== 'unpaid') throw new RuntimeException('Only unpaid compounds can be marked as paid.', 409);
         $errors = []; $reference = staff_text($input, 'payment_reference', 'Payment reference', 120, $errors);
         if (($input['confirmed'] ?? '') !== '1') $errors['confirmed'] = 'Confirm that this payment has already been received.';
         if ($errors) throw new StaffValidationException($errors);
         $record = array_replace($record, ['status' => 'paid', 'paid_at' => staff_now(), 'payment_reference' => $reference, 'paid_amount_cents' => $before['amount_cents']]);
     } elseif ($action === 'fine_void') {
-        if ($before['status'] === 'void') throw new RuntimeException('This fine is already void.', 409);
+        if ($before['status'] === 'void') throw new RuntimeException('This compound is already void.', 409);
         $errors = []; $reason = staff_text($input, 'reason', 'Reason for voiding', 500, $errors);
         if ($errors) throw new StaffValidationException($errors);
         // Never delete financial records, erase payment evidence or imply a refund.

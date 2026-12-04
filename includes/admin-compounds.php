@@ -177,7 +177,7 @@ head('Compound overview');
                         <div><dt><?= te('On-site observation') ?></dt><dd><?= e($fine['observation']) ?></dd></div>
                       <?php endif; ?>
                       <?php if (!empty($fine['photo_version'])): ?>
-                        <div><dt><?= te('Fine evidence photo') ?></dt><dd><a href="api/fine-photo.php?id=<?= e($fine['id']) ?>" target="_blank" rel="noopener noreferrer"><?= te('Open fine photo in a new tab') ?></a></dd></div>
+                        <div><dt><?= te('Compound evidence photo') ?></dt><dd><a href="api/fine-photo.php?id=<?= e($fine['id']) ?>" target="_blank" rel="noopener noreferrer"><?= te('Open compound photo in a new tab') ?></a></dd></div>
                       <?php endif; ?>
                     <?php else: ?>
                       <div><dt><?= te('MyPark check at issuance') ?></dt><dd><?= te('No parking check was recorded.') ?></dd></div>

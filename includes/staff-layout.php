@@ -18,7 +18,7 @@ function staff_head(string $title): void {
     $links = [
         'dashboard' => ['Dashboard', 'staff/dashboard.php', 'M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z'],
         'live-parking' => ['Live parking', 'admin/parking-monitor.php', 'M3 5h7v14H3zM14 5h7v14h-7zM6.5 8v8m11-8v8'],
-        'fines' => ['Fines', 'staff/dashboard.php?page=fines', 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7'],
+        'fines' => ['Compounds', 'staff/dashboard.php?page=fines', 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7'],
         'vehicles' => ['Vehicle lookup', 'staff/dashboard.php?page=vehicles', 'M16 11a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-1 4 5 5'],
         'maintenance' => ['Maintenance', 'staff/dashboard.php?page=maintenance', 'M20 5a5 5 0 0 1-6.4 6.4L6 19a1.4 1.4 0 0 1-2-2l7.6-7.6A5 5 0 0 1 18 3l-3 3 3 3z'],
         'patrol' => ['Smart Patrol', 'staff/patrol.php', 'M4 18l5-12 6 12 5-12'],
