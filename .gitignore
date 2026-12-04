@@ -11,6 +11,7 @@
 # Secrets and local environment configuration
 /recaptcha.local.php
 /config/recaptcha.local.php
+/config/google-oauth.local.php
 /config/maps.local.php
 /config/paypal.local.php
 /config/smtp.local.php

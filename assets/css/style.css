@@ -1103,6 +1103,45 @@ button.ghost {
 .login-form .login-submit:hover { background: #194979; transform: none; }
 .login-form .login-submit:disabled { cursor: wait; background: #294d78; }
 .login-form .login-signup { margin: 20px 0 0; text-align: center; font-size: 14px; line-height: 21px; }
+.login-form .login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 12px;
+  color: var(--muted-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.login-form .login-divider::before,
+.login-form .login-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+.login-form .login-google {
+  display: grid;
+  grid-template-columns: 20px 1fr 20px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #747775;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f1f1f;
+  font: 500 14px/20px "Google Sans", Arial, sans-serif;
+  text-align: center;
+}
+.login-form .login-google img { width: 20px; height: 20px; object-fit: contain; }
+.login-form .login-google:hover { background: #f2f6fc; transform: none; }
+.login-form .login-google:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
+[data-theme="dark"] .login-form .login-google {
+  border-color: #8e918f;
+  background: #131314;
+  color: #e3e3e3;
+}
+[data-theme="dark"] .login-form .login-google:hover { background: #242426; }
 .login-form .login-forgot,
 .login-form .login-signup a,
 .password-reset-resend button {
