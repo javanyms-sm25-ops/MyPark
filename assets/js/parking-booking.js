@@ -7,7 +7,8 @@
   function guardSubmission(form, message) {
     if (!form) return;
     const button = form.querySelector('button:not([type="button"])');
-    const original = button.textContent;
+    const label = button.querySelector('[data-submit-label]') ?? button;
+    const original = label.textContent;
     let submitted = false;
     form.addEventListener('submit', event => {
       if (submitted) {
@@ -15,14 +16,14 @@
       } else if (!event.defaultPrevented) {
         submitted = true;
         button.disabled = true;
-        button.textContent = message;
+        label.textContent = message;
         form.setAttribute('aria-busy', 'true');
       }
     });
     window.addEventListener('pageshow', () => {
       submitted = false;
       button.disabled = false;
-      button.textContent = original;
+      label.textContent = original;
       form.removeAttribute('aria-busy');
     });
   }
@@ -66,7 +67,6 @@
   const bayAvailability = document.getElementById('bookingBayAvailability');
   const vehicle = document.getElementById('savedVehicle');
   let vehicleControl = vehicle;
-  let confirmVehicleBeforeSubmit;
   const manual = document.getElementById('manualVehicle');
   const plate = document.getElementById('plate');
   const saveVehicle = manual.querySelector('[name="save_vehicle"]');
@@ -81,6 +81,11 @@
   const durationPicker = document.getElementById('durationPicker');
   const customDuration = document.getElementById('customDuration');
   const fee = document.getElementById('fee');
+  const summaryLocation = document.getElementById('bookingSummaryLocation');
+  const summaryVehicle = document.getElementById('bookingSummaryVehicle');
+  const summaryDuration = document.getElementById('bookingSummaryDuration');
+  const summaryHourly = document.getElementById('bookingSummaryHourly');
+  const summaryDaily = document.getElementById('bookingSummaryDaily');
   const holidayHint = document.getElementById('bookingHolidayHint');
   const quoteStart = Number(form.dataset.quoteStart);
   const scheduleLimit = Number(form.dataset.scheduleLimit);
@@ -109,6 +114,13 @@
     return value === 0.5 || (Number.isInteger(value) && value >= 1 && value <= 24);
   }
 
+  const money = cents => `RM ${(cents / 100).toFixed(2)}`;
+
+  function updateVehicleSummary() {
+    const plateNumber = manual.disabled ? vehicle.selectedOptions[0]?.dataset.plate : plate.value.trim();
+    summaryVehicle.textContent = plateNumber || '—';
+  }
+
   let hasLayout = location.selectedOptions[0]?.hasAttribute('data-numbered-bays');
 
   function parkingStart() {
@@ -130,27 +142,37 @@
   function updateParkingContext() {
     const selected = location.selectedOptions[0]?.dataset;
     const useOku = okuChoice?.checked === true;
-    const zoneRate = selected?.zoneRate ?? '';
+    const zoneLabel = useOku && location.value ? translate('OKU parking') : selected?.zoneLabel ?? '';
+    const bayType = useOku ? 'oku' : selected?.zone;
     const statuses = JSON.parse(selected?.bayStatus ?? '{}');
-    const status = statuses[useOku ? 'oku' : selected?.zone] ?? '';
-    locationZone.hidden = !zoneRate;
-    if (locationZone.textContent.trim() !== zoneRate) locationZone.textContent = zoneRate;
+    const status = statuses[bayType] ?? '';
+    locationZone.hidden = !zoneLabel;
+    if (locationZone.textContent.trim() !== zoneLabel) locationZone.textContent = zoneLabel;
     bayAvailability.hidden = !status || hasLayout;
+    bayAvailability.toggleAttribute('data-bays-available', selected?.openTypes?.split(' ').includes(bayType) === true);
     if (bayAvailability.textContent !== status) bayAvailability.textContent = status;
+    const hourlyCents = useOku ? 0 : Number(selected?.hourlyCents);
+    const dailyCents = useOku ? 0 : Number(selected?.dailyCents);
+    const duration = hours.valueAsNumber;
+    const validDuration = validHours();
+    summaryLocation.textContent = location.value ? location.selectedOptions[0].textContent.trim() : '—';
+    summaryDuration.textContent = validDuration ? translate(duration === 0.5 ? '30 minutes' : duration === 1 ? '{count} hour' : '{count} hours', { count: duration }) : '—';
+    summaryHourly.textContent = location.value ? money(hourlyCents) : '—';
+    summaryDaily.textContent = location.value ? money(dailyCents) : '—';
     let estimate = translate('Select a location to calculate the fee');
     const start = parkingStart();
+    fee.toggleAttribute('data-amount', Boolean(location.value) && Number.isFinite(start) && validDuration);
     holidayHint.hidden = true;
     if (location.value) {
       if (!Number.isFinite(start)) {
         estimate = translate('Choose a valid date and time to calculate the fee.');
-      } else if (validHours()) {
-        const hourlyCents = useOku ? 0 : Number(selected.hourlyCents);
-        const seconds = hours.valueAsNumber * 3600;
+      } else if (validDuration) {
+        const seconds = duration * 3600;
         const freeSeconds = holidayDays.reduce((total, day) => total + Math.max(0,
           Math.min(start + seconds, day + 86400) - Math.max(start, day)), 0);
-        const feeCents = Math.min(Math.round((seconds - freeSeconds) * hourlyCents / 3600), Number(selected.dailyCents));
+        const feeCents = Math.min(Math.round((seconds - freeSeconds) * hourlyCents / 3600), dailyCents);
         holidayHint.hidden = useOku || freeSeconds === 0;
-        estimate = 'RM ' + (feeCents / 100).toFixed(2);
+        estimate = money(feeCents);
       } else {
         estimate = translate('Enter a valid duration to calculate the fee');
       }
@@ -193,6 +215,7 @@
     const isManual = !vehicle || vehicle.value === 'manual';
     manual.hidden = !isManual;
     manual.disabled = !isManual;
+    updateVehicleSummary();
   }
 
   location.addEventListener('change', () => {
@@ -250,6 +273,7 @@
   });
   plate.addEventListener('input', () => {
     plate.value = plate.value.toUpperCase();
+    updateVehicleSummary();
     setError('plate', plate);
     if (!vehicle) setError('vehicle', null);
   });
@@ -257,10 +281,6 @@
 
   form.addEventListener('submit', event => {
     if (event.defaultPrevented) return;
-    if (confirmVehicleBeforeSubmit?.()) {
-      event.preventDefault();
-      return;
-    }
     const locationMessage = location.value ? '' : translate('Select a parking location.');
     const vehicleMessage = vehicle && !vehicle.value ? translate('Choose a saved vehicle from your account before reviewing parking.') : '';
     const manualPlate = plate.value.trim().replace(/\s+/g, ' ');
@@ -316,8 +336,7 @@
     const candidateName = picker.querySelector('[data-candidate-name]');
     const placeholder = choiceText.textContent;
     let candidate = '';
-    let returnToPicker = dialog.hasAttribute('data-reopen') && Boolean(location.value);
-    let needsConfirmation = Boolean(location.value) && (picker.hasAttribute('data-auto-prompt') || returnToPicker);
+    let returnToPicker = false;
 
     function renderVehicleChoice() {
       choiceText.textContent = vehicle.value ? vehicle.selectedOptions[0].textContent.trim() : placeholder;
@@ -352,7 +371,7 @@
     vehicle.addEventListener('change', renderVehicleChoice);
 
     function openPicker() {
-      if (reviewDialog || dialog.open || picker.open) return false;
+      if (reviewDialog || dialog.open || picker.open) return;
       locationText.hidden = !location.value;
       locationText.textContent = location.value
         ? translate('Parking at {location}', { location: location.selectedOptions[0].textContent.trim() }) : '';
@@ -363,18 +382,9 @@
       }
       picker.showModal();
       (confirmChoice ?? addChoice).focus();
-      return true;
     }
 
-    let reviewAfterConfirm = false;
-    confirmVehicleBeforeSubmit = () => {
-      reviewAfterConfirm = needsConfirmation && openPicker();
-      return reviewAfterConfirm;
-    };
-    trigger.addEventListener('click', () => {
-      reviewAfterConfirm = false;
-      openPicker();
-    });
+    trigger.addEventListener('click', openPicker);
     picker.querySelector('[data-close-picker]').addEventListener('click', () => picker.close());
     addChoice.addEventListener('click', () => {
       returnToPicker = true;
@@ -400,12 +410,8 @@
     confirmChoice?.addEventListener('click', () => {
       vehicle.value = candidate;
       vehicle.dispatchEvent(new Event('change', { bubbles: true }));
-      needsConfirmation = false;
       picker.close();
-      if (reviewAfterConfirm) {
-        reviewAfterConfirm = false;
-        form.requestSubmit();
-      } else if (location.value) {
+      if (location.value) {
         const duration = usingCustom ? hours : durationPicker.querySelector('input:checked');
         duration?.focus({ preventScroll: true });
         durationPicker.scrollIntoView({ block: 'start' });
@@ -413,11 +419,6 @@
         location.focus();
       }
     });
-    location.addEventListener('change', () => {
-      needsConfirmation = Boolean(location.value);
-      if (needsConfirmation && !hasLayout) openPicker();
-    });
-    if (needsConfirmation && (!hasLayout || returnToPicker)) openPicker();
   }
 
   if (!summaryError.hidden) {

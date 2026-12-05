@@ -231,24 +231,19 @@
     return n;
   }
   const dialog = document.getElementById('ops-dialog');
-  let dialogResolve, dialogOrigin, dialogFallback;
-  dialog?.querySelector('[data-dialog-cancel]').addEventListener('click', () => dialog.close('cancel'));
-  dialog?.querySelector('[data-dialog-confirm]').addEventListener('click', () => dialog.close('confirm'));
+  let dialogOrigin, dialogFallback;
+  dialog?.querySelector('[data-dialog-cancel]').addEventListener('click', () => dialog.close());
   dialog?.addEventListener('close', () => {
     if (dialogOrigin?.isConnected) dialogOrigin.focus();
     else if (dialogFallback?.isConnected) dialogFallback.focus();
-    dialogResolve?.(dialog.returnValue === 'confirm'); dialogResolve = null;
   });
-  function openDialog(heading, content, confirmLabel, origin = document.activeElement) {
+  function openDetailsDialog(heading, content, origin) {
     dialogOrigin = origin;
     dialogFallback = origin?.closest('.ops-panel')?.querySelector('.ops-search input');
     dialog.querySelector('#ops-dialog-title').textContent = heading;
     dialog.querySelector('[data-dialog-body]').replaceChildren(content);
-    const confirm = dialog.querySelector('[data-dialog-confirm]');
-    confirm.hidden = !confirmLabel; confirm.textContent = confirmLabel || translate('Confirm');
-    dialog.querySelector('[data-dialog-cancel]').textContent = confirmLabel ? translate('Cancel') : translate('Close');
-    dialog.returnValue = ''; dialog.showModal(); dialog.querySelector('[data-dialog-cancel]').focus();
-    return new Promise(resolve => { dialogResolve = resolve; });
+    dialog.showModal();
+    dialog.querySelector('[data-dialog-cancel]').focus();
   }
   const columns = {
     accounts: [
@@ -472,7 +467,10 @@
       if (this.kind === 'accounts' && data.can_manage_accounts) {
         const block = record.status === 'active', lastSuper = record.role === 'superadmin' && data.accounts.filter(u => u.role === 'superadmin' && u.status === 'active').length <= 1;
         const action = btn(pending.has(key) ? translate('Saving…') : block ? translate('Block') : translate('Unblock'), async () => {
-          if (block && !await openDialog(translate('Block account?'), el('p', '', 'Block ' + record.name + ' (' + record.email + ')? This account will no longer be able to sign in.'), 'Block account', action)) return;
+          if (block && !await window.MyParkConfirm?.ask(
+            translate('{name} ({email}) will no longer be able to sign in.', { name: record.name, email: record.email }),
+            { heading: translate('Block account?'), label: translate('Block account'), destructive: true, origin: action },
+          )) return;
           mutateAccount(this, record, block ? 'blocked' : 'active');
         }); action.dataset.recordAction = record.id;
         action.disabled = pending.has(key) || (block && (record.id === data.actor_id || lastSuper));
@@ -496,7 +494,7 @@
         dl.append(el('dt', '', translate('OKU review access')), el('dd', '', translate(record.oku_review_access ? 'Granted' : 'No access')),
           el('dt', '', translate('Attendance locations')), el('dd', '', locations));
       }
-      openDialog(this.kind === 'accounts' ? translate('Account details') : translate('Parking session #{id}', { id: record.id }), dl, null, origin);
+      openDetailsDialog(this.kind === 'accounts' ? translate('Account details') : translate('Parking session #{id}', { id: record.id }), dl, origin);
     }
     loadingState(value) {
       this.pageBusy = value;

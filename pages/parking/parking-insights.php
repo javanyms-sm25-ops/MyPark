@@ -3,6 +3,9 @@ require dirname(__DIR__, 2) . '/includes/bootstrap.php';
 require_customer_wallet();
 require_once dirname(__DIR__, 2) . '/includes/parking-insights-data.php';
 header('Cache-Control: private, no-store');
+header('Vary: X-MyPark-Page');
+$pageFragment = ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET'
+    && ($_SERVER['HTTP_X_MYPARK_PAGE'] ?? '') === 'parking-insights';
 $days = filter_var($_GET['days'] ?? 30, FILTER_VALIDATE_INT);
 $days = in_array($days, [7, 30, 90], true) ? $days : 30;
 $userId = me()['id'];
@@ -13,19 +16,29 @@ $plan = parking_pass_plan();
 $passPrice = parking_pass_offer($plan, $userId, $now)['price_cents'];
 $recentSpend = business_recommendation($userId, $plan, $now);
 $hasActivePass = array_filter(parking_pass_member_terms($userId), static fn(array $p): bool => parking_pass_status($p, $now) === 'active');
-head('My parking insights');
+if ($pageFragment) {
+    header('X-MyPark-Page: parking-insights');
+    header('Content-Type: text/html; charset=utf-8');
+    header('Content-Language: ' . current_language());
+} else {
+    head('My parking insights');
+}
 ?>
+<?php if (!$pageFragment): ?>
 <link rel="stylesheet" href="assets/css/smart-parking.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/smart-parking.css') ?>">
+<?php require dirname(__DIR__, 2) . '/includes/page-navigation-status.php'; ?>
+<?php endif; ?>
+<div data-ajax-page="parking-insights">
 <header class="smart-insights-head">
   <div><h1><?= te('My parking insights') ?></h1><p class="muted"><?= te('Completed, non-refunded parking sessions in Malaysia time.') ?></p></div>
-  <form method="get" class="smart-period">
+  <form method="get" class="smart-period" data-page-auto-submit>
     <label for="insight-days"><?= te('Date range') ?></label>
     <select id="insight-days" name="days">
       <?php foreach ([7, 30, 90] as $period): ?>
         <option value="<?= $period ?>"<?= $period === $days ? ' selected' : '' ?>><?= te('Last {count} days', ['count' => $period]) ?></option>
       <?php endforeach; ?>
     </select>
-    <button class="btn btn-secondary"><?= te('Apply') ?></button>
+    <button class="btn btn-secondary" type="submit"><?= te('Apply') ?></button>
   </form>
 </header>
 
@@ -87,4 +100,7 @@ head('My parking insights');
   </div>
   <p class="muted"><?= te('Parking spend excludes wallet top-ups, pass purchases and promotional credit. Duration uses the start and end times recorded by MyPark.') ?></p>
 <?php endif; ?>
+</div>
+<?php if ($pageFragment) exit; ?>
+<script src="assets/js/page-navigation.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/page-navigation.js') ?>" defer></script>
 <?php foot(); ?>

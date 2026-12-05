@@ -363,6 +363,7 @@ function foot(bool $showChatbot = true, array $vehicleState = []): void {
       <div id="toast-stack" class="pe-toast-stack" role="region" aria-label="<?= te('Notifications') ?>"></div>
       <div id="toast-status" class="pe-toast-announcer" role="status" aria-live="polite" aria-atomic="true"></div>
       <div id="toast-alert" class="pe-toast-announcer" role="alert" aria-live="assertive" aria-atomic="true"></div>
+      <?php require __DIR__ . '/confirmation-dialog.php'; ?>
       <?php locale_client_scripts(); ?>
       <script src="assets/js/ajax-tables.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/ajax-tables.js') ?>"></script>
       <script src="assets/js/toasts.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/toasts.js') ?>"></script>

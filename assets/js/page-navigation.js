@@ -12,6 +12,7 @@
   const loadError = error.textContent;
   const translate = window.MyParkLocale?.text ?? (message => message);
   const header = 'X-MyPark-Page';
+  const autoSubmit = '[data-page-auto-submit]';
   const isPage = url => url.origin === endpoint.origin && url.pathname === endpoint.pathname;
   let renderedQuery = location.search;
   let current;
@@ -37,7 +38,7 @@
     (section ?? target).scrollIntoView({ block: 'start' });
   }
 
-  async function load(url, { restoring = false, data = null } = {}) {
+  async function load(url, { restoring = false, data = null, filter = null } = {}) {
     if (current?.writing) return;
     current?.controller.abort();
     const request = { controller: new AbortController(), writing: data !== null };
@@ -65,6 +66,9 @@
       const next = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-ajax-page]');
       if (current !== request || restoreAfterWrite) return;
       if (next?.dataset.ajaxPage !== page) throw new Error('Missing page content');
+      const active = document.activeElement;
+      const focusedFilter = filter && active?.closest(autoSubmit) === filter ? active.id : '';
+      next.setAttribute('data-page-enhanced', '');
       root.replaceWith(next);
       root = next;
       const navigated = !request.writing || response.redirected;
@@ -76,11 +80,16 @@
         window.MyParkToast.show(flash.textContent.trim(), flash.dataset.toastType || 'success', { title: flash.dataset.toastTitle });
         flash.hidden = true;
       }
-      focusResult(url);
+      if (filter) {
+        if (focusedFilter) document.getElementById(focusedFilter)?.focus({ preventScroll: true });
+      } else {
+        focusResult(url);
+      }
     } catch (_) {
       if (current !== request) return;
       if (restoring) location.reload();
       else {
+        filter?.reset();
         error.textContent = request.writing ? translate('Could not confirm the save. Reload this page before trying again.') : loadError;
         error.hidden = false;
       }
@@ -120,8 +129,16 @@
     const data = submitter ? new FormData(form, submitter) : new FormData(form);
     if (method === 'get') url.search = new URLSearchParams(data).toString();
     event.preventDefault();
-    load(url, { data: method === 'post' ? data : null });
+    load(url, { data: method === 'post' ? data : null, filter: form.matches(autoSubmit) ? form : null });
   }, { capture: supportsPost });
+
+  document.addEventListener('change', event => {
+    const select = event.target;
+    if (select instanceof HTMLSelectElement && root.contains(select) && select.form?.matches(autoSubmit)) {
+      select.form.requestSubmit();
+    }
+  });
+  root.setAttribute('data-page-enhanced', '');
 
   document.addEventListener('mypark:table-updated', event => {
     if (root.contains(event.target)) renderedQuery = location.search;

@@ -243,7 +243,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $topupReceiptUrl = $topupCredited ? receipt_checkout_url($userId, $checkout) : null;
 $lots = active_parking_locations();
-head('Parking details');
+head('Parking details', 'parking-details-page');
 ?>
 
 <?php require dirname(__DIR__, 2) . '/includes/booking-panel.php'; ?>

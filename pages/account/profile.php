@@ -276,7 +276,9 @@ head($editingProfile ? 'Edit profile' : 'Profile');
   <section class="card profile-vehicles-card" id="my-vehicles" aria-labelledby="my-vehicles-title">
     <div class="vehicle-toolbar">
       <h2 id="my-vehicles-title"><?= te('My vehicles') ?></h2>
-      <a class="btn" href="<?= e('pages/account/profile.php?' . http_build_query($bookingContext + ['vehicle_edit' => 'new']) . '#vehicle-editor') ?>"><?= te('Add vehicle') ?></a>
+      <?php if (!$editing): ?>
+        <a class="btn" href="<?= e('pages/account/profile.php?' . http_build_query($bookingContext + ['vehicle_edit' => 'new']) . '#vehicle-editor') ?>"><?= te('Add vehicle') ?></a>
+      <?php endif; ?>
     </div>
     <?php if ($vehicleError): ?><p class="booking-error" role="alert"><?= te($vehicleError) ?></p><?php endif; ?>
     <?php if ($editing): ?>
@@ -314,7 +316,7 @@ head($editingProfile ? 'Edit profile' : 'Profile');
                 <?php if (!$isDefault): ?>
                   <button class="ghost" name="vehicle_action" value="default" aria-label="<?= te('Set {plate} as default', ['plate' => $vehicle['plate']]) ?>"><?= te('Set as default') ?></button>
                 <?php endif; ?>
-                <button class="danger" name="vehicle_action" value="delete" aria-label="<?= te('Remove {plate}', ['plate' => $vehicle['plate']]) ?>" data-confirm="<?= te('Remove {plate} from your saved vehicles?', ['plate' => $vehicle['plate']]) ?>"><?= te('Remove') ?></button>
+                <button class="danger" name="vehicle_action" value="delete" aria-label="<?= te('Remove {plate}', ['plate' => $vehicle['plate']]) ?>" data-confirm-title="<?= te('Remove vehicle') ?>" data-confirm="<?= te('Remove {plate} from your saved vehicles?', ['plate' => $vehicle['plate']]) ?>"><?= te('Remove') ?></button>
               </form>
             </div>
           </li>

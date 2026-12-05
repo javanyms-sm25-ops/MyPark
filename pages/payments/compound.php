@@ -216,17 +216,17 @@ else head($title);
 <?php if ($pageFragment) exit; ?>
 
 <?php if ($canPay && $hasWalletPin): ?>
-  <dialog id="compound-payment" class="compound-payment-dialog" aria-labelledby="compound-payment-title" aria-describedby="compound-payment-message">
+  <dialog id="compound-payment" class="confirmation-dialog" aria-labelledby="compound-payment-title" aria-describedby="compound-payment-message">
     <h2 id="compound-payment-title"><?= te('Confirm compound payment') ?></h2>
-    <p id="compound-payment-message"></p>
+    <p id="compound-payment-message" class="confirmation-dialog__message"></p>
     <form method="dialog">
       <label class="wallet-pin-field" for="compound-dialog-pin"><?= te('6-digit wallet PIN') ?>
         <input id="compound-dialog-pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required autofocus>
       </label>
       <p class="hint"><a href="<?= e($walletPinUrl) ?>"><?= te('Forgot wallet PIN?') ?></a></p>
-      <div class="compound-payment-actions">
-        <button type="button" class="ghost" data-cancel-payment><?= te('Cancel') ?></button>
-        <button type="submit"><?= te('Pay with wallet') ?></button>
+      <div class="confirmation-dialog__actions">
+        <button type="button" class="btn btn-secondary" data-cancel-payment><?= te('Cancel') ?></button>
+        <button class="btn" type="submit"><?= te('Pay with wallet') ?></button>
       </div>
     </form>
   </dialog>

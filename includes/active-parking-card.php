@@ -3,7 +3,7 @@
     <?= !$parkingCount && empty($managementError) ? 'data-parking-idle' : '' ?>
     data-server-time="<?= e($parkingNow) ?>" data-reminder-seconds="<?= e(PARKING_REMINDER_SECONDS) ?>">
   <div class="active-parking__heading">
-    <span class="active-parking__icon" aria-hidden="true">
+    <span class="active-parking__icon dashboard-card-icon" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
         <path d="M5 17v2m14-2v2M4 11l1.5-4A2 2 0 0 1 7.4 5h9.2a2 2 0 0 1 1.9 2l1.5 4M7 14h.01M17 14h.01"/>
         <rect x="3" y="10" width="18" height="7" rx="2"/>
@@ -104,6 +104,12 @@
   <?php endforeach; ?>
   <div class="active-parking__empty" data-parking-empty <?= $parkingCount ? 'hidden' : '' ?>>
     <p><?= te('No active parking') ?></p>
+    <a class="btn" href="pages/parking/find_parking.php">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.4"/>
+      </svg>
+      <?= te('Find parking') ?>
+    </a>
   </div>
   <div class="active-parking__more" data-parking-session-list <?= $parkingCount < 2 ? 'hidden' : '' ?>>
     <p class="muted" data-parking-session-count><?= te('{count} active sessions', ['count' => $parkingCount]) ?></p>

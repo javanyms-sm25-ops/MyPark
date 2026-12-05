@@ -200,41 +200,84 @@ head('MyPark', 'member-home');
 
 <?php if (me()['role'] === 'user') require dirname(__DIR__, 2) . '/includes/vehicle-selector.php'; ?>
 
-<section class="stats">
+<div class="dashboard-benefits">
   <div class="card dashboard-rewards">
-    <div>
-      <small><?= te('Monthly parking pass') ?></small>
-      <b><?= te($activeMemberPass ? 'Active pass' : 'No active pass') ?></b>
-      <?php if ($activeMemberPass): ?>
-        <small><?= te('Valid until') ?> · <?= e(parking_pass_time($activeMemberPass['ends_at'])) ?></small>
-      <?php endif; ?>
+    <div class="dashboard-rewards__summary">
+      <span class="dashboard-card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+          <path d="m4 11 7-7a1.5 1.5 0 0 1 2.1 0l1.5 1.5a2.6 2.6 0 0 0 3.7 3.7l1.7 1.7a1.5 1.5 0 0 1 0 2.1l-7 7a1.5 1.5 0 0 1-2.1 0l-1.5-1.5a2.6 2.6 0 0 0-3.7-3.7L4 13.1a1.5 1.5 0 0 1 0-2.1Z"/>
+        </svg>
+      </span>
+      <div class="dashboard-rewards__details">
+        <small><?= te('Monthly parking pass') ?></small>
+        <b><?= te($activeMemberPass ? 'Active pass' : 'No active pass') ?></b>
+        <?php if ($activeMemberPass): ?>
+          <small><?= te('Valid until') ?> · <?= e(parking_pass_time($activeMemberPass['ends_at'])) ?></small>
+        <?php endif; ?>
+      </div>
     </div>
     <a class="btn btn-secondary" href="pages/parking/parking-pass.php"><?= te('View parking pass') ?></a>
   </div>
   <div class="card dashboard-rewards">
-    <div><small><?= te('Reward points') ?></small><b><?= e($reward['available']) ?></b></div>
+    <div class="dashboard-rewards__summary">
+      <span class="dashboard-card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+          <circle cx="12" cy="9" r="6.5"/><path d="m7.5 14-2 7 4-1.4 2.5 1.4 2.5-1.4 4 1.4-2-7"/>
+          <path d="m12 5.8.9 2 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1L9 8.1l2.1-.3Z" fill="currentColor" stroke="none"/>
+        </svg>
+      </span>
+      <div class="dashboard-rewards__details"><small><?= te('Reward points') ?></small><b><?= e($reward['available']) ?></b></div>
+    </div>
     <a class="btn btn-secondary" href="pages/payments/wallet.php#rewards"><?= te($reward['needed'] === 0 ? 'Claim wallet reward' : 'View rewards') ?></a>
   </div>
-</section>
+</div>
 
 <?php require dirname(__DIR__, 2) . '/includes/customer-onboarding-checklist.php'; ?>
 
 <?php if ($quickRebook): ?>
 <section class="card smart-panel smart-rebook" aria-labelledby="quick-rebook-title">
-  <div><h2 id="quick-rebook-title"><?= te('Park again') ?></h2>
-    <p><?= e($quickRebook['name']) ?> · <?= e(parking_duration_label($quickRebook['hours'])) ?></p></div>
-  <a class="btn btn-secondary" href="<?= e($quickRebook['url']) ?>"><?= te('Review parking details') ?></a>
+  <div class="smart-rebook__summary">
+    <span class="dashboard-card-icon smart-rebook__icon" aria-hidden="true">
+      <svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+        <path d="M22 39H9a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6h23a6 6 0 0 1 6 6v8M15 31V14h6a4.5 4.5 0 0 1 0 9h-6"/>
+        <circle cx="35" cy="35" r="10"/>
+        <path d="M35 30v5l3 1.5"/>
+      </svg>
+    </span>
+    <div class="smart-rebook__details">
+      <h2 id="quick-rebook-title"><?= te('Park again') ?></h2>
+      <p class="smart-rebook__location"><?= e($quickRebook['name']) ?></p>
+      <p class="smart-rebook__duration">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l4 2.5"/>
+        </svg>
+        <span><?= e(parking_duration_label($quickRebook['hours'])) ?></span>
+      </p>
+    </div>
+  </div>
+  <a class="btn smart-rebook__action" href="<?= e($quickRebook['url']) ?>">
+    <span><?= te('Review & park again') ?></span>
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M3 12h17m-6-6 6 6-6 6"/>
+    </svg>
+  </a>
 </section>
 <?php endif; ?>
 
 <div class="dashboard-location-heading">
   <h2 id="locations" tabindex="-1"><?= te('Popular parking locations') ?></h2>
-  <a class="btn btn-secondary" href="pages/parking/find_parking.php?favourites=1" data-view-favourites hidden><?= te('View favourites') ?></a>
+  <a class="btn btn-secondary" href="pages/parking/find_parking.php?favourites=1" data-view-favourites hidden>
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a4.6 4.6 0 0 0-6.5 0L12 7.9 9.7 5.6a4.6 4.6 0 0 0-6.5 6.5l8.8 8.8 8.8-8.8a4.6 4.6 0 0 0 0-6.5Z"/></svg>
+    <?= te('Favourites') ?>
+  </a>
 </div>
 
-<section class="row card filters" aria-label="Search parking locations">
-  <input id="lotSearch" type="search" aria-label="<?= te('Search name, city, state or address') ?>" placeholder="<?= te('Search name, city, state or address') ?>">
-  <select id="cityFilter" aria-label="<?= te('City or state') ?>">
+<section class="dashboard-location-filters" aria-label="<?= te('Search parking locations') ?>">
+  <div class="dashboard-location-search">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <input id="lotSearch" type="search" aria-label="<?= te('Search name, city, state or address') ?>" placeholder="<?= te('Search parking locations') ?>" aria-controls="popular-location-grid">
+  </div>
+  <select id="cityFilter" aria-label="<?= te('City or state') ?>" aria-controls="popular-location-grid">
     <option value=""><?= te('All locations') ?></option>
     <?php foreach (array_unique(array_filter($lotAreas)) as $area): ?>
       <option><?= e($area) ?></option>
@@ -242,13 +285,19 @@ head('MyPark', 'member-home');
   </select>
 </section>
 
-<section class="lot-grid dashboard-location-grid" aria-labelledby="locations">
+<section class="lot-grid dashboard-location-grid" id="popular-location-grid" aria-labelledby="locations">
   <?php foreach ($popularLots as $index => $lot): ?>
     <?php
     $photo = parking_location_photo_src($lot);
     $detailsUrl = 'pages/parking/parking-details.php?' . http_build_query(['lot_id' => $lot['id']]);
     $region = ($lot['state'] ?? 'Sabah') . ', Malaysia';
     $addressParts = array_filter([$lot['address'] ?? '', $lot['city'] ?? '', $lot['state'] ?? '']);
+    $areaParts = array_unique(array_filter([$lot['city'] ?? '', $lot['state'] ?? '']));
+    $zone = parking_lot_zone($lot);
+    $bays = parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []);
+    $hourly = number_format(parking_hourly_cents($zone, $lot['id']) / 100, 2);
+    $dailyCents = parking_daily_cents($zone, $lot['id']);
+    $daily = number_format($dailyCents / 100, $dailyCents % 100 === 0 ? 0 : 2);
     $mapParams = [
         'api' => 1,
         'query' => implode(', ', array_filter([$lot['name'], $lot['address'] ?? '', $lot['city'] ?? '', $region])),
@@ -263,31 +312,51 @@ head('MyPark', 'member-home');
           <?php if ($photo !== null): ?>
             <img class="lot-photo" src="<?= e($photo) ?>" alt="" loading="lazy" decoding="async">
           <?php endif; ?>
-          <span class="lot-region"><?= isset($lot['state']) ? e($region) : te('Sabah, Malaysia') ?></span>
+          <?php if ($photo === null): ?><span class="dashboard-location-photo-placeholder" aria-hidden="true">P</span><?php endif; ?>
         </a>
-        <button type="button" class="heart" data-wish="<?= e($lot['id']) ?>" aria-pressed="false" hidden
-                aria-label="<?= te('Favourite {location}', ['location' => $lot['name']]) ?>">♡</button>
+        <button type="button" class="heart" data-wish="<?= e($lot['id']) ?>" data-wish-icon aria-pressed="false" hidden
+                aria-label="<?= te('Favourite {location}', ['location' => $lot['name']]) ?>">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a4.6 4.6 0 0 0-6.5 0L12 7.9 9.7 5.6a4.6 4.6 0 0 0-6.5 6.5l8.8 8.8 8.8-8.8a4.6 4.6 0 0 0 0-6.5Z"/></svg>
+        </button>
       </div>
-      <h3><?= e($lot['name']) ?></h3>
-      <?php if ($addressParts): ?><p><?= e(implode(' · ', $addressParts)) ?></p><?php endif; ?>
-      <?php $bays = parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []); ?>
-      <?php $zone = parking_lot_zone($lot); ?>
-      <?php if ($bays[$zone]['capacity'] === null): ?>
-        <p><?= te(PARKING_BAY_TYPES[$zone]) ?> · <?= e(parking_rate_label($zone,lot:$lot['id'])) ?></p>
-        <p><?= te('Capacity unavailable') ?></p>
-      <?php else: ?>
-        <ul class="lot-bay-rates">
-          <?php foreach ([$zone, 'oku'] as $type): ?>
-            <?php if ($type === $zone || $bays[$type]['capacity'] > 0): ?>
-              <li>
-                <span><?= te(PARKING_BAY_TYPES[$type]) ?> · <?= e(parking_hourly_label($type,$lot['id'])) ?></span>
-                <strong class="dashboard-bay-status" data-full="<?= $bays[$type]['available'] === 0 ? 'true' : 'false' ?>"><?= $bays[$type]['available'] === 0 ? te('Full') : te('{count} available', ['count' => $bays[$type]['available']]) ?></strong>
-              </li>
-            <?php endif; ?>
-          <?php endforeach; ?>
-        </ul>
-        <p class="hint"><?= e(parking_maximum_label($zone,$lot['id'])) ?></p>
-      <?php endif; ?>
+      <div class="dashboard-location-summary">
+        <h3><?= e($lot['name']) ?></h3>
+        <?php if ($addressParts): ?><p title="<?= e(implode(' · ', $addressParts)) ?>"><?= e(implode(', ', $areaParts ?: $addressParts)) ?></p><?php endif; ?>
+        <span class="dashboard-location-zone"><?= te($zone === 'zone_b' ? 'Zone B · Covered' : 'Zone A · Uncovered') ?></span>
+      </div>
+      <div class="dashboard-location-price">
+        <strong><?= te('RM{amount}/hr', ['amount' => $hourly]) ?></strong>
+        <span><?= te('Max RM{amount}/day', ['amount' => $daily]) ?></span>
+      </div>
+      <dl class="dashboard-location-bays">
+        <?php foreach ([$zone, 'oku'] as $type):
+            $capacity = $bays[$type]['capacity'];
+            $available = $bays[$type]['available'];
+        ?>
+          <div>
+            <dt>
+              <?php if ($type === 'oku'): ?>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="3.5" r="1.4"/><path d="m10.8 6 .7 7h6l2.5 5h2M11 9h5m-7.8.8a5.6 5.6 0 1 0 7.9 7.8"/></svg>
+              <?php else: ?>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17v2m14-2v2M4 11l1.5-4A2 2 0 0 1 7.4 5h9.2a2 2 0 0 1 1.9 2l1.5 4M7 14h.01M17 14h.01"/><rect x="3" y="10" width="18" height="7" rx="2"/></svg>
+              <?php endif; ?>
+              <span class="validation-sr-only"><?= te($type === 'oku' ? 'OKU parking' : 'Regular bays') ?></span>
+            </dt>
+            <dd>
+              <?php if ($capacity === null): ?>
+                <?= te('Capacity unavailable') ?>
+              <?php elseif ($capacity === 0): ?>
+                <span aria-hidden="true">—</span><span class="validation-sr-only"><?= te('Not offered') ?></span>
+              <?php else: ?>
+                <strong class="dashboard-bay-status" data-full="<?= $available === 0 ? 'true' : 'false' ?>">
+                  <?= $available === 0 ? te('Full') : te('{count} available', ['count' => $available]) ?>
+                  <?php if ($type === 'oku'): ?> · <?= te('Free') ?><?php endif; ?>
+                </strong>
+              <?php endif; ?>
+            </dd>
+          </div>
+        <?php endforeach; ?>
+      </dl>
       <div class="lot-actions">
         <a class="btn btn-secondary" href="<?= e($mapUrl) ?>" target="_blank" rel="noopener"><?= te('View map') ?></a>
         <a class="btn" href="<?= e($detailsUrl) ?>"><?= te('Select location') ?></a>
@@ -296,8 +365,9 @@ head('MyPark', 'member-home');
   <?php endforeach; ?>
 </section>
 
-<p class="section-link"><span><?= te('{count} completed visits', ['count' => count($completedBookings)]) ?> · </span><a class="btn btn-secondary" href="pages/payments/receipts.php?type=parking#parking-sessions"><?= te('View parking sessions') ?></a>
-  <a class="btn btn-secondary" href="pages/parking/parking-insights.php"><?= te('My parking insights') ?></a></p>
+<p class="section-link">
+  <a class="btn btn-secondary" href="pages/parking/find_parking.php"><?= te('Find parking') ?> <span aria-hidden="true">→</span></a>
+</p>
 
-<script src="assets/js/parking-favourites.js" defer></script>
+<script src="assets/js/parking-favourites.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/parking-favourites.js') ?>" defer></script>
 <?php foot(vehicleState: $vehicleState); ?>

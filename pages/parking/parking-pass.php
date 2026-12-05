@@ -74,17 +74,33 @@ $passReceipts = [];
 foreach (MyParkData::$records['receipts'][$userId] ?? [] as $receipt) {
     if ($receipt['type'] === 'parking_pass') $passReceipts[$receipt['details']['Payment reference']] = $receipt;
 }
-head('Monthly parking pass');
+head('Monthly parking pass', 'member-parking-pass');
 ?>
 <link rel="stylesheet" href="assets/css/parking-pass.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/parking-pass.css') ?>">
-<link rel="stylesheet" href="assets/css/business.css"><div class="parking-pass-page">
+<div class="parking-pass-page">
   <header class="parking-pass-hero card">
-    <div>
-      <h1><?= te('Monthly parking pass') ?></h1>
-      <p><?= te('One vehicle, one upfront payment at participating locations.') ?></p>
+    <div class="pass-hero-intro">
+      <span class="pass-hero-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+          <path d="m4 11 7-7a1.5 1.5 0 0 1 2.1 0l1.5 1.5a2.6 2.6 0 0 0 3.7 3.7l1.7 1.7a1.5 1.5 0 0 1 0 2.1l-7 7a1.5 1.5 0 0 1-2.1 0l-1.5-1.5a2.6 2.6 0 0 0-3.7-3.7L4 13.1a1.5 1.5 0 0 1 0-2.1Z"/>
+        </svg>
+      </span>
+      <div>
+        <h1><?= te('Monthly parking pass') ?></h1>
+        <p><?= te('One vehicle, one upfront payment at participating locations.') ?></p>
+      </div>
     </div>
     <?php if ($plan['on_sale']): ?>
-      <div class="pass-hero-price"><strong><?= e(receipt_money($offer['price_cents'])) ?></strong><span><?= te('{count} days',['count'=>$plan['days']]) ?><?php if ($offer['promo_cost']): ?> · <?= te('First pass offer') ?><br><?= te('Standard price') ?> <?= e(business_money($plan['standard'])) ?><?php endif; ?></span></div>
+      <div class="pass-hero-price">
+        <strong><?= e(receipt_money($offer['price_cents'])) ?></strong>
+        <div class="pass-hero-price__details">
+          <b><?= te('{count} days', ['count' => $plan['days']]) ?></b>
+          <?php if ($offer['promo_cost']): ?>
+            <span><?= te('First pass offer') ?></span>
+            <span><?= te('Standard price') ?> <?= e(business_money($plan['standard'])) ?></span>
+          <?php endif; ?>
+        </div>
+      </div>
     <?php endif; ?>
   </header>
 
@@ -104,7 +120,7 @@ head('Monthly parking pass');
         <?php endif; ?>
         <a href="pages/parking/find_parking.php" class="btn"><?= te('Find parking') ?></a>
       <?php else: ?>
-        <p class="muted"><?= te('You have no active parking pass.') ?></p>
+        <span class="pass-current-status"><?= te('No active parking pass') ?></span>
       <?php endif; ?>
       <h3><?= te('How it works') ?></h3>
       <ul class="pass-benefits">

@@ -2,6 +2,7 @@
   const form = document.querySelector('[data-pass-estimator]');
   if (!form) return;
   const note = document.querySelector('[data-estimate-note]');
+  const message = note.querySelector('[data-estimate-message]');
   const money = cents => 'RM ' + (cents / 100).toFixed(2);
   function update() {
     const visits = form.querySelector('[data-visits]');
@@ -16,7 +17,9 @@
     const values = {ordinary: money(cost), price: money(price), saving: money(difference) + ' (' + (cost ? difference / cost * 100 : 0).toFixed(1) + '%)',
       break: days <= +form.dataset.days ? days : note.dataset.beyond};
     for (const [key, value] of Object.entries(values)) document.querySelector('[data-result="'+key+'"]').textContent = valid ? value : '—';
-    note.textContent = !valid ? note.dataset.invalid : cost === price ? note.dataset.equal : cost < price ? note.dataset.less : note.dataset.save;
+    const outcome = !valid ? 'invalid' : cost === price ? 'equal' : cost < price ? 'less' : 'save';
+    note.dataset.outcome = outcome;
+    message.textContent = note.dataset[outcome];
   }
   form.addEventListener('input', update);
   update();

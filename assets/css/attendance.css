@@ -157,30 +157,6 @@
   background: var(--background);
 }
 
-.attendance-review-dialog {
-  width: min(420px, calc(100% - 28px));
-  max-height: calc(100dvh - 28px);
-  margin: auto;
-  padding: clamp(18px, 5vw, 24px);
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--card);
-  color: var(--text);
-  box-shadow: 0 18px 52px rgb(11 25 46 / 25%);
-}
-
-.attendance-review-dialog::backdrop {
-  background: rgb(11 24 44 / 56%);
-}
-
-.attendance-review-dialog h2 {
-  margin: 0 0 14px;
-  color: var(--text);
-  font-size: 1.2rem;
-  line-height: 1.4;
-}
-
 .attendance-review-summary {
   display: grid;
   gap: 3px;
@@ -195,65 +171,4 @@
 .attendance-review-summary span {
   color: var(--muted-text);
   font-size: 0.82rem;
-}
-
-.attendance-review-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 20px;
-}
-
-.attendance-review-actions button {
-  min-height: 44px;
-  padding: 9px 16px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  font-size: 0.88rem;
-  font-weight: 600;
-}
-
-.attendance-review-actions button:hover {
-  transform: none;
-}
-
-.attendance-review-actions button:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-
-.attendance-review-actions [data-review-cancel] {
-  border-color: var(--border);
-  background: var(--card);
-  color: var(--text);
-}
-
-.attendance-review-actions [data-review-cancel]:hover {
-  background: var(--light-blue);
-}
-
-.attendance-review-dialog[data-decision="rejected"] [data-review-confirm] {
-  background: var(--red);
-  color: var(--button-text, #fff);
-}
-
-.attendance-review-dialog[data-decision="rejected"] [data-review-confirm]:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--red) 88%, var(--text));
-}
-
-.attendance-review-actions button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .attendance-review-dialog[open] {
-    animation: attendance-review-in 140ms ease-out;
-  }
-
-  @keyframes attendance-review-in {
-    from { opacity: 0; transform: translateY(4px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
 }

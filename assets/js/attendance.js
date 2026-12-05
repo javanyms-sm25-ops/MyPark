@@ -34,7 +34,7 @@
     title.textContent = button.dataset.attendanceConfirm;
     staffName.textContent = row.querySelector('.attendance-name').textContent.trim();
     leaveDates.textContent = [...new Set(dates)].join(' – ');
-    dialog.dataset.decision = button.value;
+    dialog.toggleAttribute('data-destructive', button.value === 'rejected');
     confirm.textContent = button.textContent.trim();
     dialog.showModal();
     cancel.focus();

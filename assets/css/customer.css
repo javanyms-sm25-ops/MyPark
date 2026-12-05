@@ -10,14 +10,6 @@
 
 .dashboard-hero__content :is(.eyebrow, h1 span) { color: var(--glass-hero-accent); }
 
-.lot-bay-rates {
-  display: grid;
-  gap: 4px;
-  padding: 0;
-  list-style: none;
-  font-size: .875rem;
-}
-
 .dashboard-hero__content p:not(.eyebrow),
 .wallet-balance :is(small, span) { color: var(--glass-hero-muted); }
 .wallet-balance a { color: var(--glass-hero-accent); }
@@ -80,17 +72,6 @@
 }
 
 .active-parking__heading h2 { margin: 0; font-size: 1.05rem; scroll-margin-top: 7rem; }
-
-.active-parking__icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 36px;
-  height: 36px;
-  border-radius: 11px;
-  background: var(--glass-tab-surface);
-}
-
-.active-parking__icon svg { width: 19px; height: 19px; }
 
 .active-parking__session {
   display: grid;
@@ -243,8 +224,7 @@
 
 .active-parking__cancel:hover { background: var(--card); }
 
-.active-parking__actions > .btn span,
-.active-parking__empty .btn span { margin-inline-start: 7px; }
+.active-parking__actions > .btn span { margin-inline-start: 7px; }
 
 .active-parking__empty,
 .active-parking__more {
@@ -288,12 +268,35 @@
   margin: 22px 0 14px;
 }
 
-.dashboard-location-heading h2 { margin: 0; }
+.dashboard-location-heading h2 { margin: 0; font-size: clamp(1.35rem, 2.65vw, 2.15rem); line-height: 1.2; }
+.dashboard-location-heading .btn { display: inline-flex; align-items: center; gap: .6rem; font-weight: 600; }
 .dashboard-location-heading [hidden],
 .lot-cover .heart[hidden] { display: none; }
 
+.dashboard-location-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2.25fr) minmax(0, 1fr);
+  gap: clamp(.65rem, 2.4vw, 1.8rem);
+  align-items: center;
+  margin-bottom: 16px;
+}
+.dashboard-location-search { position: relative; min-width: 0; }
+.dashboard-location-search svg { position: absolute; inset-inline-start: .85rem; top: 50%; translate: 0 -50%; color: var(--muted-text); pointer-events: none; }
+.dashboard-location-filters :is(input, select) { min-width: 0; min-height: 48px; margin: 0; border-radius: 11px; }
+.dashboard-location-search input { padding-inline-start: 2.7rem; }
+@media (min-width: 601px) {
+  .dashboard-location-search::after {
+    content: "";
+    position: absolute;
+    inset-block: 4px;
+    inset-inline-start: calc(100% + clamp(.325rem, 1.2vw, .9rem));
+    border-inline-start: 1px solid var(--glass-rim);
+  }
+}
+
 .dashboard-location-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .dashboard-location-grid .lot-card:not([hidden]) {
@@ -301,15 +304,24 @@
   flex-direction: column;
   align-items: stretch;
   min-width: 0;
+  gap: 10px;
+}
+
+@supports (grid-template-rows: subgrid) {
+  .dashboard-location-grid .lot-card:not([hidden]) {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+  }
 }
 
 .lot-cover {
   position: relative;
   display: block;
   height: auto;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 2.2 / 1;
   padding: 0;
-  margin-bottom: 12px;
+  margin: 0;
   border: 1px solid var(--glass-rim);
   border-radius: 14px;
   background: linear-gradient(135deg, var(--light-blue), var(--card));
@@ -320,6 +332,13 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
+}
+.lot-cover .dashboard-location-photo-placeholder {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  font-size: 2rem;
+  font-weight: 700;
 }
 
 .lot-photo {
@@ -333,21 +352,12 @@
   object-position: center 45%;
 }
 
-.lot-cover .lot-region,
 .lot-cover .heart {
   position: absolute;
   border: 1px solid var(--glass-field-border);
   background: var(--card);
   color: var(--navy);
   box-shadow: 0 2px 8px rgb(14 31 54 / 18%);
-}
-
-.lot-cover .lot-region {
-  inset-inline-start: 10px;
-  bottom: 10px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-weight: 600;
 }
 
 .lot-cover .heart {
@@ -364,22 +374,37 @@
   line-height: 1;
 }
 
-.lot-cover .heart:hover { background: var(--glass-control-hover); }
+.lot-cover .heart:hover { background: var(--glass-control-hover); transform: none; }
+.lot-cover .heart[aria-pressed="true"] svg { fill: currentColor; }
 
 .lot-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
   margin-top: auto;
-  padding-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--glass-rim);
 }
 
 .lot-actions .btn {
-  flex: 1 1 auto;
   display: inline-grid;
   place-items: center;
   margin: 0;
+  min-height: 44px;
+  padding-inline: .35rem;
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
   text-align: center;
+}
+.lot-actions .btn:hover { transform: none; }
+
+@media (max-width: 1040px) {
+  .dashboard-location-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .dashboard-location-filters, .dashboard-location-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 .duration-option span {
@@ -660,24 +685,125 @@
   .member-home .dashboard-wallet { background: var(--glass-hero-detail); }
 }
 
-.member-home .active-parking__empty { color: var(--muted-text); }
+.dashboard-card-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(2.5rem, 4vw, 3.25rem);
+  aspect-ratio: 1;
+  border-radius: .7rem;
+  background: var(--glass-tab-surface);
+  color: var(--navy);
+}
+.dashboard-card-icon svg { width: 58%; height: 58%; }
+.active-parking__icon { width: 2.5rem; }
+
+.member-home .active-parking__empty { flex: 1 1 16rem; color: var(--muted-text); }
+.active-parking__empty p {
+  padding: .2rem .65rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted-text) 14%, var(--card));
+  font-size: .85rem;
+}
+
+.member-home :is(.active-parking__empty, .selected-vehicle .parking-actions, .dashboard-benefits) .btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .4rem;
+  min-height: 44px;
+  padding: .4rem .75rem;
+  font-size: .88rem;
+  text-align: center;
+}
+.member-home :is(.active-parking__empty, .selected-vehicle .parking-actions, .dashboard-benefits) .btn:hover { transform: none; }
+.member-home :is(.active-parking__empty, .selected-vehicle .parking-actions) .btn svg { flex: none; width: 1rem; height: 1rem; }
+.active-parking__empty .btn { font-weight: 650; }
 
 .member-home .active-parking[data-parking-idle] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
-  padding: 10px 16px;
-  border-radius: 14px;
+  gap: .5rem .9rem;
+  margin-bottom: .8rem;
+  padding: .55rem clamp(.8rem, 1.5vw, 1.2rem);
 }
 
-.member-home [data-parking-idle] .active-parking__heading { margin: 0; }
-.member-home [data-parking-idle] .active-parking__icon { width: 32px; height: 32px; }
-.member-home [data-parking-idle] .active-parking__heading h2,
-.member-home [data-parking-idle] .active-parking__empty { font-size: .9rem; }
+.member-home [data-parking-idle] .active-parking__heading { margin: 0; gap: .75rem; }
+.member-home [data-parking-idle] .active-parking__heading h2 {
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  padding-inline-start: .75rem;
+  border-inline-start: 1px solid var(--glass-rim);
+  font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+}
+
+.member-home .selected-vehicle {
+  gap: 0 clamp(.8rem, 2vw, 1.5rem);
+  margin: .8rem 0;
+  padding: clamp(.8rem, 1.4vw, 1.1rem) clamp(.8rem, 1.5vw, 1.2rem);
+}
+.selected-vehicle__summary, .dashboard-rewards__summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(.55rem, 1.1vw, .9rem);
+  min-width: 0;
+}
+.member-home .selected-vehicle__controls {
+  padding-inline-start: clamp(.8rem, 2vw, 1.5rem);
+  border-inline-start: 1px solid var(--glass-rim);
+}
+.member-home .selected-vehicle__plate {
+  padding: .2rem .7rem;
+  background: var(--glass-tab-surface);
+  font-size: clamp(1.2rem, 2.2vw, 1.45rem);
+}
+.member-home .selected-vehicle__controls form { margin-bottom: .45rem; }
+.member-home .selected-vehicle__controls label { margin: 0 0 .3rem; color: var(--muted-text); font-size: .9rem; }
+.member-home .selected-vehicle__controls .parking-actions { gap: .4rem .55rem; }
+.member-home .selected-vehicle select { padding-block: .4rem; font-size: .92rem; }
+.member-home .selected-vehicle__identity p { margin: 0; }
+
+.dashboard-benefits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+  margin-block: .8rem;
+}
+.dashboard-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .55rem .7rem;
+  min-width: 0;
+  margin: 0;
+  padding: .75rem clamp(.8rem, 1.5vw, 1.2rem);
+}
+.dashboard-rewards__summary { flex: 1 1 12.5rem; }
+.dashboard-rewards__details {
+  padding-inline-start: clamp(.55rem, 1.1vw, .9rem);
+  border-inline-start: 1px solid var(--glass-rim);
+  overflow-wrap: anywhere;
+}
+.dashboard-rewards__details small { display: block; color: var(--muted-text); }
+.dashboard-rewards__details b { display: block; font-size: clamp(1.1rem, 1.8vw, 1.35rem); line-height: 1.25; }
+
+@media (max-width: 680px) {
+  .member-home .selected-vehicle { gap: .85rem; }
+  .member-home .selected-vehicle__controls {
+    padding: .85rem 0 0;
+    border-inline-start: 0;
+    border-top: 1px solid var(--glass-rim);
+  }
+  .dashboard-benefits { grid-template-columns: minmax(0, 1fr); }
+}
+
 .member-home #locations { scroll-margin-top: 7rem; }
 
-[data-theme="dark"] .member-home :is(.active-parking, .selected-vehicle, .dashboard-rewards) {
+[data-theme="dark"] .member-home :is(.active-parking, .selected-vehicle, .dashboard-rewards, .smart-rebook) {
   --text: #f3f6fb;
   --muted-text: #b5c5d7;
   --glass-rim: #31506a;
@@ -694,16 +820,14 @@
   color: var(--text);
 }
 
-[data-theme="dark"] .member-home .dashboard-rewards::after { background: var(--glass-rim); }
-
 [data-theme="dark"] .member-home
-  :is(.active-parking, .selected-vehicle) .btn:not(.btn-secondary) {
+  :is(.active-parking, .selected-vehicle, .smart-rebook) .btn:not(.btn-secondary) {
   background-color: #1b69bd;
   color: #fff;
 }
 
 [data-theme="dark"] .member-home
-  :is(.active-parking, .selected-vehicle) .btn:not(.btn-secondary):hover {
+  :is(.active-parking, .selected-vehicle, .smart-rebook) .btn:not(.btn-secondary):hover {
   background-color: #155aa5;
 }
 
@@ -715,52 +839,51 @@
 [data-theme="dark"] .member-home .dashboard-location-heading .btn { color: #63b7ff; }
 
 .member-home .dashboard-location-grid .lot-card {
-  padding: 14px;
+  padding: 9px 9px 12px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 1px 3px rgb(14 31 54 / 6%);
 }
 
-.member-home .dashboard-location-grid .lot-card h3 { margin: 0 0 5px; }
-.member-home .dashboard-location-grid .lot-card > p { margin: 0 0 9px; }
-.member-home .dashboard-location-grid .lot-card h3 + p { color: var(--muted-text); }
-.member-home .dashboard-location-grid .lot-cover { aspect-ratio: 2 / 1; }
-.member-home .lot-bay-rates { gap: 7px; margin-block: 4px 10px; }
+.member-home .dashboard-location-grid .lot-card:hover { box-shadow: var(--shadow); transform: none; }
+.dashboard-location-summary,
+.dashboard-location-price,
+.dashboard-location-bays,
+.dashboard-location-grid .lot-actions { margin-inline: 4px; }
+.dashboard-location-summary { min-width: 0; overflow-wrap: anywhere; }
+.dashboard-location-summary h3 { margin: 0 0 3px; font-size: clamp(1rem, 1.6vw, 1.32rem); line-height: 1.25; }
+.dashboard-location-summary p { margin: 0 0 6px; color: var(--muted-text); font-size: .9rem; }
+.dashboard-location-zone { display: inline-block; padding: 3px 8px; border-radius: 999px; background: var(--glass-control); font-size: .8rem; }
 
-.member-home .lot-bay-rates li {
+.dashboard-location-price {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px 7px;
+  gap: 4px .65rem;
+  padding-block: 9px;
+  border-block: 1px solid var(--glass-rim);
 }
+.dashboard-location-price strong { font-size: clamp(1.1rem, 1.75vw, 1.48rem); line-height: 1.2; }
+.dashboard-location-price span { padding-inline-start: .6rem; border-inline-start: 1px solid var(--glass-rim); color: var(--muted-text); font-size: .84rem; }
+.dashboard-location-bays { display: grid; gap: 6px; margin-block: 0; font-size: .9rem; }
+.dashboard-location-bays > div { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 9px; min-height: 25px; }
+.dashboard-location-bays dt { display: flex; align-items: center; color: var(--navy); }
+.dashboard-location-bays dd { min-width: 0; margin: 0; color: var(--muted-text); overflow-wrap: anywhere; }
 
-.member-home .dashboard-bay-status {
-  padding: 3px 8px;
-  border-radius: 7px;
-  background: var(--glass-success-bg);
-  color: var(--green);
-  font-size: .8rem;
-  white-space: nowrap;
-}
-
-.member-home .dashboard-bay-status[data-full="true"] {
-  background: var(--glass-warning-bg);
-  color: var(--glass-warning-text);
-}
-
-.member-home .lot-actions .btn { min-height: 44px; }
+.dashboard-bay-status { color: var(--green); }
+.dashboard-bay-status[data-full="true"] { color: var(--glass-warning-text); }
 
 [data-theme="dark"] .member-home .dashboard-location-grid .lot-card {
-  --glass-panel: #15263c;
+  --card: #15263c;
   --glass-rim: #395575;
   --text: #f2f7ff;
   --muted-text: #bccbe0;
   --glass-control: #16263a;
   --glass-control-hover: #233c59;
   --glass-field-border: #536f90;
-  --glass-success-bg: #237337;
-  --green: #f5fff6;
 }
 
-[data-theme="dark"] .member-home .dashboard-location-grid .lot-cover :is(.lot-region, .heart) {
+[data-theme="dark"] .member-home .dashboard-location-grid .lot-cover .heart {
   background-color: rgb(10 24 40 / 88%);
   color: var(--text);
 }
@@ -814,8 +937,6 @@
 @media (max-width: 480px) {
   .member-home > main { margin-top: 20px; }
   .member-home .dashboard-hero { gap: 17px; }
-  .member-home .dashboard-location-grid .lot-cover { aspect-ratio: 16 / 8; }
-  .member-home .filters > :is(input, select) { width: 100%; min-width: 0; }
 }
 .booking-time {
   margin: 1.25rem 0;
@@ -848,7 +969,160 @@
 .parking-upcoming li p { margin: .2rem 0 0; }
 
 
-.member-home .dashboard-rewards b { overflow-wrap: anywhere; }
-.member-home .dashboard-rewards small { display: block; }
-.member-home .dashboard-rewards { align-items: center; }
 #bookingPanel, #locations, #selected-vehicle, #getting-started-help { scroll-margin-top: 8rem; }
+
+.parking-details-page > main {
+  max-width: 88rem;
+  margin-block-start: .75rem;
+  padding-inline: clamp(.75rem, 1.5vw, 1.25rem);
+}
+.parking-details-page #bookingPanel {
+  margin-block-start: 0;
+  padding: clamp(.875rem, 1.5vw, 1.375rem);
+  border-radius: 20px;
+  background: var(--card);
+}
+.booking-details-header h1 {
+  margin: .65rem 0 .2rem;
+  font-size: clamp(1.65rem, 2.65vw, 2.2rem);
+  line-height: 1.12;
+}
+.booking-details-header p { margin: 0; color: var(--muted-text); font-size: .95rem; }
+.booking-details-back, .booking-vehicle-field #manageBookingVehicles, .booking-details-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  min-height: 44px;
+  text-align: center;
+}
+.booking-details-back { padding: .35rem .7rem; font-size: .875rem; font-weight: 600; }
+.booking-details-back svg, .booking-vehicle-field svg, .booking-details-submit svg { flex: none; }
+.booking-details-back:hover, .booking-vehicle-field .btn:hover, .booking-details-submit:hover { transform: none; }
+
+#bookForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(17rem, 1fr);
+  align-items: start;
+  gap: 1rem clamp(1rem, 1.8vw, 1.5rem);
+  margin-top: .875rem;
+}
+.booking-details-fields { min-width: 0; }
+.booking-field-heading, .booking-details-fields .duration-picker legend {
+  margin: 0 0 .3rem;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+#bookingVehicleLabel { margin-top: .75rem; }
+.booking-details-fields #lot_id { margin: 0; padding-inline: .9rem; }
+.booking-details-fields :is(#lot_id, #savedVehicle, #chooseBookingVehicle) {
+  min-height: 44px;
+  padding-block: .4rem;
+  border-radius: .65rem;
+  font-size: .95rem;
+}
+.booking-location-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+  margin-top: .3rem;
+  color: var(--muted-text);
+  font-size: .9rem;
+}
+.booking-location-meta:not(:has(span:not([hidden]))) { display: none; }
+#bookingLocationZone:not([hidden]) + #bookingBayAvailability { padding-inline-start: .75rem; border-inline-start: 1px solid var(--glass-rim); }
+#bookingBayAvailability[data-bays-available] { color: var(--green); font-weight: 600; }
+.booking-oku-help {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  margin-top: .65rem;
+  padding: .45rem .65rem;
+  border-radius: .8rem;
+  background: var(--glass-control);
+  font-size: .875rem;
+}
+.booking-oku-help img { flex: none; width: 32px; height: auto; border-radius: .4rem; }
+.booking-oku-help > div { min-width: 0; padding-inline-start: .65rem; border-inline-start: 1px solid var(--glass-rim); }
+.booking-oku-help a { color: var(--navy); font-weight: 650; }
+.booking-oku-help p { margin: 0; color: var(--muted-text); }
+.booking-vehicle-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65rem;
+}
+.booking-vehicle-field #manageBookingVehicles { padding: .35rem .7rem; font-size: .875rem; font-weight: 600; }
+.booking-vehicle-field :is(select, #chooseBookingVehicle) { margin: 0; min-width: 0; }
+.booking-vehicle-field #chooseBookingVehicle {
+  padding-inline: .75rem;
+  border-color: var(--glass-field-border);
+  background: var(--card);
+  color: var(--text);
+  transform: none;
+}
+.booking-vehicle-field #chooseBookingVehicle:hover { border-color: var(--navy); }
+#bookingVehicleValue { overflow-wrap: anywhere; }
+.booking-details-fields .duration-picker { margin: .8rem 0 0; }
+.booking-details-fields .duration-options { gap: .35rem; }
+.booking-details-fields .duration-option { flex: 1 0 auto; }
+.booking-details-fields .duration-option span { width: 100%; padding: .35rem .6rem; font-size: .875rem; }
+
+.booking-details-summary {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(.875rem, 1.5vw, 1.25rem);
+  border: 1px solid var(--glass-rim);
+  border-radius: 1rem;
+  background: var(--glass-control);
+}
+.booking-details-summary h2 { margin: 0 0 .7rem; font-size: clamp(1.25rem, 2vw, 1.65rem); line-height: 1.2; }
+.booking-details-summary dl { display: grid; gap: .3rem; margin: 0; font-size: .95rem; }
+.booking-details-summary dl > div { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: .6rem; }
+.booking-details-summary dt { color: var(--muted-text); }
+.booking-details-summary dd { min-width: 0; margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.booking-details-estimate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .35rem .75rem;
+  margin: .75rem 0;
+  padding: .55rem 0;
+  border-block: 1px solid var(--glass-rim);
+  font-size: 1rem;
+  font-weight: 700;
+}
+#fee { color: var(--navy); overflow-wrap: anywhere; }
+#fee:not([data-amount]) { font-size: .85rem; }
+#fee[data-amount] { font-size: clamp(1.35rem, 2.2vw, 1.8rem); font-variant-numeric: tabular-nums; }
+.booking-details-submit {
+  width: 100%;
+  min-height: 44px;
+  margin-top: auto;
+  font-size: .95rem;
+  font-weight: 700;
+}
+
+@media (min-width: 781px) {
+  .booking-details-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .2rem 1rem;
+  }
+  .booking-details-header h1 { grid-area: 1 / 1; margin: 0; }
+  .booking-details-header p { grid-column: 1; }
+  .booking-details-back { grid-area: 1 / 2 / 3; align-self: start; }
+  #bookForm:not(:has(.parking-space-panel:not([hidden]))) .booking-details-summary { align-self: stretch; }
+}
+
+@media (max-width: 780px) {
+  #bookForm { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 400px) {
+  .booking-vehicle-field { grid-template-columns: minmax(0, 1fr); }
+  .booking-vehicle-field #manageBookingVehicles { justify-self: start; }
+}

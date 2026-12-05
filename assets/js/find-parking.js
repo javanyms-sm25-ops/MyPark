@@ -69,6 +69,20 @@
   finder.classList.add('is-location-scrollable');
   listViewport.setAttribute('role', 'region');
   listViewport.setAttribute('aria-labelledby', locationsHeading.id);
+  if (typeof ResizeObserver === 'function') {
+    // The equal-height rows can grow for longer translations or narrow layouts.
+    new ResizeObserver(() => {
+      const card = locationList.querySelector('.find-parking-location:not([hidden])');
+      if (!card) {
+        finder.style.removeProperty('--find-parking-card-height');
+        return;
+      }
+      const height = `${Math.ceil(card.getBoundingClientRect().height)}px`;
+      if (finder.style.getPropertyValue('--find-parking-card-height') !== height) {
+        finder.style.setProperty('--find-parking-card-height', height);
+      }
+    }).observe(locationList);
+  }
 
   let wheelTarget;
   function scrollToLocation(card, behavior = 'instant') {
@@ -147,7 +161,7 @@
     ranked.sort((first, second) => first.distance - second.distance);
     for (const { location, distance } of ranked) {
       const distanceMessage = location.approximatePosition ? 'About {distance} km away' : '{distance} km away';
-      location.distanceLabel.textContent = translate(distanceMessage).replace('{distance}', format.format(distance));
+      location.distanceLabel.querySelector('span').textContent = translate(distanceMessage).replace('{distance}', format.format(distance));
       location.distanceLabel.hidden = false;
       locationList.append(location.card);
     }
@@ -539,7 +553,8 @@
       status.dataset.bayStatus = state;
       status.dataset.bayLevel = state === 'available' ? (available <= 5 ? 'critical' : available <= 10 ? 'low' : 'normal') : '';
       const text = translate(label, { count: available });
-      if (status.textContent !== text) status.textContent = text;
+      const statusLabel = status.querySelector('[data-bay-status-label]');
+      if (statusLabel.textContent !== text) statusLabel.textContent = text;
       row.querySelector('[data-parking-bay-rate]').hidden = state === 'none' || (isOku && state === 'unknown');
       if (isOku) row.querySelector('[data-parking-eligibility]').hidden = !(capacity > 0);
     }

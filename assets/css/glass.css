@@ -227,6 +227,64 @@ body dialog:modal {
 
 body dialog::backdrop { background: rgb(7 21 38 / 58%); }
 
+body .confirmation-dialog:modal {
+  width: min(var(--confirmation-dialog-width, 28rem), calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  overflow: auto;
+  border-radius: 1.125rem;
+  box-shadow: var(--shadow-hover);
+}
+
+body .confirmation-dialog::backdrop {
+  background: rgb(7 21 38 / 64%);
+}
+
+.confirmation-dialog h2 {
+  margin: 0 0 .55rem;
+  color: var(--text);
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.confirmation-dialog__message {
+  margin: 0;
+  color: var(--muted-text);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.confirmation-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .65rem;
+  margin-top: 1.15rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--glass-rim);
+}
+
+.confirmation-dialog__actions .btn { min-width: 5.25rem; }
+.confirmation-dialog[data-destructive] .confirmation-dialog__confirm {
+  border-color: var(--red);
+  background: var(--red);
+  color: var(--button-text);
+}
+.confirmation-dialog[data-destructive] .confirmation-dialog__confirm:hover {
+  background: color-mix(in srgb, var(--red) 87%, var(--card));
+}
+.confirmation-dialog__confirm:disabled { opacity: .65; cursor: wait; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .confirmation-dialog:modal { animation: confirmation-enter 160ms ease-out; }
+
+  @keyframes confirmation-enter {
+    from { opacity: 0; translate: 0 6px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+}
+
 input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
 select,
 textarea {

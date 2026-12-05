@@ -92,8 +92,10 @@
     if (origin?.isConnected) origin.focus();
     else (document.getElementById('staff-new') || document.getElementById('staff-page-title')).focus();
   });
-  function openDialog(title, trigger) {
+  function openDialog(title, trigger, confirmation = false) {
     origin = trigger || document.activeElement;
+    dialog.classList.toggle('confirmation-dialog', confirmation);
+    dialog.removeAttribute('data-destructive');
     document.getElementById('staff-dialog-title').textContent = translate(title);
     dialogBody.replaceChildren(); dialog.showModal(); closeDialog.focus();
   }
@@ -867,19 +869,22 @@
   }
   function confirmRecord(action, record, trigger, fromDetails = false) {
     const payment = action === 'fine_paid', voiding = action === 'fine_void';
-    openDialog(translate(payment ? 'Record received payment · {code}' : voiding ? 'Void compound · {code}' : 'Remove maintenance · {code}', { code: record.code }), trigger);
+    openDialog(translate(payment ? 'Record received payment · {code}' : voiding ? 'Void compound · {code}' : 'Remove maintenance · {code}', { code: record.code }), trigger, true);
+    dialog.toggleAttribute('data-destructive', !payment);
     const { form, fields } = formBase(action, record);
     const confirmation = payment
       ? 'Record a received payment of {amount} for {plate}? No payment will be collected by this website.'
       : voiding ? 'Void {code} for {plate}? The original amount, payment evidence and audit history will be retained. Voiding does not process a refund.'
       : 'Remove {code}: {title}? It will leave the active list; its audit history will be retained.';
-    fields.append(el('p', 'staff-confirm-text', translate(confirmation, { amount: money(record.amount_cents), plate: record.plate, code: record.code, title: record.title })));
+    fields.append(el('p', 'confirmation-dialog__message', translate(confirmation, { amount: money(record.amount_cents), plate: record.plate, code: record.code, title: record.title })));
     if (payment) {
       field(fields, 'payment_reference', translate('Payment reference'), { maxLength: 120 });
       const input = field(fields, 'confirmed', translate('I confirm this payment has already been received.'), { type: 'checkbox', value: '1' }); input.parentElement.classList.add('staff-checkbox');
     } else field(fields, 'reason', voiding ? translate('Reason for voiding') : translate('Reason for removal'), { tag: 'textarea', maxLength: 500 });
     const back = fromDetails ? () => viewRecord(record, 'fine', trigger) : null;
     formFooter(form, payment ? translate('Confirm received payment') : voiding ? translate('Void compound') : translate('Remove record'), back);
+    form.querySelector('.staff-form-actions').classList.add('confirmation-dialog__actions');
+    form.querySelector('button[type="submit"]').classList.add('confirmation-dialog__confirm');
   }
   async function submitForm(event, form) {
     if (event.defaultPrevented) return;

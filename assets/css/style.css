@@ -2435,6 +2435,7 @@ main > table {
 }
 
 .parking-review-dialog:modal {
+  --confirmation-dialog-width: 760px;
   position: fixed;
   width: min(760px, calc(100% - 28px));
   margin: auto;
@@ -3993,14 +3994,6 @@ tr[hidden] {
   color: #fff;
 }
 [data-theme="dark"] .wallet-layout .wallet-topup__submit:hover { background-color: #005ed6; }
-
-.stats .dashboard-rewards {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
 
 .wallet-rewards {
   display: grid;

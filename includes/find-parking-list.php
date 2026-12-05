@@ -1,3 +1,19 @@
+<?php
+$parkingIcons = [
+    'pin' => '<path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.4"/>',
+    'distance' => '<path d="m21 3-7.2 18-3.2-7.6L3 10.2 21 3Z"/>',
+    'heart' => '<path d="M20.8 5.6a4.6 4.6 0 0 0-6.5 0L12 7.9 9.7 5.6a4.6 4.6 0 0 0-6.5 6.5l8.8 8.8 8.8-8.8a4.6 4.6 0 0 0 0-6.5Z"/>',
+    'car' => '<path d="m5 10 1.4-4a2 2 0 0 1 1.9-1.3h7.4A2 2 0 0 1 17.6 6l1.4 4M4 10h16a1 1 0 0 1 1 1v6H3v-6a1 1 0 0 1 1-1Zm1 7v2m14-2v2M7 13.5h1m8 0h1"/>',
+    'oku' => '<circle cx="11" cy="3.5" r="1.4"/><path d="m10.8 6 .7 7h6l2.5 5h2M11 9h5m-7.8.8a5.6 5.6 0 1 0 7.9 7.8"/>',
+    'check' => '<path d="m5 12 4 4L19 6"/>',
+    'tag' => '<path d="M20 4h-6L4 14a1.5 1.5 0 0 0 0 2.1l3.9 3.9a1.5 1.5 0 0 0 2.1 0L20 10V4Z"/><circle cx="16.5" cy="7.5" r=".65"/>',
+    'map' => '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15M15 6v15"/>',
+    'chevron' => '<path d="m9 6 6 6-6 6"/>',
+];
+$parkingIcon = static function (string $name) use ($parkingIcons): void { ?>
+  <svg class="find-parking-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><?= $parkingIcons[$name] ?></svg>
+<?php }; ?>
 <ul class="find-parking-list" id="find-parking-list">
   <?php foreach ($locations as $location): ?>
     <?php
@@ -8,6 +24,9 @@
     $photo = parking_location_map_photo_url($lot);
     $generatedPhoto = parking_location_photo_is_generated($photo);
     $hasVisualLayout = isset($lot['parking_layout']['background']);
+    $address = implode(' · ', array_unique(array_filter([$lot['address'] ?? '', $lot['city'] ?? '', $lot['state'] ?? ''])));
+    $area = $lot['state'] ?? '';
+    if ($area === '') $area = ($lot['city'] ?? '') ?: ($lot['address'] ?? '');
     ?>
     <li class="find-parking-location" data-parking-location="<?= e($lot['id']) ?>"
         data-search="<?= e($searchText) ?>" data-paid-available="<?= e(parking_paid_bays_available($bays)) ?>"
@@ -21,14 +40,22 @@
         </figure>
       <?php endif; ?>
       <div class="find-parking-location-heading">
-        <h3><?= e($lot['name']) ?></h3>
+        <div>
+          <h3><?= e($lot['name']) ?></h3>
+          <div class="find-parking-location-meta">
+            <?php if ($area !== ''): ?>
+              <p class="find-parking-address"<?= $address !== $area ? ' title="' . e($address) . '"' : '' ?>><?php $parkingIcon('pin'); ?><span><?= e($area) ?></span></p>
+            <?php endif; ?>
+            <?php if ($hasPosition): ?>
+              <p class="find-parking-distance" data-parking-distance hidden><?php $parkingIcon('distance'); ?><span></span></p>
+            <?php endif; ?>
+          </div>
+        </div>
         <?php if ($canBook): ?>
-          <button type="button" class="find-parking-favourite" data-wish="<?= e($lot['id']) ?>" aria-pressed="false"
-                  aria-label="<?= te('Favourite {location}', ['location' => $lot['name']]) ?>" hidden>♡</button>
+          <button type="button" class="find-parking-favourite" data-wish="<?= e($lot['id']) ?>" data-wish-icon aria-pressed="false"
+                  aria-label="<?= te('Favourite {location}', ['location' => $lot['name']]) ?>" hidden><?php $parkingIcon('heart'); ?></button>
         <?php endif; ?>
       </div>
-      <p class="find-parking-address"><?= e(implode(' · ', array_filter([$lot['address'] ?? '', $lot['city'] ?? '', $lot['state'] ?? '']))) ?></p>
-      <?php if ($hasPosition): ?><p class="find-parking-distance" data-parking-distance hidden></p><?php endif; ?>
       <dl class="find-parking-availability">
         <?php foreach ([$zone, 'oku'] as $type):
             $isOku = $type === 'oku';
@@ -57,26 +84,30 @@
         ?>
           <div class="find-parking-bay" data-parking-bay="<?= e($type) ?>">
             <dt>
-              <?php if ($isOku): ?>
-                <img class="find-parking-oku-symbol" src="assets/images/oku-parking.png" width="22" height="22" alt="">
-              <?php endif; ?>
-              <?= te($isOku ? 'OKU parking' : 'Regular parking') ?>
-              <?php if (!$isOku): ?><span class="find-parking-zone"><?= te(PARKING_BAY_TYPES[$type]) ?></span><?php endif; ?>
+              <span class="find-parking-bay-icon"><?php $parkingIcon($isOku ? 'oku' : 'car'); ?></span>
+              <span>
+                <?= te($isOku ? 'OKU parking' : 'Regular parking') ?>
+                <span class="find-parking-zone"><?= te($isOku ? 'Accessible parking' : PARKING_BAY_TYPES[$type]) ?></span>
+              </span>
             </dt>
             <dd>
-              <span class="find-parking-status" data-bay-status="<?= e($state) ?>" data-bay-level="<?= e($level) ?>"><?= te($status, ['count' => $bay['available']]) ?></span>
+              <span class="find-parking-status" data-bay-status="<?= e($state) ?>" data-bay-level="<?= e($level) ?>">
+                <?php $parkingIcon('check'); ?><span data-bay-status-label><?= te($status, ['count' => $bay['available']]) ?></span>
+              </span>
               <div class="find-parking-bay-rate" data-parking-bay-rate <?= $showRate ? '' : 'hidden' ?>>
-                <strong><?= e(parking_hourly_label($type,$lot['id'])) ?></strong>
-                <?php if (!$isOku): ?><span><?= e(parking_maximum_label($zone,$lot['id'])) ?></span><?php endif; ?>
+                <?php $parkingIcon('tag'); ?>
+                <strong><?= e(parking_hourly_label($type, $lot['id'])) ?></strong>
+                <?php if ($isOku): ?>
+                  <div class="find-parking-eligibility" data-parking-eligibility <?= $bay['capacity'] > 0 ? '' : 'hidden' ?>>
+                    <p><?= te('Reserved for drivers with approved OKU verification.') ?></p>
+                    <?php if ($showOkuHelp): ?>
+                      <a href="pages/account/oku-verification.php" data-verify-oku><span><?= te('Verify OKU eligibility') ?></span><?php $parkingIcon('chevron'); ?></a>
+                    <?php endif; ?>
+                  </div>
+                <?php else: ?>
+                  <span class="find-parking-daily-max"><?= e(parking_maximum_label($zone, $lot['id'])) ?></span>
+                <?php endif; ?>
               </div>
-              <?php if ($isOku): ?>
-                <div class="find-parking-eligibility" data-parking-eligibility <?= $bay['capacity'] > 0 ? '' : 'hidden' ?>>
-                  <p><?= te('Reserved for drivers with approved OKU verification.') ?></p>
-                  <?php if ($showOkuHelp): ?>
-                    <a href="pages/account/oku-verification.php" data-verify-oku><?= te('Verify OKU eligibility') ?></a>
-                  <?php endif; ?>
-                </div>
-              <?php endif; ?>
             </dd>
           </div>
         <?php endforeach; ?>
@@ -84,11 +115,11 @@
       <div class="find-parking-actions">
         <?php if ($canBook): ?>
           <a class="btn" href="<?= e('pages/parking/parking-details.php?' . http_build_query(['lot_id' => $lot['id']] + ($okuOnly ? ['bay_type' => 'oku'] : []))) ?>"
-             data-select-parking><?= te($hasVisualLayout ? 'Choose a bay' : 'Select location') ?></a>
+             data-select-parking><?php $parkingIcon('pin'); ?><span><?= te($hasVisualLayout ? 'Choose a bay' : 'Select location') ?></span></a>
         <?php endif; ?>
         <?php if ($hasPosition): ?>
           <button class="btn btn-secondary" type="button" data-show-on-map aria-pressed="false"
-                  aria-controls="find-parking-map" hidden><?= te('Show on map') ?></button>
+                  aria-controls="find-parking-map" hidden><?php $parkingIcon('map'); ?><span><?= te('Show on map') ?></span></button>
         <?php endif; ?>
       </div>
     </li>

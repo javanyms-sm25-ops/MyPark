@@ -62,7 +62,7 @@ $queueToday = new DateTimeImmutable('today');
                     <input type="hidden" name="oku_status" value="<?= e($okuFilter) ?>">
                     <label><?= te('Rejection reason (required to reject)') ?><textarea name="reason" maxlength="500" rows="2"></textarea></label>
                     <div class="row">
-                      <button type="submit" name="decision" value="approved" class="ops-button" data-confirm="<?= te('Approve this member for OKU parking in MyPark Sabah?') ?>"><?= te('Approve') ?></button>
+                      <button type="submit" name="decision" value="approved" class="ops-button" data-confirm-title="<?= te('Approve OKU verification') ?>" data-confirm="<?= te('Approve this member for OKU parking in MyPark Sabah?') ?>"><?= te('Approve') ?></button>
                       <button type="submit" name="decision" value="rejected" class="ops-button"><?= te('Reject') ?></button>
                     </div>
                   </form>

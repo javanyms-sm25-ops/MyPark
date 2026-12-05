@@ -151,7 +151,9 @@
 .getting-started li { display: flex; align-items: start; gap: .6rem; }
 .getting-started__mark { color: var(--muted-text); font-weight: 700; min-inline-size: 1rem; }
 .getting-started__mark[data-done="true"] { color: var(--green); }
+#getting-started-help p { margin: .45rem 0 0; color: var(--muted-text); }
 #getting-started-help .profile-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+#getting-started-help .profile-actions .btn { font-weight: 600; }
 
 .product-tour {
   position: fixed;

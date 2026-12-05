@@ -313,12 +313,6 @@
     pendingForms.clear();
   });
 
-  // Confirmation prompts
-  document.addEventListener('click', function (event) {
-    const button = event.target.closest('[data-confirm]');
-    if (button && !window.confirm(button.dataset.confirm)) event.preventDefault();
-  });
-
   // Parking location filters
   const lotSearch = document.getElementById('lotSearch');
   const cityFilter = document.getElementById('cityFilter');

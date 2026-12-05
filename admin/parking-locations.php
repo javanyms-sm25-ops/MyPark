@@ -128,11 +128,11 @@ head('Parking locations');
   </dialog>
 <?php endif; ?>
 <?php if ($canDelete && $lots): ?>
-  <dialog class="ops-dialog ops-location-delete-dialog" id="location-delete"
+  <dialog class="confirmation-dialog" id="location-delete" data-destructive
           aria-labelledby="location-delete-heading" aria-describedby="location-delete-message"
           <?= $confirming ? 'data-reopen' : '' ?>>
     <h2 id="location-delete-heading"><?= te('Delete parking location') ?></h2>
-    <p id="location-delete-message"><?= $confirming ? te($deletePrompt, ['location' => $selected['name']]) : '' ?></p>
+    <p id="location-delete-message" class="confirmation-dialog__message"><?= $confirming ? te($deletePrompt, ['location' => $selected['name']]) : '' ?></p>
     <?php if ($confirming && $errorMessage !== ''): ?>
       <p class="error" role="alert" data-location-delete-error><?= te($errorMessage) ?></p>
     <?php endif; ?>
@@ -140,9 +140,9 @@ head('Parking locations');
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <input type="hidden" name="action" value="delete_lot">
       <input type="hidden" name="id" value="<?= $confirming ? e($id) : '' ?>">
-      <div class="ops-dialog-actions">
-        <button type="button" data-location-delete-cancel autofocus><?= te('Cancel') ?></button>
-        <button class="ops-location-confirm-button" type="submit"><?= te('Delete location') ?></button>
+      <div class="confirmation-dialog__actions">
+        <button class="btn btn-secondary" type="button" data-location-delete-cancel autofocus><?= te('Cancel') ?></button>
+        <button class="btn confirmation-dialog__confirm" type="submit"><?= te('Delete location') ?></button>
       </div>
     </form>
   </dialog>

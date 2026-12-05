@@ -53,7 +53,7 @@ $mapsConfig = is_file($mapsConfigPath) ? require $mapsConfigPath : [];
 head('Find parking');
 ?>
 <link rel="stylesheet" href="assets/css/find-parking.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/find-parking.css') ?>">
-<h1><?= te('Find parking') ?></h1>
+<h1 class="validation-sr-only"><?= te('Find parking') ?></h1>
 <div class="find-parking<?= $okuOnly ? ' is-oku-search' : '' ?>" data-find-parking
      data-catalog-version="<?= e($catalogVersion) ?>"
      data-maps-key="<?= e(trim($mapsConfig['api_key'] ?? '')) ?>"
@@ -62,13 +62,26 @@ head('Find parking');
     <form id="find-parking-filters" method="get" action="pages/parking/find_parking.php" data-parking-filters>
       <div class="find-parking-filter-row">
         <div class="find-parking-query">
-          <label for="find-parking-query"><?= te('Search parking locations') ?></label>
-          <input id="find-parking-query" name="q" type="search" value="<?= e($query) ?>"
-                 placeholder="<?= te('Search name, city, state or address') ?>" maxlength="120" autocomplete="off"
-                 aria-controls="find-parking-list">
+          <label for="find-parking-query" class="find-parking-control-heading">
+            <span class="find-parking-heading-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            </span>
+            <?= te('Search parking locations') ?>
+          </label>
+          <div class="find-parking-query-field">
+            <svg class="find-parking-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            <input id="find-parking-query" name="q" type="search" value="<?= e($query) ?>"
+                   placeholder="<?= te('Search name, city, state or address') ?>" maxlength="120" autocomplete="off"
+                   aria-controls="find-parking-list">
+          </div>
         </div>
-        <fieldset class="find-parking-filters">
-          <legend><?= te('Filter locations') ?></legend>
+        <div class="find-parking-filters" role="group" aria-labelledby="find-parking-filter-title">
+          <div class="find-parking-control-heading" id="find-parking-filter-title">
+            <span class="find-parking-heading-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" focusable="false"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+            </span>
+            <?= te('Filter locations') ?>
+          </div>
           <div class="find-parking-filter-options">
             <label>
               <input type="checkbox" name="available" value="1" aria-controls="find-parking-list" <?= $availableOnly ? 'checked' : '' ?>>
@@ -85,7 +98,7 @@ head('Find parking');
               </label>
             <?php endif; ?>
           </div>
-        </fieldset>
+        </div>
       </div>
     </form>
     <noscript>
@@ -98,13 +111,18 @@ head('Find parking');
     <p class="find-parking-note" data-location-status role="status"></p>
   </section>
 
-  <section class="find-parking-results" aria-labelledby="find-parking-heading">
+  <section class="find-parking-results card" aria-labelledby="find-parking-heading">
     <div class="find-parking-result-heading">
-      <div>
-        <h2 id="find-parking-heading" tabindex="-1"><?= te('Parking locations') ?></h2>
-        <p class="find-parking-note" data-parking-result-count role="status" aria-atomic="true">
-          <?= te($visibleCount === 1 ? '{count} location found' : '{count} locations found', ['count' => $visibleCount]) ?>
-        </p>
+      <div class="find-parking-panel-title">
+        <span class="find-parking-heading-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.4"/></svg>
+        </span>
+        <div>
+          <h2 id="find-parking-heading" tabindex="-1"><?= te('Parking locations') ?></h2>
+          <p class="find-parking-note" data-parking-result-count role="status" aria-atomic="true">
+            <?= te($visibleCount === 1 ? '{count} location found' : '{count} locations found', ['count' => $visibleCount]) ?>
+          </p>
+        </div>
       </div>
       <a class="btn btn-secondary" href="pages/parking/find_parking.php" data-parking-clear <?= $query !== '' || $availableOnly || $okuOnly ? '' : 'hidden' ?>><?= te('Clear filters') ?></a>
     </div>
@@ -135,11 +153,12 @@ head('Find parking');
 
   <section class="find-parking-map-panel card" aria-labelledby="find-parking-map-heading" aria-describedby="find-parking-map-hint" hidden>
     <div class="find-parking-map-heading">
-      <h2 id="find-parking-map-heading"><?= te('Parking map') ?></h2>
-      <small>
-        <a href="https://www.geonames.org/">GeoNames</a> ·
-        <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
-      </small>
+      <div class="find-parking-panel-title">
+        <span class="find-parking-heading-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></svg>
+        </span>
+        <h2 id="find-parking-map-heading"><?= te('Parking map') ?></h2>
+      </div>
       <a class="find-parking-map-back" href="<?= e(mypark_page_anchor('find-parking-heading')) ?>"><?= te('Back to results') ?></a>
     </div>
     <template data-map-locate-template>
@@ -166,10 +185,14 @@ head('Find parking');
     </template>
     <div class="find-parking-map" id="find-parking-map"></div>
     <p class="find-parking-map-hint" id="find-parking-map-hint"><?= te('Numbers show grouped parking locations. Select a number to zoom in.') ?></p>
+    <small class="find-parking-map-credits">
+      <a href="https://www.geonames.org/">GeoNames</a> ·
+      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+    </small>
   </section>
 
 </div>
-<?php if ($canBook): ?><script src="assets/js/parking-favourites.js" defer></script><?php endif; ?>
+<?php if ($canBook): ?><script src="assets/js/parking-favourites.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/parking-favourites.js') ?>" defer></script><?php endif; ?>
 <script src="assets/js/map-theme.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/map-theme.js') ?>" defer></script>
 <script src="assets/js/parking-map-motion.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/parking-map-motion.js') ?>" defer></script>
 <script src="assets/js/find-parking.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/find-parking.js') ?>" defer></script>

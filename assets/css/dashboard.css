@@ -476,7 +476,6 @@
 .ops-details dt { color: var(--muted-text); }
 .ops-details dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ops-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
-.ops-dialog [data-dialog-confirm] { background: var(--navy); color: var(--button-text); border-color: var(--navy); }
 .parking-location-editor { display: flow-root; }
 .parking-location-editor > main {
   min-height: 0;
@@ -757,17 +756,6 @@ button.ops-location-thumb { cursor: zoom-in; }
   border-radius: 7px;
 }
 .ops-location-list .ops-location-delete-trigger { color: var(--red); }
-.ops-location-delete-dialog {
-  width: min(460px, calc(100% - 32px));
-  margin: auto;
-  border-radius: 12px;
-  background: var(--card);
-}
-.ops-location-delete-dialog h2 { margin-bottom: 10px; }
-.ops-location-delete-dialog .ops-dialog-actions { flex-wrap: wrap; }
-.ops-location-delete-dialog .ops-location-confirm-button { background: #9b2c3c; border-color: #9b2c3c; color: #fff; }
-.ops-location-delete-dialog .ops-location-confirm-button:hover { background: #852434; }
-.ops-location-delete-dialog .ops-location-confirm-button:disabled { opacity: .6; cursor: wait; }
 @media (width > 720px) {
   .parking-location-editor {
     display: flex;

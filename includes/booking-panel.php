@@ -23,22 +23,33 @@ $bookingContext = parking_resume_fields($draft);
 $manageVehiclesUrl = 'pages/account/profile.php?' . http_build_query(['from' => 'booking'] + $bookingContext) . '#my-vehicles';
 $okuProfileUrl = 'pages/account/oku-verification.php?' . http_build_query(['from' => 'booking'] + $bookingContext);
 $selectedBayStatus = '';
+$selectedBayOpen = false;
 $paidZone = $selectedLot === null ? 'regular' : parking_lot_zone($selectedLot);
 $okuSelected = $customer && ($draft['bay_type'] ?? '') === 'oku';
 $canChooseOku = $customer && ($okuSelected || oku_is_approved($userId));
 $selectedBayType = $okuSelected ? 'oku' : $paidZone;
+$selectedVehicle = $vehicles[$draft['vehicle_id']] ?? null;
+$summaryPlate = $selectedVehicle['plate'] ?? $draft['plate'];
+$summaryLotId = $selectedLot['id'] ?? 0;
+$summaryHourly = parking_hourly_cents($selectedBayType, $summaryLotId);
+$summaryDaily = parking_daily_cents($selectedBayType, $summaryLotId);
 $draftQuote = $draftHours === false || ($scheduling && $period === null)
     ? null : parking_quote($draftHours, $selectedBayType, $period['start'] ?? $quoteStart, $quoteHolidays, $selectedLot['id'] ?? 0);
 $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
 ?>
 <section class="card" id="bookingPanel" aria-labelledby="parking-heading">
-  <p><a class="btn btn-secondary" href="pages/parking/find_parking.php"><?= te('Back to parking locations') ?></a></p>
-  <h1 id="parking-heading" tabindex="-1"><?= te('Parking details') ?></h1>
-  <p><?= te('Choose when you’ll park, then check the available bays for your stay.') ?>
+  <header class="booking-details-header">
+    <a class="btn btn-secondary booking-details-back" href="pages/parking/find_parking.php">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+      <?= te('Back to parking locations') ?>
+    </a>
+    <h1 id="parking-heading" tabindex="-1"><?= te('Parking details') ?></h1>
+    <p><?= te('Choose your vehicle and parking duration.') ?>
     <?php if (isset($selectedLot['parking_layout']['background'])): ?>
       <a href="<?= e(mypark_page_anchor('parking-space-heading')) ?>"><?= te('View 3D bay map') ?></a>
     <?php endif; ?>
-  </p>
+    </p>
+  </header>
   <?php if ($topupCredited && !$review): ?>
     <div class="booking-wallet-notice">
       <p role="status"><?= te('Your top-up is in your wallet.') ?></p>
@@ -55,7 +66,8 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
         data-schedule-limit="<?= e($scheduleLimit) ?>" data-holiday-days="<?= e(json_encode($holidayDays)) ?>" novalidate<?= $review ? ' inert' : '' ?>>
     <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
     <input type="hidden" name="action" value="review_parking">
-    <label for="lot_id"><?= te('Location') ?></label>
+    <div class="booking-details-fields">
+    <label class="booking-field-heading" for="lot_id"><?= te('Location') ?></label>
     <select name="lot_id" id="lot_id" aria-describedby="bookingLocationError" <?= isset($errors['location']) ? 'aria-invalid="true"' : '' ?> required>
       <option value=""><?= te('Select a location') ?></option>
       <?php foreach ($lots as $lot):
@@ -65,13 +77,17 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
               $bay['capacity'] === null => t('Capacity unavailable'),
               $bay['capacity'] === 0 => t('Not offered'),
               $bay['available'] === 0 => t('Full'),
-              default => t('{count} available', ['count' => $bay['available']]),
+              default => t($bay['available'] === 1 ? '1 bay available' : '{count} bays available', ['count' => $bay['available']]),
           }, $bays);
+          $openTypes = array_keys(array_filter($bays, static fn(array $bay): bool => $bay['available'] > 0));
           $selected = $draft['lot_id'] === (string)$lot['id'];
-          if ($selected) $selectedBayStatus = $statuses[$selectedBayType];
+          if ($selected) {
+              $selectedBayStatus = $statuses[$selectedBayType];
+              $selectedBayOpen = in_array($selectedBayType, $openTypes, true);
+          }
       ?>
         <option value="<?= e($lot['id']) ?>" data-bay-status="<?= e(json_encode($statuses, JSON_THROW_ON_ERROR)) ?>"
-          data-zone="<?= e($zone) ?>" data-zone-rate="<?= te(PARKING_BAY_TYPES[$zone]) ?> · <?= e(parking_rate_label($zone, lot: $lot['id'])) ?>"
+          data-zone="<?= e($zone) ?>" data-zone-label="<?= te(PARKING_BAY_TYPES[$zone]) ?>" data-open-types="<?= e(implode(' ', $openTypes)) ?>"
           <?= parking_spaces_layout($lot) !== null ? 'data-numbered-bays' : '' ?>
           data-hourly-cents="<?= parking_hourly_cents($zone, $lot['id']) ?>" data-daily-cents="<?= parking_daily_cents($zone, $lot['id']) ?>"
           <?= $selected ? 'selected' : '' ?>><?= e($lot['name']) ?></option>
@@ -79,9 +95,11 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     </select>
     <p class="booking-error" id="bookingLocationError" <?= !isset($errors['location']) ? 'hidden' : '' ?>><?= te($errors['location'] ?? '') ?></p>
 
-    <p class="hint" id="bookingLocationZone" aria-live="polite" <?= $selectedLot === null ? 'hidden' : '' ?>>
-      <?= te(PARKING_BAY_TYPES[$paidZone]) ?> · <?= e(parking_rate_label($paidZone,lot:$selectedLot['id'] ?? 0)) ?>
-    </p>
+    <div class="booking-location-meta">
+      <span id="bookingLocationZone" <?= $selectedLot === null ? 'hidden' : '' ?>><?= te(PARKING_BAY_TYPES[$selectedBayType]) ?></span>
+      <span id="bookingBayAvailability" role="status" <?= $selectedBayOpen ? 'data-bays-available' : '' ?>
+            <?= $selectedBayStatus === '' || $numberedLot ? 'hidden' : '' ?>><?= e($selectedBayStatus) ?></span>
+    </div>
     <?php if ($canChooseOku): ?>
       <label class="vehicle-save-option">
         <input id="bay_type" type="checkbox" name="bay_type" value="oku" <?= $okuSelected ? 'checked' : '' ?>
@@ -89,10 +107,14 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
         <?= te('Use an OKU bay') ?> · <?= te('Free') ?>
       </label>
     <?php endif; ?>
-    <p class="hint" id="bookingBayAvailability" aria-live="polite" <?= $selectedBayStatus === '' || $numberedLot ? 'hidden' : '' ?>><?= e($selectedBayStatus) ?></p>
     <p class="booking-error" id="bookingBayError" <?= !isset($errors['bay_type']) ? 'hidden' : '' ?>><?= te($errors['bay_type'] ?? '') ?></p>
     <?php if ($customer && !oku_is_approved($userId)): ?>
-      <p class="hint" id="booking-oku-help"><a href="<?= e($okuProfileUrl) ?>"><?= te('OKU Parking Verification') ?></a> · <?= te('Approval is required to book OKU parking.') ?></p>
+      <div id="booking-oku-help" class="booking-oku-help">
+        <img src="assets/images/oku-parking.png" alt="" width="36" height="36">
+        <div><a href="<?= e($okuProfileUrl) ?>"><?= te('Verify OKU eligibility') ?> <span aria-hidden="true">›</span></a>
+          <p><?= te('Approval is required to book OKU parking.') ?></p>
+        </div>
+      </div>
     <?php endif; ?>
 
     <fieldset class="booking-time" id="bookingTime"<?= $numberedLot || $scheduling ? '' : ' hidden' ?>>
@@ -115,13 +137,9 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       <p class="booking-error" id="bookingStartError" role="alert"<?= isset($errors['start']) ? '' : ' hidden' ?>><?= te($errors['start'] ?? '') ?></p>
     </fieldset>
 
-    <div class="vehicle-toolbar">
-      <label id="bookingVehicleLabel" for="<?= $customer ? 'savedVehicle' : 'plate' ?>"><?= te($customer ? 'Vehicle' : 'Vehicle plate') ?></label>
-      <?php if ($customer): ?>
-        <a class="btn btn-secondary" id="manageBookingVehicles" href="<?= e($manageVehiclesUrl) ?>"><?= te('Add vehicle') ?></a>
-      <?php endif; ?>
-    </div>
+    <label class="booking-field-heading" id="bookingVehicleLabel" for="<?= $customer ? 'savedVehicle' : 'plate' ?>"><?= te($customer ? 'Vehicle' : 'Vehicle plate') ?></label>
     <?php if ($customer): ?>
+      <div class="booking-vehicle-field">
       <select id="savedVehicle" name="vehicle_id" aria-describedby="bookingVehicleError" <?= isset($errors['vehicle']) ? 'aria-invalid="true"' : '' ?> required>
         <option value=""><?= te('Select a saved vehicle') ?></option>
         <?php foreach ($vehicles as $vehicleId => $vehicle): ?>
@@ -134,15 +152,18 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       <button type="button" class="ghost booking-vehicle-trigger" id="chooseBookingVehicle"
               aria-haspopup="dialog" aria-controls="chooseVehicleDialog"
               aria-labelledby="bookingVehicleLabel bookingVehicleValue" aria-describedby="bookingVehicleError" hidden>
-        <span id="bookingVehicleValue"><?= te('Select a saved vehicle') ?></span><span aria-hidden="true">›</span>
+        <span id="bookingVehicleValue"><?= te('Select a saved vehicle') ?></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
+      <a class="btn btn-secondary" id="manageBookingVehicles" href="<?= e($manageVehiclesUrl) ?>">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <?= te('Add vehicle') ?>
+      </a>
+      </div>
     <?php else: ?>
       <input type="hidden" name="vehicle_id" value="manual">
     <?php endif; ?>
     <p class="booking-error" id="bookingVehicleError" <?= !isset($errors['vehicle']) ? 'hidden' : '' ?>><?= te($errors['vehicle'] ?? '') ?></p>
-    <?php if ($customer && !$vehicles): ?>
-      <p class="hint"><a class="btn btn-secondary" href="<?= e($manageVehiclesUrl) ?>"><?= te('Add your vehicle to start parking') ?></a></p>
-    <?php endif; ?>
     <fieldset id="manualVehicle" class="manual-vehicle" <?= !$manualVehicle ? 'hidden disabled' : '' ?>>
       <?php if ($vehicles): ?><label for="plate"><?= te('Vehicle plate') ?></label><?php endif; ?>
       <input name="plate" id="plate" value="<?= e($draft['plate']) ?>" placeholder="SAB 1234" maxlength="<?= VEHICLE_PLATE_MAX_LENGTH ?>" autocapitalize="characters"
@@ -171,7 +192,17 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     <p class="booking-error" id="bookingHoursError" <?= !isset($errors['hours']) ? 'hidden' : '' ?>><?= te($errors['hours'] ?? '') ?></p>
     <?php parking_space_view_render($selectedLot, MyParkData::$records['bookings'], $userId,
         parking_space_id($draft['space_id'] ?? null) ?? '', $errors['space'] ?? '', $customer && oku_is_approved($userId), period: $period); ?>
-    <p><?= te('Estimated fee') ?>: <b id="fee" aria-live="polite"><?php
+    </div>
+    <section class="booking-details-summary" aria-labelledby="booking-summary-heading">
+    <h2 id="booking-summary-heading"><?= te('Parking summary') ?></h2>
+    <dl>
+      <div><dt><?= te('Location') ?></dt><dd id="bookingSummaryLocation"><?= e($selectedLot['name'] ?? '—') ?></dd></div>
+      <div><dt><?= te('Vehicle') ?></dt><dd id="bookingSummaryVehicle"><?= e($summaryPlate !== '' ? $summaryPlate : '—') ?></dd></div>
+      <div><dt><?= te('Duration') ?></dt><dd id="bookingSummaryDuration"><?= $draftHours === false ? '—' : e(parking_duration_label($draftHours)) ?></dd></div>
+      <div><dt><?= te('Hourly rate') ?></dt><dd id="bookingSummaryHourly"><?= $selectedLot ? 'RM ' . e(number_format($summaryHourly / 100, 2)) : '—' ?></dd></div>
+      <div><dt><?= te('Daily maximum') ?></dt><dd id="bookingSummaryDaily"><?= $selectedLot ? 'RM ' . e(number_format($summaryDaily / 100, 2)) : '—' ?></dd></div>
+    </dl>
+    <p class="booking-details-estimate"><span><?= te('Estimated fee') ?></span><b id="fee" aria-live="polite"<?= $selectedLot && $draftQuote !== null ? ' data-amount' : '' ?>><?php
       if ($selectedLot === null) {
           echo te('Select a location to calculate the fee');
       } elseif ($draftHours === false) {
@@ -184,13 +215,16 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     ?></b></p>
     <p class="hint" id="bookingHolidayHint" <?= $selectedLot && !empty($draftQuote['public_holiday']) ? '' : 'hidden' ?>>
       <?= te('Parking is free during public holiday hours.') ?></p>
-    <button type="submit"<?= $review ? ' disabled' : '' ?>><?= te('Review parking details') ?></button>
+    <button class="btn booking-details-submit" type="submit"<?= $review ? ' disabled' : '' ?>>
+      <span data-submit-label><?= te('Review parking details') ?></span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+    </button>
+    </section>
   </form>
 
   <?php if ($customer): ?>
     <dialog class="parking-vehicle-dialog booking-vehicle-sheet" id="chooseVehicleDialog"
-            aria-labelledby="chooseVehicleTitle" aria-describedby="chooseVehicleLocation chooseVehicleHelp"
-            <?= $_SERVER['REQUEST_METHOD'] === 'GET' && !isset($_GET['step']) && !$bookingError ? 'data-auto-prompt' : '' ?>>
+            aria-labelledby="chooseVehicleTitle" aria-describedby="chooseVehicleLocation chooseVehicleHelp">
       <div class="booking-vehicle-sheet__heading">
         <h2 id="chooseVehicleTitle"><?= te($vehicles ? 'Confirm your vehicle' : 'Add your vehicle') ?></h2>
         <button type="button" class="ghost booking-vehicle-sheet__close" data-close-picker aria-label="<?= te('Close') ?>">×</button>
@@ -274,7 +308,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     $startAt = $review['starts_at'] ?? $review['reviewed_at'];
     $endAt = $review['ends_at'] ?? $startAt + (int)($review['hours'] * 3600);
 ?>
-  <dialog class="parking-review-dialog" id="parkingReview" aria-labelledby="parking-review-heading"<?= $isScheduled ? ' data-scheduled' : '' ?> open>
+  <dialog class="parking-review-dialog confirmation-dialog" id="parkingReview" aria-labelledby="parking-review-heading"<?= $isScheduled ? ' data-scheduled' : '' ?> open>
     <h2 id="parking-review-heading" tabindex="-1"><?= te($isScheduled ? 'Review your parking reservation' : 'Review your parking session') ?></h2>
     <p><?= te(isset($review['parking_pass_id'])
       ? 'Covered by your monthly parking pass. Your wallet will be charged RM 0.00.'
@@ -336,7 +370,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       <?php if ($walletPinError !== ''): ?><p class="wallet-pin-error" id="parking-wallet-pin-error" role="alert"><?= te($walletPinError) ?></p><?php endif; ?>
       <p class="hint"><a href="<?= e($walletPinUrl) ?>"><?= te('Forgot wallet PIN?') ?></a></p>
     <?php endif; ?>
-    <div class="parking-actions">
+    <div class="parking-actions confirmation-dialog__actions">
       <form method="post" action="pages/parking/parking-details.php" id="editParkingForm">
         <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
         <input type="hidden" name="action" value="edit_parking">

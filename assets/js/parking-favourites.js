@@ -19,7 +19,7 @@
   function updateButtons(root = document) {
     for (const button of root.querySelectorAll('[data-wish]')) {
       const pressed = saved.has(button.dataset.wish);
-      button.textContent = pressed ? '♥' : '♡';
+      if (!button.hasAttribute('data-wish-icon')) button.textContent = pressed ? '♥' : '♡';
       button.setAttribute('aria-pressed', String(pressed));
       button.hidden = false;
     }
