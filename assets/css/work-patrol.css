@@ -81,9 +81,9 @@
 .patrol-summary dd { margin: .25rem 0 0; font-weight: 650; }
 .patrol-route { max-width: 54rem; margin: 1rem 0; }
 .patrol-route figcaption { font-weight: 650; }
-.patrol-route svg { display: block; width: 100%; margin-block: .6rem; border-radius: .8rem; border: 1px solid var(--glass-field-border); background: var(--background) radial-gradient(var(--border) 1px, transparent 1px) 0 0 / 16px 16px; }
-.patrol-route polyline { fill: none; stroke: var(--blue); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.patrol-route circle { fill: var(--green); stroke: var(--background); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.patrol-route .patrol-route-trace { display: block; width: 100%; margin-block: .6rem; border-radius: .8rem; border: 1px solid var(--glass-field-border); background: var(--background) radial-gradient(var(--border) 1px, transparent 1px) 0 0 / 16px 16px; }
+.patrol-route-trace polyline { fill: none; stroke: var(--blue); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.patrol-route-trace circle { fill: var(--green); stroke: var(--background); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .patrol-panel#patrol-route { scroll-margin-top: 7rem; }
 @media (max-width: 600px) {
   .patrol-notice { grid-template-columns: auto minmax(0,1fr); }
@@ -91,3 +91,14 @@
   .patrol-actions > button { flex: 1 1 12rem; }
   .patrol-filters label, .patrol-inspect label { flex-basis: 8rem; }
 }
+
+.patrol-street-map {
+  width: 100%;
+  height: clamp(18rem, 53vh, 31rem);
+  margin-block: .6rem;
+  border: 1px solid var(--glass-field-border);
+  border-radius: .8rem;
+  overflow: hidden;
+  background: var(--surface);
+}
+.patrol-route-message { margin-block: .5rem; }

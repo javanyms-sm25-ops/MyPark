@@ -17,7 +17,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (($_POST['action'] ?? '') === 'review') {
         $rating = filter_var($_POST['rating'] ?? '', FILTER_VALIDATE_INT);
         $review = support_input($_POST['review'] ?? null);
-        if ($rating === false || $rating < 1 || $rating > 5 || $review === null) {
+        if (!MyParkData::reviewsAvailable()) {
+            flash('Parking reviews are temporarily unavailable.');
+        } elseif ($rating === false || $rating < 1 || $rating > 5 || $review === null) {
             flash('Review failed. Choose a rating and enter a review of up to 2,000 characters.');
         } else {
             $submittedAt = time();
@@ -73,6 +75,9 @@ head('Support');
   </section>
   <section class="card" aria-labelledby="support-review-title">
     <h2 id="support-review-title"><?= te('Rate your parking experience') ?></h2>
+    <?php if (!MyParkData::reviewsAvailable()): ?>
+      <p class="muted" role="status"><?= te('Parking reviews are temporarily unavailable.') ?></p>
+    <?php else: ?>
     <form class="parking-support__form" method="post">
       <input type="hidden" name="csrf" value="<?= csrf() ?>">
       <input type="hidden" name="action" value="review">
@@ -86,6 +91,7 @@ head('Support');
       <textarea id="support-review" name="review" rows="4" required maxlength="2000" placeholder="<?= te('Share feedback') ?>"></textarea>
       <button type="submit"><?= te('Submit review') ?></button>
     </form>
+    <?php endif; ?>
   </section>
 </div>
 <?php $reviews = array_filter(MyParkData::$records['reviews'], fn($review) => $review['user_id'] === me()['id']); ?>

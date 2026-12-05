@@ -2,13 +2,116 @@
 
 document.querySelectorAll('[data-patrol-route]').forEach((route) => {
   const button = route.querySelector('[data-patrol-replay]');
+  const paths = JSON.parse(route.querySelector('[data-patrol-coordinates]').textContent);
+  const coordinates = paths.flat();
+  const canvas = route.querySelector('[data-patrol-map]');
+  const trace = route.querySelector('.patrol-route-trace');
+  const message = route.querySelector('[data-patrol-map-message]');
+  const fit = route.querySelector('[data-patrol-fit]');
+  let moveMarker;
+  let stopMapTheme;
+  let failed = false;
+
+  if (route.dataset.mapsKey) {
+    const fail = () => {
+      failed = true;
+      clearTimeout(timeout);
+      stopMapTheme?.();
+      moveMarker = undefined;
+      canvas.hidden = true;
+      fit.hidden = true;
+      trace.hidden = false;
+      message.textContent = 'Street map could not load. Showing the route trace.';
+      message.hidden = false;
+    };
+    const timeout = setTimeout(fail, 15000);
+    window.gm_authFailure = fail;
+    window.myParkInitPatrolMap = async () => {
+      try {
+        const maps = window.google.maps;
+        const { ColorScheme } = await maps.importLibrary('core');
+        if (failed) return;
+        canvas.hidden = false;
+        stopMapTheme = window.MyParkMapTheme.mount(canvas, ColorScheme, {
+          center: coordinates[0],
+          zoom: 18,
+          maxZoom: 20,
+          ...(route.dataset.mapsId ? { mapId: route.dataset.mapsId } : {}),
+          gestureHandling: 'cooperative',
+          mapTypeControl: false,
+          streetViewControl: false,
+        }, (map, replacing) => {
+          const bounds = new maps.LatLngBounds();
+          coordinates.forEach(point => bounds.extend(point));
+          const frameRoute = () => {
+            if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
+              map.setCenter(coordinates[0]);
+              map.setZoom(18);
+            } else {
+              map.fitBounds(bounds, 54);
+            }
+          };
+          fit.onclick = frameRoute;
+          if (!replacing) frameRoute();
+          const symbol = (color, scale) => ({
+            path: maps.SymbolPath.CIRCLE, scale, fillColor: color, fillOpacity: 1,
+            strokeColor: '#fff', strokeWeight: 2,
+          });
+          paths.forEach(path => {
+            if (path.length < 2) {
+              new maps.Marker({ map, position: path[0], icon: symbol('#146f95', 4), clickable: false });
+              return;
+            }
+            new maps.Polyline({ map, path, strokeColor: '#fff', strokeWeight: 8, clickable: false });
+            new maps.Polyline({ map, path, strokeColor: '#146f95', strokeWeight: 5, clickable: false });
+          });
+          new maps.Marker({
+            map, position: coordinates[0], title: 'Route start', icon: symbol('#157854', 6),
+          });
+          if (button) {
+            const marker = new maps.Marker({
+              map, icon: symbol('#d95b17', 7), visible: false, zIndex: 100, clickable: false,
+            });
+            moveMarker = point => {
+              marker.setPosition(point);
+              marker.setVisible(true);
+            };
+            if (lastPosition !== null) moveMarker(lastPosition);
+          }
+          maps.event.addListenerOnce(map, 'tilesloaded', () => {
+            if (failed) return;
+            clearTimeout(timeout);
+            trace.hidden = true;
+            message.hidden = true;
+            fit.hidden = false;
+          });
+        }, fail);
+      } catch (_) {
+        fail();
+      }
+    };
+    const script = document.createElement('script');
+    const params = new URLSearchParams({
+      key: route.dataset.mapsKey, v: 'weekly', loading: 'async', callback: 'myParkInitPatrolMap',
+      auth_referrer_policy: 'origin', region: 'MY',
+      language: document.documentElement.lang === 'zh-Hans' ? 'zh-CN' : document.documentElement.lang || 'en',
+    });
+    script.src = 'https://maps.googleapis.com/maps/api/js?' + params;
+    script.async = true;
+    script.addEventListener('error', fail, { once: true });
+    document.head.append(script);
+  }
+
+  let lastPosition = null;
   if (!button) return;
   const points = JSON.parse(route.querySelector('[data-replay-points]').textContent);
   const dot = route.querySelector('[data-replay-position]');
   let index = 0;
   let playback;
   function step() {
-    const [x, y] = points[index++];
+    const [x, y] = points[index];
+    lastPosition = coordinates[index++];
+    moveMarker?.(lastPosition);
     dot.setAttribute('cx', x);
     dot.setAttribute('cy', y);
     dot.removeAttribute('hidden');

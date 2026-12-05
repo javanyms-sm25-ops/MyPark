@@ -77,6 +77,11 @@ final class MyParkData {
     ];
 
     public static array $records = [];
+    private static bool $reviewsAvailable = true;
+
+    public static function reviewsAvailable(): bool {
+        return self::$reviewsAvailable;
+    }
     private static string $workspaceId;
     private static ?array $profilePhotoFiles = null;
 
@@ -366,9 +371,16 @@ final class MyParkData {
     private static function load(PDO $database, string $workspace, array $collections = [], ?string $accountKey = null): array {
         $data = $collections ? [] : mypark_table_load($database, $workspace, 'workspace_counters');
         foreach ($collections ?: self::COLLECTIONS as $collection) {
-            $rows = $collection === 'users'
-                ? mypark_users_load($database, $workspace, $accountKey)
-                : mypark_collection_load($database, $workspace, $collection);
+            try {
+                $rows = $collection === 'users'
+                    ? mypark_users_load($database, $workspace, $accountKey)
+                    : mypark_collection_load($database, $workspace, $collection);
+            } catch (PDOException $error) {
+                if ($collection !== 'reviews' || (int)($error->errorInfo[1] ?? 0) !== 1932) throw $error;
+                self::$reviewsAvailable = false;
+                error_log('MyPark reviews unavailable: MariaDB cannot open the reviews table (1932).');
+                continue;
+            }
             if ($rows) $data[$collection] = $rows;
         }
         return $data;
@@ -380,6 +392,12 @@ final class MyParkData {
         mypark_users_save($database, $workspace, $original['users'] ?? [], self::$records['users'] ?? []);
         foreach (self::COLLECTIONS as $collection) {
             if ($collection === 'users') continue;
+            if ($collection === 'reviews' && !self::reviewsAvailable()) {
+                if (isset(self::$records['reviews']) && self::$records['reviews'] !== ($original['reviews'] ?? [])) {
+                    throw new RuntimeException('Review write attempted while the reviews table is unavailable.');
+                }
+                continue;
+            }
             mypark_collection_save($database, $workspace, $collection, $original[$collection] ?? [], self::$records[$collection] ?? []);
         }
         mypark_archive_payments($database, $workspace, $original, self::$records);
