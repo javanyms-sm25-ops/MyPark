@@ -5,7 +5,14 @@ document.querySelectorAll('[data-patrol-route]').forEach((route) => {
   const paths = JSON.parse(route.querySelector('[data-patrol-coordinates]').textContent);
   const coordinates = paths.flat();
   const canvas = route.querySelector('[data-patrol-map]');
-  const trace = route.querySelector('.patrol-route-trace');
+  const frame = route.querySelector('[data-patrol-map-frame]');
+  const actions = route.querySelector('[data-patrol-map-actions]');
+  const lapCount = route.querySelector('[data-patrol-lap-count]');
+  const lapFinishes = JSON.parse(route.querySelector('[data-patrol-lap-finishes]').textContent);
+  const playLabel = button.textContent.trim();
+  let lastPosition = null;
+  let index = 0;
+  let playback;
   const message = route.querySelector('[data-patrol-map-message]');
   const fit = route.querySelector('[data-patrol-fit]');
   let moveMarker;
@@ -18,10 +25,10 @@ document.querySelectorAll('[data-patrol-route]').forEach((route) => {
       clearTimeout(timeout);
       stopMapTheme?.();
       moveMarker = undefined;
-      canvas.hidden = true;
-      fit.hidden = true;
-      trace.hidden = false;
-      message.textContent = 'Street map could not load. Showing the route trace.';
+      clearInterval(playback);
+      frame.hidden = true;
+      actions.hidden = true;
+      message.textContent = 'Street map could not load. Refresh to try again.';
       message.hidden = false;
     };
     const timeout = setTimeout(fail, 15000);
@@ -31,7 +38,7 @@ document.querySelectorAll('[data-patrol-route]').forEach((route) => {
         const maps = window.google.maps;
         const { ColorScheme } = await maps.importLibrary('core');
         if (failed) return;
-        canvas.hidden = false;
+        frame.hidden = false;
         stopMapTheme = window.MyParkMapTheme.mount(canvas, ColorScheme, {
           center: coordinates[0],
           zoom: 18,
@@ -81,9 +88,8 @@ document.querySelectorAll('[data-patrol-route]').forEach((route) => {
           maps.event.addListenerOnce(map, 'tilesloaded', () => {
             if (failed) return;
             clearTimeout(timeout);
-            trace.hidden = true;
             message.hidden = true;
-            fit.hidden = false;
+            actions.hidden = false;
           });
         }, fail);
       } catch (_) {
@@ -102,30 +108,25 @@ document.querySelectorAll('[data-patrol-route]').forEach((route) => {
     document.head.append(script);
   }
 
-  let lastPosition = null;
-  if (!button) return;
-  const points = JSON.parse(route.querySelector('[data-replay-points]').textContent);
-  const dot = route.querySelector('[data-replay-position]');
-  let index = 0;
-  let playback;
   function step() {
-    const [x, y] = points[index];
-    lastPosition = coordinates[index++];
+    lastPosition = coordinates[index];
     moveMarker?.(lastPosition);
-    dot.setAttribute('cx', x);
-    dot.setAttribute('cy', y);
-    dot.removeAttribute('hidden');
-    if (index === points.length) {
+    if (index === 0 || lapFinishes.includes(index)) {
+      const completed = lapFinishes.filter(finish => finish <= index).length;
+      lapCount.textContent = `${completed} / ${lapFinishes.length} estimated loops`;
+    }
+    index++;
+    if (index === coordinates.length) {
       clearInterval(playback);
       playback = null;
       index = 0;
-      button.textContent = 'Play simulated route';
+      button.textContent = playLabel;
     }
   }
   button.addEventListener('click', () => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       step();
-      button.textContent = index ? 'Next route point' : 'Play simulated route';
+      button.textContent = index ? 'Next route point' : playLabel;
       return;
     }
     if (playback) {

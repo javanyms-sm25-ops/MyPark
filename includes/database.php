@@ -97,6 +97,8 @@ final class MyParkData {
 
         try {
             $database = mypark_database();
+            $workspace = self::linkedLocalWorkspace($database, $workspace, $session);
+            $_SESSION = $session;
             $database->beginTransaction();
             // The workspace row serializes mutations from different browsers, including
             // booking availability, generated IDs, and wallet balance changes.
@@ -202,6 +204,39 @@ final class MyParkData {
         if (!is_string($filename) || !preg_match('/\A[a-f0-9]{32}\.(?:jpg|png|webp)\z/', $filename)) return;
         $path = self::PROFILE_PHOTO_DIR . '/' . $filename;
         if (is_file($path) && !@unlink($path)) error_log('MyPark could not remove an unused profile photo.');
+    }
+
+    /**
+     * An explicit local link lets an authenticated legacy operator use the
+     * shared workspace without reassigning other accounts or their records.
+     */
+    private static function linkedLocalWorkspace(PDO $db, string $workspace, array &$session): string {
+        $path = dirname(__DIR__) . '/config/workspace-links.local.php';
+        if (($session['user']['role'] ?? null) !== 'superadmin' || !is_file($path)) return $workspace;
+        $config = require $path;
+        $link = $config[$workspace] ?? null;
+        if (!$link) return $workspace;
+
+        $query = $db->prepare("SELECT user_id,login_key,full_name,email,password_hash FROM users
+            WHERE workspace_id=? AND email=? AND role='superadmin' AND blocked=0");
+        $query->execute([$workspace, $link['email']]);
+        $source = $query->fetch();
+        if (!$source || (int)$source['user_id'] !== $session['user']['id']
+            || $source['login_key'] !== (string)($session['mypark_account_key'] ?? '')
+            || !hash_equals($link['source'], hash('sha256', $source['password_hash']))
+            || !account_login_matches_password($session, $source['password_hash'])) return $workspace;
+
+        $query->execute([$link['workspace'], $link['email']]);
+        $target = $query->fetch();
+        if (!$target || !hash_equals($link['target'], hash('sha256', $target['password_hash']))) return $workspace;
+
+        $session['mypark_workspace'] = $link['workspace'];
+        $session['mypark_account_key'] = $target['login_key'];
+        $session['user'] = ['id'=>(int)$target['user_id'], 'name'=>$target['full_name'],
+            'email'=>$target['email'], 'role'=>'superadmin'];
+        $session['demo_login']['password_fingerprint'] = $link['target'];
+        unset($session['csrf']);
+        return $link['workspace'];
     }
 
     private static function sessionWorkspace(array $session): string {
