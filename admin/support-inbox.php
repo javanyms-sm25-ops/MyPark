@@ -31,6 +31,9 @@ head('Support inbox');
 <section class="card support-inbox" aria-labelledby="support-inbox-title">
   <h1 id="support-inbox-title"><?= te('Support inbox') ?></h1>
   <p class="muted"><?= te('Read messages and parking reviews submitted by members.') ?></p>
+  <?php if (!MyParkData::reviewsAvailable()): ?>
+    <p class="muted" role="status"><?= te('Parking reviews are temporarily unavailable.') ?></p>
+  <?php endif; ?>
   <?php ajax_table_begin($view); ?>
   <div class="table-wrap" role="region" aria-labelledby="support-inbox-title" tabindex="0">
     <table class="support-inbox__table">
