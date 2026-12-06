@@ -274,7 +274,8 @@ function ops_mutate(array $actor, array $input, ?array $photoFile = null): strin
         return ops_change_parking_location($actor, $action, $id, $input, $photoFile);
     }
     if ($action === 'oku_decide') {
-        return oku_decide($actor, $input['submission_id'] ?? '', $input['decision'] ?? '', $input['reason'] ?? '');
+        return oku_decide($actor, $input['submission_id'] ?? '', $input['decision'] ?? '', $input['reason'] ?? '',
+            $input['reason_code'] ?? null, $input['reason_details'] ?? '');
     }
     if ($action === 'oku_reviewer_access') {
         $adminId = filter_var($input['admin_id'] ?? null, FILTER_VALIDATE_INT);

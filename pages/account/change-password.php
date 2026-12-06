@@ -25,7 +25,7 @@ head('Change password');
 <section class="card narrow email-code-card" aria-labelledby="change-password-heading">
   <h2 id="change-password-heading"><?= te('Change password') ?></h2>
   <?php if ($error !== ''): ?><p class="registration-summary" role="alert"><?= te($error) ?></p><?php endif; ?>
-  <form method="post" action="pages/account/change-password.php">
+  <form method="post" action="pages/account/change-password.php" data-password-validation="change">
     <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
     <div class="email-code-field">
       <label for="change-current-password"><?= te('Current password') ?></label>
@@ -37,18 +37,24 @@ head('Change password');
       <label for="change-new-password"><?= te('New password') ?></label>
       <div class="password-field__control">
         <input id="change-new-password" name="password" type="password" autocomplete="new-password"
-               minlength="8" aria-describedby="change-password-hint" required>
+               minlength="8" aria-describedby="change-password-requirements change-password-error"
+               data-requirements-error="<?= te(PASSWORD_REQUIREMENTS_ERROR) ?>" required>
       </div>
-      <p class="hint" id="change-password-hint"><?= te('At least 8 characters') ?></p>
+      <?php render_password_requirements('change-password-requirements'); ?>
+      <p class="field-feedback" id="change-password-error" hidden><span data-error-text></span></p>
     </div>
     <div class="email-code-field">
       <label for="change-confirm-password"><?= te('Confirm password') ?></label>
       <div class="password-field__control">
-        <input id="change-confirm-password" name="confirm" type="password" autocomplete="new-password" minlength="8" required>
+        <input id="change-confirm-password" name="confirm" type="password" autocomplete="new-password" minlength="8"
+               aria-describedby="change-confirm-error change-password-match" required>
       </div>
+      <p class="field-feedback" id="change-confirm-error" hidden><span data-error-text></span></p>
+      <p class="password-match" id="change-password-match" role="status"></p>
     </div>
     <button type="submit" class="email-code-submit"><?= te('Change password') ?></button>
   </form>
   <p class="email-code-back"><a href="pages/account/profile.php"><?= te('Back to profile') ?></a></p>
 </section>
+<script src="assets/js/account-form-validation.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/account-form-validation.js') ?>" defer></script>
 <?php foot(showChatbot: false); ?>

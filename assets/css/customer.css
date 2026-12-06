@@ -463,7 +463,7 @@
 /* Driver navigation */
 .site-header.driver-header {
   display: grid;
-  grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
   max-width: min(1296px, calc(100% - 32px));
   min-height: 68px;
   gap: 8px 12px;
@@ -504,7 +504,7 @@
 
 .driver-nav {
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-end;
   min-width: 0;
 }
 
@@ -619,7 +619,7 @@
 
 @media (max-width: 1040px) {
   .site-header.driver-header { grid-template-columns: minmax(0, 1fr) auto; }
-  .driver-nav { grid-area: 2 / 1 / auto / -1; }
+  .driver-nav { grid-area: 2 / 1 / auto / -1; justify-content: center; }
   .driver-header__controls { grid-area: 1 / 2; }
 }
 
@@ -1083,6 +1083,33 @@
 .booking-details-summary dl > div { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: .6rem; }
 .booking-details-summary dt { color: var(--muted-text); }
 .booking-details-summary dd { min-width: 0; margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.booking-details-summary .booking-details-summary-location {
+  grid-template-columns: minmax(0, .55fr) minmax(0, 1.45fr);
+  align-items: baseline;
+}
+.booking-details-summary-photo {
+  width: 100%;
+  height: 6.875rem;
+  margin-bottom: .5rem;
+  object-fit: cover;
+  border-radius: .5rem;
+}
+.booking-details-summary-location small,
+.booking-details-summary-expiry dd small { display: block; color: var(--muted-text); }
+.booking-details-summary .booking-details-summary-expiry {
+  grid-template-columns: minmax(0, 1fr);
+  gap: .12rem;
+  margin: .25rem 0;
+  padding: .45rem 0;
+  border-block: 1px solid var(--glass-rim);
+}
+.booking-details-summary-expiry time {
+  color: var(--text);
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.booking-details-summary [hidden] { display: none; }
 .booking-details-estimate {
   display: flex;
   flex-wrap: wrap;
@@ -1104,6 +1131,27 @@
   margin-top: auto;
   font-size: .95rem;
   font-weight: 700;
+}
+
+[data-theme="dark"] .parking-details-page #bookingPanel {
+  background-color: #111d32;
+  border-color: #253959;
+}
+[data-theme="dark"] .parking-details-page #bookForm {
+  --glass-control: #192945;
+  --glass-rim: #253959;
+  --glass-field-border: #526e94;
+}
+[data-theme="dark"] .booking-details-fields .duration-option input:checked + span {
+  background-color: #7ca9fc;
+  border-color: #7ca9fc;
+}
+[data-theme="dark"] .booking-details-summary .booking-details-submit:not(:disabled) {
+  background-color: #1359ed;
+  color: #fff;
+}
+[data-theme="dark"] .booking-details-summary .booking-details-submit:not(:disabled):hover {
+  background-color: #144fd0;
 }
 
 @media (min-width: 781px) {

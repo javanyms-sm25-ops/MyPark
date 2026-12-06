@@ -3,14 +3,7 @@ const MYPARK_AUTH_PAGE = true;
 require dirname(__DIR__) . '/includes/bootstrap.php';
 require dirname(__DIR__) . '/includes/registration-verification.php';
 require dirname(__DIR__) . '/includes/registration-smtp.php';
-
-const REGISTRATION_PASSWORD_RULES = [
-    'At least 8 characters' => '^.{8,}',
-    'Password must contain 1 number' => '\p{Nd}',
-    'Password must contain 1 special character' => '[\p{P}\p{S}]',
-    'Password must contain 1 upper case and 1 lower case letter' => '^(?=.*\p{Lu})(?=.*\p{Ll})',
-];
-const REGISTRATION_PASSWORD_REQUIREMENTS_ERROR = 'Meet all four password requirements.';
+require_once dirname(__DIR__) . '/includes/password-requirements.php';
 
 header('Cache-Control: private, no-store');
 header('Referrer-Policy: no-referrer');
@@ -81,16 +74,8 @@ if ($confirmScreen || ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'con
     if ($name === '') $errors['name'] = 'Please enter your name.';
     elseif (preg_match_all('/./us', $name) < 2) $errors['name'] = 'Name must be at least 2 characters.';
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Enter an email address like name@example.com.';
-    if (strlen($password) > 72) {
-        $errors['password'] = 'Password must be no more than 72 bytes (some characters use more than one byte).';
-    } else {
-        foreach (REGISTRATION_PASSWORD_RULES as $pattern) {
-            if (preg_match('~' . $pattern . '~us', $password) !== 1) {
-                $errors['password'] = REGISTRATION_PASSWORD_REQUIREMENTS_ERROR;
-                break;
-            }
-        }
-    }
+    $passwordError = new_password_requirements_error($password);
+    if ($passwordError !== '') $errors['password'] = $passwordError;
     if (($_POST['confirm'] ?? '') === '') $errors['confirm'] = 'Please confirm your password.';
     elseif ($password !== ($_POST['confirm'] ?? '')) $errors['confirm'] = 'Passwords do not match.';
 
@@ -184,7 +169,7 @@ head($confirmation !== null || $verifyScreen ? 'Verify your email' : 'Register')
     </p>
   </section>
 <?php else: ?>
-<form method="post" action="pages/register.php" class="card narrow registration-form" id="registration-form" novalidate>
+<form method="post" action="pages/register.php" class="card narrow registration-form" id="registration-form" data-password-validation="register" novalidate>
   <h2><?= te('Create member account') ?></h2>
   <?php if ($formError !== ''): ?><p class="registration-summary" role="alert"><?= te($formError) ?></p><?php endif; ?>
   <input type="hidden" name="csrf" value="<?= csrf() ?>">
@@ -202,16 +187,9 @@ head($confirmation !== null || $verifyScreen ? 'Verify your email' : 'Register')
     <label for="register-password"><?= te('Create password') ?></label>
     <div class="password-field__control">
       <input id="register-password" type="password" name="password" minlength="8" placeholder="<?= te('Enter password') ?>" autocomplete="new-password" aria-describedby="register-password-requirements register-password-error" aria-invalid="<?= isset($errors['password']) ? 'true' : 'false' ?>"
-             data-requirements-error="<?= te(REGISTRATION_PASSWORD_REQUIREMENTS_ERROR) ?>" required>
+             data-requirements-error="<?= te(PASSWORD_REQUIREMENTS_ERROR) ?>" required>
     </div>
-    <ul class="password-requirements" id="register-password-requirements">
-      <?php foreach (REGISTRATION_PASSWORD_RULES as $label => $pattern): ?>
-        <li data-password-rule="<?= e($pattern) ?>">
-          <span class="password-rule-icon" aria-hidden="true"></span>
-          <span role="status"><?= te($label) ?><span class="validation-sr-only" data-rule-status></span></span>
-        </li>
-      <?php endforeach; ?>
-    </ul>
+    <?php render_password_requirements('register-password-requirements'); ?>
     <p class="field-feedback" id="register-password-error" <?= !isset($errors['password']) ? 'hidden' : '' ?>><span data-error-text><?= te($errors['password'] ?? '') ?></span></p>
   </div>
   <div class="password-field">
@@ -226,5 +204,5 @@ head($confirmation !== null || $verifyScreen ? 'Verify your email' : 'Register')
 </form>
 
 <?php endif; ?>
-<script src="assets/js/register-validation.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/register-validation.js') ?>" defer></script>
+<script src="assets/js/account-form-validation.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/account-form-validation.js') ?>" defer></script>
 <?php foot(showChatbot: false); ?>

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/parking-space-view.php';
+require_once __DIR__ . '/parking-location-photo.php';
 $selectedLot = array_column($lots, null, 'id')[$draft['lot_id']] ?? null;
 $numberedLot = $selectedLot !== null && parking_spaces_layout($selectedLot) !== null;
 $draftHours = parking_duration_hours($draft['hours']);
@@ -33,6 +34,15 @@ $summaryPlate = $selectedVehicle['plate'] ?? $draft['plate'];
 $summaryLotId = $selectedLot['id'] ?? 0;
 $summaryHourly = parking_hourly_cents($selectedBayType, $summaryLotId);
 $summaryDaily = parking_daily_cents($selectedBayType, $summaryLotId);
+$summaryPhoto = $selectedLot === null ? null : parking_location_map_photo_url($selectedLot);
+$summaryEnd = $selectedLot === null || $draftHours === false || ($scheduling && $period === null)
+    ? null : ($period['end'] ?? $quoteStart + (int)($draftHours * 3600));
+$summaryDuration = $draftHours === false ? '—' : parking_duration_label($draftHours);
+$expiresToday = $summaryEnd !== null && date('Y-m-d', $summaryEnd) === date('Y-m-d', $quoteStart);
+$expiresLabel = $summaryEnd === null ? '' : t(
+    $expiresToday ? 'Expires today, {time}' : 'Expires {time}',
+    ['time' => date($expiresToday ? 'H:i' : 'd/m/Y H:i', $summaryEnd)]
+);
 $draftQuote = $draftHours === false || ($scheduling && $period === null)
     ? null : parking_quote($draftHours, $selectedBayType, $period['start'] ?? $quoteStart, $quoteHolidays, $selectedLot['id'] ?? 0);
 $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
@@ -88,6 +98,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       ?>
         <option value="<?= e($lot['id']) ?>" data-bay-status="<?= e(json_encode($statuses, JSON_THROW_ON_ERROR)) ?>"
           data-zone="<?= e($zone) ?>" data-zone-label="<?= te(PARKING_BAY_TYPES[$zone]) ?>" data-open-types="<?= e(implode(' ', $openTypes)) ?>"
+          data-photo="<?= e(parking_location_map_photo_url($lot) ?? '') ?>"
           <?= parking_spaces_layout($lot) !== null ? 'data-numbered-bays' : '' ?>
           data-hourly-cents="<?= parking_hourly_cents($zone, $lot['id']) ?>" data-daily-cents="<?= parking_daily_cents($zone, $lot['id']) ?>"
           <?= $selected ? 'selected' : '' ?>><?= e($lot['name']) ?></option>
@@ -195,10 +206,24 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     </div>
     <section class="booking-details-summary" aria-labelledby="booking-summary-heading">
     <h2 id="booking-summary-heading"><?= te('Parking summary') ?></h2>
+    <img class="booking-details-summary-photo" id="bookingSummaryPhoto" alt="" width="160" height="110"<?= $summaryPhoto ? ' src="' . e($summaryPhoto) . '"' : ' hidden' ?>>
     <dl>
-      <div><dt><?= te('Location') ?></dt><dd id="bookingSummaryLocation"><?= e($selectedLot['name'] ?? '—') ?></dd></div>
+      <div class="booking-details-summary-location">
+        <dt><?= te('Location') ?></dt>
+        <dd>
+          <span id="bookingSummaryLocation"><?= e($selectedLot['name'] ?? '—') ?></span>
+          <small id="bookingSummaryZone"<?= $selectedLot === null ? ' hidden' : '' ?>><?= te(PARKING_BAY_TYPES[$selectedBayType]) ?></small>
+        </dd>
+      </div>
+      <div class="booking-details-summary-expiry" id="bookingSummaryExpiry"<?= $summaryEnd === null ? ' hidden' : '' ?>>
+        <dt><?= te('Estimated end') ?> <small>(MYT)</small></dt>
+        <dd>
+          <time id="bookingSummaryEnd"<?= $summaryEnd === null ? '' : ' datetime="' . e(date(DATE_ATOM, $summaryEnd)) . '"' ?>><?= e($expiresLabel) ?></time>
+          <small id="bookingSummaryParkingFor"><?= te('Parking for {duration}', ['duration' => $summaryDuration]) ?></small>
+        </dd>
+      </div>
       <div><dt><?= te('Vehicle') ?></dt><dd id="bookingSummaryVehicle"><?= e($summaryPlate !== '' ? $summaryPlate : '—') ?></dd></div>
-      <div><dt><?= te('Duration') ?></dt><dd id="bookingSummaryDuration"><?= $draftHours === false ? '—' : e(parking_duration_label($draftHours)) ?></dd></div>
+      <div><dt><?= te('Duration') ?></dt><dd id="bookingSummaryDuration"><?= e($summaryDuration) ?></dd></div>
       <div><dt><?= te('Hourly rate') ?></dt><dd id="bookingSummaryHourly"><?= $selectedLot ? 'RM ' . e(number_format($summaryHourly / 100, 2)) : '—' ?></dd></div>
       <div><dt><?= te('Daily maximum') ?></dt><dd id="bookingSummaryDaily"><?= $selectedLot ? 'RM ' . e(number_format($summaryDaily / 100, 2)) : '—' ?></dd></div>
     </dl>

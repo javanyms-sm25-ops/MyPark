@@ -145,7 +145,7 @@
   @media (width > 1120px) {
     .site-header.management-header {
       display: grid;
-      grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+      grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
       gap: 10px;
     }
 
@@ -160,23 +160,35 @@
     .management-nav {
       max-width: 100%;
       flex-wrap: wrap;
-      justify-content: center;
-      justify-self: center;
+      gap: 3px;
+      justify-content: flex-end;
+      justify-self: end;
       margin-inline-end: 0;
+      padding-inline-start: 10px;
     }
     .management-nav-controls {
       grid-column: 2;
       display: flex;
       align-items: center;
       justify-self: end;
-      margin-inline-end: calc(2 * (44px + var(--management-control-gap)));
     }
-    .management-header-actions { grid-area: 1 / 3; justify-self: end; }
+    .management-header-actions { grid-area: 1 / 4; justify-self: end; }
 
     /* The header caps its width on large displays, so keep the links compact there too. */
     .management-header .site-nav .management-nav__link,
-    .management-header .management-nav__trigger { padding-inline: 9px; font-size: .825rem; }
-    .management-header .management-nav__trigger { gap: 7px; }
+    .management-header .management-nav__trigger { padding-inline: 7px; font-size: .75rem; }
+    .management-header .management-nav__trigger { gap: 6px; }
+  }
+}
+
+@media (1120px < width <= 1320px) {
+  .management-header .site-nav .management-nav__link,
+  .management-header .management-nav__trigger { padding-inline: 4px; }
+  .management-header .nav-preferences { gap: 5px; }
+  .management-header .language-switcher__trigger { gap: 4px; }
+  .management-header :is(.language-switcher__trigger, .theme-toggle) {
+    padding-inline: 7px;
+    font-size: .75rem;
   }
 }
 

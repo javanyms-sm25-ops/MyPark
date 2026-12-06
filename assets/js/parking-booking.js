@@ -101,6 +101,11 @@
   const customDuration = document.getElementById('customDuration');
   const fee = document.getElementById('fee');
   const summaryLocation = document.getElementById('bookingSummaryLocation');
+  const summaryPhoto = document.getElementById('bookingSummaryPhoto');
+  const summaryZone = document.getElementById('bookingSummaryZone');
+  const summaryExpiry = document.getElementById('bookingSummaryExpiry');
+  const summaryEnd = document.getElementById('bookingSummaryEnd');
+  const summaryParkingFor = document.getElementById('bookingSummaryParkingFor');
   const summaryVehicle = document.getElementById('bookingSummaryVehicle');
   const summaryDuration = document.getElementById('bookingSummaryDuration');
   const summaryHourly = document.getElementById('bookingSummaryHourly');
@@ -109,9 +114,14 @@
   const quoteStart = Number(form.dataset.quoteStart);
   const scheduleLimit = Number(form.dataset.scheduleLimit);
   const pageOpened = performance.now();
-  const timeFormat = new Intl.DateTimeFormat(document.documentElement.lang || 'en', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur',
+  const currentTime = () => quoteStart + (performance.now() - pageOpened) / 1000;
+  const locale = document.documentElement.lang || 'en';
+  const timeZone = 'Asia/Kuala_Lumpur';
+  const timeFormat = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium', timeStyle: 'short', timeZone,
   });
+  const shortTime = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone });
+  const malaysiaDate = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone });
   const holidayDays = JSON.parse(form.dataset.holidayDays || '[]');
   const summaryError = document.getElementById('bookingError');
   const manage = document.getElementById('manageBookingVehicles');
@@ -158,6 +168,29 @@
     if (valid) endLabel.textContent = translate('Parking ends {time} MYT', { time: timeFormat.format((start + hours.valueAsNumber * 3600) * 1000) });
   }
 
+  function updateSummaryExpiry() {
+    const now = currentTime();
+    const scheduled = scheduleChoice.checked;
+    const start = scheduled ? parkingStart() : now;
+    const validStart = Number.isFinite(start) && (!scheduled || (hasLayout && start > now && start <= scheduleLimit));
+    summaryExpiry.hidden = !location.value || !validHours() || !validStart;
+    if (summaryExpiry.hidden) return;
+
+    const end = (start + hours.valueAsNumber * 3600) * 1000;
+    const today = malaysiaDate.format(end) === malaysiaDate.format(now * 1000);
+    const label = translate(today ? 'Expires today, {time}' : 'Expires {time}', {
+      time: (today ? shortTime : timeFormat).format(end),
+    });
+    if (summaryEnd.textContent !== label) summaryEnd.textContent = label;
+    summaryEnd.dateTime = new Date(end).toISOString();
+    summaryParkingFor.textContent = translate('Parking for {duration}', { duration: summaryDuration.textContent });
+  }
+
+  summaryPhoto.addEventListener('error', () => { summaryPhoto.hidden = true; });
+  if (summaryPhoto.hasAttribute('src') && summaryPhoto.complete && !summaryPhoto.naturalWidth) summaryPhoto.hidden = true;
+  window.setInterval(updateSummaryExpiry, 15000);
+  window.addEventListener('pageshow', updateSummaryExpiry);
+
   function updateParkingContext() {
     const selected = location.selectedOptions[0]?.dataset;
     const useOku = okuChoice?.checked === true;
@@ -175,6 +208,14 @@
     const duration = hours.valueAsNumber;
     const validDuration = validHours();
     summaryLocation.textContent = location.value ? location.selectedOptions[0].textContent.trim() : '—';
+    const photo = selected?.photo || '';
+    if (photo !== (summaryPhoto.getAttribute('src') || '')) {
+      if (photo) summaryPhoto.setAttribute('src', photo);
+      else summaryPhoto.removeAttribute('src');
+      summaryPhoto.hidden = !photo;
+    }
+    summaryZone.textContent = zoneLabel;
+    summaryZone.hidden = !zoneLabel;
     summaryDuration.textContent = validDuration ? translate(duration === 0.5 ? '30 minutes' : duration === 1 ? '{count} hour' : '{count} hours', { count: duration }) : '—';
     summaryHourly.textContent = location.value ? money(hourlyCents) : '—';
     summaryDaily.textContent = location.value ? money(dailyCents) : '—';
@@ -198,6 +239,7 @@
     }
     if (fee.textContent.trim() !== estimate) fee.textContent = estimate;
     updateTimeFields();
+    updateSummaryExpiry();
 
     const context = {
       lot_id: location.value, hours: validHours() ? hours.value : '',
@@ -308,7 +350,7 @@
       ? translate('Enter a plate of up to 20 characters using letters, numbers, spaces or hyphens.') : '';
     const hoursMessage = validHours() ? '' : document.getElementById('durationHint').textContent;
     const start = parkingStart();
-    const now = quoteStart + (performance.now() - pageOpened) / 1000;
+    const now = currentTime();
     const startMessage = scheduleChoice.checked && (!Number.isFinite(start) || start <= now || start > scheduleLimit)
       ? translate('Choose a future date and time within the next 30 days.') : '';
     setError('location', location, locationMessage);

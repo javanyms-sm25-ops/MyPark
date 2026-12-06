@@ -1,4 +1,4 @@
-/* Register validation: gentle first entry, inline errors after submission. */
+/* Account form validation: live password checks and inline errors on submit. */
 (function () {
   'use strict';
   const translate = window.MyParkLocale?.text ?? (message => message);
@@ -38,17 +38,20 @@
     guardSubmit(resendForm, button);
   }
 
-  const form = document.getElementById('registration-form');
+  const form = document.querySelector('[data-password-validation]');
   if (!form) return;
-  const fields = Object.fromEntries(['name', 'email', 'password', 'confirm'].map(key => [key, form.elements.namedItem(key)]));
-  const match = document.getElementById('register-password-match');
+  const prefix = form.dataset.passwordValidation;
+  const registration = prefix === 'register';
+  const keys = registration ? ['name', 'email', 'password', 'confirm'] : ['password', 'confirm'];
+  const fields = Object.fromEntries(keys.map(key => [key, form.elements.namedItem(key)]));
+  const match = document.getElementById(prefix + '-password-match');
   const passwordRules = Array.from(form.querySelectorAll('[data-password-rule]'), row => ({
     row,
     pattern: new RegExp(row.dataset.passwordRule, 'us'),
     status: row.querySelector('[data-rule-status]'),
   }));
   const reported = new Set(Object.keys(fields).filter(key => fields[key].getAttribute('aria-invalid') === 'true'));
-  const takenEmail = fields.email.dataset.emailTaken === 'true' ? fields.email.value.trim().toLowerCase() : null;
+  const takenEmail = fields.email?.dataset.emailTaken === 'true' ? fields.email.value.trim().toLowerCase() : null;
 
   function validate(key) {
     const value = fields[key].value;
@@ -73,7 +76,7 @@
 
   function showError(key) {
     const message = validate(key);
-    const feedback = document.getElementById('register-' + key + '-error');
+    const feedback = document.getElementById(prefix + '-' + key + '-error');
     fields[key].setAttribute('aria-invalid', message ? 'true' : 'false');
     feedback.querySelector('[data-error-text]').textContent = message;
     feedback.hidden = !message;
@@ -112,6 +115,6 @@
       fields[invalidFields[0]].focus();
     }
   });
-  guardSubmit(form, form.querySelector('button[type="submit"]'));
+  if (registration) guardSubmit(form, form.querySelector('button[type="submit"]'));
   updateHints();
 }());

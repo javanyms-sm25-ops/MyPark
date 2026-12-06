@@ -1,12 +1,10 @@
 <?php
 
-function validate_new_account_password(string $password, string $confirmation): void {
-    if (preg_match_all('/./us', $password) < 8) {
-        throw new RuntimeException('Password must be at least 8 characters.', 422);
-    }
-    if (strlen($password) > 72) {
-        throw new RuntimeException('Password must be no more than 72 bytes (some characters use more than one byte).', 422);
-    }
+require_once __DIR__ . '/password-requirements.php';
+
+function validate_new_account_password(string $password, string $confirmation, bool $requireComplexity = false): void {
+    $requirementsError = new_password_requirements_error($password, $requireComplexity);
+    if ($requirementsError !== '') throw new RuntimeException($requirementsError, 422);
     if ($password !== $confirmation) {
         throw new RuntimeException('Passwords do not match.', 422);
     }
@@ -28,7 +26,7 @@ function change_account_password(string $current, string $password, string $conf
         throw new RuntimeException('The current password is incorrect.', 422);
     }
     unset($_SESSION['password_change_attempts'][$account['id']]);
-    validate_new_account_password($password, $confirmation);
+    validate_new_account_password($password, $confirmation, requireComplexity: true);
 
     $hash = password_hash($password, PASSWORD_DEFAULT);
     MyParkData::$records['users'][$key]['password'] = $hash;

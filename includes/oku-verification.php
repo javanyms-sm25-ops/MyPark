@@ -7,7 +7,13 @@ const OKU_STATUS_LABELS = [
     'rejected' => 'Rejected',
 ];
 const OKU_PROOF_TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-const OKU_MAX_PROOF_BYTES = 2000000;
+const OKU_MAX_PROOF_BYTES = 2 * 1024 * 1024;
+const OKU_REJECTION_REASONS = [
+    'blurry' => 'Photo is too blurry to read',
+    'incomplete' => 'Proof is incomplete',
+    'mismatch' => 'Proof does not match the application',
+    'other' => 'Other reason',
+];
 const OKU_APPROVAL_REQUIRED = 'Approved OKU parking verification is required. Open the OKU verification page to check your status or submit proof.';
 
 function oku_current_submission(int $memberId): ?array {
@@ -137,7 +143,8 @@ function oku_pending_review(array $reviewer, string $id): array {
     return $row;
 }
 
-function oku_decide(array $reviewer, string $id, string $decision, string $reason): string {
+function oku_decide(array $reviewer, string $id, string $decision, string $reason,
+    ?string $reasonCode = null, string $reasonDetails = ''): string {
     // The database workspace is locked until the decision is committed.
     $row = oku_pending_review($reviewer, $id);
     if (!in_array($decision, ['approved', 'rejected'], true)) {
@@ -145,6 +152,14 @@ function oku_decide(array $reviewer, string $id, string $decision, string $reaso
     }
     $reason = $decision === 'rejected' ? trim($reason) : '';
     if ($decision === 'rejected') {
+        if ($reasonCode !== null) {
+            if (!isset(OKU_REJECTION_REASONS[$reasonCode])) {
+                throw new RuntimeException('Choose a rejection reason.', 422);
+            }
+            $details = trim($reasonDetails);
+            $reason = $reasonCode === 'other' ? $details : t(OKU_REJECTION_REASONS[$reasonCode])
+                . ($details === '' ? '' : "\n" . $details);
+        }
         $length = preg_match_all('/./us', $reason);
         if (!$length || $length > 500) {
             throw new RuntimeException('Enter a rejection reason of 1 to 500 characters.', 422);

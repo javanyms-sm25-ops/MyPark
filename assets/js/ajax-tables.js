@@ -79,7 +79,7 @@
     document.querySelectorAll(navigationFilter).forEach(scope => setNavigationLoading(scope, false));
   });
 
-  // Keep the picker below its field by scrolling the page when space is tight.
+  // Prefer opening below the field without scrolling past the end of the page.
   if (CSS.supports('appearance', 'base-select') && CSS.supports('selector(::picker(select))')) {
     let pickerStart;
 
@@ -105,13 +105,10 @@
         const viewport = window.visualViewport;
         const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
         const overflow = Math.ceil(select.getBoundingClientRect().bottom + pickerHeight + 8 - visibleBottom);
-        const top = Math.max(start, window.scrollY + overflow);
         const page = document.scrollingElement;
-        if (!Number.isFinite(top) || !page) return;
-
-        if (top > page.scrollHeight - page.clientHeight) {
-          select.setAttribute('data-table-picker-scroll', '');
-        }
+        if (!Number.isFinite(overflow) || !page) return;
+        const maxScroll = Math.max(0, page.scrollHeight - page.clientHeight);
+        const top = Math.min(maxScroll, Math.max(start, window.scrollY + overflow));
         if (top !== window.scrollY) window.scrollTo({ top, behavior: 'instant' });
       });
     });
