@@ -262,3 +262,8 @@
   .parking-monitor-site-available { grid-column: 1 / -1; font-size: .85rem; }
   .parking-monitor-reason { grid-column: 1 / -1; }
 }
+
+.parking-monitor-live { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
+.parking-monitor-live p { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin: 0; }
+.parking-monitor-live time, .parking-monitor-freshness { color: var(--muted-text); font-size: .88rem; }
+.parking-monitor-freshness { margin: .35rem 0 .9rem; }

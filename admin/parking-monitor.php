@@ -165,6 +165,9 @@ head($title);
           : ($staff ? 'Check bays and active sessions during your assigned shift.'
           : 'Monitor active parking and manage bay availability at your assigned locations.')) ?></p>
     </div>
+    <?php if ($staff && $site !== null): ?>
+      <a class="btn" href="<?= e('staff/dashboard.php?' . http_build_query(['page'=>'vehicles','lot_id'=>$lotId])) ?>"><?= te('Check a vehicle') ?></a>
+    <?php endif; ?>
     <a class="btn ghost" href="<?= e($backLink) ?>"><?= te($staff ? 'My attendance' : 'Parking locations') ?></a>
   </header>
 
@@ -201,6 +204,11 @@ head($title);
       </form>
 
       <section aria-labelledby="monitor-site-title">
+        <div class="parking-monitor-live">
+          <p><strong><?= te('Current availability') ?></strong> <time data-monitor-checked datetime="<?= e($payload['checkedAt']) ?>"><?= e(date('H:i:s', strtotime($payload['checkedAt']))) ?> MYT</time></p>
+          <button type="button" class="btn ghost" data-monitor-refresh hidden><?= te('Refresh status') ?></button>
+        </div>
+        <p class="parking-monitor-freshness" data-monitor-freshness role="status"><?= te('Based on MyPark bookings and checkout holds. Auto-refreshes every 20 seconds.') ?></p>
         <div class="parking-monitor-section-head">
           <div><h2 id="monitor-site-title"><?= e($site['name']) ?></h2>
           <?php if ($site['city'] !== ''): ?><p><?= e($site['city']) ?></p><?php endif; ?></div>
@@ -218,8 +226,9 @@ head($title);
         </dl>
       </section>
 
-      <details class="card parking-monitor-panel" aria-labelledby="monitor-upcoming-title">
+      <details class="card parking-monitor-panel" aria-labelledby="monitor-upcoming-title"<?= ($payload['operations']['upcomingNextHour'] ?? 0) > 0 ? ' open' : '' ?>>
         <summary id="monitor-upcoming-title"><?= te('Upcoming reservations') ?> <strong class="parking-monitor-session-count" data-monitor-upcoming-count><?= e($upcomingCount) ?></strong></summary>
+        <p><?= te('Starting within the next hour') ?> · <strong data-monitor-upcoming-hour><?= e($payload['operations']['upcomingNextHour'] ?? 0) ?></strong></p>
         <p data-monitor-upcoming-empty <?= $upcoming ? 'hidden' : '' ?>><?= te('No upcoming reservations at this location.') ?></p>
         <p data-monitor-upcoming-limit <?= $upcomingCount <= PARKING_MONITOR_SESSIONS_LIMIT ? 'hidden' : '' ?>><?= te('Showing the next 50 reservations.') ?></p>
         <div class="parking-monitor-table" role="region" aria-labelledby="monitor-upcoming-title" tabindex="0" data-monitor-upcoming-table <?= !$upcoming ? 'hidden' : '' ?>>
@@ -279,6 +288,7 @@ head($title);
               <div data-inspect-session hidden><dt><?= te('Session reference') ?></dt><dd data-inspect-reference></dd></div>
               <div data-inspect-upcoming hidden><dt><?= te('Next reservation') ?></dt><dd data-inspect-next-reservation></dd></div>
             </dl>
+            <?php if ($staff): ?><a class="btn ghost" href="staff/dashboard.php?page=vehicles" data-inspect-lookup hidden><?= te('Check this vehicle') ?></a><?php endif; ?>
             <?php if ($canManageBays): ?><a href="<?= e(mypark_page_anchor('manage-bay')) ?>" data-monitor-maintenance-link><?= te('Manage bay availability') ?></a><?php endif; ?>
           </div>
         </section>

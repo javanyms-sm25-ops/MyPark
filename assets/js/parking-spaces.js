@@ -68,8 +68,8 @@
     let layoutKey = JSON.stringify(layout);
     let selectedId = select?.value || '';
     const compact = window.matchMedia('(max-width: 640px)').matches;
-    const defaultMode = current => compact && !(form && current?.background) ? 'list' : 'isometric';
-    let mode = defaultMode(layout);
+    const defaultMode = () => compact ? 'list' : 'isometric';
+    let mode = defaultMode();
     let modeChosen = false;
     let zoom = 1;
     let page = 0;
@@ -183,7 +183,7 @@
       dot.dataset.spaceColor = bay.status;
       dot.setAttribute('aria-hidden', 'true');
       indicator.append(dot, stateLabel(bay));
-      heading.append(element('strong', '', text('Bay {bay}', { bay: bay.id })), indicator);
+      heading.append(element('strong', '', text(monitor ? 'Bay {bay}' : 'Selected bay {bay}', { bay: bay.id })), indicator);
       const context = [text('Row {row}', { row: bay.row }), initial.types[bay.type], initial.rates[bay.type]].filter(Boolean);
       detail.replaceChildren(heading, element('p', 'parking-space-detail-context', context.join(' · ')));
       detail.hidden = false;
@@ -261,8 +261,8 @@
       const ys = points.map(([, y]) => y);
       const spanX = Math.max(...xs) - Math.min(...xs);
       const spanY = Math.max(...ys) - Math.min(...ys);
-      const readableSize = Math.max(15, 9500 / viewport.clientWidth);
-      const fontSize = Math.min(readableSize, spanX / Math.max(3.2, bay.id.length * .69), spanY * .32);
+      const readableSize = Math.max(18, 11200 / viewport.clientWidth);
+      const fontSize = Math.min(readableSize, spanX / Math.max(3.2, bay.id.length * .69), spanY * .37);
       const shape = svgElement('polygon', { points: points.map(point => point.join(',')).join(' ') });
       const label = svgElement('text', { x: centreX, y: centreY, class: 'parking-space-photo-id', 'font-size': fontSize }, bay.id);
       const mark = svgElement('text', {
@@ -456,7 +456,7 @@
         knownLayout = true;
         layoutKey = nextKey;
         layout = nextLayout;
-        if (!modeChosen) mode = defaultMode(layout);
+        if (!modeChosen) mode = defaultMode();
         showNotice();
         if (rerender) {
           if (!monitor && (selectedId || wasUnknown)) showError(checkSelection());
@@ -618,6 +618,7 @@
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) loadAvailability();
     });
+    window.addEventListener('online', loadAvailability);
     window.setInterval(() => {
       if (!document.hidden) loadAvailability();
     }, 20000);

@@ -38,13 +38,32 @@
     const hold = reviewDialog.querySelector('[data-parking-hold-seconds]');
     if (hold) {
       const endsAt = Date.now() + Number(hold.dataset.parkingHoldSeconds) * 1000;
+      const clock = hold.querySelector('[data-parking-hold-clock]');
+      const status = hold.querySelector('[data-parking-hold-status]');
       const updateHold = () => {
-        if (Date.now() < endsAt) return;
-        hold.textContent = translate('Your bay hold ended. Review your parking details to hold an available bay again.');
-        reviewForm?.querySelector('button').setAttribute('disabled', '');
-        topupForm?.querySelector('button').setAttribute('disabled', '');
+        const seconds = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+        clock.hidden = seconds === 0;
+        if (seconds > 0) {
+          const remaining = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+          clock.textContent = translate('{time} remaining', { time: remaining });
+          return;
+        }
+        window.clearInterval(tick);
+        status.textContent = translate('Your bay hold ended. Review your parking details to hold an available bay again.');
+        for (const payment of [reviewForm, topupForm]) {
+          if (payment) payment.querySelector('button:not([type="button"])').disabled = true;
+        }
       };
-      setTimeout(updateHold, Math.max(0, endsAt - Date.now()));
+      const tick = window.setInterval(updateHold, 1000);
+      for (const payment of [reviewForm, topupForm]) {
+        payment?.addEventListener('submit', event => {
+          if (Date.now() >= endsAt) {
+            event.preventDefault();
+            updateHold();
+          }
+        }, { capture: true });
+      }
+      updateHold();
       window.addEventListener('pageshow', updateHold);
       document.addEventListener('visibilitychange', updateHold);
     }

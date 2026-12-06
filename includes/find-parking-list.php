@@ -23,7 +23,6 @@ $parkingIcon = static function (string $name) use ($parkingIcons): void { ?>
     $hasPosition = $mapPosition !== null;
     $photo = parking_location_map_photo_url($lot);
     $generatedPhoto = parking_location_photo_is_generated($photo);
-    $hasVisualLayout = isset($lot['parking_layout']['background']);
     $address = implode(' · ', array_unique(array_filter([$lot['address'] ?? '', $lot['city'] ?? '', $lot['state'] ?? ''])));
     $area = $lot['state'] ?? '';
     if ($area === '') $area = ($lot['city'] ?? '') ?: ($lot['address'] ?? '');
@@ -115,7 +114,11 @@ $parkingIcon = static function (string $name) use ($parkingIcons): void { ?>
       <div class="find-parking-actions">
         <?php if ($canBook): ?>
           <a class="btn" href="<?= e('pages/parking/parking-details.php?' . http_build_query(['lot_id' => $lot['id']] + ($okuOnly ? ['bay_type' => 'oku'] : []))) ?>"
-             data-select-parking><?php $parkingIcon('pin'); ?><span><?= te($hasVisualLayout ? 'Choose a bay' : 'Select location') ?></span></a>
+             data-select-parking><?php $parkingIcon('pin'); ?><span><?= te('Park now') ?></span></a>
+          <?php if (parking_spaces_layout($lot) !== null): ?>
+            <a class="btn btn-secondary" data-reserve-parking
+               href="<?= e('pages/parking/parking-details.php?' . http_build_query(['lot_id' => $lot['id'], 'start_mode' => 'scheduled'] + ($okuOnly ? ['bay_type' => 'oku'] : []))) ?>"><?= te('Reserve for later') ?></a>
+          <?php endif; ?>
         <?php endif; ?>
         <?php if ($hasPosition): ?>
           <button class="btn btn-secondary" type="button" data-show-on-map aria-pressed="false"

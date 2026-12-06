@@ -17,6 +17,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['pin'] ?? '') === '1') {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
     switch ($_POST['action'] ?? '') {
+        case 'claim_birthday':
+            try {
+                claim_birthday_reward($wallet, MyParkData::$records['users'][$_SESSION['mypark_account_key']], MyParkData::$records['bookings'], time());
+                flash(['message' => 'Birthday reward claimed. RM5 was added to your parking credit.', 'type' => 'success']);
+                header('Location: ' . mypark_page_url('pages/payments/wallet.php#claimed-rewards'), true, 303);
+                exit;
+            } catch (RuntimeException $error) {
+                http_response_code($error->getCode() ?: 422);
+                $rewardError = $error->getMessage();
+            }
+            break;
         case 'redeem_reward':
             try {
                 redeem_wallet_reward($_POST['points_redeemed'] ?? '',$_POST['pool'] ?? 'legacy');
@@ -41,6 +52,7 @@ $transactions = array_reverse($wallet['transactions']);
 $reward = wallet_reward_status($wallet,true);
 $rewardProgress = min($reward['available'], WALLET_REWARD_POINTS);
 $userId = me()['id'];
+$birthday = birthday_reward_status(MyParkData::$records['users'][$_SESSION['mypark_account_key']], $wallet, MyParkData::$records['bookings'], time());
 $bookings = array_column(MyParkData::$records['bookings'], null, 'id');
 $invalidAmount = $_SESSION['wallet_topup_invalid_amount'][$userId] ?? null;
 if (ajax_table_fragment() === null) unset($_SESSION['wallet_topup_invalid_amount'][$userId]);

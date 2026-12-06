@@ -453,3 +453,14 @@
 .staff-section-heading { align-items: baseline; }
 .staff-topbar__title { line-height: 1.3; }
 .staff-portal .staff-table-wrap { overscroll-behavior-inline: contain; }
+
+.staff-plate-scan { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; margin-top: .5rem; }
+.staff-plate-scan small:empty { display: none; }
+.staff-plate-camera { width: min(38rem, calc(100vw - 2rem)); }
+.staff-plate-camera-view { position: relative; overflow: hidden; border-radius: .7rem; background: #172333; }
+.staff-plate-camera-view video { display: block; width: 100%; height: auto; }
+.staff-plate-camera-guide {
+  position: absolute; inset: 31% 8%; pointer-events: none; border: 2px solid #fff;
+  border-radius: .5rem; box-shadow: 0 0 0 40rem rgb(0 0 0 / 40%);
+}
+.staff-plate-camera > .staff-help { margin: .75rem 0; }

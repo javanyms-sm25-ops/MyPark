@@ -27,6 +27,14 @@
   const lastRows = new Map();
   let layout = null;
   let hasLiveData = false;
+  let liveUnavailable = false;
+  const refresh = monitor.querySelector('[data-monitor-refresh]');
+  const freshness = monitor.querySelector('[data-monitor-freshness]');
+  const freshLabel = freshness?.textContent;
+  if (refresh) {
+    refresh.hidden = false;
+    refresh.addEventListener('click', () => monitor.querySelector('[data-space-refresh]')?.click());
+  }
   const maintenance = monitor.querySelector('[data-monitor-maintenance]');
   const choice = maintenance?.elements.space_id;
   const condition = maintenance?.elements.state;
@@ -39,9 +47,9 @@
     if (adjustTargetStatus && bay) condition.value = bay.status === 'unavailable' ? 'available' : 'unavailable';
     const busy = bay && (bay.status === 'occupied' || bay.status === 'held' || blockedBays.has(bay.id));
     const stale = hasLiveData && Number(maintenance.elements.revision.value) !== layout?.revision;
-    maintenanceHint.textContent = text(stale ? layoutChanged : unavailableHint);
-    maintenanceHint.hidden = !busy && !stale;
-    maintenanceButton.disabled = busy || stale;
+    maintenanceHint.textContent = text(liveUnavailable ? 'Refresh availability before changing a bay.' : stale ? layoutChanged : unavailableHint);
+    maintenanceHint.hidden = !busy && !stale && !liveUnavailable;
+    maintenanceButton.disabled = busy || stale || liveUnavailable;
   }
 
   choice?.addEventListener('change', () => updateMaintenance(true));
@@ -60,6 +68,13 @@
     placeText('[data-inspect-type]', text(bayTypes[bay.type] ?? 'Parking bay'));
     monitor.querySelectorAll('[data-inspect-session]').forEach(node => { node.hidden = !info; });
     placeText('[data-inspect-plate]', info?.plate ?? '—');
+    const lookup = monitor.querySelector('[data-inspect-lookup]');
+    if (lookup) {
+      lookup.hidden = !info?.plate;
+      if (info?.plate) lookup.href = 'staff/dashboard.php?' + new URLSearchParams({
+        page: 'vehicles', plate: info.plate, lot_id: monitor.querySelector('[data-parking-space-map]').dataset.lot,
+      });
+    }
     placeText('[data-inspect-end]', formatTime(info?.endsAt));
     placeText('[data-inspect-reference]', info ? '#' + info.id : '—');
     setHidden('[data-inspect-upcoming]', !next);
@@ -134,6 +149,17 @@
     if (!operations || !location) return;
     const wasInitial = !hasLiveData;
     hasLiveData = true;
+    liveUnavailable = false;
+    const checkedAt = event.detail.checkedAt;
+    const checked = monitor.querySelector('[data-monitor-checked]');
+    if (checked && checkedAt && Number.isFinite(Date.parse(checkedAt))) {
+      checked.dateTime = checkedAt;
+      checked.textContent = new Intl.DateTimeFormat(document.documentElement.lang || 'en', {
+        timeStyle: 'medium', timeZone: 'Asia/Kuala_Lumpur', hour12: false,
+      }).format(new Date(checkedAt)) + ' MYT';
+    }
+    if (freshness.textContent !== freshLabel) freshness.textContent = freshLabel;
+    placeText('[data-monitor-upcoming-hour]', operations.upcomingNextHour ?? 0);
     layout = event.detail.layout;
     baySessions = operations.baySessions ?? {};
     bayReservations = operations.bayReservations ?? {};
@@ -165,6 +191,9 @@
     }
   });
   monitor.addEventListener('parking:availability-error', event => {
+    liveUnavailable = true;
+    if (freshness) freshness.textContent = text('Live updates paused. Showing the last checked availability.');
+    updateMaintenance();
     if (![401, 403, 404].includes(event.detail?.httpStatus)) return;
     setHidden('[data-monitor-data]', true);
     setHidden('[data-monitor-restricted]', false);

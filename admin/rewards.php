@@ -74,6 +74,8 @@ if ($fragment === null): ?>
       <div class="card"><dt><?= te('Points earned') ?></dt><dd><?= e(number_format($points['earned'])) ?></dd></div>
       <div class="card"><dt><?= te('Points redeemed') ?></dt><dd><?= e(number_format($points['redeemed'])) ?></dd></div>
     </dl>
+    <link rel="stylesheet" href="assets/css/business.css">
+    <?php $claims = $points['claims']; require dirname(__DIR__) . '/includes/reward-claims-view.php'; ?>
     <section class="card rewards-panel" id="reward-history" aria-labelledby="reward-history-title">
       <h2 id="reward-history-title"><?= te('Points history') ?></h2>
       <?php if (!$history['rows']): ?>
@@ -85,7 +87,7 @@ if ($fragment === null): ?>
             <thead><tr>
               <th scope="col"><?= te('Date and time') ?></th>
               <th scope="col"><?= te('Activity') ?></th>
-              <th scope="col" class="ajax-table-number"><?= te('Wallet amount') ?></th>
+              <th scope="col" class="ajax-table-number"><?= te('Activity value') ?></th>
               <th scope="col" class="ajax-table-number"><?= te('Points change') ?></th>
               <th scope="col" class="ajax-table-number"><?= te('Points after activity') ?></th>
             </tr></thead>

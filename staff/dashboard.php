@@ -1,6 +1,7 @@
 <?php
 require dirname(__DIR__) . '/includes/bootstrap.php';
 require_once dirname(__DIR__) . '/includes/staff-data.php';
+require_once dirname(__DIR__) . '/includes/parking-monitor-data.php';
 $json = defined('MYPARK_JSON_REQUEST') || ($_GET['format'] ?? '') === 'json';
 $page = $_GET['page'] ?? 'dashboard';
 $pages = ['dashboard' => 'Staff dashboard', 'fines' => 'Compound Management', 'vehicles' => 'Vehicle Lookup', 'maintenance' => 'Parking Maintenance'];
@@ -41,6 +42,8 @@ try {
 }
 header('Cache-Control: private, no-store');
 if (in_array($page, ['maintenance', 'fines', 'vehicles'], true)) header('Permissions-Policy: camera=(self), microphone=()');
+$dutyLots = $page === 'vehicles' ? parking_monitor_locations(mypark_database(), MyParkData::workspace(), $actor, MyParkData::$records['lots'], time()) : [];
+$lookupLot = $_GET['lot_id'] ?? (count($dutyLots) === 1 ? (string)array_key_first($dutyLots) : '');
 head($pages[$page]);
 ?>
 <div id="staff-app" data-page="<?= e($page) ?>" data-photo-max-bytes="<?= STAFF_RECORD_PHOTO_LIMIT ?>"
@@ -146,13 +149,13 @@ head($pages[$page]);
             <option value=""><?= te('Select a location') ?></option>
             <?php foreach ($snapshot['locations'] as $location): ?>
               <?php if ($location['archived']) continue; ?>
-              <option value="<?= e($location['id']) ?>" <?= ($_GET['lot_id'] ?? '') === (string)$location['id'] ? 'selected' : '' ?>><?= e($location['name']) ?></option>
+              <option value="<?= e($location['id']) ?>" <?= $lookupLot === (string)$location['id'] ? 'selected' : '' ?>><?= e($location['name']) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
         <button class="staff-button"><?= te('Check parking') ?></button>
       </div>
-      <p class="staff-help" id="lookup-hint"><?= te('Enter the full plate. Spaces, hyphens and case are ignored.') ?></p>
+      <p class="staff-help" id="lookup-hint"><?= te('Type the full plate or scan it with your camera. Check the detected plate before submitting.') ?></p>
       <p class="staff-field-error" id="lookup-error" role="alert" hidden></p>
       <p class="staff-help" id="lookup-status" role="status"></p>
     </form></section>
@@ -168,5 +171,8 @@ head($pages[$page]);
 <script type="application/json" id="staff-data"><?= json_encode(staff_client_data($snapshot, $page), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 <?php else: ?>
   <?php require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>
+<?php endif; ?>
+<?php if (in_array($page, ['vehicles', 'fines'], true)): ?>
+  <script src="assets/js/plate-scanner.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/plate-scanner.js') ?>" defer></script>
 <?php endif; ?>
 <?php foot(); ?>

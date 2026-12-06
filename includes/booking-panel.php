@@ -327,8 +327,10 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       <p class="hint"><?= te('The parking fee stays charged. Your wallet balance will stay the same.') ?></p>
     <?php endif; ?>
     <?php if (isset($review['hold_expires_at'])): ?>
-      <p class="booking-wallet-notice" data-parking-hold-seconds="<?= max(0, $review['hold_expires_at'] - time()) ?>" role="status">
+      <p class="booking-wallet-notice" data-parking-hold-seconds="<?= max(0, $review['hold_expires_at'] - time()) ?>">
+        <span data-parking-hold-status role="status">
         <?= te('Bay {bay} is held for you until {time} MYT.', ['bay' => $review['space_id'], 'time' => date('H:i', $review['hold_expires_at'])]) ?>
+        </span> <strong data-parking-hold-clock role="timer" hidden></strong>
       </p>
     <?php endif; ?>
     <?php if ($topupCredited): ?>

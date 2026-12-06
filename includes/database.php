@@ -212,28 +212,29 @@ final class MyParkData {
      */
     private static function linkedLocalWorkspace(PDO $db, string $workspace, array &$session): string {
         $path = dirname(__DIR__) . '/config/workspace-links.local.php';
-        if (($session['user']['role'] ?? null) !== 'superadmin' || !is_file($path)) return $workspace;
+        $role = $session['user']['role'] ?? null;
+        if (!in_array($role, ['superadmin', 'staff'], true) || !is_file($path)) return $workspace;
         $config = require $path;
-        $link = $config[$workspace] ?? null;
+        $link = $role === 'staff' ? ($config['staff'][$workspace] ?? null) : ($config[$workspace] ?? null);
         if (!$link) return $workspace;
 
         $query = $db->prepare("SELECT user_id,login_key,full_name,email,password_hash FROM users
-            WHERE workspace_id=? AND email=? AND role='superadmin' AND blocked=0");
-        $query->execute([$workspace, $link['email']]);
+            WHERE workspace_id=? AND email=? AND role=? AND blocked=0");
+        $query->execute([$workspace, $link['email'], $role]);
         $source = $query->fetch();
         if (!$source || (int)$source['user_id'] !== $session['user']['id']
             || $source['login_key'] !== (string)($session['mypark_account_key'] ?? '')
             || !hash_equals($link['source'], hash('sha256', $source['password_hash']))
             || !account_login_matches_password($session, $source['password_hash'])) return $workspace;
 
-        $query->execute([$link['workspace'], $link['email']]);
+        $query->execute([$link['workspace'], $link['email'], $role]);
         $target = $query->fetch();
         if (!$target || !hash_equals($link['target'], hash('sha256', $target['password_hash']))) return $workspace;
 
         $session['mypark_workspace'] = $link['workspace'];
         $session['mypark_account_key'] = $target['login_key'];
         $session['user'] = ['id'=>(int)$target['user_id'], 'name'=>$target['full_name'],
-            'email'=>$target['email'], 'role'=>'superadmin'];
+            'email'=>$target['email'], 'role'=>$role];
         $session['demo_login']['password_fingerprint'] = $link['target'];
         unset($session['csrf']);
         return $link['workspace'];

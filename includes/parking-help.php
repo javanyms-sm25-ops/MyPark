@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/member-birthday-rewards.php';
+
 function parking_help_questions(?string $language = null): array {
     $translate = static fn(string $text): string => t($text, language: $language);
     return [
@@ -15,6 +17,11 @@ function parking_help_questions(?string $language = null): array {
         'receipts' => ['Where can I find my receipts?', [
             $translate('Open Receipts and choose Parking, Compounds or Wallet top-ups.'),
             $translate('Only receipts from your account are available.'),
+        ]],
+        'birthdayRewards' => ['How do I claim my birthday reward?', [
+            $translate('Add your date of birth in My Profile and open the Rewards Centre in Wallet.'),
+            $translate(BIRTHDAY_REWARD_TERMS),
+            $translate(BIRTHDAY_CREDIT_TERMS),
         ]],
         'oku' => ['How do I use OKU parking?', [
             $translate('Open OKU Parking Verification from your profile menu and submit your parking proof for review. Once approved, you can choose an available OKU bay.'),

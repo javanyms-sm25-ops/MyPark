@@ -135,6 +135,7 @@ function parking_monitor_payload(array $lots, array $bookings, int $lotId, array
         'baySessions' => (object)array_map($sessionInfo, $allocated),
         'upcoming' => array_map($sessionInfo, array_slice($reservations, 0, PARKING_MONITOR_SESSIONS_LIMIT)),
         'upcomingCount' => count($reservations),
+        'upcomingNextHour' => count(array_filter($reservations, static fn(array $booking): bool => booking_start($booking) <= $now + 3600)),
         'bayReservations' => (object)$upcomingByBay,
         'blockedBays' => array_values(array_map('strval', $blocked)),
     ];

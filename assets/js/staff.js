@@ -640,6 +640,7 @@
     const plate = field(vehicle, 'plate', translate('Vehicle plate'), { value: plateValue, maxLength: Number(plateMaxLength), placeholder: 'SAB 1234' });
     plate.autocapitalize = 'characters';
     plate.spellcheck = false;
+    window.MyParkPlateScanner?.attach(plate);
     const lots = data.locations.filter(location => !location.archived);
     const lot = field(vehicle, 'lot_id', translate('Parking location'),
       { tag: 'select', options: [['', 'Select a location'], ...lots.map(location => [location.id, location.name])], value: lotValue });
@@ -1009,10 +1010,18 @@
       ['Unpaid compounds', String(unpaid.count)]
     ];
     if (['paid', 'oku', 'parking_pass', 'active_unconfirmed'].includes(check.status) && check.session) {
+      if (check.session.space_id) fields.push(['Parking bay', check.session.space_id]);
+      if (check.session.paid_cents > 0) fields.push(['Parking payment recorded', money(check.session.paid_cents)]);
+      if (check.session.credit_cents > 0) fields.push(['Parking credit', money(check.session.credit_cents)]);
       fields.push(['Parking ends', dateText(check.session.end * 1000) + ' MYT']);
     }
     fields.forEach(([label, value]) => facts.append(el('dt', '', translate(label)), el('dd', '', value)));
     card.append(facts);
+    if (unpaid.items.length) {
+      const outstanding = el('ul', 'staff-unpaid-list');
+      unpaid.items.forEach(fine => outstanding.append(el('li', '', fine.code + ' · ' + translate(fine.violation) + ' · ' + money(fine.amount_cents))));
+      card.append(outstanding);
+    }
     if (check.holiday) card.append(el('p', 'staff-help', check.holiday));
     if (check.status === 'no_active_session') {
       card.append(el('p', 'staff-help', translate('Verify the plate, location and any other parking proof before issuing a compound.')));

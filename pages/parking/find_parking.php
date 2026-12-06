@@ -107,6 +107,7 @@ head('Find parking');
       </div>
     </noscript>
     <p class="find-parking-note parking-search-status" data-parking-search-status role="status"></p>
+    <p class="find-parking-note"><?= te('Availability reflects MyPark bookings and checkout holds. Reserve a numbered bay to confirm a space for your arrival.') ?></p>
     <p class="find-parking-note" data-parking-refresh-status role="status"></p>
     <p class="find-parking-note" data-location-status role="status"></p>
   </section>

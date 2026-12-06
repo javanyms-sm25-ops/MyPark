@@ -468,11 +468,13 @@
       }
       location.card.hidden = !matches;
       if (matches) count++;
-      if (location.bookingLink && !refreshingCounts) {
-        const bookingUrl = new URL(location.bookingLink.href);
-        if (okuOnly.checked) bookingUrl.searchParams.set('bay_type', 'oku');
-        else bookingUrl.searchParams.delete('bay_type');
-        location.bookingLink.href = bookingUrl.href;
+      if (!refreshingCounts) {
+        location.card.querySelectorAll('[data-select-parking], [data-reserve-parking]').forEach(link => {
+          const bookingUrl = new URL(link.href);
+          if (okuOnly.checked) bookingUrl.searchParams.set('bay_type', 'oku');
+          else bookingUrl.searchParams.delete('bay_type');
+          link.href = bookingUrl.href;
+        });
       }
     }
     const countKey = count === 1 ? '{count} location found' : '{count} locations found';

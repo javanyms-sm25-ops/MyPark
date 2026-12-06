@@ -43,6 +43,8 @@ function staff_parking_check(mixed $plate, mixed $lotId, int $now): array {
         if ($start > $now) continue;
         $session = ['id' => $booking['id'], 'start' => $start, 'end' => $end, 'status' => $booking['status'],
             'paid_cents' => $booking['paid_amount_cents'] ?? null, 'bay_type' => parking_booking_bay_type($booking),
+            'space_id' => parking_space_id($booking['space_id'] ?? null),
+            'credit_cents' => $booking['incentive']['parking_credit'] ?? 0,
             'covered_by_pass' => !empty($booking['parking_pass_id'])];
         if ($latest === null || $start > $latest['start']) $latest = $session;
         if (parking_booking_is_live($booking, $now) && ($match === null || $start > $match['start'])) {
@@ -54,7 +56,7 @@ function staff_parking_check(mixed $plate, mixed $lotId, int $now): array {
     $holiday = operational_holidays(mypark_database(), $today, $today)[$today] ?? null;
     $status = match (true) {
         $holiday !== null => 'holiday',
-        ($match['paid_cents'] ?? 0) > 0 => 'paid',
+        (($match['paid_cents'] ?? 0) > 0 || ($match['credit_cents'] ?? 0) > 0) => 'paid',
         $match !== null && $match['bay_type'] === 'oku' && $match['paid_cents'] === 0 => 'oku',
         !empty($match['covered_by_pass']) => 'parking_pass',
         $match !== null => 'active_unconfirmed',

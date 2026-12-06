@@ -48,9 +48,10 @@ function parking_space_view_render(
         <header class="parking-space-header">
             <div>
                 <h2 id="<?= $id ?>-heading"><?= te($monitor ? 'Parking bay map' : 'Choose a parking bay') ?></h2>
-                <p><?= te($monitor ? 'Availability reflects MyPark sessions and holds.' : 'Select a space on the map or use the list.') ?></p>
+                <p><?= te($monitor ? 'Availability reflects MyPark sessions and holds.' : 'Check the selected time, then choose a bay. Your bay is held when you review the booking.') ?></p>
             </div>
             <div class="parking-space-update">
+                <small><?= te('Auto-refreshes every 20 seconds') ?></small>
                 <time data-space-checked datetime="<?= e($checkedAt) ?>"<?= $layout === null ? ' hidden' : '' ?>>
                     <?= te('Checked at {time} MYT', ['time' => $updated]) ?>
                 </time>

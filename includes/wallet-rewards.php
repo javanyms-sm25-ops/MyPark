@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/member-birthday-rewards.php';
+
 const WALLET_REWARD_POINTS = 100;
 const WALLET_REWARD_CENTS = 1000;
 
@@ -25,6 +27,7 @@ function legacy_wallet_rewards(array $wallet, bool $withHistory = false): array 
         if (!$withHistory) continue;
         $history[] = ['type' => $type, 'created_at' => (string)($entry['created_at'] ?? ''),
             'amount_cents' => $cents, 'change' => $change,
+            'reward_kind' => $type === 'reward' ? 'wallet_credit' : null,
             'balance' => max(0, intdiv($topupCents, 100) - $redeemedPoints)];
     }
     $earned = intdiv($topupCents, 100);
@@ -52,13 +55,20 @@ function wallet_reward_status(array $wallet,bool $withHistory=false): array {
         $pools[$key]['balance']+=$event['change'];
         if ($event['type']==='redeem') $redeemed-=$event['change'];
         else $earned+=$event['change'];
-        if ($withHistory) $events[]=$event+['balance'=>max(0,$earned-$redeemed)];
+        if ($withHistory) $events[]=$event+['balance'=>max(0,$earned-$redeemed),
+            'reward_kind'=>$event['type']==='redeem' ? ($key==='legacy' ? 'wallet_credit' : 'parking_credit') : null];
     }
     if ($withHistory) usort($events,static fn($a,$b)=>strcmp($b['created_at'],$a['created_at']));
     $available=array_sum(array_map(static fn(array $pool): int => max(0,$pool['balance']),$pools));
     $needed=PHP_INT_MAX;
     foreach ($pools as $pool) $needed=min($needed,max(0,$pool['threshold']-min($available,$pool['balance'])));
-    return compact('available','earned','redeemed','needed','pools')+['history'=>$events];
+    $claims = [];
+    if ($withHistory) {
+        $claims = array_merge(array_values(array_filter($events, static fn(array $event): bool =>
+            in_array($event['type'], ['reward', 'redeem'], true))), array_values($wallet['birthday_claims'] ?? []));
+        usort($claims, static fn($a,$b)=>strcmp($b['created_at'],$a['created_at']));
+    }
+    return compact('claims','available','earned','redeemed','needed','pools')+['history'=>$events];
 }
 
 function redeem_wallet_reward(string $expectedRedeemed,string $poolKey='legacy'): void {
@@ -74,5 +84,5 @@ function redeem_wallet_reward(string $expectedRedeemed,string $poolKey='legacy')
     $wallet['transactions'][]=['type'=>'reward','status'=>'credited','amount'=>$pool['credit']/100,'points_spent'=>$pool['threshold'],
         'reward_pool'=>$poolKey,'created_at'=>$at];
     $wallet['point_events'][]=['type'=>'redeem','change'=>-$pool['threshold'],'pool'=>$poolKey,'threshold'=>$pool['threshold'],
-        'credit'=>$pool['credit'],'amount_cents'=>$pool['credit'],'created_at'=>$at];
+        'credit'=>$pool['credit'],'reward_kind'=>$legacy?'wallet_credit':'parking_credit','amount_cents'=>$pool['credit'],'created_at'=>$at];
 }

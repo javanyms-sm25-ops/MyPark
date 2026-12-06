@@ -13,6 +13,32 @@ if (!business_available()) $rules['enabled']=0; ?>
 <?= te('Bonuses depend on the remaining promotion budget. Parking credits apply automatically to parking.') ?></p></details>
 <?php if ($rewardError): ?><p role="alert"><?= te($rewardError) ?></p><?php endif; ?>
 <div class="reward-offers">
+<article class="reward-offer birthday-offer">
+  <h3><?= te('Birthday reward') ?> · <?= e(business_money(BIRTHDAY_CREDIT_CENTS)) ?></h3>
+  <?php if ($birthday['state'] === 'profile'): ?>
+    <p><?= te('Add your date of birth to unlock your annual birthday reward.') ?></p>
+    <a class="btn btn-secondary" href="pages/account/profile.php?birthday=1#reward-profile"><?= te('Add birthday in My Profile') ?></a>
+  <?php elseif ($birthday['state'] === 'ready'): ?>
+    <p><?= te('Available through {date} (MYT).', ['date' => $birthday['through']]) ?></p>
+    <form method="post" action="pages/payments/wallet.php#rewards" data-submit-once>
+      <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+      <input type="hidden" name="action" value="claim_birthday">
+      <button class="btn" type="submit"><?= te('Claim RM5 parking credit') ?></button>
+    </form>
+  <?php elseif ($birthday['state'] === 'claimed'): ?>
+    <p><?= te('You have already claimed this birthday reward.') ?></p>
+    <a href="#claimed-rewards"><?= te('View claimed rewards') ?></a>
+  <?php elseif ($birthday['state'] === 'outside'): ?>
+    <p><?= te('Your next birthday reward window starts on {date}.', ['date' => $birthday['next']]) ?></p>
+  <?php else: ?>
+    <p><?= te('Complete a paid parking session to qualify by {date} (MYT).', ['date' => $birthday['through']]) ?></p>
+  <?php endif; ?>
+  <details>
+    <summary><?= te('Birthday reward terms') ?></summary>
+    <p><?= te(BIRTHDAY_REWARD_TERMS) ?></p>
+    <p><?= te(BIRTHDAY_CREDIT_TERMS) ?></p>
+  </details>
+</article>
 <?php foreach ($reward['pools'] as $key=>$pool): $legacy=$key==='legacy'; ?>
 <article class="reward-offer">
 <h3><?= te($legacy?'Original wallet rewards':'Parking rewards') ?> · <?= e(business_money($pool['credit'])) ?></h3>
@@ -26,7 +52,7 @@ if (!business_available()) $rules['enabled']=0; ?>
 <?php if (!$reward['history']): ?><p class="muted"><?= te('No points activity yet.') ?></p><?php else: ?>
 <ul class="reward-history">
 <?php foreach ($reward['history'] as $row): ?>
-  <li><div><strong><?= te(business_event_label($row['type'])) ?></strong><small><?= e($row['created_at']) ?> MYT</small></div>
+  <li><div><strong><?= in_array($row['type'], ['reward', 'redeem'], true) ? e(business_money($row['amount_cents']) . ' · ' . reward_claim_label($row)) : te(business_event_label($row['type'])) ?></strong><small><?= e($row['created_at']) ?> MYT</small></div>
     <strong><?= te('{count} points', ['count' => sprintf('%+d', $row['change'])]) ?></strong></li>
 <?php endforeach; ?>
 </ul>
@@ -35,3 +61,4 @@ if (!business_available()) $rules['enabled']=0; ?>
 <?php $rewardPlan=parking_pass_plan();$offer=parking_pass_offer($rewardPlan,$userId,time());
 if ($rewardPlan['on_sale'] && $rewardPlan['days']===30 && business_recommendation($userId,$rewardPlan,time())>$offer['price_cents']): ?><p><?= te('A pass could cost less based on your last 30 days.') ?></p><?php endif; ?>
 <a href="pages/parking/parking-pass.php#pass-estimator"><?= te('Compare monthly pass savings') ?></a></section>
+<?php $claims = $reward['claims']; require __DIR__ . '/reward-claims-view.php'; ?>

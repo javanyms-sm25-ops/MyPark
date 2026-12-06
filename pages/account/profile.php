@@ -21,6 +21,7 @@ $canManageWallet = can_use_customer_wallet(me());
 $pinContext = wallet_pin_payment_context($_GET);
 $pinError = '';
 $profileError = '';
+$rewardProfileError = '';
 $name = me()['name'];
 $phone = me()['phone'] ?? '';
 $editor = is_string($_GET['vehicle_edit'] ?? null) ? $_GET['vehicle_edit'] : '';
@@ -30,7 +31,19 @@ $vehicleFormInput = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
 }
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_wallet_pin') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_reward_profile') {
+    require_customer_wallet();
+    try {
+        save_member_reward_profile(MyParkData::$records['users'][$_SESSION['mypark_account_key']],
+            $_POST['birth_date'] ?? '', trim($_POST['mykad'] ?? ''), $_POST['current_password'] ?? '');
+        flash('Personal details saved.');
+        header('Location: ' . mypark_page_url('pages/account/profile.php#reward-profile'), true, 303);
+        exit;
+    } catch (RuntimeException $error) {
+        $rewardProfileError = $error->getMessage();
+        http_response_code(422);
+    }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_wallet_pin') {
     require_customer_wallet();
     $account = MyParkData::$records['users'][$_SESSION['mypark_account_key']];
     $wallet =& wallet();
@@ -222,6 +235,7 @@ head($editingProfile ? 'Edit profile' : 'Profile');
         <dd><?= e($profile['email']) ?></dd>
       </div>
     </dl>
+    <?php if ($canManageWallet) require dirname(__DIR__, 2) . '/includes/member-reward-profile-view.php'; ?>
     <?php if ($canManageWallet): ?><h3 class="profile-security-title"><?= te('Account security') ?></h3><?php endif; ?>
     <a class="profile-account-link" href="pages/account/change-email.php"><?= te('Change email address') ?> <span aria-hidden="true">→</span></a>
     <a class="profile-account-link" href="pages/account/change-password.php"><?= te('Change password') ?> <span aria-hidden="true">→</span></a>
