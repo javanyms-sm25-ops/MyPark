@@ -5,7 +5,7 @@
   <p class="attendance-notice" data-monthly-error role="alert" <?= $monthlyRequest && $error !== '' ? '' : 'hidden' ?>><?= $monthlyRequest ? te($error) : '' ?></p>
   <span class="validation-sr-only table-filter-status" data-monthly-status role="status"></span>
   <?php if ($staffView): ?>
-    <form method="get" action="staff/attendance.php#attendance-calendar" class="attendance-controls">
+    <form method="get" action="staff/attendance.php#calendar-month" class="attendance-controls">
       <input type="hidden" name="view" value="calendar">
       <div class="attendance-fields">
         <?php require __DIR__ . '/attendance-month-field.php'; ?>
@@ -17,7 +17,7 @@
       $monthlyOptions = attendance_staff_options($monthlyStaff);
       $employeeField = $calendar ? $monthlyOptions[$calendarEmployee] : $calendarEmployeeSearch;
     ?>
-    <form action="<?= e($page) ?>#attendance-calendar" method="get" class="attendance-controls">
+    <form action="<?= e($page) ?>#calendar-month" method="get" class="attendance-controls">
       <input type="hidden" name="tab" value="calendar">
       <?php foreach ($filters as $name => $value): if ($value === '') continue; ?>
         <input type="hidden" name="<?= e($name) ?>" value="<?= e($value) ?>">

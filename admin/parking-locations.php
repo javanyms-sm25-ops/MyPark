@@ -37,7 +37,7 @@ if ($isPost || isset($_GET['delete'])) {
 $deletePrompt = 'Delete {location}? It will be removed from the map and booking options. Past records will remain available.';
 head('Parking locations');
 ?>
-<link rel="stylesheet" href="assets/css/dashboard.css">
+<link rel="stylesheet" href="assets/css/dashboard.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/dashboard.css') ?>">
 <div class="operations-page">
   <?php if ($errorMessage !== '' && !$confirming): ?><p class="error" role="alert"><?= te($errorMessage) ?></p><?php endif; ?>
   <section class="ops-panel ops-location-list" id="location-list" aria-labelledby="location-list-heading">
@@ -49,13 +49,14 @@ head('Parking locations');
       </div>
     </div>
     <?php
-    $cities = array_unique(array_filter(array_column($lots, 'city'), 'strlen'));
-    natcasesort($cities);
+    $states = array_unique(array_filter(array_column($lots, 'state'),
+        static fn(?string $state): bool => $state !== null && trim($state) !== ''));
+    natcasesort($states);
     $view = ajax_table_view('parking-locations', $lots, [
         'name' => 'Name', 'city' => 'City', 'state' => 'State', 'address' => 'Address', 'capacity' => 'Total spaces',
         'zone' => 'Location zone', 'oku_capacity' => 'OKU bays', 'actions' => 'Actions',
     ], [
-        'filter' => ['label' => 'City', 'field' => 'city', 'choices' => ['' => 'All cities'] + array_combine($cities, $cities)],
+        'filter' => ['label' => 'State', 'field' => 'state', 'choices' => ['' => 'All states'] + array_combine($states, $states)],
         'values' => static function (array $lot): array {
             $bays = parking_bay_counts($lot, []);
             return array_replace($lot, [

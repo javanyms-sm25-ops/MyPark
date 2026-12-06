@@ -155,6 +155,14 @@ test('Status filtering counts visible shifts without hiding absences from full a
     expect($adminReport(['status' => 'missing'])['summary']['missing'] === 1, 'Missing check-in count incorrect.');
 });
 
+test('Attended includes verified on-time and late shifts', static function () use ($adminReport) {
+    $attended = $adminReport(['status' => 'attended']);
+    $states = array_count_values(array_column($attended['rows'], 'state'));
+    expect(count($states) === 2 && ($states['on_time'] ?? 0) === 4 && ($states['late'] ?? 0) === 1,
+        'Attended should include only verified on-time and late shifts.');
+    expect($attended['people'][5]['full'] === 'review', 'Attended must not override the full attendance policy.');
+});
+
 test('Location, employee, search, date normalization and report types share the same records', static function () use ($superReport, $adminReport) {
     expect($superReport(['search' => 'stf-0006', 'location' => '2'])['summary']['scheduled'] === 1, 'Search or location selection is incorrect.');
     expect($adminReport(['from' => '2026-11-03'], 'daily')['filters']['to'] === '2026-11-03', 'Daily normalization failed.');
@@ -194,6 +202,33 @@ test('Calendar groups overnight shifts on the start date and distinguishes exemp
     expect(date('Y-m-d', $cal['days']['2026-11-06']['shifts'][0]['out']) === '2026-11-07', 'Overnight checkout date was lost.');
     expect($cal['days']['2026-11-03']['state'] === 'late', 'Late day lost its status.');
     rejects(fn() => attendance_report_month('2026-02-31', $now), 422);
+});
+
+test('Calendar uses nationwide holidays and the same rest days across location filters', static function () use ($db, $accounts, $now) {
+    $staff = [3 => $accounts[3]];
+    $locations = [1 => ['state' => 'Sabah'], 2 => ['state' => 'Kedah'], 3 => ['state' => 'Kuala Lumpur']];
+    foreach (['', '1', '2'] as $filter) {
+        $calendar = attendance_calendar($db, $accounts[3], $locations, $staff, '3', '2026-12', $now, $filter);
+        $days = $calendar['days'];
+        expect($calendar['region'] === 'Malaysia', 'Expected the Malaysia calendar.');
+        expect($days['2026-12-01']['state'] === 'work' && $days['2026-12-01']['shifts'] === [], 'A weekday must not create a shift.');
+        expect($days['2026-12-04']['state'] === 'work' && $days['2026-12-05']['state'] === 'rest'
+            && $days['2026-12-06']['state'] === 'rest', 'Expected Saturday and Sunday rest days.');
+        expect($days['2026-12-24']['state'] === 'work' && $days['2026-12-24']['holiday'] === null
+            && $days['2026-12-25']['state'] === 'holiday' && $days['2026-12-25']['holiday'] === 'Christmas Day',
+            'Expected the nationwide Christmas holiday.');
+    }
+    $national = malaysia_attendance_holidays(2026, 'Malaysia');
+    expect($national['2026-09-16'] === 'Malaysia Day' && $national['2026-06-02'] === 'Wesak Day (Substitute holiday)',
+        'Nationwide holidays or their substitute days are missing.');
+
+    $kedah = malaysia_attendance_holidays(2026, 'Kedah');
+    expect($kedah['2026-12-27'] === 'Christmas Day (Substitute holiday)', 'The regional Friday holiday substitution is missing.');
+    $kl = malaysia_attendance_holidays(2026, 'Kuala Lumpur');
+    expect($kl['2026-06-02'] === 'Wesak Day (Substitute holiday)' && !isset($kl['2026-12-24']), 'Federal territory holidays incorrect.');
+    expect(malaysia_attendance_holidays(2027, 'Sabah')['2027-12-24'] === 'Christmas Eve'
+        && malaysia_attendance_holidays(2028, 'Sabah') === null, 'Published-year coverage incorrect.');
+    expect(!isset(attendance_report_holidays($db, '2026-12-24', '2026-12-25')['2026-12-24']), 'Calendar dates leaked into reporting policy.');
 });
 
 test('Policy can excuse holidays and require completed check-outs', static function () use ($db, $super, $admin, $superReport) {

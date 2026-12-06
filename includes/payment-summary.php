@@ -39,7 +39,8 @@ try {
     $count = array_sum(array_column($breakdown, $yearlyHistory ? 'yearly_count' : 'monthly_count'));
     $pageSize = 10;
     $pages = max(1, (int)ceil($count / $pageSize));
-    $page = min($pages, max(1, (int)filter_var($_GET['payment_page'] ?? null, FILTER_VALIDATE_INT)));
+    $pageRequest = filter_var($_GET['payment_page'] ?? null, FILTER_VALIDATE_INT);
+    $page = min($pages, max(1, (int)$pageRequest));
     $offset = ($page - 1) * $pageSize;
     $query = $db->prepare('SELECT payment_type, reference_label, amount_cents, paid_at
         FROM payment_records WHERE workspace_id = ? AND paid_at >= ? AND paid_at < ?
@@ -145,7 +146,7 @@ $checkedAt = new DateTimeImmutable();
         <table>
           <thead><tr><th scope="col"><?= te('Payment date') ?></th><th scope="col"><?= te('Payment type') ?></th>
             <th scope="col"><?= te('Reference') ?></th><th scope="col"><?= te('Amount paid') ?></th></tr></thead>
-          <tbody>
+          <tbody<?= !$paymentFragment && $pages > 1 && $pageRequest === $page ? ' class="ajax-table-rows-slide-in"' : '' ?>>
             <?php foreach ($payments as $payment): ?>
               <tr><td><?= e(date('d M Y, H:i', $payment['paid_at'])) ?></td><td><?= te($labels[$payment['payment_type']]) ?></td>
                 <td><?= e($payment['reference_label']) ?></td><td><?= e($money($payment['amount_cents'])) ?></td></tr>

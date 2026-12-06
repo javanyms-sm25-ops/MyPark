@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="assets/css/date-range.css">
+<link rel="stylesheet" href="assets/css/date-range.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/date-range.css') ?>">
 <template id="date-range-trigger-template">
   <button type="button" class="date-range-trigger" aria-haspopup="dialog" aria-controls="date-range-picker">
     <span></span>

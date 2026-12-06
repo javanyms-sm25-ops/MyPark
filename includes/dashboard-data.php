@@ -66,15 +66,22 @@ function ops_snapshot(array $actor): array {
             if (isset($lotNames[$grant['lot_id']])) $grantedSites[$grant['admin_id']][] = $lotNames[$grant['lot_id']];
         }
     }
-    $accounts = array_map(static fn($user) => [
-        'id' => (int)$user['id'], 'name' => (string)$user['name'], 'email' => (string)$user['email'],
-        'role' => $user['role'], 'role_label' => OPS_ROLES[$user['role']] ?? $user['role'],
-        'status' => $user['blocked'] ? 'blocked' : 'active'
-    ] + ($super ? [
-        'oku_review_access' => $user['role'] === 'superadmin' || ($user['role'] === 'admin' && !empty($user['can_review_oku'])),
-        'attendance_locations' => $grantedSites[$user['id']] ?? [],
-    ] : []), MyParkData::$records['users']);
     $canExport = in_array($actor['role'], ['admin', 'superadmin'], true);
+    $accounts = array_map(static function ($user) use ($super, $grantedSites, $canExport) {
+        preg_match('/[\p{L}\p{N}]/u', $user['name'], $initial);
+        $letter = $initial[0] ?? 'P';
+        return [
+            'id' => (int)$user['id'], 'name' => (string)$user['name'], 'email' => (string)$user['email'],
+            'role' => $user['role'], 'role_label' => OPS_ROLES[$user['role']] ?? $user['role'],
+            'status' => $user['blocked'] ? 'blocked' : 'active',
+            'avatar_initial' => function_exists('mb_strtoupper') ? mb_strtoupper($letter, 'UTF-8') : strtoupper($letter),
+            'avatar_url' => $canExport && !empty($user['photo'])
+                ? 'api/dashboard.php?account_photo=' . (int)$user['id'] : null,
+        ] + ($super ? [
+            'oku_review_access' => $user['role'] === 'superadmin' || ($user['role'] === 'admin' && !empty($user['can_review_oku'])),
+            'attendance_locations' => $grantedSites[$user['id']] ?? [],
+        ] : []);
+    }, MyParkData::$records['users']);
     $reservations = array_map(static function ($booking) use ($canExport) {
         $created = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $booking['created_at'] ?? '');
         return [

@@ -46,8 +46,10 @@
       if (addHistory && url.href !== location.href) history.pushState(history.state, '', url.href);
       document.dispatchEvent(new Event('mypark:monthly-attendance-updated'));
       if (restoreFocus) {
-        const target = panel.querySelector(url.hash === '#calendar-day' ? '#calendar-day-heading' : '#attendance-calendar-heading');
-        target?.focus();
+        const section = ['#calendar-day', '#calendar-month'].includes(url.hash) ? panel.querySelector(url.hash) : null;
+        const target = section?.querySelector('h3') ?? panel.querySelector('#attendance-calendar-heading');
+        target?.focus({ preventScroll: true });
+        (section ?? panel).scrollIntoView({ block: 'start' });
       }
     }, error => {
       if (!addHistory) {

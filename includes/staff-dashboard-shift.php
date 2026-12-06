@@ -49,7 +49,7 @@ if (!$isDayOff) {
     if ($nextShift !== null) {
         $calendarQuery += ['month' => substr($nextShift['shift_date'], 0, 7), 'workday' => $nextShift['shift_date']];
     }
-    $attendanceUrl .= '?' . http_build_query($calendarQuery) . '#attendance-calendar';
+    $attendanceUrl .= '?' . http_build_query($calendarQuery) . '#calendar-month';
 }
 
 $displayShift = $isDayOff ? $nextShift : $shift;

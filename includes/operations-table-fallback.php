@@ -1,7 +1,8 @@
 <?php
 
 function ops_table_fallback(string $kind, array $rows, string $heading, array $columns, string $empty): void {
-    $view = ajax_table_view($kind, $rows, $columns, ['empty' => $empty]) + ['inside_noscript' => true];
+    $view = ajax_table_view($kind, $rows, $columns, ['empty' => $empty, 'unsortable' => ['profile_picture']])
+        + ['inside_noscript' => true];
     ajax_table_begin($view);
     ?>
     <div class="ops-table-scroll">
@@ -10,11 +11,13 @@ function ops_table_fallback(string $kind, array $rows, string $heading, array $c
         <tbody>
           <?php foreach ($view['rows'] as $row): ?>
             <tr><?php foreach (array_keys($columns) as $field): ?>
-              <td><?= match ($field) {
+              <?php if ($field === 'profile_picture'): ?>
+                <td data-column="profile_picture"><span class="ops-account-avatar" aria-hidden="true"><?= e($row['avatar_initial']) ?><?php if ($row['avatar_url']): ?><img src="<?= e($row['avatar_url']) ?>" alt="" width="40" height="40" loading="lazy"><?php endif; ?></span></td>
+              <?php else: ?><td><?= match ($field) {
                   'role_label', 'status' => te($row[$field]),
                   'paid_amount' => e('RM ' . number_format($row[$field], 2)),
                   default => e($row[$field]),
-              } ?></td>
+              } ?></td><?php endif; ?>
             <?php endforeach; ?></tr>
           <?php endforeach; ?>
           <?php ajax_table_empty($view); ?>

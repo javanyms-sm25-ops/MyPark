@@ -61,7 +61,8 @@ if ($fragment === null): ?>
     <section class="card rewards-panel"><h1><?= te('Member not found') ?></h1></section>
   <?php else:
       $points = wallet_reward_status($wallets[$member['id']] ?? [], withHistory: true);
-      $history = ajax_table_page($points['history'], $_GET['history_page'] ?? 1, 10);
+      $historyPageRequest = filter_var($_GET['history_page'] ?? null, FILTER_VALIDATE_INT);
+      $history = ajax_table_page($points['history'], $historyPageRequest, 10);
   ?>
     <header class="rewards-heading">
       <h1><?= e($member['name']) ?></h1>
@@ -88,7 +89,7 @@ if ($fragment === null): ?>
               <th scope="col" class="ajax-table-number"><?= te('Points change') ?></th>
               <th scope="col" class="ajax-table-number"><?= te('Points after activity') ?></th>
             </tr></thead>
-            <tbody>
+            <tbody<?= $history['pages'] > 1 && $historyPageRequest === $history['page'] ? ' class="ajax-table-rows-slide-in"' : '' ?>>
               <?php foreach ($history['rows'] as $entry):
                   $date = receipt_date($entry['created_at'], 'Y-m-d H:i');
                   $change = $entry['change'];

@@ -284,9 +284,10 @@
         return result.table;
       }, paged => {
         const restore = this.output.contains(document.activeElement) || this.pages.contains(document.activeElement);
+        const slideRows = focus === 'page' && this.paged?.page !== paged.page;
         this.paged = paged;
         this.state.page = paged.page;
-        this.render(paged, state);
+        this.render(paged, state, slideRows);
         if (restore && focus) {
           const target = focus === 'page' ? this.pages.querySelector('[aria-current="page"]')
             : this.output.querySelector('th[data-column="' + focus + '"] button');
@@ -297,10 +298,11 @@
         this.error.hidden = false;
       }, busy => this.loadingState(busy, filtering));
     }
-    render(paged, appliedState) {
+    render(paged, appliedState, slideRows) {
       const state = this.state;
       const empty = translate(paged.unfiltered ? 'No matching records' : this.config.empty);
       const rendered = createTable(paged.rows, this.config, empty);
+      if (slideRows) rendered.querySelector('tbody').classList.add('ajax-table-rows-slide-in');
       this.config.columns.forEach(([key, label]) => {
         if (key === 'actions') return;
         const th = rendered.querySelector('th[data-column="' + key + '"]');

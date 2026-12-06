@@ -1,4 +1,4 @@
-<?php if ($standaloneMonthlyAttendance ?? true): ?><link rel="stylesheet" href="assets/css/date-range.css"><?php endif; ?>
+<?php if ($standaloneMonthlyAttendance ?? true): ?><link rel="stylesheet" href="assets/css/date-range.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/date-range.css') ?>"><?php endif; ?>
 <dialog class="date-range-picker month-picker" id="month-picker" aria-labelledby="month-picker-title"
         data-current-month="<?= e(date('Y-m')) ?>">
   <h2 id="month-picker-title"><?= te('Choose a month') ?></h2>

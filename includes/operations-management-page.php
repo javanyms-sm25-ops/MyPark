@@ -48,7 +48,7 @@ head($heading);
           $columns = ['user' => 'Member', 'lot' => 'Location', 'plate' => 'Plate', 'status' => 'Status'];
           if ($payment) $columns['paid_amount'] = 'Amount paid';
       } else {
-          $columns = ['name' => 'Name', 'email' => 'Email', 'role_label' => 'Role', 'status' => 'Status'];
+          $columns = ['profile_picture' => 'Profile picture', 'name' => 'Name', 'email' => 'Email', 'role_label' => 'Role', 'status' => 'Status'];
       }
       ops_table_fallback($managementTable, $rows, $heading, $columns, $isReservations ? 'No parking sessions yet' : 'No accounts yet');
       ?>
@@ -56,6 +56,17 @@ head($heading);
   </section>
 </div>
 <?php require __DIR__ . '/operations-record-dialog.php'; ?>
+<?php if (!$isReservations): ?>
+  <dialog class="ops-dialog ops-account-photo-preview" id="account-photo-preview" aria-labelledby="account-photo-preview-heading">
+    <div class="ops-account-photo-preview-heading">
+      <h2 id="account-photo-preview-heading"><?= te('Profile Picture Preview') ?></h2>
+      <form method="dialog">
+        <button type="submit" aria-label="<?= te('Close') ?>" autofocus>×</button>
+      </form>
+    </div>
+    <p role="status" hidden><?= te('Profile picture could not be loaded.') ?></p>
+  </dialog>
+<?php endif; ?>
 <script type="application/json" id="operations-data"><?= json_encode($snapshot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 <?php if ($isReservations) require __DIR__ . '/date-range-dialog.php'; ?>
 <script src="assets/js/dashboard-table.js" defer></script>

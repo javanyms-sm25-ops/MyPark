@@ -250,7 +250,7 @@ head('My Attendance');
 
   <nav class="attendance-actions staff-attendance-links" aria-label="<?= te('Attendance sections') ?>">
     <a class="btn btn-secondary" href="<?= e(mypark_page_anchor('attendance-history')) ?>"><?= te('Attendance History') ?></a>
-    <a class="btn btn-secondary" href="staff/attendance.php?view=calendar#attendance-calendar"<?= $calendarView ? ' aria-current="page"' : '' ?>><?= te('Monthly Calendar') ?></a>
+    <a class="btn btn-secondary" href="staff/attendance.php?view=calendar#calendar-month"<?= $calendarView ? ' aria-current="page"' : '' ?>><?= te('Monthly Calendar') ?></a>
     <a class="btn btn-secondary" href="staff/dashboard.php#leave-requests"><?= te('Leave requests') ?></a>
   </nav>
 

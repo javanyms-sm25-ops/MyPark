@@ -369,6 +369,30 @@ final class MyParkData {
         return $moved + count($legacy);
     }
 
+    /** Read one account photo using the same workspace as the signed-in administrator. */
+    public static function readAccountPhoto(array $session, int $id): string {
+        $database = mypark_database();
+        $workspace = self::sessionWorkspace($session);
+        $user = $session['user'] ?? [];
+        $query = $database->prepare('SELECT user_id, role, blocked, password_hash FROM users WHERE workspace_id = ? AND login_key = ?');
+        $query->execute([$workspace, $session['mypark_account_key'] ?? '']);
+        $operator = $query->fetch();
+        if (!$operator || (int)$operator['user_id'] !== ($user['id'] ?? null) || $operator['blocked']
+            || $operator['role'] !== ($user['role'] ?? null) || !in_array($operator['role'], ['admin', 'superadmin'], true)
+            || !account_login_matches_password($session, $operator['password_hash'])) {
+            throw new RuntimeException('Account photo unavailable.', 403);
+        }
+
+        $query = $database->prepare('SELECT bytes FROM user_photo_parts WHERE workspace_id = ? AND user_id = ? ORDER BY part_number');
+        $query->execute([$workspace, $id]);
+        $parts = $query->fetchAll(PDO::FETCH_COLUMN);
+        if ($parts) return implode('', $parts);
+
+        $query = $database->prepare("SELECT JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.photo')) FROM users WHERE workspace_id = ? AND user_id = ?");
+        $query->execute([$workspace, $id]);
+        return $query->fetchColumn() ?: '';
+    }
+
     /** Read committed parking records without taking the workspace write lock. */
     public static function readParkingState(array $session, bool $withPhotos = true): array {
         $database = mypark_database();

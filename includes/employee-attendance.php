@@ -8,7 +8,7 @@ const ATTENDANCE_SETTINGS = ['radius_m' => 150, 'accuracy_m' => 100, 'grace_minu
 const ATTENDANCE_PHOTO_LIMIT = 2000000;
 const ATTENDANCE_EVIDENCE_DAYS = 90;
 const ATTENDANCE_LABELS = [
-    'scheduled' => 'Scheduled', 'rest' => 'Rest Day', 'leave' => 'On Approved Leave',
+    'scheduled' => 'Scheduled', 'attended' => 'Attended', 'rest' => 'Rest Day', 'leave' => 'On Approved Leave',
     'on_time' => 'On Time', 'late' => 'Late', 'checked_out' => 'Checked Out',
     'missing' => 'Missing Check-In', 'pending' => 'Pending Review', 'rejected' => 'Review Rejected',
     'clarification' => 'Clarification requested', 'unverified' => 'Unverified Check-In',

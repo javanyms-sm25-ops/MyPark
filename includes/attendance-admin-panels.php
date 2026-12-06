@@ -133,7 +133,7 @@
         ]);
         ajax_table_begin($view);
         ?>
-        <div class="attendance-table" tabindex="0" role="region" aria-label="<?= te('Employee performance') ?>">
+        <div class="attendance-table attendance-table--compact" tabindex="0" role="region" aria-label="<?= te('Employee performance') ?>">
           <table>
             <?php ajax_table_head($view); ?>
             <tbody>
@@ -175,8 +175,8 @@
             'exception' => implode(', ', array_map(static fn($flag) => t(ATTENDANCE_EXCEPTION_LABELS[$flag]), $entry['exceptions'])),
             'review' => attendance_review_label($entry),
         ],
-        'filter' => ['label' => 'Attendance status', 'field' => 'state', 'choices' => ['' => 'All statuses']
-            + array_intersect_key(ATTENDANCE_LABELS, array_flip(ATTENDANCE_REPORT_STATUSES))],
+        'filter' => ['label' => 'Attendance status', 'field' => 'state', 'matches' => 'attendance_report_matches',
+            'choices' => ['' => 'All statuses'] + array_intersect_key(ATTENDANCE_LABELS, array_flip(ATTENDANCE_REPORT_STATUSES))],
         'empty' => $showExceptions ? 'No attendance exceptions match these filters.' : 'No attendance records match these filters.',
     ]);
   ?>
@@ -186,7 +186,7 @@
         ['count' => count($report['rows'])]) ?></span>
     </div>
     <?php ajax_table_begin($view); ?>
-      <div class="attendance-table" tabindex="0" role="region" aria-label="<?= te('Shift records') ?>">
+      <div class="attendance-table attendance-table--compact" tabindex="0" role="region" aria-label="<?= te('Shift records') ?>">
         <table>
           <?php ajax_table_head($view); ?>
           <tbody><?php foreach ($view['rows'] as $entry): ?>

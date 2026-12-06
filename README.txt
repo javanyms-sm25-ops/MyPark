@@ -50,7 +50,7 @@ sql/database.sql over the existing database to add the missing locations.
 An existing database can have more than 102 locations because the import keeps
 custom locations. Compare the query result with the record count at the top of
 Admin > Parking locations. If only the table shows fewer rows, clear the search
-and choose All cities. If the header count differs, check the PHP database
+and choose All states. If the header count differs, check the PHP database
 settings above and try a private browser window to open the shared workspace.
 The import archives older sample locations by their original signatures when
 they have no active session or pending bay hold. Matching and custom locations

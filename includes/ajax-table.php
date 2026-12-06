@@ -40,18 +40,22 @@ function ajax_table_view(string $id, array $rows, array $columns, array $options
     $query = ajax_table_query();
     $search = trim($query[$prefix . 'q'] ?? '');
     $filter = $options['filter'] ?? null;
+    $matchesFilter = $filter['matches'] ?? null;
     $selected = $query[$prefix . 'filter'] ?? ($filter['default'] ?? '');
     if (!isset($filter['choices'][$selected])) $selected = $filter['default'] ?? '';
     $order = $query[$prefix . 'sort'] ?? $query[$prefix . 'order'] ?? ($options['order'] ?? '');
     [$sort, $direction] = array_pad(explode(':', $order, 2), 2, '');
-    if (!isset($columns[$sort]) || $sort === 'actions') $sort = '';
+    $unsortable = $options['unsortable'] ?? [];
+    if (!isset($columns[$sort]) || $sort === 'actions' || in_array($sort, $unsortable, true)) $sort = '';
     $direction = $direction === 'desc' ? 'desc' : 'asc';
     $needle = ajax_table_fold($search);
     $valuesFor = $options['values'] ?? static fn(array $row): array => $row;
     $results = [];
     foreach ($rows as $row) {
         $values = $valuesFor($row);
-        if ($selected !== '' && (string)($values[$filter['field']] ?? '') !== $selected) continue;
+        if ($selected !== '' && !($matchesFilter
+            ? $matchesFilter($values, $selected)
+            : (string)($values[$filter['field']] ?? '') === $selected)) continue;
         if ($needle !== '') {
             $searchable = array_intersect_key($values, $columns);
             if ($filter && isset($filter['choices'][$values[$filter['field']] ?? ''])) {
@@ -68,7 +72,7 @@ function ajax_table_view(string $id, array $rows, array $columns, array $options
         $query[$prefix . 'q'], $query[$prefix . 'filter'], $query[$prefix . 'size']);
     $order = $sort === '' ? '' : "$sort:$direction";
     return ajax_table_page(array_column($results, 'row'), $_GET[$prefix . 'page'] ?? ($options['page'] ?? 1), $_GET[$prefix . 'size'] ?? 10)
-        + compact('id', 'prefix', 'columns', 'query', 'search', 'filter', 'selected', 'order', 'sort', 'direction')
+        + compact('id', 'prefix', 'columns', 'query', 'search', 'filter', 'selected', 'order', 'sort', 'direction', 'unsortable')
         + ['search_label' => $options['search_label'] ?? 'Search records', 'numeric' => $options['numeric'] ?? [],
             'empty' => $rows && ($search !== '' || $selected !== '') ? 'No matching records' : ($options['empty'] ?? 'No records yet.')];
 }
@@ -151,7 +155,9 @@ function ajax_table_head(array $view): void {
     ?>
     <thead><tr>
       <?php foreach ($view['columns'] as $field => $label): ?>
-        <?php if ($field === 'actions'): ?><th scope="col" data-column="actions"><?= te($label) ?></th><?php continue; endif; ?>
+        <?php if ($field === 'actions' || in_array($field, $view['unsortable'] ?? [], true)): ?>
+          <th scope="col" data-column="<?= e($field) ?>"><?= te($label) ?></th><?php continue; ?>
+        <?php endif; ?>
         <?php $direction = $view['sort'] === $field && $view['direction'] === 'asc' ? 'desc' : 'asc'; ?>
         <th scope="col" data-column="<?= e($field) ?>"<?= in_array($field, $view['numeric'], true) ? ' class="ajax-table-number"' : '' ?><?= $view['sort'] === $field ? ' aria-sort="' . ($view['direction'] === 'asc' ? 'ascending' : 'descending') . '"' : '' ?>>
           <button type="submit" form="filter-<?= e($view['id']) ?>" class="ajax-table-sort" name="<?= e($view['prefix']) ?>sort"

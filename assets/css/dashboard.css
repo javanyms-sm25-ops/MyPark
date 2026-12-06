@@ -429,6 +429,82 @@
 .ops-table-footer { padding: 14px 20px; min-height: 64px; }
 .ops-result-count { margin: 0; font-size: 12px; }
 
+#account-management {
+  --account-table-inset: clamp(10px, 2vw, 20px);
+}
+
+#account-management :is(.ops-table-scroll, .table-footer) {
+  width: auto;
+  margin-inline: var(--account-table-inset);
+  border: 1px solid var(--glass-rim);
+}
+
+#account-management .ops-table-scroll { border-radius: 9px 9px 0 0; }
+#account-management .table-footer {
+  margin-bottom: var(--account-table-inset);
+  border-top: 0;
+  border-radius: 0 0 9px 9px;
+  background: var(--card);
+}
+
+#account-management .ops-table tr:last-child td { border-bottom: 0; }
+#account-management .ops-table th { color: var(--text); }
+
+.ops-account-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border: 1px solid var(--glass-rim);
+  border-radius: 50%;
+  background: var(--glass-tab-surface);
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.ops-account-avatar.has-photo { color: transparent; }
+.ops-account-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ops-account-avatar img[data-loading] { opacity: 0; }
+
+.ops-account-avatar-trigger,
+.ops-account-avatar-trigger:hover {
+  display: inline-flex;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  vertical-align: middle;
+  cursor: zoom-in;
+}
+
+[data-theme="dark"] #account-management {
+  --card: #101d30;
+  --border: #3b4d66;
+  --glass-panel: linear-gradient(155deg, #18263a, var(--card) 70%);
+  --glass-rim: #40536f;
+  --glass-control: #213149;
+  --glass-control-hover: #2a4261;
+  --glass-field-border: #597292;
+  --glass-tab-surface: #234067;
+  --light-blue: #192b43;
+  --navy: #87bdff;
+  --muted-text: #bdcbe0;
+  --text: #f4f7fc;
+}
+
+[data-theme="dark"] #account-management .ops-row-actions .ops-button:not(:hover) {
+  background: var(--card);
+}
+
 @media screen {
   [data-theme="dark"] body:has(#reservation-management) {
     --background: #191c21;
@@ -472,6 +548,25 @@
 .ops-dialog::backdrop { background: rgb(17 34 55 / 40%); }
 .ops-dialog h2 { margin: 0 0 18px; font-size: 20px; color: var(--text); }
 .ops-dialog p { overflow-wrap: anywhere; font-size: 14px; }
+.ops-account-photo-preview { width: min(720px, calc(100% - 32px)); padding: clamp(12px, 3vw, 24px); }
+.ops-account-photo-preview::backdrop { background: rgb(3 9 18 / 75%); }
+.ops-account-photo-preview-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ops-account-photo-preview-heading h2 { margin: 0; }
+.ops-account-photo-preview-heading button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+}
+.ops-account-photo-preview-heading button:hover { background: transparent; opacity: .8; }
+[data-theme="dark"] .ops-account-photo-preview-heading button { color: #fff; }
+.ops-account-photo-preview-image { display: block; width: 100%; height: min(68dvh, 640px); margin-top: 12px; object-fit: contain; }
 .ops-details { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 14px; font-size: 14px; }
 .ops-details dt { color: var(--muted-text); }
 .ops-details dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -626,6 +721,24 @@
 #location-form, #location-list { scroll-margin-top: 6rem; }
 .ops-location-list .ops-panel-heading { justify-content: space-between; }
 .ops-location-list .ops-panel-heading h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); }
+.ops-location-list select[name="parking-locations_filter"] { inline-size: 11rem; }
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .ops-location-list select[name="parking-locations_filter"] {
+    &::picker(select) {
+      inline-size: max-content;
+      min-inline-size: anchor-size(self-inline);
+      padding: 0;
+    }
+
+    & option {
+      min-block-size: 2rem;
+      border-block-end: 0;
+      overflow-wrap: break-word;
+    }
+  }
+}
+
 .operations-page .ops-location-list .ops-table { min-width: 580px; }
 .ops-location-list .ops-table td { overflow-wrap: anywhere; white-space: normal; }
 .ops-location-list .ops-table :is(th, td):nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; }

@@ -245,8 +245,62 @@
     dialog.showModal();
     dialog.querySelector('[data-dialog-cancel]').focus();
   }
+  const photoPreview = document.getElementById('account-photo-preview');
+  const photoError = photoPreview?.querySelector('[role="status"]');
+  let photoTrigger;
+  photoPreview?.addEventListener('close', () => {
+    if (photoPreview.open) return;
+    photoPreview.querySelector('img')?.remove();
+    (photoTrigger?.isConnected ? photoTrigger : document.querySelector('#account-management .ops-search input'))
+      ?.focus({ preventScroll: true });
+    photoTrigger = null;
+  });
+  function openAccountPhoto(record, thumbnail, trigger) {
+    if (photoPreview.open) return;
+    photoTrigger = trigger;
+    photoError.hidden = true;
+    const image = el('img', 'ops-account-photo-preview-image');
+    image.alt = translate('Profile picture of {name}', { name: record.name });
+    image.addEventListener('error', () => {
+      if (!image.isConnected) return;
+      image.remove();
+      photoError.hidden = false;
+    }, { once: true });
+    image.src = thumbnail.currentSrc || thumbnail.src;
+    photoPreview.querySelector('img')?.remove();
+    photoPreview.append(image);
+    photoPreview.showModal();
+  }
+  function accountAvatar(record) {
+    const avatar = el('span', 'ops-account-avatar', record.avatar_initial);
+    avatar.setAttribute('aria-hidden', 'true');
+    if (record.avatar_url) {
+      const photo = el('img');
+      photo.alt = '';
+      photo.width = 40;
+      photo.height = 40;
+      photo.loading = 'lazy';
+      photo.setAttribute('data-loading', '');
+      photo.addEventListener('load', () => {
+        photo.removeAttribute('data-loading');
+        avatar.classList.add('has-photo');
+        if (typeof photoPreview?.showModal !== 'function' || !avatar.parentNode) return;
+        const trigger = btn('', () => openAccountPhoto(record, photo, trigger), 'ops-account-avatar-trigger');
+        trigger.setAttribute('aria-label', translate('Preview profile picture for {name}', { name: record.name }));
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        trigger.setAttribute('aria-controls', photoPreview.id);
+        avatar.replaceWith(trigger);
+        trigger.append(avatar);
+      }, { once: true });
+      photo.addEventListener('error', () => photo.remove(), { once: true });
+      photo.src = record.avatar_url;
+      avatar.append(photo);
+    }
+    return avatar;
+  }
   const columns = {
     accounts: [
+      { key: 'profile_picture', label: translate('Profile picture'), sortable: false, tableOnly: true },
       { key: 'name', label: translate('Name'), wide: true }, { key: 'email', label: translate('Email'), wide: true },
       { key: 'role_label', label: translate('Role') }, { key: 'status', label: translate('Status') }, { key: 'actions', label: translate('Actions') }
     ],
@@ -293,6 +347,7 @@
         return result.table;
       }, pageData => {
         if (background && (pending.size || document.querySelector('dialog[open]'))) return;
+        const slideRows = focus === 'page' && this.paged?.page !== pageData.page;
         this.paged = pageData;
         this.state.page = pageData.page;
         this.appliedSort = state.sort;
@@ -301,7 +356,7 @@
         const inPager = this.pager.contains(active);
         const restoreFocus = this.table.contains(active) || inPager;
         const focusKey = focus ?? (inPager ? 'page' : active?.closest('th')?.dataset.column);
-        this.render(background);
+        this.render(background, slideRows);
         if (restoreFocus && (focus || background)) {
           const target = focusKey === 'page' ? this.pager.querySelector('[aria-current="page"]')
             : this.thead.querySelector('[data-column="' + focusKey + '"] button');
@@ -415,7 +470,7 @@
       if (this.tags.childElementCount) this.tags.append(btn(translate('Clear filters'), () => { this.clear(); this.search.focus(); }, 'ops-link-button'));
       this.tags.hidden = !this.tags.childElementCount; this.clearSearch.hidden = !this.search.value;
     }
-    render(background = false) {
+    render(background = false, slideRows = false) {
       const page = this.paged;
       if (!page) return;
       const count = data[this.kind].length;
@@ -424,7 +479,7 @@
       const visible = this.columns.filter(c => !c.detailOnly), header = el('tr');
       visible.forEach(c => {
         const th = el('th', (c.number ? 'ops-number ' : '') + (c.wide ? 'ops-wide' : '')); th.scope = 'col'; th.dataset.column = c.key;
-        if (c.key === 'actions') th.textContent = c.label;
+        if (c.key === 'actions' || c.sortable === false) th.textContent = c.label;
         else {
           if (this.appliedSort === c.key) th.setAttribute('aria-sort', this.appliedDirection === 'asc' ? 'ascending' : 'descending');
           const nextDirection = this.state.sort === c.key && this.state.dir === 'asc' ? translate('descending') : translate('ascending');
@@ -434,11 +489,12 @@
           }, 'ops-sort'); sort.setAttribute('aria-label', translate('Sort by {label}, {direction}', { label: c.label, direction: nextDirection })); sort.append(el('span', 'ops-sort-label', c.label), icon()); th.append(sort);
         } header.append(th);
       }); this.thead.replaceChildren(header);
-      const body = document.createDocumentFragment();
+      const body = el('tbody', slideRows ? 'ajax-table-rows-slide-in' : '');
       page.rows.forEach(record => {
         const tr = el('tr'); visible.forEach(c => {
           const td = el('td', c.number ? 'ops-number' : ''); td.dataset.column = c.key;
           if (c.key === 'actions') td.append(this.actions(record));
+          else if (c.key === 'profile_picture') td.append(accountAvatar(record));
           else if (c.key === 'status') td.append(el('span', 'ops-badge ops-badge--' + record.status, title(record.status)));
           else { const value = c.key === 'fee' ? money(record.fee) : c.key === 'hours' ? duration(record.hours) : c.key === 'created_ts' ? record.created_at || '—' : c.key === 'role_label' ? translate(record[c.key]) : record[c.key]; const text = el('span', 'ops-cell-text', value); text.title = String(value); td.append(text); }
           tr.append(td);
@@ -451,7 +507,10 @@
           : (this.kind === 'reservations' ? translate('No parking sessions yet') : translate('No accounts yet'));
         td.append(el('strong', '', translate(emptyText)));
         if (data[this.kind].length) td.append(btn(translate('Clear filters'), () => { this.clear(); this.search.focus(); })); tr.append(td); body.append(tr);
-      } this.tbody.replaceChildren(body); this.counter.textContent = pageLabel(page);
+      }
+      this.tbody.replaceWith(body);
+      this.tbody = body;
+      this.counter.textContent = pageLabel(page);
       window.MyParkTableData.renderPager(this.pager, page, number => {
         this.state.page = number;
         this.load('page');
@@ -481,7 +540,7 @@
       return group;
     }
     details(record, origin) {
-      const dl = el('dl', 'ops-details'), fields = this.columns.filter(c => c.key !== 'actions');
+      const dl = el('dl', 'ops-details'), fields = this.columns.filter(c => c.key !== 'actions' && !c.tableOnly);
       if (this.kind === 'reservations') fields.push({ key: 'city', label: 'City' }, { key: 'slot', label: 'Space' },
         { key: 'bay_label', label: translate('Parking bay type') });
       fields.forEach(c => { const value = c.key === 'fee' ? money(record.fee) : c.key === 'hours' ? duration(record.hours) : c.key === 'created_ts' ? record.created_at : record[c.key]; dl.append(el('dt', '', c.label), el('dd', '', value == null || value === '' ? '—' : value)); });

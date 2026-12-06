@@ -28,7 +28,7 @@
     try { section = document.getElementById(decodeURIComponent(anchor)); } catch (_) { /* Invalid fragment. */ }
     if (!root.contains(section)) section = null;
     const notice = root.querySelector('[role="alert"]:not([hidden])');
-    const target = notice ?? section?.querySelector('h2, summary') ?? section ?? root.querySelector('h1');
+    const target = notice ?? section?.querySelector('h2, summary, #calendar-day-heading, #calendar-month-heading') ?? section ?? root.querySelector('h1');
     if (!target) return;
     if (section instanceof HTMLDetailsElement) section.open = true;
     target.tabIndex = -1;

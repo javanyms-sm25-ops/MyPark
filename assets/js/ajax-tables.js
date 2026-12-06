@@ -176,6 +176,9 @@
         if (!table.isConnected) return;
         const active = document.activeElement;
         const restore = results.contains(active);
+        if (focusPage && results.dataset.currentPage !== nextResults.dataset.currentPage) {
+          nextResults.querySelector('table > tbody')?.classList.add('ajax-table-rows-slide-in');
+        }
         results.replaceWith(nextResults);
         results = nextResults;
         order.value = nextOrder.value;

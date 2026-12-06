@@ -22,6 +22,16 @@
 .ajax-table-tools .ajax-table-search input { width: 100%; }
 .ajax-table-results { min-width: 0; }
 .ajax-table [data-table-results][aria-busy="true"] { cursor: progress; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ajax-table-rows-slide-in { animation: ajax-table-slide-in 320ms ease-out; }
+}
+
+@keyframes ajax-table-slide-in {
+  from { transform: translateX(clamp(2rem, 12vw, 9rem)); opacity: .35; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
 .table-footer {
   container: table-footer / inline-size;
   display: grid;

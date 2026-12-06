@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/attendance-analytics.php';
+require_once __DIR__ . '/malaysia-attendance-calendar.php';
 
 const ATTENDANCE_REPORT_TYPES = [
     'daily' => 'Daily Attendance Report', 'weekly' => 'Weekly Attendance Report',
@@ -9,7 +10,7 @@ const ATTENDANCE_REPORT_TYPES = [
     'location' => 'Attendance by Parking Location', 'custom' => 'Custom Date Range Attendance Report',
 ];
 const ATTENDANCE_REPORT_STATUSES = [
-    'scheduled', 'on_time', 'late', 'checked_out', 'missing', 'missing_checkout', 'leave', 'holiday',
+    'scheduled', 'attended', 'on_time', 'late', 'checked_out', 'missing', 'missing_checkout', 'leave', 'holiday',
     'pending', 'clarification', 'unverified', 'rejected',
 ];
 const ATTENDANCE_REPORT_FORMATS = ['pdf' => 'PDF', 'xlsx' => 'Excel (.xlsx)', 'csv' => 'CSV'];
@@ -60,6 +61,7 @@ function attendance_report_filters(array $query, array $locations, array $staff,
 function attendance_report_matches(array $row, string $status): bool {
     return match ($status) {
         '' => true,
+        'attended' => in_array($row['state'], ['on_time', 'late'], true),
         'pending' => $row['open'],
         'rejected' => $row['review_status'] === 'rejected',
         'checked_out' => $row['out'] !== null,
@@ -148,6 +150,11 @@ function attendance_calendar(PDO $db, array $actor, array $locations, array $sta
     $last = date('Y-m-t', strtotime($first));
     $report = attendance_report($db, $actor, $locations, $staff,
         ['from' => $first, 'to' => $last, 'employee' => $employee, 'location' => $location], $now, allLocations: true);
+    $year = (int)substr($month, 0, 4);
+    $region = 'Malaysia';
+    $weekend = malaysia_attendance_weekend($region, $year);
+    $calendarHolidays = malaysia_attendance_holidays($year, $region);
+    $holidays = $report['holidays'] + ($calendarHolidays ?? []);
     $byDate = [];
     foreach (array_reverse($report['rows']) as $row) $byDate[$row['shift_date']][] = $row;
     $days = [];
@@ -163,7 +170,7 @@ function attendance_calendar(PDO $db, array $actor, array $locations, array $sta
             }
             unset($shift);
         }
-        $holiday = $report['holidays'][$key] ?? null;
+        $holiday = $holidays[$key] ?? null;
         $state = attendance_report_day($shifts)['state'];
         if (!$shifts) {
             $leave = $actor['role'] !== 'admin' && attendance_leave([
@@ -172,13 +179,15 @@ function attendance_calendar(PDO $db, array $actor, array $locations, array $sta
             $state = match (true) {
                 $leave => 'leave',
                 $holiday !== null => 'holiday',
-                default => 'rest',
+                in_array((int)$date->format('N'), $weekend, true) => 'rest',
+                default => 'work',
             };
         }
         $days[$key] = ['shifts' => $shifts, 'state' => $state, 'holiday' => $holiday];
     }
     return [
-        'month' => $month, 'days' => $days,
+        'month' => $month, 'days' => $days, 'region' => $region,
+        'official_holidays_available' => $calendarHolidays !== null,
         'performance' => $report['people'][(int)$employee]
             ?? attendance_employee_performance([], $report['policy'], $report['period_closed']),
     ];
