@@ -23,7 +23,7 @@
       const zoom = Math.max(startZoom, detailZoom);
       if (reducedMotion.matches || !start || (start.lat === position.lat && start.lng === position.lng && startZoom === zoom)) {
         map.moveCamera({ center: position, zoom });
-        onComplete();
+        onComplete?.();
         return;
       }
 
@@ -46,7 +46,7 @@
           frame = requestAnimationFrame(advance);
         } else {
           frame = null;
-          onComplete();
+          onComplete?.();
         }
       }
       frame = requestAnimationFrame(advance);

@@ -25,10 +25,6 @@
   const camera = window.MyParkMapMotion.createCamera(canvas);
   const mapPanel = canvas.closest('.find-parking-map-panel');
   const mapLocate = mapPanel.querySelector('[data-map-locate-template]').content.firstElementChild.cloneNode(true);
-  const mapDetails = mapPanel.querySelector('[data-map-location-template]').content.firstElementChild.cloneNode(true);
-  const mapDetailsTitle = mapDetails.querySelector('[data-map-location-title]');
-  const mapDetailsContent = mapDetails.querySelector('[data-map-location-content]');
-  const closeMapDetails = mapDetails.querySelector('[data-close-map-location]');
   const message = finder.querySelector('[data-map-message]');
   const searchStatus = finder.querySelector('[data-parking-search-status]');
   const refreshStatus = finder.querySelector('[data-parking-refresh-status]');
@@ -42,10 +38,7 @@
     availability: card.querySelector('.find-parking-availability'),
     searchText: normalize(card.dataset.search),
     title: card.querySelector('h3').textContent,
-    photoUrl: card.dataset.photoUrl,
-    photoGenerated: card.hasAttribute('data-photo-generated'),
     button: card.querySelector('[data-show-on-map]'),
-    bookingLink: card.querySelector('[data-select-parking]'),
     hasOku: Number(card.dataset.okuCapacity) > 0,
     paidAvailable: Number(card.dataset.paidAvailable) > 0,
     okuAvailable: Number(card.dataset.okuAvailable) > 0,
@@ -58,7 +51,7 @@
 
   let locations = readLocations();
   let mapped = locations.filter(location => location.position);
-  let map, mapPopup, selected, timeout, searchTimeout, stopMapTheme;
+  let map, selected, timeout, searchTimeout, stopMapTheme;
   let userPosition, userMarker;
   const clusterMarkers = new Map();
   const clusterRadius = 48;
@@ -74,6 +67,8 @@
   const next = carousel.querySelector('[data-carousel-next]');
   const positionLabel = carousel.querySelector('[data-carousel-position]');
   const mapLocation = finder.querySelector('[data-carousel-map-location]');
+  const mapPhoto = finder.querySelector('[data-carousel-map-photo]');
+  mapPhoto.addEventListener('error', () => { mapPhoto.hidden = true; });
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let scrollTimer, carouselCard, pendingLocation;
 
@@ -237,122 +232,25 @@
       selected.marker.zIndex = null;
     }
     selected = location;
+    const photo = location?.card.querySelector('.find-parking-location-photo img')?.getAttribute('src');
+    if (photo) {
+      if (mapPhoto.getAttribute('src') !== photo) mapPhoto.src = photo;
+      mapPhoto.hidden = mapPhoto.complete && !mapPhoto.naturalWidth;
+    } else {
+      mapPhoto.hidden = true;
+      mapPhoto.removeAttribute('src');
+    }
     mapLocation.textContent = location ? (location.approximatePosition
       ? translate('{location} · Approximate location', { location: location.title }) : location.title) : '';
-    mapPopup?.setMap(null);
-    mapDetailsContent.replaceChildren();
     renderMapMarkers();
     if (!location) return;
 
     location.card.classList.add('is-selected');
     location.button.setAttribute('aria-pressed', 'true');
     location.marker.zIndex = 1;
-    if (pan) {
-      camera.focus(map, location.position, () => openLocation(location, true));
-    } else {
-      openLocation(location);
-    }
+    if (pan) camera.focus(map, location.position);
   }
 
-  function createMapPopup() {
-    const popup = new google.maps.OverlayView();
-    const margin = 16;
-    const pinClearance = 36;
-    const bottomClearance = 52;
-    let fitFrame = 0;
-    function fitPopup() {
-      cancelAnimationFrame(fitFrame);
-      fitFrame = requestAnimationFrame(() => {
-        const projection = popup.getProjection();
-        if (!projection || !mapDetails.isConnected) return;
-        const top = mapDetails.offsetHeight + pinClearance + margin;
-        const minHeight = `${top + bottomClearance}px`;
-        if (finder.style.getPropertyValue('--find-parking-popup-height') !== minHeight) {
-          finder.style.setProperty('--find-parking-popup-height', minHeight);
-          fitPopup();
-          return;
-        }
-
-        const pin = projection.fromLatLngToContainerPixel(popup.position);
-        if (!pin) return;
-        const side = mapDetails.offsetWidth / 2 + margin;
-        const x = Math.min(Math.max(pin.x, side), canvas.clientWidth - side);
-        const y = Math.min(Math.max(pin.y, top), canvas.clientHeight - bottomClearance);
-        if (Math.abs(pin.x - x) < 1 && Math.abs(pin.y - y) < 1) return;
-        const center = projection.fromContainerPixelToLatLng(new google.maps.Point(
-          canvas.clientWidth / 2 + pin.x - x,
-          canvas.clientHeight / 2 + pin.y - y,
-        ));
-        if (!center) return;
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          popup.getMap().setCenter(center);
-        } else {
-          popup.getMap().panTo(center);
-        }
-      });
-    }
-    const observer = new ResizeObserver(fitPopup);
-    popup.onAdd = () => {
-      popup.getPanes().floatPane.append(mapDetails);
-      observer.observe(mapDetails);
-      observer.observe(canvas);
-      if (popup.focusDetails) closeMapDetails.focus({ preventScroll: true });
-    };
-    popup.draw = () => {
-      const point = popup.getProjection()?.fromLatLngToDivPixel(popup.position);
-      if (!point) return;
-      mapDetails.style.left = `${point.x}px`;
-      mapDetails.style.top = `${point.y}px`;
-    };
-    popup.onRemove = () => {
-      cancelAnimationFrame(fitFrame);
-      observer.disconnect();
-      mapDetails.remove();
-      finder.style.removeProperty('--find-parking-popup-height');
-    };
-    return popup;
-  }
-
-  function openLocation(location, focusDetails = false) {
-    mapDetailsTitle.textContent = location.title;
-    const content = document.createDocumentFragment();
-    if (location.approximatePosition) {
-      const note = document.createElement('small');
-      note.textContent = translate('Approximate location');
-      content.append(note);
-    }
-    if (location.photoUrl) {
-      const photo = document.createElement('img');
-      photo.className = 'find-parking-map-photo';
-      photo.alt = location.photoGenerated ? '' : translate('Photo of {location}', { location: location.title });
-      photo.decoding = 'async';
-      photo.addEventListener('error', () => { photo.hidden = true; }, { once: true });
-      photo.src = location.photoUrl;
-      content.append(photo);
-    }
-    const availability = location.availability.cloneNode(true);
-    const link = location.bookingLink?.cloneNode(true);
-    content.append(availability);
-    if (link) {
-      link.classList.add('find-parking-map-book');
-      content.append(link);
-    }
-    mapDetailsContent.replaceChildren(content);
-    mapPopup.position = new google.maps.LatLng(location.position);
-    mapPopup.focusDetails = focusDetails;
-    mapPopup.setMap(map);
-  }
-
-  function dismissMapDetails() {
-    const button = selected?.button;
-    selectLocation(null);
-    button?.focus({ preventScroll: true });
-  }
-
-  closeMapDetails.addEventListener('click', dismissMapDetails);
-  mapDetails.addEventListener('keydown', event => {
-    if (event.key === 'Escape') dismissMapDetails();
-  });
   document.addEventListener('click', event => {
     const card = event.target.closest?.('[data-parking-location]');
     if (card && locationList.contains(card)) {
@@ -368,7 +266,6 @@
         return;
       }
     }
-    if (selected && !finder.contains(event.target) && !mapDetails.contains(event.target)) selectLocation(null);
   });
 
   function visibleMapLocations() {
@@ -536,10 +433,6 @@
 
     updateMarkers();
     syncCarousel();
-    if (selected) {
-      const detailsLink = mapDetailsContent.querySelector('[data-select-parking]');
-      if (detailsLink && selected.bookingLink) detailsLink.href = selected.bookingLink.href;
-    }
   }
 
   function filterAndRefresh() {
@@ -685,10 +578,6 @@
       renderResults(normalize(search.value), true);
       updateMarkers(false);
       syncCarousel();
-      if (selected) {
-        const detailsAvailability = mapDetailsContent.querySelector('.find-parking-availability');
-        if (detailsAvailability) updateAvailabilityRows(detailsAvailability, byId.get(selected.id));
-      }
       setRefreshStatus('');
     } catch (_) {
       setRefreshStatus('Parking counts may be out of date.', true);
@@ -793,7 +682,6 @@
       try {
         const { ColorScheme, ControlPosition } = await google.maps.importLibrary('core');
         if (mapFailed) return;
-        google.maps.OverlayView.preventMapHitsAndGesturesFrom(mapDetails);
         mapPanel.hidden = false;
         finder.classList.add('has-parking-map');
         stopMapTheme = window.MyParkMapTheme.mount(canvas, ColorScheme, {
@@ -806,11 +694,9 @@
           streetViewControl: false,
         }, (nextMap, replacing) => {
           camera.cancel();
-          mapPopup?.setMap(null);
           clearClusterMarkers();
           map = nextMap;
           map.controls[ControlPosition.INLINE_END_BLOCK_END].push(mapLocate);
-          mapPopup = createMapPopup();
           map.addListener('dragstart', camera.cancel);
           map.addListener('idle', renderMapMarkers);
           map.addListener('click', () => {
@@ -826,7 +712,6 @@
           }
           updateMarkers(false);
           if (userMarker) userMarker.map = map;
-          if (selected) openLocation(selected);
         }, failMap);
         message.textContent = '';
         clearTimeout(timeout);

@@ -77,7 +77,7 @@
 
   const bootstrap = document.getElementById('operations-data');
   if (!bootstrap) return;
-  const fastAvailability = bootstrap.dataset.fastAvailability === 'true';
+
   let data = JSON.parse(bootstrap.textContent);
   let parkingAvailability = data.parking_availability;
   const { create: tableRequest, pageLabel } = window.MyParkTableRequest;
@@ -671,7 +671,7 @@
     parkingMap = window.MyParkParkingMap.mount(mapPanel);
     parkingMap.update(parkingAvailability);
     refreshAvailability();
-    window.setInterval(refreshAvailability, fastAvailability ? 20000 : 60000);
+    window.setInterval(refreshAvailability, 20000);
     document.addEventListener('visibilitychange', refreshAvailability);
     window.addEventListener('online', refreshAvailability);
   }

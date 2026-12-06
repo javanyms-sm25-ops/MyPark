@@ -113,10 +113,10 @@ function ops_snapshot(array $actor): array {
         ]
     ];
     if (in_array($actor['role'], ['admin', 'superadmin'], true)) {
-        $snapshot['parking_availability'] = [
-            'locations' => parking_availability_catalog($lots, MyParkData::$records['bookings'], includePhotos: true),
-            'refreshed_at' => date(DATE_ATOM),
-        ];
+        $snapshot['parking_availability'] = parking_dashboard_availability(
+            parking_availability_catalog($lots, MyParkData::$records['bookings'], includePhotos: true),
+            $actor, MyParkData::workspace(), new DateTimeImmutable('now', new DateTimeZone('Asia/Kuala_Lumpur'))
+        );
     }
     if (oku_can_review($actor)) {
         $snapshot['summary']['pending_oku_reviews'] = count(oku_review_rows($actor, 'pending'));

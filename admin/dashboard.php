@@ -189,8 +189,8 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
         <div>
           <h2 id="parking-availability-heading"><?= te('Parking Availability Map') ?></h2>
           <p class="ops-caption">
-            <?= te('Select a location, then choose View parking sessions.') ?>
-            <?= te($isSuperAdmin ? 'Updates every minute.' : 'Updates every 20 seconds.') ?>
+            <?= te('Swipe through locations to move the map. Staff status comes from attendance records.') ?>
+            <?= te('Updates every 20 seconds.') ?>
           </p>
           <?php if ($mapsApiKey !== ''): ?>
             <small>
@@ -201,10 +201,10 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
         </div>
         <a class="btn btn-secondary" href="admin/reservations.php" data-reservations-link><?= te('View parking sessions') ?></a>
       </div>
+      <p class="ops-caption" data-availability-checked></p>
       <p class="ops-caption" data-maps-message role="status" hidden></p>
       <p class="ops-notice" data-availability-error role="alert" hidden></p>
       <div class="ops-availability-layout">
-        <div class="ops-map-canvas" data-parking-map role="region" aria-label="<?= te('Map of parking locations') ?>" hidden></div>
         <div class="ops-availability-sidebar">
           <label class="ops-availability-search" hidden>
             <span class="validation-sr-only"><?= te('Search parking locations') ?></span>
@@ -212,8 +212,20 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
                    placeholder="<?= te('Search name, city or state') ?>" aria-controls="parking-availability-locations">
           </label>
           <p class="validation-sr-only" data-availability-search-status role="status"></p>
+          <div class="ops-availability-controls" data-availability-controls hidden>
+            <button type="button" class="btn btn-secondary" data-availability-prev aria-label="<?= te('Previous location') ?>" aria-controls="parking-availability-locations">‹</button>
+            <span data-availability-position aria-live="polite"></span>
+            <button type="button" class="btn btn-secondary" data-availability-next aria-label="<?= te('Next location') ?>" aria-controls="parking-availability-locations">›</button>
+          </div>
           <ul class="ops-availability-list" id="parking-availability-locations" data-availability-locations
-              aria-label="<?= te('Parking locations') ?>"></ul>
+              aria-label="<?= te('Parking locations') ?>" tabindex="0"></ul>
+        </div>
+        <div class="ops-availability-map" hidden>
+          <div class="ops-availability-map-heading">
+            <strong data-map-location><?= te('All locations') ?></strong>
+            <button type="button" class="btn btn-secondary" data-map-overview><?= te('Show all locations') ?></button>
+          </div>
+          <div class="ops-map-canvas" data-parking-map role="region" aria-label="<?= te('Map of parking locations') ?>"></div>
         </div>
       </div>
       <noscript><p class="ops-caption"><?= te('Enable JavaScript to use the parking availability map.') ?></p></noscript>
@@ -221,7 +233,7 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
   <?php endif; ?>
   <?php if ($canReviewOku) require dirname(__DIR__) . '/includes/oku-review-workspace.php'; ?>
 </div>
-<script type="application/json" id="operations-data" data-fast-availability="<?= $actor['role'] === 'admin' ? 'true' : 'false' ?>"><?= json_encode($snapshot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
+<script type="application/json" id="operations-data"><?= json_encode($snapshot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 <?php require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>
 <script src="assets/js/dashboard-table.js" defer></script>
 <?php if ($availability !== null): ?>

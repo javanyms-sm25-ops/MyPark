@@ -33,7 +33,9 @@ try {
             'catalogVersion' => parking_availability_catalog_version($snapshot['lots']),
             'locations' => array_map(static fn($lot) => ['id' => $lot['id'], 'bays' => $lot['bays']], $locations),
         ],
-        'dashboard' => ['locations' => $locations, 'refreshed_at' => $snapshot['checkedAt']],
+        'dashboard' => parking_dashboard_availability($locations,
+            ['id' => $snapshot['account_id'], 'role' => $snapshot['role']], $snapshot['workspace'],
+            new DateTimeImmutable($snapshot['checkedAt'])),
         // Keep the flat response for the existing slot display.
         default => array_map(static fn($lot) => [
             'id' => $lot['id'],

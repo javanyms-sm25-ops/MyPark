@@ -22,7 +22,6 @@ $parkingIcon = static function (string $name) use ($parkingIcons): void { ?>
     $mapPosition = parking_map_position($lot);
     $hasPosition = $mapPosition !== null;
     $photo = parking_location_map_photo_url($lot);
-    $generatedPhoto = parking_location_photo_is_generated($photo);
     $address = implode(' · ', array_unique(array_filter([$lot['address'] ?? '', $lot['city'] ?? '', $lot['state'] ?? ''])));
     $area = $lot['state'] ?? '';
     if ($area === '') $area = ($lot['city'] ?? '') ?: ($lot['address'] ?? '');
@@ -31,7 +30,6 @@ $parkingIcon = static function (string $name) use ($parkingIcons): void { ?>
         data-search="<?= e($searchText) ?>" data-paid-available="<?= e(parking_paid_bays_available($bays)) ?>"
         data-oku-capacity="<?= e($bays['oku']['capacity']) ?>" data-oku-available="<?= e($bays['oku']['available']) ?>"
         <?php if ($hasPosition): ?>data-lat="<?= e($mapPosition['lat']) ?>" data-lng="<?= e($mapPosition['lng']) ?>"<?= $mapPosition['approximate'] ? ' data-approximate-position' : '' ?><?php endif; ?>
-        <?php if ($photo !== null && $hasPosition): ?>data-photo-url="<?= e($photo) ?>"<?= $generatedPhoto ? ' data-photo-generated' : '' ?><?php endif; ?>
         <?= $matches ? '' : 'hidden' ?>>
       <?php if ($photo !== null): ?>
         <figure class="find-parking-location-photo">

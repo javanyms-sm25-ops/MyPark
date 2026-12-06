@@ -168,6 +168,7 @@ head('Find parking');
         </span>
         <div><h2 id="find-parking-map-heading"><?= te('Parking map') ?></h2><p class="find-parking-note" data-carousel-map-location></p></div>
       </div>
+      <img class="find-parking-map-preview" data-carousel-map-photo alt="" width="104" height="63" decoding="async" hidden>
       <a class="find-parking-map-back" href="<?= e(mypark_page_anchor('find-parking-heading')) ?>"><?= te('Back to results') ?></a>
     </div>
     <template data-map-locate-template>
@@ -181,16 +182,6 @@ head('Find parking');
           <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/>
         </svg>
       </button>
-    </template>
-    <template data-map-location-template>
-      <section class="find-parking-map-info" aria-labelledby="find-parking-map-location-title">
-        <div class="find-parking-map-info-header">
-          <h3 id="find-parking-map-location-title" data-map-location-title></h3>
-          <button type="button" class="btn btn-secondary find-parking-map-close" data-close-map-location
-                  aria-label="<?= te('Close') ?>">×</button>
-        </div>
-        <div class="find-parking-map-booking" data-map-location-content></div>
-      </section>
     </template>
     <div class="find-parking-map" id="find-parking-map"></div>
     <p class="find-parking-map-hint" id="find-parking-map-hint"><?= te('Numbers show grouped parking locations. Select a number to zoom in.') ?></p>
