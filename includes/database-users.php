@@ -7,6 +7,7 @@ function mypark_initial_users(): array {
         [2, 'Parking Admin', 'admin@park.com', 'admin123', 'admin'],
         [3, 'Parking Staff', 'staff@park.com', 'staff123', 'staff'],
         [4, 'Parking Member', 'user@park.com', 'user123', 'user'],
+        [5, 'Parking Member 2', 'user2@park.com', 'user123', 'user'],
     ];
     return array_map(static fn(array $account): array => [
         'id' => $account[0], 'name' => $account[1], 'email' => $account[2],

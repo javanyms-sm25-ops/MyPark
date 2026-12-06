@@ -3,10 +3,6 @@ require_once __DIR__ . '/oku-verification.php';
 
 $portal = $user['role'] === 'superadmin' ? 'superadmin' : 'admin';
 $overviewPath = mypark_portal_home($user['role']);
-$overviewSections = $overviewPath;
-if (in_array(mypark_current_page(), ['admin/dashboard.php', 'superadmin/dashboard.php'], true) && $_GET) {
-    $overviewSections .= '?' . http_build_query($_GET);
-}
 
 $managementGroups = [
     'Parking' => [
@@ -34,12 +30,12 @@ if (business_capabilities($user)) {
     $managementGroups['Payments'][$portal . '/business.php'] = 'Pricing & rewards';
 }
 if ($user['role'] === 'superadmin') {
-    $managementGroups['Payments'] = [$overviewSections . '#payment-summary' => 'Payment summary']
+    $managementGroups['Payments'] = ['superadmin/payment-summary.php' => 'Payment summary']
         + $managementGroups['Payments'];
 }
 $currentAccount = MyParkData::$records['users'][$_SESSION['mypark_account_key'] ?? ''] ?? null;
 if ($currentAccount !== null && oku_can_review($currentAccount)) {
-    $managementGroups['Accounts & access'][$overviewSections . '#oku-verification'] = 'OKU Verification';
+    $managementGroups['Accounts & access']['admin/oku-verification.php'] = 'OKU Verification';
 }
 $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
 ?>

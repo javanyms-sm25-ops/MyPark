@@ -80,7 +80,7 @@ $statCards = [
     'reservations' => ['Parking sessions', 'admin/reservations.php'],
     'active' => ['Active sessions', 'admin/reservations.php?status=active'],
     'revenue' => ['Parking payments recorded', $isSuperAdmin
-        ? $overviewPath . ($paymentQuery === '' ? '' : '?' . $paymentQuery) . '#payment-summary'
+        ? 'superadmin/payment-summary.php' . ($paymentQuery === '' ? '' : '?' . $paymentQuery)
         : 'admin/reservations.php?payment=paid'],
 ];
 $mapsApiKey = $mapsId = '';
@@ -219,7 +219,7 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
       <noscript><p class="ops-caption"><?= te('Enable JavaScript to use the parking availability map.') ?></p></noscript>
     </section>
   <?php endif; ?>
-  <?php if ($canReviewOku) require dirname(__DIR__) . '/includes/oku-queue.php'; ?>
+  <?php if ($canReviewOku) require dirname(__DIR__) . '/includes/oku-review-workspace.php'; ?>
 </div>
 <script type="application/json" id="operations-data" data-fast-availability="<?= $actor['role'] === 'admin' ? 'true' : 'false' ?>"><?= json_encode($snapshot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 <?php require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>

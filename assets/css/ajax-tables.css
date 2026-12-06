@@ -97,7 +97,7 @@
 
     &::picker(select) {
       position-area: block-end span-inline-end;
-      position-try-fallbacks: flip-inline;
+      position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
       inline-size: anchor-size(self-inline);
       max-inline-size: calc(100dvw - 1rem);
       max-block-size: min(20rem, 45dvh);
@@ -156,12 +156,6 @@
     justify-content: center;
     min-height: 28px;
     padding: 3px 4px;
-  }
-
-  body:has(select:open[data-table-picker-scroll])::after {
-    content: "";
-    display: block;
-    block-size: calc(min(20rem, 45dvh) + 8px);
   }
 }
 @container table-footer (max-width: 660px) {

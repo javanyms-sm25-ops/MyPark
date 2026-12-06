@@ -390,7 +390,7 @@ button.ghost:hover {
 [data-theme="dark"] #registration-form input:not([type="hidden"]) { background-color: #0d1728; }
 [data-theme="dark"] #registration-form input::placeholder { color: #a6b1c2; }
 
-[data-theme="dark"] #registration-form .password-requirements li:not(.is-met, .is-unmet) .password-rule-icon {
+[data-theme="dark"] [data-password-validation] .password-requirements li:not(.is-met, .is-unmet) .password-rule-icon {
   background-color: #b3b5bb;
   color: #0f1a2c;
 }

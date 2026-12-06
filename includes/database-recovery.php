@@ -9,12 +9,11 @@ $query = http_build_query($_GET);
 $retryUrl = './' . rawurlencode(basename($script)) . ($query === '' ? '' : '?' . $query);
 ?>
 <!doctype html>
-<html lang="<?= $escape(current_language()) ?>">
+<html lang="<?= $escape(current_language()) ?>" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= $label('MyPark is temporarily unavailable') ?></title>
-  <script src="<?= $assets ?>js/theme.js"></script>
   <link rel="stylesheet" href="<?= $assets ?>css/style.css">
   <link rel="stylesheet" href="<?= $assets ?>css/glass.css">
 </head>

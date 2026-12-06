@@ -174,7 +174,7 @@
         detail: translate(pendingReviews === 1 ? '1 submission awaiting review' : '{count} submissions awaiting review',
           { count: pendingReviews }),
         action: translate('Review pending submissions'),
-        href: 'admin/dashboard.php?oku_status=pending#oku-verification'
+        href: 'admin/oku-verification.php?oku_status=pending'
       });
     }
     for (const lot of parkingAvailability?.locations ?? []) {

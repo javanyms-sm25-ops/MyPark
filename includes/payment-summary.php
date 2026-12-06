@@ -1,6 +1,10 @@
 <?php
-// The dashboard only renders this section for Super Admin.
+// Both views restrict payment reporting to Super Admin.
 if (($actor['role'] ?? '') !== 'superadmin') return;
+
+$standalonePaymentSummary = $standalonePaymentSummary ?? false;
+$paymentPage = $standalonePaymentSummary ? 'superadmin/payment-summary.php' : 'superadmin/dashboard.php';
+$headingTag = $standalonePaymentSummary ? 'h1' : 'h2';
 
 $db = mypark_database();
 $workspace = MyParkData::workspace();
@@ -36,6 +40,21 @@ try {
     $breakdown = $query->fetchAll(PDO::FETCH_UNIQUE);
     $monthTotal = array_sum(array_column($breakdown, 'monthly'));
     $yearTotal = array_sum(array_column($breakdown, 'yearly'));
+    $monthlyPayments = array_fill(1, 12, 0);
+    if ($standalonePaymentSummary && $yearTotal > 0) {
+        // Use the same MYT boundaries and end date as the report totals.
+        $monthCases = [];
+        $monthEnds = [];
+        for ($number = 1; $number < 12; $number++) {
+            $monthCases[] = 'WHEN paid_at < ? THEN ' . $number;
+            $monthEnds[] = $yearStart->setDate($year, $number + 1, 1)->getTimestamp();
+        }
+        $monthBucket = 'CASE ' . implode(' ', $monthCases) . ' ELSE 12 END';
+        $query = $db->prepare("SELECT $monthBucket AS month_number, SUM(amount_cents)
+            FROM payment_records WHERE workspace_id = ? AND paid_at >= ? AND paid_at < ? GROUP BY month_number");
+        $query->execute([...$monthEnds, $workspace, $yearStart->getTimestamp(), $yearEnd->getTimestamp()]);
+        $monthlyPayments = array_replace($monthlyPayments, $query->fetchAll(PDO::FETCH_KEY_PAIR));
+    }
     $count = array_sum(array_column($breakdown, $yearlyHistory ? 'yearly_count' : 'monthly_count'));
     $pageSize = 10;
     $pages = max(1, (int)ceil($count / $pageSize));
@@ -53,8 +72,8 @@ try {
         http_response_code(503);
         return;
     }
-    echo '<section class="ops-panel ops-payments" id="payment-summary"><h2>' . te('Payment summary')
-        . '</h2><p role="alert">' . te('Payment records are temporarily unavailable.') . '</p></section>';
+    echo '<section class="ops-panel ops-payments" id="payment-summary"><' . $headingTag . '>' . te('Payment summary')
+        . '</' . $headingTag . '><p role="alert">' . te('Payment records are temporarily unavailable.') . '</p></section>';
     return;
 }
 
@@ -68,10 +87,10 @@ $checkedAt = new DateTimeImmutable();
 ?>
 <?php if (!$paymentFragment): ?>
 <section class="ops-panel ops-payments" id="payment-summary" aria-labelledby="payment-summary-heading"
-  data-payment-refresh-url="<?= e('superadmin/dashboard.php?' . $refreshQuery) ?>">
+  data-payment-refresh-url="<?= e($paymentPage . '?' . $refreshQuery) ?>">
   <div class="ops-payments__header">
     <div>
-      <h2 id="payment-summary-heading"><?= te('Payment summary') ?></h2>
+      <<?= $headingTag ?> id="payment-summary-heading"><?= te('Payment summary') ?></<?= $headingTag ?>>
       <p class="muted"><?= te('See how much MyPark recorded from parking, compounds and passes.') ?></p>
     </div>
     <div class="ops-payments__refresh" data-payment-refresh-status hidden>
@@ -80,7 +99,7 @@ $checkedAt = new DateTimeImmutable();
     </div>
   </div>
 
-  <form class="ops-payments__filters" method="get" action="superadmin/dashboard.php#payment-summary">
+  <form class="ops-payments__filters" method="get" action="<?= e($paymentPage . '#payment-summary') ?>">
     <label><?= te('Year') ?>
       <select name="payment_year">
         <?php for ($choice = $thisYear; $choice >= $firstYear; $choice--): ?>
@@ -159,10 +178,60 @@ $checkedAt = new DateTimeImmutable();
             'first' => $offset + 1, 'last' => $offset + count($payments), 'total' => $count,
         ]) ?></span>
         <?php if ($pages > 1) pagination_nav($page, $pages, static fn(int $number): string =>
-            'superadmin/dashboard.php?' . http_build_query($paymentOptions + ['payment_page' => $number]) . '#payment-history'); ?>
+            $paymentPage . '?' . http_build_query($paymentOptions + ['payment_page' => $number]) . '#payment-history'); ?>
       </div>
     <?php endif; ?>
   </div>
+
+  <?php if ($standalonePaymentSummary): ?>
+    <?php
+    $chartPeak = max($monthlyPayments);
+    $chartHasPayments = $chartPeak > 0;
+    $step = max(1, (int)ceil($chartPeak / 4));
+    $magnitude = 10 ** (int)floor(log10($step));
+    $step = (int)ceil($step / $magnitude) * $magnitude;
+    $chartMax = $step * 4;
+    ?>
+    <section class="ops-payments__chart" aria-labelledby="payment-chart-heading">
+      <h3 id="payment-chart-heading"><?= te('Monthly payments') ?> · <?= e($year) ?></h3>
+      <?php if (!$chartHasPayments): ?>
+        <p class="muted ops-payments__note"><?= te('No payments recorded in {year}.', ['year' => $year]) ?></p>
+      <?php endif; ?>
+      <div class="ops-payments__chart-scroll" role="region" aria-labelledby="payment-chart-heading" tabindex="0">
+        <div class="ops-payments__chart-layout"<?= $chartHasPayments ? '' : ' data-empty' ?>>
+          <div class="ops-payments__chart-scale" aria-hidden="true">
+            <?php if ($chartHasPayments): ?>
+              <?php for ($tick = $chartMax; $tick > 0; $tick -= $step): ?>
+                <span><?= e($money($tick)) ?></span>
+              <?php endfor; ?>
+            <?php endif; ?>
+            <span><?= e($money(0)) ?></span>
+          </div>
+          <ol class="ops-payments__chart-months" role="list">
+            <?php foreach ($monthlyPayments as $number => $amount):
+                $date = $yearStart->setDate($year, $number, 1);
+                $label = $monthLabel($date) . ' ' . $year;
+                $shortLabel = current_language() === 'zh-Hans' ? $monthLabel($date) : t($date->format('M'));
+                $amountLabel = $money((int)$amount);
+                $monthUrl = $paymentPage . '?' . http_build_query([
+                    'payment_year' => $year, 'payment_month' => $number, 'payment_history' => 'month',
+                ]) . '#payment-summary';
+            ?>
+              <li>
+                <a href="<?= e($monthUrl) ?>" aria-label="<?= e($label . ' · ' . $amountLabel) ?>"<?= $number === $month ? ' aria-current="true"' : '' ?>>
+                  <span class="ops-payments__chart-track" aria-hidden="true">
+                    <span class="ops-payments__chart-bar" style="--bar-height: <?= e(number_format(100 * $amount / $chartMax, 4, '.', '')) ?>%"></span>
+                    <span class="ops-payments__chart-tooltip"><span><?= e($label) ?></span><strong><?= e($amountLabel) ?></strong></span>
+                  </span>
+                  <span class="ops-payments__chart-label" aria-hidden="true"><?= e($shortLabel) ?></span>
+                </a>
+              </li>
+            <?php endforeach; ?>
+          </ol>
+        </div>
+      </div>
+    </section>
+  <?php endif; ?>
 </div>
 <?php if (!$paymentFragment): ?>
 </section>

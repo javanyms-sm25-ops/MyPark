@@ -21,6 +21,9 @@ Uploads work with XAMPP's default packet size.
 Accounts are stored in the users table (one row per account), including names,
 email addresses, password hashes, roles, blocked status and contact details.
 Profile photos use user_photo_parts to support the default XAMPP packet size.
+On a fresh import, sql/database.sql also adds the default profile photos
+for Admin, Super Admin, Staff and both demo members. Reimporting keeps existing
+profile photos.
 Parking locations, bookings, wallets, wallet transactions, receipts, reviews,
 notifications, OKU submissions and staff records each use dedicated tables.
 For the Support inbox on an existing installation, run the support_messages
@@ -93,6 +96,7 @@ Super Admin: superadmin@park.com / super123
 Admin: admin@park.com / admin123
 Staff: staff@park.com / staff123
 Member: user@park.com / user123
+Member 2: user2@park.com / user123
 
 Styles: assets/css/
 Scripts: assets/js/
@@ -227,7 +231,8 @@ For testing, use fictional proof and test accounts in the same workspace. A memb
 opens OKU Parking Verification from the Profile menu or the Profile status card.
 The dedicated oku-verification.php page handles proof uploads and resubmissions.
 The supplied accessibility logo appears above its heading. A Super Admin can review
-in Dashboard > OKU Verification, or grant review access to an Admin there.
+in Accounts & access > OKU Verification, or grant review access to an Admin there.
+The same review queue is also available on the operations dashboard.
 An Admin without a grant and Staff cannot review or open proof. Keep document
 numbers out of rejection reasons. A rejected member can submit a new proof.
 

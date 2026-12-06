@@ -3,7 +3,8 @@ $okuFilter = oku_queue_filter($_GET['oku_status'] ?? null);
 $view = ajax_table_view('oku-reviews', oku_review_rows($actor, 'all'), [
     'name' => 'Member', 'submitted_at' => 'Submitted', 'status' => 'Status', 'actions' => 'Review',
 ], [
-    'filter' => ['label' => 'Status', 'field' => 'status', 'choices' => OKU_STATUS_LABELS + ['' => 'All statuses'],
+    'filter' => ['label' => 'Status', 'field' => 'status',
+        'choices' => ['' => 'All statuses'] + array_diff_key(OKU_STATUS_LABELS, ['not_submitted' => true]),
         'default' => $okuFilter === 'all' ? '' : $okuFilter],
     'order' => $okuFilter === 'pending' ? 'submitted_at:asc' : 'submitted_at:desc',
     'numeric' => ['submitted_at'],
@@ -11,16 +12,29 @@ $view = ajax_table_view('oku-reviews', oku_review_rows($actor, 'all'), [
 ]);
 $okuFilter = $view['selected'] === '' ? 'all' : $view['selected'];
 $queueToday = new DateTimeImmutable('today');
+$okuQueueAction = $okuQueuePage ?? mypark_portal_home($actor['role']);
+$selectedOkuReview = null;
+foreach ($view['rows'] as $review) {
+    if ($review['status'] !== 'pending') continue;
+    $selectedOkuReview = $review;
+    break;
+}
 ?>
 <section class="ops-panel" id="oku-verification" aria-labelledby="oku-queue-heading">
-  <div class="ops-panel-heading"><h2 id="oku-queue-heading"><?= te('OKU Verification') ?></h2></div>
+  <div class="ops-panel-heading">
+    <?php if (isset($okuQueuePage)): ?>
+      <h1 id="oku-queue-heading"><?= te('OKU Verification') ?></h1>
+    <?php else: ?>
+      <h2 id="oku-queue-heading"><?= te('OKU Verification') ?></h2>
+    <?php endif; ?>
+  </div>
   <?php if ($actor['role'] === 'superadmin'): ?>
     <details class="ops-oku-access">
       <summary><?= te('Manage Admin review access') ?></summary>
       <?php foreach (MyParkData::$records['users'] as $account): ?>
         <?php if ($account['role'] !== 'admin') continue; ?>
         <?php $granted = ($account['can_review_oku'] ?? false) === true; ?>
-        <form method="post" action="<?= e(mypark_portal_home(me()['role'])) ?>" class="ops-oku-access-row">
+        <form method="post" action="<?= e($okuQueueAction) ?>" class="ops-oku-access-row">
           <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
           <input type="hidden" name="action" value="oku_reviewer_access">
           <input type="hidden" name="admin_id" value="<?= e($account['id']) ?>">
@@ -53,17 +67,20 @@ $queueToday = new DateTimeImmutable('today');
                   <form method="post" action="api/oku-proof.php" target="_blank" rel="noopener">
                     <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
                     <input type="hidden" name="submission_id" value="<?= e($row['id']) ?>">
-                    <button class="ops-button" type="submit"><?= te('Open proof in a new tab') ?></button>
+                    <button class="ops-button ops-oku-proof" type="submit" title="<?= te('Open proof in a new tab') ?>">
+                      <?= te('View proof') ?> <span aria-hidden="true">↗</span>
+                    </button>
                   </form>
-                  <form method="post" action="<?= e(mypark_portal_home(me()['role'])) ?>" class="ops-oku-decision">
+                  <form method="post" action="<?= e($okuQueueAction) ?>" class="ops-oku-decision" data-oku-member="<?= e($row['name']) ?>">
                     <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
                     <input type="hidden" name="action" value="oku_decide">
                     <input type="hidden" name="submission_id" value="<?= e($row['id']) ?>">
                     <input type="hidden" name="oku_status" value="<?= e($okuFilter) ?>">
-                    <label><?= te('Rejection reason (required to reject)') ?><textarea name="reason" maxlength="500" rows="2"></textarea></label>
+                    <label class="ops-oku-inline-reason"><?= te('Rejection reason (required to reject)') ?><textarea name="reason" maxlength="500" rows="2"></textarea></label>
                     <div class="row">
                       <button type="submit" name="decision" value="approved" class="ops-button" data-confirm-title="<?= te('Approve OKU verification') ?>" data-confirm="<?= te('Approve this member for OKU parking in MyPark Sabah?') ?>"><?= te('Approve') ?></button>
-                      <button type="submit" name="decision" value="rejected" class="ops-button"><?= te('Reject') ?></button>
+                      <button type="submit" name="decision" value="rejected" class="ops-button" aria-controls="oku-rejection-panel"
+                        <?= ($selectedOkuReview['id'] ?? null) === $row['id'] ? 'aria-current="true"' : '' ?>><?= te('Reject') ?></button>
                     </div>
                   </form>
                 <?php else: ?>

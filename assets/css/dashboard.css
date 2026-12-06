@@ -210,7 +210,8 @@
   display: grid;
   gap: 16px;
 }
-.ops-payments :is(h2, h3, p, dl, dd) { margin: 0; }
+.ops-payments :is(h1, h2, h3, p, dl, dd) { margin: 0; }
+.ops-payments h1 { font-size: clamp(1.4rem, 2.6vw, 2rem); }
 .ops-payments__header, .ops-payments__footer {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px;
 }
@@ -247,6 +248,104 @@
 .ops-payments__history .ops-payments__table table { min-width: 32rem; }
 .ops-payments__empty { padding: 12px; background: var(--glass-control); border-radius: 10px; }
 .ops-payments__note, .ops-payments__footer { font-size: .86rem; }
+
+.ops-payments__chart {
+  display: grid;
+  gap: .5rem;
+  min-width: 0;
+  padding: clamp(.75rem, 2vw, 1.25rem);
+  border: 1px solid var(--glass-rim);
+  border-radius: 12px;
+  background: var(--card);
+}
+.ops-payments__chart-scroll { overflow: auto; }
+.ops-payments__chart-layout {
+  --chart-height: 11rem;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: .65rem;
+  min-width: 37rem;
+  padding: .7rem .3rem .25rem 0;
+}
+.ops-payments__chart-layout[data-empty] { --chart-height: 5rem; }
+.ops-payments__chart-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: var(--chart-height);
+  color: var(--muted-text);
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 0;
+  text-align: end;
+  white-space: nowrap;
+}
+.ops-payments__chart-layout[data-empty] .ops-payments__chart-scale { justify-content: end; }
+.ops-payments__chart-months {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ops-payments__chart-months::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--chart-height);
+  background: repeating-linear-gradient(to bottom, var(--glass-rim) 0 1px, transparent 1px 25%);
+  border-bottom: 1px solid var(--glass-rim);
+  pointer-events: none;
+}
+.ops-payments__chart-layout[data-empty] .ops-payments__chart-months::before { background: none; }
+.ops-payments__chart-months a {
+  position: relative;
+  display: block;
+  color: var(--muted-text);
+  font-size: .75rem;
+  text-align: center;
+  text-decoration: none;
+}
+.ops-payments__chart-track {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  height: var(--chart-height);
+}
+.ops-payments__chart-bar {
+  width: min(58%, 2.5rem);
+  height: var(--bar-height);
+  border-radius: 5px 5px 0 0;
+  background: color-mix(in srgb, var(--navy) 55%, var(--card));
+}
+.ops-payments__chart-label { display: block; padding: .55rem .1rem .4rem; }
+.ops-payments__chart-months a:is([aria-current], :hover, :focus-visible) { color: var(--navy); }
+.ops-payments__chart-months a:is([aria-current], :hover, :focus-visible) .ops-payments__chart-bar { background: var(--navy); }
+.ops-payments__chart-months a[aria-current] .ops-payments__chart-label {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: .28em;
+}
+.ops-payments__chart-tooltip {
+  display: none;
+  position: absolute;
+  inset-block-start: .4rem;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding: .35rem .65rem;
+  background: var(--text);
+  color: var(--card);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+.ops-payments__chart-tooltip strong { display: block; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.ops-payments__chart-months a:is(:hover, :focus) { z-index: 1; }
+.ops-payments__chart-months a:is(:hover, :focus) .ops-payments__chart-tooltip { display: block; }
+.ops-payments__chart-months li:nth-child(-n+2) .ops-payments__chart-tooltip { inset-inline-start: 0; translate: none; }
+.ops-payments__chart-months li:nth-last-child(-n+2) .ops-payments__chart-tooltip { inset-inline: auto 0; translate: none; }
 
 [data-theme="dark"] .ops-payments {
   --glass-panel: #101b2d;
@@ -984,13 +1083,101 @@ button.ops-location-thumb { cursor: zoom-in; }
 .ops-availability-open strong { font-size: 20px; line-height: 1; font-variant-numeric: tabular-nums; }
 .ops-availability-open[data-state="available"] { color: var(--green); background: var(--glass-success-bg); }
 .ops-availability-open[data-state="full"] { color: var(--red); background: var(--glass-error-bg); }
+.ops-oku-page > .ops-panel { margin: 16px 0; }
+.ops-oku-page .ops-panel-heading { padding: 14px 16px 8px; }
+.ops-oku-page #oku-queue-heading { margin: 0; font-size: clamp(1.25rem, 2.45vw, 1.8rem); font-weight: 700; line-height: 1.2; }
+.ops-oku-page .ops-caption { padding: 0 16px 8px; }
 .ops-oku-access { margin: 0 20px 16px; }
+.ops-oku-page .ops-oku-access { margin: 0 16px 8px; }
 .ops-oku-access-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
 .ops-oku-filter label { margin: 0; }
 .operations-page .ops-oku-table td { white-space: normal; overflow-wrap: anywhere; }
 .ops-oku-decision label { margin: 8px 0; }
 .ops-oku-decision textarea { display: block; width: min(100%, 22rem); margin-top: 4px; padding: 8px; color: inherit; background: var(--card); border: 1px solid var(--glass-field-border); border-radius: 7px; font: inherit; resize: vertical; }
 #oku-verification { scroll-margin-top: 120px; }
+.ops-panel .ops-oku-proof {
+  gap: .3rem;
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+}
+.ops-panel .ops-oku-proof:hover { background: transparent; text-decoration: underline; }
+[data-oku-rejection-enhanced] .ops-oku-inline-reason { display: none; }
+.ops-oku-page .ops-oku-table { min-width: 0; }
+.ops-oku-page .ops-oku-table :is(th, td) { padding: .4rem .55rem; }
+.ops-oku-page .ops-oku-table th { width: auto; white-space: normal; }
+.ops-oku-page .ops-oku-table td { height: 44px; font-size: .82rem; line-height: 1.4; }
+.ops-oku-page .ops-oku-table .ajax-table-sort { min-height: 30px; max-width: 100%; padding-block: .2rem; }
+.ops-oku-page .ops-oku-table .ops-button { min-height: 32px; padding-block: .25rem; }
+.ops-oku-page .ajax-table-tools, .ops-oku-page .ajax-table-footer { padding-block: 8px; }
+.ops-oku-page [data-oku-rejection-enhanced] .ops-oku-table td:last-child > form {
+  display: inline-block;
+  margin-inline-end: .25rem;
+  vertical-align: middle;
+}
+.ops-oku-page .ops-oku-decision button[aria-current] { background: var(--glass-control-hover); }
+.ops-oku-rejection[hidden], .ops-oku-rejection [hidden] { display: none; }
+.ops-oku-rejection-fields { display: grid; gap: .4rem; padding: 0 16px 14px; }
+.ops-oku-rejection-member { margin: 0 0 .35rem; font-weight: 600; overflow-wrap: anywhere; }
+.ops-oku-rejection-empty { margin: 0; padding: 0 16px .35rem; }
+.ops-oku-rejection-fields label { margin: .5rem 0 0; color: var(--muted-text); }
+.ops-oku-rejection-fields :is(select, textarea) { width: 100%; margin: 0; }
+.ops-oku-rejection-fields textarea {
+  border: 1px solid var(--glass-field-border);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--text);
+}
+.ops-oku-rejection-actions {
+  display: flex;
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: .65rem;
+  padding: 10px 16px;
+  border-top: 1px solid var(--glass-rim);
+}
+.ops-oku-rejection-actions .ops-button { min-height: 44px; }
+.ops-oku-rejection-actions .ops-oku-rejection-confirm {
+  --glass-control: #873747;
+  --glass-control-hover: #a14355;
+  --glass-field-border: #a14355;
+  --navy: #fff;
+}
+@media (min-width: 64rem) {
+  .ops-oku-page .ops-oku-table th[data-column="actions"] { width: 36%; }
+  .ops-oku-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(18rem, 1fr);
+    align-items: start;
+    gap: clamp(12px, 2vw, 24px);
+  }
+}
+[data-theme="dark"] :is(#oku-verification, .ops-oku-page .ops-oku-rejection) {
+  --card: #0f1b31;
+  --glass-panel: linear-gradient(155deg, #13223a, #111e34);
+  --glass-control: #172842;
+  --glass-control-hover: #223956;
+  --glass-rim: #243a58;
+  --glass-field-border: #4d678a;
+  --border: #2a4060;
+  --light-blue: #203651;
+}
+[data-theme="dark"] #oku-verification .ops-oku-table {
+  background-color: #192b47;
+}
+[data-theme="dark"] #oku-verification .ops-oku-decision .ops-button[value="approved"] {
+  --glass-control: #265c46;
+  --glass-control-hover: #2e7054;
+  --glass-field-border: #387957;
+  --navy: #f0fff6;
+}
+[data-theme="dark"] #oku-verification .ops-oku-decision .ops-button[value="rejected"] {
+  --glass-control: transparent;
+  --glass-control-hover: #412939;
+  --glass-field-border: #ab7180;
+  --navy: var(--red);
+}
+
 .ops-availability-details--popup {
   inline-size: min(236px, 76vw);
   max-inline-size: 100%;

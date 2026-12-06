@@ -9,6 +9,7 @@ require_once dirname(__DIR__) . '/includes/registration-verification.php';
 require_once dirname(__DIR__) . '/includes/account-password.php';
 require_once dirname(__DIR__) . '/includes/email-change.php';
 require_once dirname(__DIR__) . '/includes/password-reset.php';
+require_once dirname(__DIR__) . '/includes/login-attempts.php';
 require_once dirname(__DIR__) . '/includes/dashboard-data.php';
 
 if (!preg_match('/\Amypark_test_[a-z0-9_]+\z/D', getenv('MYPARK_DB_NAME') ?: '')) {
@@ -23,6 +24,26 @@ function verify_user_storage(bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 }
 function user_storage_pass(string $name): void { echo 'PASS ' . $name . PHP_EOL; }
+
+$attemptUsers = ['member' => ['email' => 'member@example.test', 'password' => password_hash('ExamplePass1!', PASSWORD_DEFAULT), 'blocked' => false]];
+$now = 1800000000;
+foreach ([[], ['unknown_login_attempts' => ['count' => LOGIN_ATTEMPT_LIMIT, 'expires_at' => $now + LOGIN_COOLDOWN_SECONDS]]] as $session) {
+    $_SESSION = $session;
+    for ($attempt = 0; $attempt <= LOGIN_ATTEMPT_LIMIT; $attempt++) {
+        verify_user_storage(password_login_attempt($attemptUsers, 'unregistered@example.test', 'WrongPassword', $now)
+            === ['error' => 'Incorrect email or password.'], 'Unregistered email must receive ordinary validation.');
+    }
+    verify_user_storage($_SESSION === $session && !isset($attemptUsers['member']['login_attempts']),
+        'An unregistered email affected the session or a registered account.');
+}
+unset($_SESSION);
+verify_user_storage(password_login_attempt($attemptUsers, 'MEMBER@example.test', 'ExamplePass1!', $now)
+    === ['account_key' => 'member'], 'Unregistered attempts affected a valid sign-in.');
+for ($attempt = 0; $attempt < LOGIN_ATTEMPT_LIMIT; $attempt++) {
+    $lastAttempt = password_login_attempt($attemptUsers, 'member@example.test', 'WrongPassword', $now);
+}
+verify_user_storage($lastAttempt === ['retry_after' => LOGIN_COOLDOWN_SECONDS], 'Existing account cooldown was lost.');
+user_storage_pass('unregistered emails receive validation while registered accounts retain their cooldown');
 
 $db = mypark_database();
 $db->exec(file_get_contents(__DIR__ . '/fixtures/legacy-records.sql'));
@@ -42,7 +63,7 @@ foreach ($accounts as $key => $account) {
     $legacy->execute([$workspace, 'demo_users', (string)$key, $key, $split ? 'null' : $payload]);
     if ($split) foreach (str_split($payload, MYPARK_DATABASE_PART_BYTES) as $number => $bytes) $part->execute([$workspace, 'demo_users', (string)$key, $number, $bytes]);
 }
-verify_user_storage(mypark_users_migrate($db, $workspace) === 4, 'Legacy migration count differs.');
+verify_user_storage(mypark_users_migrate($db, $workspace) === count($accounts), 'Legacy migration count differs.');
 $loaded = mypark_users_load($db, $workspace);
 foreach ($accounts as $key => $account) {
     $unexpected = array_diff(array_keys($loaded[$key] ?? []), array_keys($account));
@@ -64,7 +85,8 @@ user_storage_pass('legacy migration preserves keys, hashes, optional fields and 
 
 $initial = mypark_initial_users();
 mypark_users_save($db, $other, [], $initial);
-verify_user_storage(count(mypark_users_load($db, $other)) === 4 && count(mypark_users_load($db, $workspace, '3')) === 1, 'Workspace or account filtering failed.');
+verify_user_storage(count(mypark_users_load($db, $other)) === count($initial)
+    && count(mypark_users_load($db, $workspace, '3')) === 1, 'Workspace or account filtering failed.');
 user_storage_pass('workspaces allow independent IDs and emails; account-key filtering stays intact');
 
 // Exercise the same shared persistence entry points used by every web page.
@@ -84,7 +106,8 @@ $save->invoke(null, $db, ['users' => $loaded]);
 $state = $load->invoke(null, $db, $workspace);
 $memberKey = array_key_last($state['users']);
 $member = $state['users'][$memberKey];
-verify_user_storage($member['email'] === $registration['email'] && password_verify('ExamplePass1!', $member['password']) && $member['id'] === 5, 'Registered account cannot be loaded or authenticated.');
+verify_user_storage($member['email'] === $registration['email'] && password_verify('ExamplePass1!', $member['password'])
+    && $member['id'] === max(array_column($accounts, 'id')) + 1, 'Registered account cannot be loaded or authenticated.');
 verify_user_storage((int)$db->query("SELECT COUNT(*) FROM mypark_records WHERE collection = 'users'")->fetchColumn() === 0, 'Registration wrote a JSON account.');
 user_storage_pass('verified registration writes users and its password can authenticate');
 
@@ -162,4 +185,4 @@ try { MyParkData::readParkingState($session); }
 catch (RuntimeException $error) { $rejected = $error->getCode() === 403; }
 verify_user_storage($rejected, 'Old password sessions were accepted.');
 user_storage_pass('background parking reads authenticate users and reject stale sessions');
-echo 'Verified 10 user storage groups.' . PHP_EOL;
+echo 'Verified 11 user storage groups.' . PHP_EOL;
