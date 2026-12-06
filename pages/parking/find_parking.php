@@ -130,6 +130,14 @@ head('Find parking');
     <p class="find-parking-note find-parking-map-message" data-map-message role="status"></p>
     <noscript><p class="find-parking-note"><?= te('Enable JavaScript to use the parking map.') ?></p></noscript>
 
+    <div class="find-parking-carousel" data-parking-carousel hidden>
+      <p class="find-parking-note"><?= te('Swipe through locations to move the map.') ?></p>
+      <div class="find-parking-carousel-nav" role="group" aria-label="<?= te('Browse parking locations') ?>">
+        <button type="button" class="btn btn-secondary" data-carousel-previous aria-controls="find-parking-list" aria-label="<?= te('Previous location') ?>">‹</button>
+        <span class="find-parking-note" data-carousel-position role="status"></span>
+        <button type="button" class="btn btn-secondary" data-carousel-next aria-controls="find-parking-list" aria-label="<?= te('Next location') ?>">›</button>
+      </div>
+    </div>
     <div class="find-parking-list-wrap">
       <div class="card find-parking-empty" data-parking-empty <?= $visibleCount ? 'hidden' : '' ?>>
         <div data-parking-empty-default>
@@ -158,7 +166,7 @@ head('Find parking');
         <span class="find-parking-heading-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></svg>
         </span>
-        <h2 id="find-parking-map-heading"><?= te('Parking map') ?></h2>
+        <div><h2 id="find-parking-map-heading"><?= te('Parking map') ?></h2><p class="find-parking-note" data-carousel-map-location></p></div>
       </div>
       <a class="find-parking-map-back" href="<?= e(mypark_page_anchor('find-parking-heading')) ?>"><?= te('Back to results') ?></a>
     </div>

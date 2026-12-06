@@ -185,18 +185,36 @@
   list-style: none;
 }
 
-.find-parking.is-location-scrollable .find-parking-list-wrap:has(.find-parking-location:not([hidden])) {
-  block-size: var(--find-parking-panel-height);
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  scroll-snap-type: y mandatory;
+.find-parking.is-location-scrollable .find-parking-list-wrap {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
 }
 
 .find-parking.is-location-scrollable .find-parking-list {
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: minmax(var(--find-parking-panel-min), 1fr);
-  gap: 0;
+  grid-template-columns: none;
+  grid-template-rows: auto;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  align-items: stretch;
+  padding: 3px 0 10px;
 }
+
+.find-parking.is-location-scrollable .find-parking-list:has(> :not([hidden]) ~ :not([hidden])) {
+  padding-inline-end: 12%;
+  grid-auto-columns: 100%;
+}
+.find-parking.is-location-scrollable .find-parking-list:not(:has(> :not([hidden]) ~ :not([hidden]))) {
+  grid-auto-columns: 100%;
+}
+
+.find-parking-carousel, .find-parking-carousel-nav {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.find-parking-carousel { justify-content: space-between; flex-wrap: wrap; margin-bottom: .55rem; }
+.find-parking-carousel-nav .btn { min-width: 44px; min-height: 44px; padding: .25rem .6rem; font-size: 1.3rem; }
+.find-parking-carousel-nav [data-carousel-position] { min-width: 4.5rem; text-align: center; }
 
 .find-parking-location {
   container-type: inline-size;
