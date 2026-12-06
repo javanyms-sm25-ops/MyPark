@@ -75,7 +75,7 @@
   const positionLabel = carousel.querySelector('[data-carousel-position]');
   const mapLocation = finder.querySelector('[data-carousel-map-location]');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let scrollTimer, focusedCard;
+  let scrollTimer, carouselCard, pendingLocation;
 
   const visibleCards = () => Array.from(locationList.children).filter(card => !card.hidden);
 
@@ -94,7 +94,7 @@
     listViewport.scrollBy({ left: offset, behavior });
   }
 
-  function syncCarousel(follow = true) {
+  function syncCarousel(follow = false) {
     const cards = visibleCards();
     const card = leadingCard(cards);
     const index = cards.indexOf(card);
@@ -103,9 +103,15 @@
     next.disabled = index < 0 || index === cards.length - 1;
     const label = cards.length ? translate('{current} of {total}', { current: index + 1, total: cards.length }) : '';
     if (positionLabel.textContent !== label) positionLabel.textContent = label;
+    const changed = carouselCard !== card;
+    carouselCard = card;
+    if (!follow || !changed || mapFailed) return;
     const location = locations.find(item => item.card === card);
-    if (!follow || !map || mapFailed || (focusedCard === card && selected === location)) return;
-    focusedCard = card;
+    if (map) followLocation(location);
+    else pendingLocation = location;
+  }
+
+  function followLocation(location) {
     if (location?.marker) {
       if (selected !== location) selectLocation(location);
     } else {
@@ -130,7 +136,7 @@
   });
   function settleCarousel() {
     clearTimeout(scrollTimer);
-    syncCarousel();
+    syncCarousel(true);
   }
   listViewport.addEventListener('scroll', () => {
     clearTimeout(scrollTimer);
@@ -182,9 +188,8 @@
     }
     locations.filter(location => !location.position).forEach(location => locationList.append(location.card));
     locationsHeading.textContent = translate('Nearest parking locations');
-    if (showNearest) {
-      if (visibleCards()[0]) scrollToLocation(visibleCards()[0]);
-    }
+    if (showNearest && visibleCards()[0]) scrollToLocation(visibleCards()[0]);
+    syncCarousel();
   }
 
   mapLocate.hidden = !mapped.length;
@@ -460,7 +465,7 @@
     } else {
       renderMapMarkers();
     }
-    if (selected || userPosition || !visible.length || (!refit && !wasHidden)) return;
+    if (selected || !visible.length || (!refit && !wasHidden)) return;
 
     const first = visible[0].position;
     if (visible.every(({ position }) => position.lat === first.lat && position.lng === first.lng)) {
@@ -679,8 +684,7 @@
       }
       renderResults(normalize(search.value), true);
       updateMarkers(false);
-      syncCarousel(false);
-      if (!focusedCard || focusedCard.hidden) syncCarousel();
+      syncCarousel();
       if (selected) {
         const detailsAvailability = mapDetailsContent.querySelector('.find-parking-availability');
         if (detailsAvailability) updateAvailabilityRows(detailsAvailability, byId.get(selected.id));
@@ -744,6 +748,7 @@
       if (!favouritesOnly.checked) return;
       renderResults(normalize(search.value));
       updateMarkers(false);
+      syncCarousel();
     });
   }
   applyFilters();
@@ -814,7 +819,9 @@
           if (!replacing) {
             mapped.forEach(addLocationMarker);
             updateMarkers();
-            if (userPosition) centerUserPosition(); else syncCarousel();
+            syncCarousel();
+            if (pendingLocation?.card === carouselCard) followLocation(pendingLocation);
+            pendingLocation = undefined;
             return;
           }
           updateMarkers(false);
