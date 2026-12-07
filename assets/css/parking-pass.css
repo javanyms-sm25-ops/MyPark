@@ -72,8 +72,6 @@
 .pass-summary :is(dt, dd) { margin: 0; }
 .pass-summary dt { color: var(--muted-text); }
 .pass-summary dd { font-weight: 600; text-align: end; }
-.pass-summary--review { padding: .85rem; border: 1px solid var(--glass-rim); border-radius: .8rem; }
-.pass-summary__total { border-top: 1px solid var(--glass-rim); padding-top: .6rem; }
 .pass-note { border-radius: .7rem; background: var(--glass-control); padding: .75rem; }
 
 .pass-heading, .pass-history-row {
@@ -205,6 +203,45 @@
 .member-parking-pass .pass-form :is(input, select) { margin: 0; }
 .member-parking-pass .pass-form button { justify-self: stretch; margin-top: .45rem; }
 
+.member-parking-pass .pass-review {
+  gap: clamp(.8rem, 1.5vw, 1.2rem);
+  padding: clamp(.95rem, 1.8vw, 1.55rem);
+}
+.member-parking-pass .pass-review h2 { font-size: clamp(1.4rem, 2.25vw, 1.85rem); }
+.pass-summary--review { gap: 0; }
+.pass-summary--review > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  padding: .52rem .6rem;
+  overflow-wrap: anywhere;
+}
+.pass-summary--review > div + div:not(.pass-summary__total) { border-top: 1px solid var(--glass-rim); }
+.pass-summary--review dt { color: var(--text); }
+.pass-summary--review .pass-summary__total {
+  margin-top: .35rem;
+  padding: .65rem .75rem;
+  border-radius: .65rem;
+  background: var(--glass-tab-surface);
+  font-size: clamp(1.05rem, 1.45vw, 1.25rem);
+}
+.pass-summary__total :is(dt, dd) { font-weight: 700; }
+.pass-review__topup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem .75rem;
+  padding: .65rem .75rem;
+  border-radius: .65rem;
+  background: var(--glass-control);
+}
+.pass-review__topup p, .pass-review .pass-back { display: inline-flex; align-items: center; gap: .55rem; }
+.pass-review__topup svg, .pass-review .pass-back svg { flex: none; color: var(--navy); }
+.pass-review__topup .btn { min-width: min(100%, 10rem); text-align: center; font-weight: 600; }
+.pass-review .pass-back { min-height: 44px; font-weight: 500; text-decoration: none; }
+.pass-review .pass-back span { text-decoration: underline; }
+
 .member-parking-pass .pass-estimator header p { margin-top: .28rem; }
 .pass-estimator__fields, .pass-estimator__results {
   display: grid;
@@ -266,4 +303,5 @@
 }
 @media (max-width: 460px) {
   .member-parking-pass .pass-hero-price { flex-wrap: wrap; width: 100%; }
+  .pass-review__topup .btn { width: 100%; }
 }

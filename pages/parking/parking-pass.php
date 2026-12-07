@@ -130,20 +130,29 @@ head('Monthly parking pass', 'member-parking-pass');
       </ul>
     </section>
 
-    <section class="card pass-panel" id="pass-purchase" aria-labelledby="pass-purchase-title">
+    <section class="card pass-panel<?= $quote ? ' pass-review' : '' ?>" id="pass-purchase" aria-labelledby="pass-purchase-title">
       <h2 id="pass-purchase-title"><?= te($quote ? 'Review pass purchase' : ($active ? 'Renew parking pass' : 'Buy a parking pass')) ?></h2>
       <?php if ($error !== ''): ?><p class="error" role="alert" id="pass-error"><?= te($error) ?></p><?php endif; ?>
       <?php if ($quote): ?>
+        <?php $estimatedExpiry = ($quote['renewal_at'] ?? $now) + $quote['terms']['days'] * 86400; ?>
         <dl class="pass-summary pass-summary--review">
           <div><dt><?= te('Vehicle plate') ?></dt><dd><?= e($quote['plate']) ?></dd></div>
           <div><dt><?= te('Pass starts') ?></dt><dd><?= $quote['renewal_at'] ? e(parking_pass_time($quote['renewal_at'])) : te('As soon as you pay') ?></dd></div>
-          <div><dt><?= te('Valid for') ?></dt><dd><?= te('{count} days',['count'=>$quote['terms']['days']]) ?> · <?= te('Estimated expiry') ?> <?= e(parking_pass_time(($quote['renewal_at'] ?? $now)+$quote['terms']['days']*86400)) ?></dd></div>
+          <div><dt><?= te('Valid for') ?></dt><dd><?= te('{count} days', ['count' => $quote['terms']['days']]) ?></dd></div>
+          <div><dt><?= te('Estimated expiry') ?></dt><dd><time datetime="<?= e(date(DATE_ATOM, $estimatedExpiry)) ?>"><?= e(parking_pass_time($estimatedExpiry)) ?></time></dd></div>
           <div><dt><?= te('Wallet balance') ?></dt><dd><?= e(receipt_money($balanceCents)) ?></dd></div>
           <div class="pass-summary__total"><dt><?= te('Total to pay') ?></dt><dd><?= e(receipt_money($quote['price_cents'])) ?></dd></div>
         </dl>
         <?php if ($shortfall): ?>
-          <p class="pass-note" role="status"><?= te('You need RM {amount} more', ['amount' => number_format($shortfall / 100, 2)]) ?></p>
-          <a class="btn" href="pages/payments/wallet.php?return=pass#bookingTopup"><?= te('Top up wallet') ?></a>
+          <div class="pass-review__topup">
+            <p role="status">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>
+              </svg>
+              <span><?= te('You need RM {amount} more', ['amount' => number_format($shortfall / 100, 2)]) ?></span>
+            </p>
+            <a class="btn" href="pages/payments/wallet.php?return=pass#bookingTopup"><?= te('Top up wallet') ?></a>
+          </div>
         <?php elseif (!wallet_pin_is_set($wallet)): ?>
           <a class="btn" href="<?= e(wallet_pin_settings_url(['return' => 'pass'])) ?>"><?= te('Set up wallet PIN') ?></a>
         <?php else: ?>
@@ -157,7 +166,12 @@ head('Monthly parking pass', 'member-parking-pass');
             <button><?= te('Pay {amount} from wallet', ['amount' => receipt_money($quote['price_cents'])]) ?></button>
           </form>
         <?php endif; ?>
-        <a class="pass-back" href="pages/parking/parking-pass.php#pass-purchase"><?= te('Back to parking pass') ?></a>
+        <a class="pass-back" href="pages/parking/parking-pass.php#pass-purchase">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M20 12H4m7-7-7 7 7 7"/>
+          </svg>
+          <span><?= te('Back to parking pass') ?></span>
+        </a>
       <?php elseif (!$plan['on_sale']): ?>
         <p class="pass-note"><?= te('Pass purchases and renewals are paused. Current passes stay valid until they expire.') ?></p>
       <?php elseif ($upcoming): ?>

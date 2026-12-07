@@ -151,12 +151,12 @@ function ajax_table_begin(array $view, ?callable $renderFilters = null, array $v
     <?php
 }
 
-function ajax_table_head(array $view): void {
+function ajax_table_head(array $view, array $customHeaders = []): void {
     ?>
     <thead><tr>
       <?php foreach ($view['columns'] as $field => $label): ?>
         <?php if ($field === 'actions' || in_array($field, $view['unsortable'] ?? [], true)): ?>
-          <th scope="col" data-column="<?= e($field) ?>"><?= te($label) ?></th><?php continue; ?>
+          <th scope="col" data-column="<?= e($field) ?>"><?php if (isset($customHeaders[$field])) $customHeaders[$field](); else echo te($label); ?></th><?php continue; ?>
         <?php endif; ?>
         <?php $direction = $view['sort'] === $field && $view['direction'] === 'asc' ? 'desc' : 'asc'; ?>
         <th scope="col" data-column="<?= e($field) ?>"<?= in_array($field, $view['numeric'], true) ? ' class="ajax-table-number"' : '' ?><?= $view['sort'] === $field ? ' aria-sort="' . ($view['direction'] === 'asc' ? 'ascending' : 'descending') . '"' : '' ?>>

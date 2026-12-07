@@ -204,10 +204,61 @@ function ops_parking_location_fields(array $input, ?array $photoFile = null): ar
     return $fields;
 }
 
-function ops_change_parking_location(array $actor, string $action, int|false $id, array $input, ?array $photoFile = null): string {
-    if ($action === 'delete_lot' && $actor['role'] !== 'superadmin') {
+function ops_delete_parking_locations(array $actor, mixed $ids, bool $bulk = false): string {
+    if ($actor['role'] !== 'superadmin') {
         throw new RuntimeException('Only Super Admin can delete parking locations.', 403);
     }
+    if (!is_array($ids) || !$ids) throw new RuntimeException('Select at least one parking location.', 422);
+
+    $lots =& MyParkData::$records['lots'];
+    $activeIndexes = [];
+    foreach ($lots as $index => $lot) {
+        if (!isset($lot['deleted_at'])) $activeIndexes[(int)$lot['id']] = $index;
+    }
+    $selected = [];
+    foreach ($ids as $value) {
+        $id = is_int($value) || is_string($value)
+            ? filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+        if ($id === false || !isset($activeIndexes[$id])) {
+            throw new RuntimeException('Parking location unavailable.', 404);
+        }
+        $selected[$id] = $activeIndexes[$id];
+    }
+
+    complete_expired_bookings();
+    $now = time();
+    $period = ['start' => $now, 'end' => PHP_INT_MAX];
+    $occupied = parking_occupancy_by_lot(MyParkData::$records['bookings']);
+    $reserved = [];
+    foreach (MyParkData::$records['bookings'] as $booking) {
+        $id = (int)($booking['lot_id'] ?? 0);
+        if (isset($selected[$id]) && parking_booking_overlaps($booking, $period, $now)) $reserved[$id] = true;
+    }
+    foreach ($selected as $id => $index) {
+        $error = match (true) {
+            !empty($occupied[$id]) => 'End all active parking sessions at this location before deleting it.',
+            isset($reserved[$id]) => 'This location has upcoming reservations. Delete it after those reservations end.',
+            (bool)parking_spaces_live_holds($lots[$index], $now) => 'Wait for pending parking reviews to expire before deleting this location.',
+            default => null,
+        };
+        if ($error !== null) {
+            throw new RuntimeException($bulk ? $lots[$index]['name'] . ': ' . t($error) : $error, 409);
+        }
+    }
+
+    // Validate the entire selection before archiving any location. Retain IDs for historical reports.
+    $deletedAt = date(DATE_ATOM, $now);
+    foreach ($selected as $index) {
+        $lots[$index]['deleted_at'] = $deletedAt;
+        $lots[$index]['deleted_by'] = $actor['id'];
+        unset($lots[$index]['photo']);
+    }
+    MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
+    return count($selected) === 1 ? 'Parking location deleted.' : 'Selected parking locations deleted.';
+}
+
+function ops_change_parking_location(array $actor, string $action, int|false $id, array $input, ?array $photoFile = null): string {
+    if ($action === 'delete_lot') return ops_delete_parking_locations($actor, [$id]);
     if (!in_array($actor['role'], ['admin', 'superadmin'], true)) {
         throw new RuntimeException('Only an administrator can manage parking locations.', 403);
     }
@@ -233,33 +284,17 @@ function ops_change_parking_location(array $actor, string $action, int|false $id
 
         complete_expired_bookings();
         $occupied = parking_occupancy_by_lot(MyParkData::$records['bookings'])[$id] ?? [];
-        if ($action === 'delete_lot') {
-            if ($occupied) throw new RuntimeException('End all active parking sessions at this location before deleting it.', 409);
-            $now = time();
-            foreach (MyParkData::$records['bookings'] as $booking) {
-                if ((int)$booking['lot_id'] === $id && parking_booking_overlaps($booking, ['start' => $now, 'end' => PHP_INT_MAX], $now)) {
-                    throw new RuntimeException('This location has upcoming reservations. Delete it after those reservations end.', 409);
-                }
-            }
-            if (parking_spaces_live_holds($lots[$index])) throw new RuntimeException('Wait for pending parking reviews to expire before deleting this location.', 409);
-            // Keep the original ID and details for historical reports.
-            $lots[$index]['deleted_at'] = date(DATE_ATOM);
-            $lots[$index]['deleted_by'] = $actor['id'];
-            unset($lots[$index]['photo']);
-            $message = 'Parking location deleted.';
-        } else {
-            $currentZone = parking_lot_zone($lots[$index]);
-            $fields = ops_parking_location_fields($input, $photoFile) + ['zone' => $currentZone];
-            if ($fields['zone'] !== $currentZone && $occupied) {
-                throw new RuntimeException('Wait until active parking sessions end before changing the location zone.', 409);
-            }
-            $updated = array_replace($lots[$index], $fields, ['rate' => parking_hourly_cents($fields['zone']) / 100]);
-            ops_validate_numbered_layout_settings($lots[$index], $updated);
-            ops_validate_parking_allocations($updated, $occupied);
-            unset($updated['sample_capacity']);
-            $lots[$index] = $updated;
-            $message = 'Parking location updated.';
+        $currentZone = parking_lot_zone($lots[$index]);
+        $fields = ops_parking_location_fields($input, $photoFile) + ['zone' => $currentZone];
+        if ($fields['zone'] !== $currentZone && $occupied) {
+            throw new RuntimeException('Wait until active parking sessions end before changing the location zone.', 409);
         }
+        $updated = array_replace($lots[$index], $fields, ['rate' => parking_hourly_cents($fields['zone']) / 100]);
+        ops_validate_numbered_layout_settings($lots[$index], $updated);
+        ops_validate_parking_allocations($updated, $occupied);
+        unset($updated['sample_capacity']);
+        $lots[$index] = $updated;
+        $message = 'Parking location updated.';
     }
     MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
     return $message;
@@ -269,6 +304,7 @@ function ops_mutate(array $actor, array $input, ?array $photoFile = null): strin
     ops_valid_csrf($input);
     $action = $input['action'] ?? '';
     if ($action === 'leave_review') return staff_leave_review($actor, $input);
+    if ($action === 'delete_lots') return ops_delete_parking_locations($actor, $input['ids'] ?? [], true);
     $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
     if (in_array($action, ['add_lot', 'update_lot', 'delete_lot'], true)) {
         return ops_change_parking_location($actor, $action, $id, $input, $photoFile);

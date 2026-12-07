@@ -37,34 +37,77 @@
   if (typeof dialog?.showModal !== 'function') return;
 
   const form = dialog.querySelector('form');
+  const action = form.elements.action;
   const locationId = form.elements.id;
+  const bulkIds = form.querySelector('[data-location-delete-ids]');
+  const heading = document.getElementById('location-delete-heading');
   const message = document.getElementById('location-delete-message');
   const error = dialog.querySelector('[data-location-delete-error]');
   const cancel = form.querySelector('[data-location-delete-cancel]');
   const confirm = form.querySelector('button[type="submit"]');
   const list = document.getElementById('location-list');
+  const bulkButton = list.querySelector('[data-delete-selected-locations]');
+  const countLabel = bulkButton.querySelector('[data-location-selection-count]');
+  const checkboxes = () => [...list.querySelectorAll('[data-select-location]')];
   let trigger;
 
+  function updateSelection() {
+    const rows = checkboxes();
+    const count = rows.filter(row => row.checked).length;
+    const selectPage = list.querySelector('[data-select-location-page]');
+    selectPage.checked = rows.length > 0 && count === rows.length;
+    selectPage.indeterminate = count > 0 && count < rows.length;
+    bulkButton.disabled = count === 0;
+    countLabel.hidden = count === 0;
+    countLabel.textContent = bulkButton.dataset.countLabel.replace('{count}', count);
+  }
+
+  list.addEventListener('change', event => {
+    if (event.target.matches('[data-select-location-page]')) {
+      for (const row of checkboxes()) row.checked = event.target.checked;
+    } else if (!event.target.matches('[data-select-location]')) {
+      return;
+    }
+    updateSelection();
+  });
+  list.addEventListener('mypark:table-updated', updateSelection);
+
   list.addEventListener('click', event => {
-    const button = event.target.closest('[data-delete-location]');
-    if (!button) return;
+    const button = event.target.closest('[data-delete-location], [data-delete-selected-locations]');
+    if (!button || dialog.open) return;
+    const bulk = button === bulkButton;
+    const ids = bulk ? checkboxes().filter(row => row.checked).map(row => row.value) : [];
+    if (bulk && !ids.length) return;
+
     trigger = button;
-    locationId.value = button.dataset.deleteLocation;
-    message.textContent = button.dataset.deletePrompt;
+    action.value = bulk ? 'delete_lots' : 'delete_lot';
+    locationId.value = button.dataset.deleteLocation ?? '';
+    bulkIds.replaceChildren(...ids.map(id => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'ids[]';
+      input.value = id;
+      return input;
+    }));
+    const label = bulk ? 'bulkLabel' : 'singleLabel';
+    heading.textContent = heading.dataset[label];
+    confirm.textContent = confirm.dataset[label];
+    message.textContent = bulk ? dialog.dataset.bulkDeletePrompt.replace('{count}', ids.length) : button.dataset.deletePrompt;
     if (error) error.hidden = true;
     dialog.showModal();
   });
 
   cancel.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
-    (trigger?.isConnected ? trigger : list.querySelector('[data-table-search]'))?.focus();
+    (trigger?.isConnected && !trigger.disabled ? trigger : list.querySelector('[data-table-search]'))?.focus();
     trigger = null;
   });
   dialog.addEventListener('cancel', event => {
     if (confirm.disabled) event.preventDefault();
   });
   form.addEventListener('submit', event => {
-    if (confirm.disabled || !locationId.value) {
+    const hasSelection = action.value === 'delete_lots' ? bulkIds.childElementCount > 0 : locationId.value !== '';
+    if (confirm.disabled || !hasSelection) {
       event.preventDefault();
       return;
     }
@@ -76,8 +119,10 @@
     confirm.disabled = false;
     cancel.disabled = false;
     if (dialog.open) dialog.close();
+    updateSelection();
   });
 
+  updateSelection();
   if (dialog.hasAttribute('data-reopen')) {
     trigger = Array.from(list.querySelectorAll('[data-delete-location]'))
       .find(button => button.dataset.deleteLocation === locationId.value);
