@@ -1,0 +1,92 @@
+.team-messages { min-width: 0; }
+.team-messages__heading, .team-messages__toolbar, .team-messages__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem 1rem;
+}
+.team-messages__heading, .team-messages__toolbar { justify-content: space-between; }
+.team-messages__heading h1 { margin: 0; }
+.team-messages__notice {
+  padding: .65rem .85rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .6rem;
+  background: var(--glass-error-bg);
+  color: var(--red);
+}
+.team-messages__toolbar { margin-block: .9rem; }
+.team-messages__tabs { display: flex; align-items: center; gap: .35rem; }
+.team-messages__tabs a {
+  padding: .55rem .8rem;
+  border-block-end: 3px solid transparent;
+  color: var(--text);
+  text-decoration: none;
+}
+.team-messages__tabs a[aria-current] { border-color: var(--navy); font-weight: 700; }
+.team-messages__filters {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) minmax(8rem, .62fr) auto;
+  align-items: center;
+  gap: .5rem;
+  width: min(100%, 34rem);
+}
+.team-messages :is(input, select, textarea, label) { margin: 0; }
+.team-messages__workspace {
+  display: grid;
+  grid-template-columns: minmax(13rem, 1fr) minmax(0, 2fr);
+  min-height: 25rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .85rem;
+  background: var(--card);
+}
+.team-messages__list { min-width: 0; border-inline-end: 1px solid var(--glass-rim); }
+.team-messages__list ul, .team-messages__posts { margin: 0; padding: 0; list-style: none; }
+.team-messages__list li { border-block-end: 1px solid var(--glass-rim); }
+.team-messages__list li:first-child a { border-start-start-radius: .8rem; }
+.team-messages__list li a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .15rem .6rem;
+  min-height: 4rem;
+  padding: .7rem .8rem;
+  border-inline-start: 3px solid transparent;
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.team-messages__list li a[aria-current] { border-color: var(--navy); background: var(--glass-tab-surface); }
+.team-messages__list li a:not([aria-current]):hover { background: var(--glass-control-hover); }
+.team-messages__list li a:focus-visible { position: relative; z-index: 1; outline-offset: -3px; }
+.team-messages__location, .team-messages__escalated { grid-column: 1 / -1; font-size: .82rem; }
+.team-messages__escalated { color: var(--glass-warning-text); font-weight: 600; }
+.team-messages time { font-size: .8rem; font-variant-numeric: tabular-nums; }
+.team-messages__empty { margin: .9rem; }
+.team-messages__list .pagination { margin: .75rem; }
+.team-messages__detail { min-width: 0; padding: clamp(.85rem, 3vw, 1.3rem); scroll-margin-block-start: 7rem; }
+.team-messages__detail h2 { margin: 0; font-size: clamp(1.15rem, 2.5vw, 1.4rem); overflow-wrap: anywhere; }
+.team-messages__detail-heading p { margin: .2rem 0 .75rem; overflow-wrap: anywhere; }
+.team-messages__posts {
+  max-height: 32rem;
+  overflow: auto;
+  border-block-start: 1px solid var(--glass-rim);
+}
+.team-messages__posts li { padding: .8rem 0; border-block-end: 1px solid var(--glass-rim); }
+.team-messages__posts header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .7rem; }
+.team-messages__posts header span { margin-inline-start: .25rem; font-size: .82rem; }
+.team-messages__posts p { margin: .4rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.team-messages__compose { display: grid; gap: .65rem; margin-block-start: .75rem; }
+.team-messages__compose label { display: grid; gap: .3rem; font-weight: 600; }
+.team-messages__compose textarea { resize: vertical; }
+.team-messages__actions { justify-content: flex-end; margin-block-start: .65rem; }
+.team-messages__actions form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+
+@media (max-width: 760px) {
+  .team-messages__workspace { grid-template-columns: minmax(0, 1fr); }
+  .team-messages__list { max-height: 16rem; overflow: auto; border-inline-end: 0; border-block-end: 1px solid var(--glass-rim); }
+  .team-messages__list li:first-child a { border-start-end-radius: .8rem; }
+  .team-messages__posts { max-height: 25rem; }
+}
+@media (max-width: 540px) {
+  .team-messages__filters { grid-template-columns: minmax(0, 1fr) auto; }
+  .team-messages__filters label:first-of-type { grid-column: 1 / -1; }
+}

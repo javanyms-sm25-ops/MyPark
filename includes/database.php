@@ -200,6 +200,12 @@ final class MyParkData {
         return $photo;
     }
 
+    public static function removeProfilePhoto(string $accountKey): void {
+        $account = &self::$records['users'][$accountKey];
+        self::$profilePhotoFiles = ['current' => null, 'previous' => $account['photo_file'] ?? null];
+        unset($account['photo'], $account['photo_file']);
+    }
+
     private static function removeProfilePhotoFile(mixed $filename): void {
         if (!is_string($filename) || !preg_match('/\A[a-f0-9]{32}\.(?:jpg|png|webp)\z/', $filename)) return;
         $path = self::PROFILE_PHOTO_DIR . '/' . $filename;

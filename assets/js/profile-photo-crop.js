@@ -12,7 +12,10 @@
   const filename = editor.querySelector('[data-photo-filename]');
   const feedback = editor.querySelector('#profilePhotoFeedback');
   const open = editor.querySelector('[data-open-photo-crop]');
-  const rotate = editor.querySelector('[data-rotate]');
+  const choose = editor.querySelector('[data-choose-profile-photo]');
+  const edit = editor.querySelector('[data-edit-profile-photo]');
+  const remove = editor.querySelector('[data-remove-profile-photo]');
+  const removal = editor.querySelector('[name="remove_photo"]');
   const stage = dialog.querySelector('[data-crop-stage]');
   const photo = dialog.querySelector('[data-crop-photo]');
   const ring = dialog.querySelector('[data-crop-ring]');
@@ -24,14 +27,23 @@
   const maxZoom = 4;
   const defaultCrop = { zoom: 1, x: 0, y: 0, rotation: 0 };
   const allowedTypes = input.accept.split(',');
-  let selected = preview.getAttribute('src') ? { ...defaultCrop, source: preview.getAttribute('src') } : null;
+  const savedSource = preview.getAttribute('src');
+  const hasSavedPhoto = Boolean(savedSource) || removal.value === '1';
+  let selected = savedSource ? { ...defaultCrop, source: savedSource } : null;
   let confirmedFile = null;
   let previewUrl = null;
   let draft = null;
   let restoreFocus = null;
   let drag = null;
   let revision = 0;
-  open.hidden = rotate.hidden = !selected;
+  updatePhotoActions();
+
+  function updatePhotoActions() {
+    const hasPhoto = Boolean(selected);
+    choose.hidden = hasPhoto;
+    open.hidden = edit.hidden = remove.hidden = !hasPhoto;
+    input.tabIndex = hasPhoto ? -1 : 0;
+  }
 
   function setFormPhoto(file) {
     if (!file) {
@@ -142,7 +154,8 @@
     revision++;
     dialog.close();
     discardDraft();
-    restoreFocus?.focus({ preventScroll: true });
+    const target = restoreFocus === input && selected ? edit : restoreFocus;
+    target?.focus({ preventScroll: true });
   }
 
   input.addEventListener('change', () => {
@@ -166,8 +179,21 @@
     choosePhoto(event.dataTransfer.files, input);
   });
   open.addEventListener('click', () => showCrop(selected, open));
-  rotate.addEventListener('click', () => {
-    showCrop({ ...selected, x: -selected.y, y: selected.x, rotation: (selected.rotation + 90) % 360 }, rotate);
+  edit.addEventListener('click', () => showCrop(selected, edit));
+  remove.addEventListener('click', () => {
+    revision++;
+    selected = confirmedFile = null;
+    setFormPhoto(null);
+    removal.value = hasSavedPhoto ? '1' : '0';
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+    preview.removeAttribute('src');
+    preview.hidden = true;
+    initial.hidden = false;
+    feedback.textContent = '';
+    filename.textContent = hasSavedPhoto ? translate('Profile photo will be removed when you save.') : '';
+    updatePhotoActions();
+    input.focus({ preventScroll: true });
   });
   dialog.querySelector('[data-crop-reselect]').addEventListener('click', () => replacement.click());
   replacement.addEventListener('change', () => {
@@ -187,6 +213,13 @@
 
   zoomIn.addEventListener('click', () => changeZoom(.25));
   zoomOut.addEventListener('click', () => changeZoom(-.25));
+  dialog.querySelector('[data-crop-rotate]').addEventListener('click', () => {
+    const { x, y, rotation } = draft;
+    draft.x = -y;
+    draft.y = x;
+    draft.rotation = (rotation + 90) % 360;
+    render();
+  });
   dialog.querySelector('[data-crop-reset]').addEventListener('click', () => {
     Object.assign(draft, defaultCrop);
     render();
@@ -256,12 +289,14 @@
         const name = source instanceof File ? source.name.replace(/\.[^.]+$/, '') : 'profile-photo';
         confirmedFile = new File([blob], name + '.png', { type: 'image/png' });
         setFormPhoto(confirmedFile);
+        removal.value = '0';
         selected = { source, zoom, x, y, rotation };
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         previewUrl = URL.createObjectURL(confirmedFile);
         preview.src = previewUrl;
-        preview.hidden = open.hidden = rotate.hidden = false;
+        preview.hidden = false;
         initial.hidden = true;
+        updatePhotoActions();
         filename.textContent = source instanceof File ? source.name : confirmedFile.name;
         closeCrop();
       }, 'image/png');

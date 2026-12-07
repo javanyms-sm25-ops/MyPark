@@ -383,6 +383,8 @@
 .ops-count { font-size: 12px; color: var(--muted-text); background: var(--glass-control); padding: 3px 8px; border-radius: 6px; }
 .ops-caption, .ops-initial { margin: 0; padding: 0 20px 16px; color: var(--muted-text); font-size: 13px; }
 
+.ops-account-create-trigger { margin-inline-start: auto; }
+
 .ops-reservation-chart {
   --pie-scheduled: #855bc3;
   --pie-active: #397bcd;
@@ -648,6 +650,93 @@
 .ops-dialog::backdrop { background: rgb(17 34 55 / 40%); }
 .ops-dialog h2 { margin: 0 0 18px; font-size: 20px; color: var(--text); }
 .ops-dialog p { overflow-wrap: anywhere; font-size: 14px; }
+.ops-dialog.ops-account-create {
+  width: min(37rem, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 16px clamp(14px, 3vw, 20px);
+}
+.ops-account-create[open]:not(:modal) {
+  position: static;
+  margin: 0 20px 20px;
+  scroll-margin-top: 7rem;
+}
+.ops-account-create-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.ops-account-create .ops-account-create-heading h2 { margin: 0; font-size: 1.35rem; }
+.ops-account-create-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  color: var(--navy);
+  font-size: 1.5rem;
+  line-height: 1;
+  text-decoration: none;
+}
+.ops-account-create-close:hover { background: var(--glass-control); }
+.ops-account-create-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 12px;
+}
+@media (min-width: 640px) {
+  .ops-account-create-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ops-account-create-role { grid-column: 1 / -1; }
+}
+.ops-account-create label {
+  display: block;
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+.ops-account-create :is(input:not([type="hidden"]), select) { width: 100%; margin: 0; }
+.ops-account-create .password-requirements { gap: 3px; margin-top: 7px; }
+@supports (appearance: base-select) and selector(::picker(select)) {
+  #new-account-role:focus:not(:focus-visible) { outline: none; border-color: var(--glass-field-border); }
+
+  #new-account-role::picker(select) {
+    border-color: var(--glass-rim);
+    border-radius: 9px;
+    box-shadow: var(--shadow-hover);
+  }
+
+  #new-account-role option { border: 0; border-radius: 5px; }
+  #new-account-role option:checked { background: var(--glass-control); color: var(--text); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    #new-account-role:open::picker(select) { animation: ops-account-role-enter 140ms ease-out; }
+  }
+
+  @keyframes ops-account-role-enter {
+    from { opacity: 0; }
+  }
+}
+.ops-account-create .password-field__toggle {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-text);
+}
+.ops-account-create .password-field__toggle:hover { background: transparent; color: var(--navy); }
+.ops-account-create-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ops-dialog.ops-account-create .ops-account-create-actions button {
+  min-height: 44px;
+  padding-inline: 16px;
+  background: var(--navy);
+  color: var(--button-text);
+}
+.ops-dialog.ops-account-create .ops-account-create-actions button:hover { background: var(--navy-hover); }
 .ops-details { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 14px; font-size: 14px; }
 .ops-details dt { color: var(--muted-text); }
 .ops-details dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -1071,9 +1160,11 @@ button.ops-location-thumb { cursor: zoom-in; }
   grid-template-columns: minmax(0, 1fr) auto;
 }
 .ops-availability-heading .ops-caption { margin-top: 12px; padding: 0; }
-.ops-availability-layout { --ops-map-height: clamp(300px, 46vh, 400px); display: grid; align-items: start; gap: 14px; padding: 0 20px 20px; }
+.ops-availability-layout { --ops-map-height: clamp(350px, 48vh, 450px); display: grid; align-items: start; gap: 14px; padding: 0 20px 20px; }
 .ops-availability-layout.has-map { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-.ops-map-canvas { height: var(--ops-map-height); min-width: 0; border: 1px solid var(--glass-rim); border-radius: 8px; background: var(--glass-control); }
+.ops-map-canvas { height: var(--ops-map-height); min-width: 0; border-radius: 12px; overflow: hidden; background: var(--light-blue); }
+.ops-availability-map-hint { margin: 8px 0 0; color: var(--muted-text); font-size: .8rem; }
+.ops-availability-map-hint:empty { margin: 0; }
 .ops-availability-sidebar { display: grid; gap: 8px; min-width: 0; }
 .ops-availability-search { margin: 0; }
 .ops-panel .ops-availability-search input { width: 100%; }
@@ -1355,6 +1446,7 @@ button.ops-location-thumb { cursor: zoom-in; }
 }
 
 @media (max-width: 760px) {
+  .ops-availability-layout { --ops-map-height: clamp(300px, 45vh, 390px); }
   .ops-availability-layout.has-map { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {

@@ -67,6 +67,12 @@ if (isset($_SESSION['user'])) {
         $_SESSION['user']['name'] = $account['name'];
     }
     if (isset($_SESSION['user'])) {
+        $method = $_SERVER['REQUEST_METHOD'] ?? '';
+        if (!defined('MYPARK_DASHBOARD_BACKGROUND') && ($method === 'POST'
+            || ($method === 'GET' && ($_SERVER['HTTP_SEC_FETCH_MODE'] ?? 'navigate') === 'navigate'
+                && !str_starts_with(mypark_current_page(), 'api/')))) {
+            record_account_activity($_SESSION['mypark_account_key']);
+        }
         if (!empty($account['photo'])) {
             $_SESSION['user']['photo'] = $account['photo'];
         } else {
@@ -98,12 +104,22 @@ function check_csrf(array $listFields = []): void {
 }
 function me(){return $_SESSION['user']??null;}
 
+function record_account_activity(int|string $accountKey, bool $signedIn = false): void {
+    $now = time();
+    $last = MyParkData::$records['users'][$accountKey]['last_online_ts'] ?? 0;
+    // Record sign-in immediately and avoid rewriting the account on every navigation.
+    if ($now - $last >= ($signedIn ? 1 : 60)) {
+        MyParkData::$records['users'][$accountKey]['last_online_ts'] = $now;
+    }
+}
+
 function sign_in_account(array $user, int|string $accountKey, bool $remember): bool {
     if (!start_account_login($user['password'], $remember)) return false;
 
     unset(MyParkData::$records['users'][$accountKey]['login_attempts'], $_SESSION['failures'], $_SESSION['unknown_login_attempts']);
     $_SESSION['mypark_account_key'] = (string)$accountKey;
     $_SESSION['user'] = array_intersect_key($user, array_flip(['id', 'name', 'email', 'role', 'phone', 'photo']));
+    record_account_activity($accountKey, signedIn: true);
     header('Location: ' . mypark_page_url(mypark_portal_home($user['role'])), true, 303);
     return true;
 }

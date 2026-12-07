@@ -49,6 +49,7 @@ function support_inbox_rows(): array {
     $accounts = array_column(MyParkData::$records['users'], null, 'id');
     $member = static fn(?array $account): array => [
         'member' => $account['name'] ?? t('Former member'),
+        'email' => $account['email'] ?? '',
         'avatar_url' => !empty($account['photo']) ? 'api/dashboard.php?account_photo=' . (int)$account['id'] : null,
     ];
     $rows = [];

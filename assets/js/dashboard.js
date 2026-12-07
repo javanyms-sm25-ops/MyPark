@@ -75,6 +75,34 @@
     window.addEventListener('online', refreshPayments);
   }
 
+  const accountDialog = document.getElementById('new-account');
+  if (typeof accountDialog?.showModal === 'function') {
+    const trigger = document.querySelector('.ops-account-create-trigger');
+    trigger.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      accountDialog.showModal();
+    });
+    accountDialog.querySelectorAll('[data-close-account-create]').forEach(link => {
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        accountDialog.close();
+      });
+    });
+    if (accountDialog.open) {
+      accountDialog.close();
+      accountDialog.showModal();
+    }
+    accountDialog.addEventListener('close', () => {
+      if (accountDialog.open) return;
+      accountDialog.querySelectorAll('input[type="password"]').forEach(input => {
+        input.value = '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      trigger.focus({ preventScroll: true });
+    });
+  }
+
   const bootstrap = document.getElementById('operations-data');
   if (!bootstrap) return;
 
@@ -275,11 +303,16 @@
     }
     return avatar;
   }
+  const activityTimeFormat = new Intl.DateTimeFormat(document.documentElement.lang || 'en-MY', {
+    timeZone: 'Asia/Kuala_Lumpur', year: 'numeric', month: 'short', day: 'numeric',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  });
   const columns = {
     accounts: [
       { key: 'profile_picture', label: translate('Profile picture'), sortable: false, tableOnly: true },
       { key: 'name', label: translate('Name'), wide: true }, { key: 'email', label: translate('Email'), wide: true },
-      { key: 'role_label', label: translate('Role') }, { key: 'status', label: translate('Status') }, { key: 'actions', label: translate('Actions') }
+      { key: 'role_label', label: translate('Role') }, { key: 'status', label: translate('Status') },
+      { key: 'last_online_ts', label: translate('Last online'), tableOnly: true }, { key: 'actions', label: translate('Actions') }
     ],
     reservations: [
       { key: 'id', label: translate('ID'), number: true }, { key: 'user', label: translate('Member'), wide: true },
@@ -474,6 +507,16 @@
           if (c.key === 'actions') td.append(this.actions(record));
           else if (c.key === 'profile_picture') td.append(accountAvatar(record));
           else if (c.key === 'status') td.append(el('span', 'ops-badge ops-badge--' + record.status, title(record.status)));
+          else if (c.key === 'last_online_ts') {
+            if (record.last_online_ts) {
+              const date = new Date(record.last_online_ts * 1000);
+              const time = el('time', '', activityTimeFormat.format(date) + ' MYT');
+              time.dateTime = date.toISOString();
+              td.append(time);
+            } else {
+              td.textContent = translate('No activity recorded');
+            }
+          }
           else { const value = c.key === 'fee' ? money(record.fee) : c.key === 'hours' ? duration(record.hours) : c.key === 'created_ts' ? record.created_at || '—' : c.key === 'role_label' ? translate(record[c.key]) : record[c.key]; const text = el('span', 'ops-cell-text', value); text.title = String(value); td.append(text); }
           tr.append(td);
         }); body.append(tr);

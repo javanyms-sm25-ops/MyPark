@@ -52,6 +52,7 @@ $mapsConfig = is_file($mapsConfigPath) ? require $mapsConfigPath : [];
 
 head('Find parking');
 ?>
+<link rel="stylesheet" href="assets/css/parking-map-markers.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/parking-map-markers.css') ?>">
 <link rel="stylesheet" href="assets/css/find-parking.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/find-parking.css') ?>">
 <h1 class="validation-sr-only"><?= te('Find parking') ?></h1>
 <div class="find-parking<?= $okuOnly ? ' is-oku-search' : '' ?>" data-find-parking
@@ -181,19 +182,8 @@ head('Find parking');
       <img class="find-parking-map-preview" data-carousel-map-photo alt="" width="104" height="63" decoding="async" hidden>
       <a class="find-parking-map-back" href="<?= e(mypark_page_anchor('find-parking-heading')) ?>"><?= te('Back to results') ?></a>
     </div>
-    <template data-map-locate-template>
-      <button class="find-parking-map-locate" type="button"
-              aria-label="<?= te('Use my location') ?>" title="<?= te('Use my location') ?>"
-              aria-controls="find-parking-map find-parking-list">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-             stroke-linecap="round" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="12" r="7.5"/>
-          <path d="M12 2v2.5m0 15V22M2 12h2.5m15 0H22"/>
-          <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/>
-        </svg>
-      </button>
-    </template>
-    <div class="find-parking-map" id="find-parking-map"></div>
+    <?php $mapLocateControls = 'find-parking-map find-parking-list'; require dirname(__DIR__, 2) . '/includes/parking-map-locate.php'; ?>
+    <div class="find-parking-map parking-map-canvas" id="find-parking-map"></div>
     <p class="find-parking-map-hint" id="find-parking-map-hint"><?= te('Numbers show grouped parking locations. Select a number to zoom in.') ?></p>
     <small class="find-parking-map-credits">
       <a href="https://www.geonames.org/">GeoNames</a> ·
@@ -205,5 +195,6 @@ head('Find parking');
 <?php if ($canBook): ?><script src="assets/js/parking-favourites.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/parking-favourites.js') ?>" defer></script><?php endif; ?>
 <script src="assets/js/map-theme.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/map-theme.js') ?>" defer></script>
 <script src="assets/js/parking-map-motion.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/parking-map-motion.js') ?>" defer></script>
+<script src="assets/js/parking-map-markers.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/parking-map-markers.js') ?>" defer></script>
 <script src="assets/js/find-parking.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/find-parking.js') ?>" defer></script>
 <?php foot(); ?>

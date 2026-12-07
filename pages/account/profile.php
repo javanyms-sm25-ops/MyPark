@@ -21,6 +21,7 @@ $canManageWallet = can_use_customer_wallet(me());
 $pinContext = wallet_pin_payment_context($_GET);
 $pinError = '';
 $profileError = '';
+$removePhoto = false;
 $rewardProfileError = '';
 $name = me()['name'];
 $phone = me()['phone'] ?? '';
@@ -96,6 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
     $accountKey = (string)$_SESSION['mypark_account_key'];
     $upload = $_FILES['photo'] ?? [];
     $uploadError = $upload['error'] ?? UPLOAD_ERR_NO_FILE;
+    $removePhoto = $uploadError === UPLOAD_ERR_NO_FILE && ($_POST['remove_photo'] ?? '') === '1';
     if ($error === '' && $uploadError !== UPLOAD_ERR_NO_FILE) {
         try {
             $path = $upload['tmp_name'] ?? null;
@@ -125,7 +127,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
     } else {
         $_SESSION['user']['name'] = $name;
         $_SESSION['user']['phone'] = $phone;
-        if ($photo !== null) $_SESSION['user']['photo'] = $photo;
+        if ($removePhoto) {
+            MyParkData::removeProfilePhoto($accountKey);
+            unset($_SESSION['user']['photo']);
+        } elseif ($photo !== null) {
+            $_SESSION['user']['photo'] = $photo;
+        }
         MyParkData::$records['users'][$accountKey]['name'] = $name;
         MyParkData::$records['users'][$accountKey]['phone'] = $phone;
         MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
@@ -149,6 +156,7 @@ if (me()['role'] === 'user' && !$editingProfile) {
 }
 $profile = me();
 $profilePhoto = $profile['photo'] ?? '';
+$editingPhoto = $removePhoto ? '' : $profilePhoto;
 $profileRole = match ($profile['role']) {
     'user' => 'Member',
     'superadmin' => 'Super Admin',
@@ -169,21 +177,24 @@ head($editingProfile ? 'Edit profile' : 'Profile');
   <section class="profile-photo-editor" data-profile-photo-editor aria-labelledby="profile-photo-title">
       <div class="profile-avatar-frame">
         <img class="profile-avatar" data-photo-preview alt="<?= te('Profile photo') ?>" width="80" height="80"
-          <?php if ($profilePhoto): ?>src="<?= e($profilePhoto) ?>"<?php else: ?>hidden<?php endif; ?>>
-        <span class="profile-avatar-initial" data-photo-initial aria-hidden="true" <?= $profilePhoto ? 'hidden' : '' ?>><?= e(strtoupper($profileInitial[0] ?? 'P')) ?></span>
+          <?php if ($editingPhoto): ?>src="<?= e($editingPhoto) ?>"<?php else: ?>hidden<?php endif; ?>>
+        <span class="profile-avatar-initial" data-photo-initial aria-hidden="true" <?= $editingPhoto ? 'hidden' : '' ?>><?= e(strtoupper($profileInitial[0] ?? 'P')) ?></span>
         <button type="button" class="profile-crop-trigger" data-open-photo-crop aria-haspopup="dialog"
           aria-label="<?= te('Profile Picture Preview') ?>" hidden></button>
       </div>
       <div class="profile-photo-content">
         <h2 id="profile-photo-title"><?= te('Profile photo') ?></h2>
         <div class="profile-photo-controls">
+          <input type="hidden" name="remove_photo" value="<?= $removePhoto ? '1' : '0' ?>">
           <input class="validation-sr-only" id="profilePhoto" type="file" name="photo" accept="image/jpeg,image/png,image/webp"
             aria-describedby="profilePhotoHint profilePhotoFeedback">
-          <label for="profilePhoto" class="btn btn-secondary profile-photo-action"><?= te('Choose photo') ?></label>
-          <button type="button" class="ghost profile-photo-action" data-rotate hidden><?= te('Rotate photo') ?></button>
+          <label for="profilePhoto" class="btn btn-secondary profile-photo-action" data-choose-profile-photo><?= te('Choose photo') ?></label>
+          <button type="button" class="btn btn-secondary profile-photo-action" data-edit-profile-photo aria-haspopup="dialog" hidden><?= te('Edit photo') ?></button>
+          <button type="button" class="btn btn-secondary profile-photo-action profile-photo-remove" data-remove-profile-photo
+            aria-label="<?= te('Remove profile photo') ?>" hidden><?= te('Remove') ?></button>
         </div>
         <p class="profile-photo-hint" id="profilePhotoHint"><?= te('JPG, PNG or WebP, up to 2 MB.') ?> <span class="profile-drop-hint"><?= te('You can also drag and drop a photo here.') ?></span></p>
-        <p class="profile-photo-filename" data-photo-filename role="status"></p>
+        <p class="profile-photo-filename" data-photo-filename role="status"><?= $removePhoto ? te('Profile photo will be removed when you save.') : '' ?></p>
         <p class="field-feedback" id="profilePhotoFeedback" aria-live="polite" aria-atomic="true"></p>
       </div>
   </section>
@@ -219,6 +230,7 @@ head($editingProfile ? 'Edit profile' : 'Profile');
     <div class="profile-crop-tools">
       <button type="button" data-crop-out aria-label="<?= te('Zoom out') ?>">−</button>
       <button type="button" data-crop-in aria-label="<?= te('Zoom in') ?>">+</button>
+      <button type="button" data-crop-rotate aria-label="<?= te('Rotate photo') ?>" title="<?= te('Rotate photo') ?>">↻</button>
       <button type="button" data-crop-reset><?= te('Reset crop') ?></button>
     </div>
   </div>

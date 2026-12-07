@@ -11,13 +11,15 @@ $workspace = MyParkData::workspace();
 $today = new DateTimeImmutable('today');
 $thisYear = (int)$today->format('Y');
 $thisMonth = (int)$today->format('n');
+$recentStartYear = $thisYear - 9;
 $labels = ['parking' => 'Parking sessions', 'compound' => 'Compounds', 'pass' => 'Parking passes'];
 
 try {
     $query = $db->prepare('SELECT MIN(paid_at), COUNT(*) - COUNT(paid_at) FROM payment_records WHERE workspace_id = ?');
     $query->execute([$workspace]);
     [$oldest, $undated] = $query->fetch(PDO::FETCH_NUM);
-    $firstYear = $oldest === null ? $thisYear : min($thisYear, (int)date('Y', (int)$oldest));
+    // Offer ten calendar years even when empty, and keep older recorded payments accessible.
+    $firstYear = $oldest === null ? $recentStartYear : min($recentStartYear, (int)date('Y', (int)$oldest));
     $year = filter_var($_GET['payment_year'] ?? null, FILTER_VALIDATE_INT,
         ['options' => ['min_range' => $firstYear, 'max_range' => $thisYear]]) ?: $thisYear;
     $month = filter_var($_GET['payment_month'] ?? null, FILTER_VALIDATE_INT,

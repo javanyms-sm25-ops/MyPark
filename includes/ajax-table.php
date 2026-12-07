@@ -50,6 +50,7 @@ function ajax_table_view(string $id, array $rows, array $columns, array $options
     $direction = $direction === 'desc' ? 'desc' : 'asc';
     $needle = ajax_table_fold($search);
     $valuesFor = $options['values'] ?? static fn(array $row): array => $row;
+    $sortValue = $options['sort_values'][$sort] ?? static fn(array $values) => $values[$sort] ?? null;
     $results = [];
     foreach ($rows as $row) {
         $values = $valuesFor($row);
@@ -63,7 +64,7 @@ function ajax_table_view(string $id, array $rows, array $columns, array $options
             }
             if (!str_contains(ajax_table_fold(implode(' ', $searchable)), $needle)) continue;
         }
-        $results[] = ['row' => $row, 'value' => $values[$sort] ?? null];
+        $results[] = ['row' => $row, 'value' => $sortValue($values)];
     }
     if ($sort !== '') {
         usort($results, static fn(array $a, array $b): int => ajax_table_compare($a['value'], $b['value'], $direction));

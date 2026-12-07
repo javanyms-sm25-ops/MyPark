@@ -1,0 +1,74 @@
+.parking-map-canvas .parking-map-locate {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 8px 10px;
+  padding: 0;
+  border: 1px solid var(--glass-field-border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.parking-map-canvas .parking-map-locate[hidden] { display: none; }
+.parking-map-canvas .parking-map-locate:hover { background: var(--glass-control); transform: none; }
+.parking-map-canvas .parking-map-locate:disabled { cursor: wait; opacity: .65; }
+.parking-map-locate svg { width: 23px; height: 23px; }
+
+.parking-map-location-dot {
+  display: block;
+  width: 21px;
+  height: 21px;
+  background: var(--brand-ocean);
+  border: 3px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px var(--glass-page-glow);
+}
+
+.parking-map-cluster {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.parking-map-cluster-count {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #76a9f5;
+  border-radius: 50%;
+  background: #edf5ff;
+  color: #124688;
+  box-shadow: 0 2px 5px rgb(0 24 67 / 30%);
+  font: 700 .75rem/1 "Poppins", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.parking-map-cluster-count::after {
+  content: "";
+  position: absolute;
+  inset-block-start: -2px;
+  inset-inline-end: -3px;
+  width: 11px;
+  height: 11px;
+  border: 1px solid #edf5ff;
+  border-radius: 50% 50% 50% 0;
+  background: radial-gradient(circle, white 0 1px, transparent 1.5px), #1b62c6;
+  transform: rotate(-45deg);
+}
+
+[data-theme="dark"] .parking-map-cluster-count {
+  border-color: #86b7ff;
+  background: #173d73;
+  color: #fff;
+}
+
+.parking-map-cluster:hover .parking-map-cluster-count {
+  outline: 2px solid #76a9f5;
+  outline-offset: 1px;
+}

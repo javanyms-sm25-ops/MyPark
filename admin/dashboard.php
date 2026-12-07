@@ -92,6 +92,7 @@ if ($availability !== null) {
 }
 head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-overview-page' : '');
 ?>
+<link rel="stylesheet" href="assets/css/parking-map-markers.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/parking-map-markers.css') ?>">
 <link rel="stylesheet" href="assets/css/dashboard.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/dashboard.css') ?>">
 <div class="operations-page ops-overview">
   <div class="ops-overview-heading">
@@ -236,7 +237,11 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
             <strong data-map-location><?= te('All locations') ?></strong>
             <button type="button" class="btn btn-secondary" data-map-overview><?= te('Show all locations') ?></button>
           </div>
-          <div class="ops-map-canvas" data-parking-map role="region" aria-label="<?= te('Map of parking locations') ?>"></div>
+          <?php $mapLocateControls = 'availability-map'; require dirname(__DIR__) . '/includes/parking-map-locate.php'; ?>
+          <div class="ops-map-canvas parking-map-canvas" id="availability-map" data-parking-map role="region"
+               aria-label="<?= te('Map of parking locations') ?>" aria-describedby="availability-map-hint"></div>
+          <p class="ops-availability-map-hint" id="availability-map-hint"><?= te('Numbers show grouped parking locations. Select a number to zoom in.') ?></p>
+          <p class="ops-availability-map-hint" data-location-status role="status"></p>
         </div>
       </div>
       <noscript><p class="ops-caption"><?= te('Enable JavaScript to use the parking availability map.') ?></p></noscript>
@@ -250,6 +255,7 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
 <?php if ($availability !== null): ?>
 <script src="assets/js/map-theme.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/map-theme.js') ?>" defer></script>
 <script src="assets/js/parking-map-motion.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-map-motion.js') ?>" defer></script>
+<script src="assets/js/parking-map-markers.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-map-markers.js') ?>" defer></script>
 <script src="assets/js/parking-availability-map.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-availability-map.js') ?>" defer></script>
 <?php endif; ?>
 <script src="assets/js/dashboard.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/dashboard.js') ?>" defer></script>
