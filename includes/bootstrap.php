@@ -50,7 +50,8 @@ MyParkData::$records['bookings'] ??= [];
 complete_expired_bookings();
 require_once __DIR__ . '/tar-umt-layout.php';
 parking_install_tar_umt_layout(MyParkData::$records['lots'], MyParkData::$records['bookings']);
-if (mypark_local_presentation() && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET'
+if (mypark_local_presentation() && mypark_database_name() === 'mypark_presentation'
+    && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET'
     && ($_SESSION['mypark_workspace'] ?? 'shared') === 'shared') {
     require_once __DIR__ . '/presentation-data.php';
     presentation_seed();

@@ -1,13 +1,16 @@
 param(
     [ValidateRange(1024, 65535)]
     [int]$Port = 8001,
+    [switch]$Live,
+    [switch]$PrepareOnly,
     [string]$Php = 'C:\xampp\php\php.exe',
     [string]$Mysql = 'C:\xampp\mysql\bin\mysql.exe'
 )
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$presentationDatabase = 'mypark_presentation'
+$presentationDatabase = if ($Live) { 'mypark_presentation' } else { 'mypark_team_presentation' }
+$seedMarker = if ($Live) { 'presentation_history_v1' } else { 'team_snapshot_v1' }
 $connection = @('--protocol=tcp', '--host=127.0.0.1', '--port=3306', '--user=root')
 
 function Import-PresentationSql($path) {
@@ -25,13 +28,13 @@ try {
         $oldEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
         [Environment]::SetEnvironmentVariable($name, $settings[$name], 'Process')
     }
-    & $Mysql @connection -e 'CREATE DATABASE IF NOT EXISTS mypark_presentation CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    & $Mysql @connection -e "CREATE DATABASE IF NOT EXISTS $presentationDatabase CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
     if ($LASTEXITCODE) { throw 'Start MySQL in XAMPP before opening the presentation.' }
 
     $initialized = & $Mysql @connection $presentationDatabase --batch --skip-column-names -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'workspace_counters'"
     if ($LASTEXITCODE) { throw 'Could not inspect the presentation database.' }
     $hasHistory = if ($initialized -eq '1') {
-        & $Mysql @connection $presentationDatabase --batch --skip-column-names -e "SELECT COUNT(*) FROM workspace_counters WHERE workspace_id='shared' AND counter_name='presentation_history_v1'"
+        & $Mysql @connection $presentationDatabase --batch --skip-column-names -e "SELECT COUNT(*) FROM workspace_counters WHERE workspace_id='shared' AND counter_name='$seedMarker'"
         if ($LASTEXITCODE) { throw 'Could not inspect the presentation records.' }
     }
     if ($hasHistory -ne '1') {
@@ -46,8 +49,17 @@ try {
             Remove-Item -LiteralPath $tempSql
         }
     }
-    & $Php (Join-Path $PSScriptRoot 'seed-presentation.php')
-    if ($LASTEXITCODE) { throw 'Presentation activity could not be prepared.' }
+    if ($Live) {
+        & $Php (Join-Path $PSScriptRoot 'seed-presentation.php')
+        if ($LASTEXITCODE) { throw 'Presentation activity could not be prepared.' }
+    } elseif ($hasHistory -ne '1') {
+        Import-PresentationSql (Join-Path $projectRoot 'sql/team-presentation-data.sql')
+    }
+
+    if ($PrepareOnly) {
+        Write-Host "MySQL database $presentationDatabase is ready."
+        return
+    }
 
     Write-Host "MyPark presentation is available at http://127.0.0.1:$Port/"
     & $Php -S "127.0.0.1:$Port" -t $projectRoot

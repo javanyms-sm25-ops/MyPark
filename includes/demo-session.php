@@ -6,7 +6,8 @@ const MYPARK_LOGIN_IDLE_SECONDS = 24 * 60;
 require_once dirname(__DIR__) . '/config/database-name.php';
 
 function mypark_local_presentation(): bool {
-    return mypark_loopback_preview_port() !== null && mypark_database_name() === 'mypark_presentation';
+    return mypark_loopback_preview_port() !== null
+        && in_array(mypark_database_name(), ['mypark_presentation', 'mypark_team_presentation'], true);
 }
 
 function mypark_session_cookie_options(): array {
@@ -55,6 +56,8 @@ function start_mypark_session(bool $trackActivity = true): void {
     $sessionScope = dirname(__DIR__);
     if (mypark_database_name() === 'mypark_presentation') {
         $sessionScope .= ':presentation';
+    } elseif (mypark_database_name() === 'mypark_team_presentation') {
+        $sessionScope .= ':team-presentation';
     }
     $suffix = substr(hash('sha256', $sessionScope), 0, 12);
     $name = 'MyPark' . $suffix;
