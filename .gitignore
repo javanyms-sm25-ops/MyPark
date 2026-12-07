@@ -30,4 +30,5 @@ vendor/
 .DS_Store
 Thumbs.db
 /config/workspace-links.local.php
+/config/presentation.local.php
 /config/identity.local.php

@@ -3,8 +3,10 @@ const MYPARK_AUTH_PAGE = true;
 const GOOGLE_SIGN_IN_CANCELLED = 'Google sign-in was cancelled. You can try again.';
 require dirname(__DIR__) . '/includes/google-sign-in.php';
 
-$googleConfig = google_sign_in_config();
-$googleCallback = $_SERVER['REQUEST_METHOD'] === 'GET'
+require_once dirname(__DIR__) . '/includes/demo-session.php';
+$localPresentation = mypark_local_presentation();
+$googleConfig = $localPresentation ? null : google_sign_in_config();
+$googleCallback = !$localPresentation && $_SERVER['REQUEST_METHOD'] === 'GET'
     && (isset($_GET['state']) || isset($_GET['code']) || isset($_GET['error']));
 $googleIdentity = null;
 if ($googleCallback) {
@@ -47,7 +49,7 @@ if ($googleCallback) {
 
 $recaptchaPath = dirname(__DIR__) . '/config/recaptcha.local.php';
 $recaptchaConfig = is_file($recaptchaPath) ? require $recaptchaPath : [];
-$recaptchaSiteKey = trim((string)($recaptchaConfig['site_key'] ?? ''));
+$recaptchaSiteKey = $localPresentation ? '' : trim((string)($recaptchaConfig['site_key'] ?? ''));
 
 $error = $_SESSION['google_sign_in_error'] ?? '';
 $errorParams = $_SESSION['google_sign_in_error_params'] ?? [];
@@ -75,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $fieldErrors['password'] = 'Please enter your password.';
     }
 
-    if (!$fieldErrors) {
+    if (!$fieldErrors && !$localPresentation) {
         $error = login_recaptcha_error($recaptchaConfig, $_POST['g-recaptcha-response'] ?? '');
     }
 
@@ -100,7 +102,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 head('Login', 'login-page');
 ?>
 
-<form method="post" action="pages/login.php" class="card narrow login-form" id="login-form" data-recaptcha-site-key="<?= e($recaptchaSiteKey) ?>" novalidate>
+<form method="post" action="pages/login.php" class="card narrow login-form" id="login-form"
+      data-recaptcha-required="<?= $localPresentation ? 'false' : 'true' ?>"
+      data-recaptcha-site-key="<?= e($recaptchaSiteKey) ?>" novalidate>
   <h2><?= te('Welcome back') ?></h2>
   <p class="muted"><?= te('Find parking across Malaysia.') ?></p>
   <input type="hidden" name="csrf" value="<?= csrf() ?>">

@@ -127,13 +127,15 @@
     const payload = new FormData(form);
     setSubmitting(true);
     try {
-      try {
-        const token = await requestRecaptchaToken();
-        if (typeof token !== 'string' || token.trim() === '') throw new Error('Missing token');
-        payload.set('g-recaptcha-response', token);
-      } catch (_) {
-        showRequestError(translate('Security verification is unavailable. Please try signing in again.'));
-        return;
+      if (form.dataset.recaptchaRequired !== 'false') {
+        try {
+          const token = await requestRecaptchaToken();
+          if (typeof token !== 'string' || token.trim() === '') throw new Error('Missing token');
+          payload.set('g-recaptcha-response', token);
+        } catch (_) {
+          showRequestError(translate('Security verification is unavailable. Please try signing in again.'));
+          return;
+        }
       }
       let response;
       try {

@@ -50,6 +50,11 @@ MyParkData::$records['bookings'] ??= [];
 complete_expired_bookings();
 require_once __DIR__ . '/tar-umt-layout.php';
 parking_install_tar_umt_layout(MyParkData::$records['lots'], MyParkData::$records['bookings']);
+if (mypark_local_presentation() && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET'
+    && ($_SESSION['mypark_workspace'] ?? 'shared') === 'shared') {
+    require_once __DIR__ . '/presentation-data.php';
+    presentation_seed();
+}
 
 if (isset($_SESSION['user'])) {
     $user = $_SESSION['user'];
@@ -333,6 +338,9 @@ function head(string $title, string $bodyClass = ''): void {
         </header>
       <?php endif; ?>
       <main<?= $hasSkipLink ? ' id="main-content" tabindex="-1"' : '' ?>>
+        <?php if (mypark_local_presentation()): ?>
+          <p class="hint" style="text-align:center;margin:.5rem auto" role="note">Presentation workspace · Fictional activity</p>
+        <?php endif; ?>
       <?php localized_flash($message ?? ''); ?>
     <?php
 }

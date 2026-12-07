@@ -71,6 +71,9 @@ function staff_head(string $title): void {
         <?php profile_nav(me()); ?>
       </header>
       <main id="staff-main" class="staff-main" tabindex="-1">
+        <?php if (mypark_local_presentation()): ?>
+          <p class="hint" style="text-align:center;margin:.5rem auto" role="note">Presentation workspace · Fictional activity</p>
+        <?php endif; ?>
         <?php localized_flash($message ?? ''); ?>
     <?php
 }

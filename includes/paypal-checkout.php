@@ -4,6 +4,7 @@ const PAYPAL_TOPUP_MIN_CENTS = 100;
 const PAYPAL_TOPUP_MAX_CENTS = 50000;
 
 function paypal_config(): array {
+    if (function_exists('mypark_local_presentation') && mypark_local_presentation()) return [];
     $path = dirname(__DIR__) . '/config/paypal.local.php';
     $config = is_file($path) ? require $path : [];
     return is_array($config) ? $config : [];

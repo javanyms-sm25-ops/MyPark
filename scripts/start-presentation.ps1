@@ -1,0 +1,59 @@
+param(
+    [ValidateRange(1024, 65535)]
+    [int]$Port = 8001,
+    [string]$Php = 'C:\xampp\php\php.exe',
+    [string]$Mysql = 'C:\xampp\mysql\bin\mysql.exe'
+)
+
+$ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path -Parent $PSScriptRoot
+$presentationDatabase = 'mypark_presentation'
+$connection = @('--protocol=tcp', '--host=127.0.0.1', '--port=3306', '--user=root')
+
+function Import-PresentationSql($path) {
+    $arguments = @{ FilePath = $Mysql; ArgumentList = ($connection + $presentationDatabase)
+        RedirectStandardInput = $path; WindowStyle = 'Hidden'; Wait = $true; PassThru = $true }
+    $sqlImport = Start-Process @arguments
+    if ($sqlImport.ExitCode -ne 0) { throw "Import failed for $(Split-Path -Leaf $path)." }
+}
+
+$oldEnvironment = @{}
+$settings = @{ MYPARK_DB_NAME = $presentationDatabase; MYPARK_DB_HOST = '127.0.0.1'; MYPARK_DB_PORT = '3306';
+    MYPARK_DB_USER = 'root'; MYPARK_DB_PASSWORD = $null }
+try {
+    foreach ($name in $settings.Keys) {
+        $oldEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
+        [Environment]::SetEnvironmentVariable($name, $settings[$name], 'Process')
+    }
+    & $Mysql @connection -e 'CREATE DATABASE IF NOT EXISTS mypark_presentation CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+    if ($LASTEXITCODE) { throw 'Start MySQL in XAMPP before opening the presentation.' }
+
+    $initialized = & $Mysql @connection $presentationDatabase --batch --skip-column-names -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'workspace_counters'"
+    if ($LASTEXITCODE) { throw 'Could not inspect the presentation database.' }
+    $hasHistory = if ($initialized -eq '1') {
+        & $Mysql @connection $presentationDatabase --batch --skip-column-names -e "SELECT COUNT(*) FROM workspace_counters WHERE workspace_id='shared' AND counter_name='presentation_history_v1'"
+        if ($LASTEXITCODE) { throw 'Could not inspect the presentation records.' }
+    }
+    if ($hasHistory -ne '1') {
+        $sql = [IO.File]::ReadAllText((Join-Path $projectRoot 'sql/database.sql'))
+        $sql = $sql -replace '(?m)^(CREATE DATABASE IF NOT EXISTS |USE )mypark_sabah(?=[ ;])', ('$1' + $presentationDatabase)
+        $tempSql = [IO.Path]::GetTempFileName()
+        try {
+            [IO.File]::WriteAllText($tempSql, $sql)
+            Import-PresentationSql $tempSql
+            Import-PresentationSql (Join-Path $projectRoot 'sql/migrations/smart-patrol.sql')
+        } finally {
+            Remove-Item -LiteralPath $tempSql
+        }
+    }
+    & $Php (Join-Path $PSScriptRoot 'seed-presentation.php')
+    if ($LASTEXITCODE) { throw 'Presentation activity could not be prepared.' }
+
+    Write-Host "MyPark presentation is available at http://127.0.0.1:$Port/"
+    & $Php -S "127.0.0.1:$Port" -t $projectRoot
+    if ($LASTEXITCODE) { throw 'Could not start the presentation web server.' }
+} finally {
+    foreach ($name in $oldEnvironment.Keys) {
+        [Environment]::SetEnvironmentVariable($name, $oldEnvironment[$name], 'Process')
+    }
+}

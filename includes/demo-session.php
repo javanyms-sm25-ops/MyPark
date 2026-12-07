@@ -3,6 +3,12 @@
 const MYPARK_REMEMBER_LOGIN_SECONDS = 30 * 86400;
 const MYPARK_LOGIN_IDLE_SECONDS = 24 * 60;
 
+require_once dirname(__DIR__) . '/config/database-name.php';
+
+function mypark_local_presentation(): bool {
+    return mypark_loopback_preview_port() !== null && mypark_database_name() === 'mypark_presentation';
+}
+
 function mypark_session_cookie_options(): array {
     return [
         'path' => '/',
@@ -46,7 +52,11 @@ function start_mypark_session(bool $trackActivity = true): void {
     $lifetime = 31 * 86400;
     $legacyName = session_name();
     // Keep using the project root so previously saved sessions still load.
-    $suffix = substr(hash('sha256', dirname(__DIR__)), 0, 12);
+    $sessionScope = dirname(__DIR__);
+    if (mypark_database_name() === 'mypark_presentation') {
+        $sessionScope .= ':presentation';
+    }
+    $suffix = substr(hash('sha256', $sessionScope), 0, 12);
     $name = 'MyPark' . $suffix;
     $savePathParts = explode(';', session_save_path());
     $basePath = end($savePathParts) ?: sys_get_temp_dir();
