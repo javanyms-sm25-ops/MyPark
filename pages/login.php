@@ -33,12 +33,14 @@ if ($signedInAccount !== null) {
 }
 
 require dirname(__DIR__) . '/includes/login-recaptcha.php';
-require dirname(__DIR__) . '/includes/login-attempts.php';
+require_once dirname(__DIR__) . '/includes/login-attempts.php';
 
 if ($googleCallback) {
-    [$accountKey, $googleError] = google_sign_in_account(MyParkData::$records['users'], $googleIdentity);
+    $result = google_sign_in_account(MyParkData::$records['users'], $googleIdentity);
+    [$accountKey, $googleError] = $result;
     if ($accountKey !== null && sign_in_account(MyParkData::$records['users'][$accountKey], $accountKey, false)) exit;
     $_SESSION['google_sign_in_error'] = $googleError ?: GOOGLE_SIGN_IN_ERROR;
+    $_SESSION['google_sign_in_error_params'] = $result[2] ?? [];
     header('Location: login.php', true, 303);
     exit;
 }
@@ -48,8 +50,8 @@ $recaptchaConfig = is_file($recaptchaPath) ? require $recaptchaPath : [];
 $recaptchaSiteKey = trim((string)($recaptchaConfig['site_key'] ?? ''));
 
 $error = $_SESSION['google_sign_in_error'] ?? '';
-$errorParams = [];
-unset($_SESSION['google_sign_in_error']);
+$errorParams = $_SESSION['google_sign_in_error_params'] ?? [];
+unset($_SESSION['google_sign_in_error'], $_SESSION['google_sign_in_error_params']);
 $fieldErrors = [];
 $email = '';
 $rememberMe = ($_POST['remember_me'] ?? '') === '1';
@@ -90,6 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errorParams['minutes'] = (int)ceil($attempt['retry_after'] / 60);
         } else {
             $error = $attempt['error'];
+            $errorParams = $attempt['error_params'] ?? [];
         }
     }
 }

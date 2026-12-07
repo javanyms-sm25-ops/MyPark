@@ -143,16 +143,18 @@ verify_user_storage($state['users'][$memberKey]['email'] === 'updated-member@exa
 user_storage_pass('verified email and profile changes persist');
 
 MyParkData::$records = $state;
-ops_mutate($state['users'][0], ['csrf' => 'test-csrf', 'action' => 'toggle_user', 'id' => (string)$member['id'], 'expected_status' => 'active', 'status' => 'blocked']);
+ops_mutate($state['users'][0], ['csrf' => 'test-csrf', 'action' => 'toggle_user', 'id' => (string)$member['id'], 'expected_status' => 'active', 'status' => 'blocked', 'block_reason' => 'Parking policy violation']);
 $save->invoke(null, $db, $state);
 $state = $load->invoke(null, $db, $workspace);
 verify_user_storage($state['users'][$memberKey]['blocked'] === true, 'Admin blocking was lost.');
+verify_user_storage($state['users'][$memberKey]['block_reason'] === 'Parking policy violation', 'Block reason was lost.');
 MyParkData::$records = $state;
 ops_mutate($state['users'][0], ['csrf' => 'test-csrf', 'action' => 'toggle_user', 'id' => (string)$member['id'], 'expected_status' => 'blocked', 'status' => 'active']);
 $save->invoke(null, $db, $state);
 $state = $load->invoke(null, $db, $workspace);
 verify_user_storage($state['users'][$memberKey]['blocked'] === false, 'Admin unblocking was lost.');
-user_storage_pass('Super Admin block and unblock write users');
+verify_user_storage(!isset($state['users'][$memberKey]['block_reason']), 'Unblocking retained the old reason.');
+user_storage_pass('Super Admin block and unblock persist account status and reason');
 
 foreach (['email', 'id'] as $field) {
     $duplicate = $state['users'][$memberKey];

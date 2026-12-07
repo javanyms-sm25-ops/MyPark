@@ -80,6 +80,7 @@ function ops_snapshot(array $actor): array {
         ] + ($super ? [
             'oku_review_access' => $user['role'] === 'superadmin' || ($user['role'] === 'admin' && !empty($user['can_review_oku'])),
             'attendance_locations' => $grantedSites[$user['id']] ?? [],
+            'block_reason' => $user['blocked'] ? ($user['block_reason'] ?? null) : null,
         ] : []);
     }, MyParkData::$records['users']);
     $reservations = array_map(static function ($booking) use ($canExport) {
@@ -320,6 +321,13 @@ function ops_mutate(array $actor, array $input, ?array $photoFile = null): strin
                 if ($user['id'] === $actor['id']) throw new RuntimeException('You cannot block your own account.', 422);
                 $activeSuperAdmins = count(array_filter(MyParkData::$records['users'], static fn($u) => $u['role'] === 'superadmin' && !$u['blocked']));
                 if ($user['role'] === 'superadmin' && $activeSuperAdmins <= 1) throw new RuntimeException('The last active Super Admin cannot be blocked.', 422);
+                $reason = trim($input['block_reason'] ?? '');
+                if (!mb_check_encoding($reason, 'UTF-8') || !preg_match('/\S/u', $reason) || mb_strlen($reason) > 500) {
+                    throw new RuntimeException('Enter a reason of 1 to 500 characters.', 422);
+                }
+                $user['block_reason'] = $reason;
+            } else {
+                unset($user['block_reason']);
             }
             $user['blocked'] = $next === 'blocked';
             MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;

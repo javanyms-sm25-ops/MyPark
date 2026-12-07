@@ -3,6 +3,13 @@
 const LOGIN_ATTEMPT_LIMIT = 3;
 const LOGIN_COOLDOWN_SECONDS = 300;
 
+function blocked_login_error(array $account): array {
+    $reason = $account['block_reason'] ?? '';
+    return $reason === ''
+        ? ['error' => 'This account is blocked.']
+        : ['error' => 'This account is blocked. Reason: {reason}', 'error_params' => ['reason' => $reason]];
+}
+
 /** Called after form and CAPTCHA validation, inside the workspace transaction. */
 function password_login_attempt(array &$users, string $email, string $password, int $now): array {
     $accountKey = null;
@@ -16,7 +23,10 @@ function password_login_attempt(array &$users, string $email, string $password, 
     if ($accountKey === null) return ['error' => 'Incorrect email or password.'];
 
     $account = $users[$accountKey];
-    if ($account['blocked']) return ['error' => 'This account is blocked.'];
+    if ($account['blocked']) {
+        if (!password_verify($password, $account['password'])) return ['error' => 'Incorrect email or password.'];
+        return blocked_login_error($account);
+    }
 
     $previous = $account['login_attempts'] ?? null;
     $expires = $previous['expires_at'] ?? 0;

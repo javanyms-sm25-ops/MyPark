@@ -265,6 +265,47 @@ body .confirmation-dialog::backdrop {
   border-top: 1px solid var(--glass-rim);
 }
 
+.confirmation-dialog__heading {
+  display: flex;
+  align-items: flex-start;
+  gap: .85rem;
+}
+.confirmation-dialog__heading > div { min-width: 0; }
+.confirmation-dialog__warning {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.5rem;
+  min-height: 2.5rem;
+  border-radius: .75rem;
+  background: var(--glass-error-bg);
+  color: var(--red);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.confirmation-dialog__warning[hidden],
+.confirmation-dialog__reason[hidden] { display: none; }
+
+.confirmation-dialog__reason {
+  display: grid;
+  gap: .45rem;
+  margin-top: 1.15rem;
+  padding: .9rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .85rem;
+  background: var(--glass-control);
+  color: var(--text);
+  text-align: start;
+}
+.confirmation-dialog__reason label { font-weight: 600; }
+.confirmation-dialog__reason textarea { box-sizing: border-box; width: 100%; resize: vertical; }
+.confirmation-dialog__reason textarea[aria-invalid="true"] { border-color: var(--red); }
+.confirmation-dialog__reason small { color: var(--muted-text); }
+.confirmation-dialog__reason .field-feedback { margin: 0; color: var(--red); }
+
+@media (max-width: 420px) {
+  .confirmation-dialog__actions > .btn { flex: 1 1 auto; }
+}
+
 .confirmation-dialog__actions .btn { min-width: 5.25rem; }
 .confirmation-dialog[data-destructive] .confirmation-dialog__confirm {
   border-color: var(--red);

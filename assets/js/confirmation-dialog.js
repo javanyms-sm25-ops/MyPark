@@ -5,19 +5,41 @@
   const title = dialog.querySelector('#confirmation-title');
   const description = dialog.querySelector('#confirmation-message');
   const confirm = dialog.querySelector('[value="confirm"]');
+  const reasonField = dialog.querySelector('.confirmation-dialog__reason');
+  const reason = reasonField.querySelector('textarea');
+  const reasonError = dialog.querySelector('#confirmation-reason-error');
+  const warning = dialog.querySelector('.confirmation-dialog__warning');
+
+  function setReasonError(invalid) {
+    reasonError.hidden = !invalid;
+    reason.setAttribute('aria-invalid', String(invalid));
+  }
+
+  reason.addEventListener('input', () => {
+    if (reason.value.trim()) setReasonError(false);
+  });
+
   const defaultLabel = confirm.textContent;
   const translate = window.MyParkLocale?.text ?? (message => message);
   let closePending = false;
 
   window.MyParkConfirm = {
-    ask(message, { heading, label = defaultLabel, destructive = false, origin = document.activeElement } = {}) {
+    ask(message, { heading, label = defaultLabel, destructive = false, requireReason = false, origin = document.activeElement } = {}) {
       if (closePending) return Promise.resolve(false);
-      if (typeof dialog.showModal !== 'function') return Promise.resolve(window.confirm(message));
+      if (typeof dialog.showModal !== 'function') {
+        return Promise.resolve(requireReason ? false : window.confirm(message));
+      }
 
       title.textContent = heading || translate('Confirm action');
       description.textContent = message;
       confirm.textContent = label;
       dialog.toggleAttribute('data-destructive', destructive);
+      warning.hidden = !requireReason;
+      reasonField.hidden = !requireReason;
+      reason.disabled = !requireReason;
+      reason.required = requireReason;
+      reason.value = '';
+      setReasonError(false);
       dialog.returnValue = '';
       dialog.showModal();
       closePending = true;
@@ -26,11 +48,19 @@
         dialog.addEventListener('close', () => {
           closePending = false;
           if (origin?.isConnected) origin.focus({ preventScroll: true });
-          resolve(dialog.returnValue === 'confirm');
+          const accepted = dialog.returnValue === 'confirm';
+          resolve(accepted && (requireReason ? reason.value.trim() : true));
         }, { once: true });
       });
     },
   };
+
+  dialog.querySelector('form').addEventListener('submit', event => {
+    if (event.submitter !== confirm || reason.disabled || reason.value.trim()) return;
+    event.preventDefault();
+    setReasonError(true);
+    reason.focus();
+  });
 
   let confirmedSubmitter;
   document.addEventListener('submit', async event => {
