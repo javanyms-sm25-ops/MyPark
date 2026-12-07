@@ -516,6 +516,33 @@ button.ghost:hover {
   color: var(--text);
 }
 .login-form .login-error--notice:focus { outline-color: var(--glass-focus); }
+.login-form .login-blocked {
+  margin-block-end: 16px;
+  padding: .8rem .9rem;
+  border: 1px solid var(--red);
+  border-radius: .7rem;
+  background: var(--glass-error-bg);
+  color: var(--text);
+  font-size: .9rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.login-form .login-blocked:focus { outline: none; }
+.login-blocked__notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: .7rem;
+}
+.login-blocked__notice svg, .login-blocked__notice strong { color: var(--red); }
+.login-blocked__notice strong { font-size: 1.075rem; }
+.login-blocked__notice p { margin: .18rem 0 0; }
+.login-blocked__support {
+  margin: .7rem 0 0;
+  padding-block-start: .65rem;
+  border-block-start: 1px solid color-mix(in srgb, var(--red) 24%, transparent);
+}
+.login-blocked__support a { font-weight: 650; }
 .login-form .login-test-accounts summary:focus-visible { outline-color: var(--glass-focus); }
 
 .login-form .login-submit {

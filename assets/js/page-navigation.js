@@ -30,6 +30,7 @@
     let section;
     try { section = document.getElementById(decodeURIComponent(url.hash.slice(1))); } catch (_) { /* Invalid fragment. */ }
     if (!root.contains(section)) section = null;
+    section ??= root.querySelector('[data-page-focus]');
     const target = section?.querySelector('h1, h2') ?? section
       ?? root.querySelector('[role="alert"], [data-page-result] h2') ?? root.querySelector('h1');
     if (!target) return;
@@ -69,6 +70,7 @@
       const active = document.activeElement;
       const focusedFilter = filter && active?.closest(autoSubmit) === filter ? active.id : '';
       next.setAttribute('data-page-enhanced', '');
+      root.dispatchEvent(new Event('mypark:page-replacing'));
       root.replaceWith(next);
       root = next;
       const navigated = !request.writing || response.redirected;
@@ -130,7 +132,7 @@
     if (method === 'get') url.search = new URLSearchParams(data).toString();
     event.preventDefault();
     load(url, { data: method === 'post' ? data : null, filter: form.matches(autoSubmit) ? form : null });
-  }, { capture: supportsPost });
+  }, { capture: supportsPost && !root.hasAttribute('data-page-validate-first') });
 
   document.addEventListener('change', event => {
     const select = event.target;

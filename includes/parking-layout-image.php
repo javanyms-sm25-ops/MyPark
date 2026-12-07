@@ -3,14 +3,16 @@
 require_once __DIR__ . '/parking-location-photo.php';
 require_once __DIR__ . '/tar-umt-layout.php';
 
-function parking_layout_public_background(array $lot): ?array {
-    $background = $lot['parking_layout']['background'] ?? null;
+function parking_layout_public_background(array $lot, bool $draft = false): ?array {
+    $background = $lot[$draft ? 'parking_layout_draft' : 'parking_layout']['background'] ?? null;
+    $frame = isset($background['frame']) ? ['frame' => $background['frame']] : [];
     if (($background['asset'] ?? null) === 'tar-umt') {
-        return ['url' => TAR_UMT_LAYOUT_IMAGE, 'width' => TAR_UMT_LAYOUT_WIDTH, 'height' => TAR_UMT_LAYOUT_HEIGHT];
+        return ['url' => TAR_UMT_LAYOUT_IMAGE, 'width' => TAR_UMT_LAYOUT_WIDTH, 'height' => TAR_UMT_LAYOUT_HEIGHT] + $frame;
     }
     if (!is_array($background) || !isset($background['key'], $background['width'], $background['height'])) return null;
-    return ['url' => 'api/parking-layout-image.php?' . http_build_query(['lot_id' => $lot['id'], 'v' => $background['key']]),
-        'width' => $background['width'], 'height' => $background['height']];
+    $query = ['lot_id' => $lot['id'], 'v' => $background['key']] + ($draft ? ['draft' => '1'] : []);
+    return ['url' => 'api/parking-layout-image.php?' . http_build_query($query),
+        'width' => $background['width'], 'height' => $background['height']] + $frame;
 }
 
 function parking_layout_image_path(string $key): string {
@@ -52,14 +54,15 @@ function parking_layout_write_image(array $image): void {
 }
 
 /** Run after MyParkData commits and sends (or replaces) the saved response. */
-function parking_layout_clean_image_on_shutdown(?array $previous, ?array $next): void {
-    $before = $previous['key'] ?? null;
-    $after = $next['key'] ?? null;
+function parking_layout_clean_images_on_shutdown(array $previous, array $next): void {
+    $before = array_unique(array_column($previous, 'key'));
+    $after = array_unique(array_column($next, 'key'));
     if ($before === $after) return;
     register_shutdown_function(static function () use ($before, $after): void {
-        $unused = http_response_code() === 303 ? $before : $after;
-        if ($unused === null) return;
-        $path = parking_layout_image_path($unused);
-        if (is_file($path) && !@unlink($path)) error_log('MyPark could not remove an unused parking layout image.');
+        $unused = http_response_code() === 303 ? array_diff($before, $after) : array_diff($after, $before);
+        foreach ($unused as $key) {
+            $path = parking_layout_image_path($key);
+            if (is_file($path) && !@unlink($path)) error_log('MyPark could not remove an unused parking layout image.');
+        }
     });
 }

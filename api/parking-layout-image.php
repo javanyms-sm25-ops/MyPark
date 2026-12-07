@@ -27,7 +27,9 @@ try {
     $snapshot = MyParkData::readParkingState($session, withPhotos: false);
     $actor = ['role' => $snapshot['role'], 'id' => $snapshot['account_id']];
     $lots = parking_monitor_locations(mypark_database(), $snapshot['workspace'], $actor, $snapshot['lots'], time());
-    $background = $lots[$id]['parking_layout']['background'] ?? null;
+    $draft = ($_GET['draft'] ?? '') === '1';
+    if ($draft && $actor['role'] !== 'superadmin') throw new RuntimeException('Parking layout photo unavailable.', 404);
+    $background = $lots[$id][$draft ? 'parking_layout_draft' : 'parking_layout']['background'] ?? null;
     $key = $background['key'] ?? '';
     $mime = $background['mime'] ?? '';
     if ($key === '' || $key !== ($_GET['v'] ?? null) || !in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {

@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../includes/parking-capacity.php';
+require_once __DIR__ . '/../includes/parking-layout-editor.php';
 
 function expect_space_result(bool $test, string $label): void {
     if (!$test) throw new RuntimeException($label);
@@ -154,5 +155,22 @@ expect_space_result(is_file(dirname(__DIR__) . '/' . parking_layout_public_backg
 $tarLots[0]['parking_layout'] = parking_spaces_set_unavailable($tarLots[0], [], 'B05', true, 1);
 parking_install_tar_umt_layout($tarLots, []);
 expect_space_result(parking_spaces_find($tarLots[0], 'B05')['unavailable'], 'Repeat requests preserve live maintenance changes.');
+
+$existing = parking_spaces_layout($tarLots[0]);
+parking_editor_validate_geometry($existing['bays'], true);
+$signedOffCsv = parking_monitor_layout_csv($existing);
+$draft = parking_editor_draft($tarLots[0], $existing['revision'], '', $signedOffCsv, '{}', []);
+$tarLots[0]['parking_layout_draft'] = $draft;
+expect_space_result(parking_spaces_layout($tarLots[0]) === $existing, 'Draft edits do not change the driver layout.');
+expect_space_error(409, fn() => parking_editor_draft($tarLots[0], $existing['revision'], '', $signedOffCsv, '{}', []));
+expect_space_error(409, fn() => parking_editor_draft($tarLots[0], $existing['revision'] - 1, $draft['version'], $signedOffCsv, '{}', []));
+expect_space_result(parking_monitor_read_layout($signedOffCsv, $existing)[0]['polygon'] === $existing['bays'][0]['polygon'],
+    'CSV round-tripping keeps existing photo outlines.');
+$overlapping = $existing['bays'];
+$overlapping[1]['x'] = $overlapping[0]['x'] + 1;
+expect_space_error(422, fn() => parking_editor_validate_geometry($overlapping, true));
+$rotated = $existing['bays'];
+$rotated[0] = array_replace($rotated[0], ['x' => 0, 'rotation' => 45]);
+expect_space_error(422, fn() => parking_editor_validate_geometry($rotated, false));
 
 echo "Parking space model checks passed.\n";

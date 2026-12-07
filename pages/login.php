@@ -97,6 +97,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$blocked = in_array($error, [LOGIN_ACCOUNT_BLOCKED, LOGIN_ACCOUNT_BLOCKED_WITH_REASON], true);
+$blockReason = trim((string)($errorParams['reason'] ?? ''));
+$blockMessage = $blocked ? match (strtolower(str_replace('’', "'", rtrim($blockReason, '.')))) {
+    "didn't pay compound after 1 year" => t('Your account has been blocked because a parking compound remains unpaid for over 1 year.'),
+    '' => t('This account is blocked.'),
+    default => t('Reason: {reason}', ['reason' => $blockReason]),
+} : '';
+
 head('Login', 'login-page');
 ?>
 
@@ -123,7 +131,20 @@ head('Login', 'login-page');
     </label>
     <a class="login-forgot" href="pages/account/forgot.php"><?= te('Forgot password?') ?></a>
   </div>
-  <p class="login-error<?= $error === GOOGLE_SIGN_IN_CANCELLED ? ' login-error--notice' : '' ?>" id="login-request-error" role="alert" tabindex="-1" <?= !$error ? 'hidden' : '' ?>><span data-request-error><?= te($error, $errorParams) ?></span></p>
+  <p class="login-error<?= $error === GOOGLE_SIGN_IN_CANCELLED ? ' login-error--notice' : '' ?>" id="login-request-error" role="alert" tabindex="-1" <?= !$error || $blocked ? 'hidden' : '' ?>><span data-request-error><?= !$blocked ? te($error, $errorParams) : '' ?></span></p>
+  <div class="login-blocked" id="login-blocked" tabindex="-1" aria-labelledby="login-blocked-title" aria-describedby="login-blocked-message" <?= !$blocked ? 'hidden' : '' ?>>
+    <div class="login-blocked__notice" role="alert">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="10"/><path d="M12 7v6m0 3.5h.01"/>
+      </svg>
+      <div>
+        <strong id="login-blocked-title"><?= te('Account blocked') ?></strong>
+        <p id="login-blocked-message"><?= e($blockMessage) ?></p>
+      </div>
+    </div>
+    <p class="login-blocked__support"><a href="mailto:<?= e(mypark_support_email()) ?>"><?= te('Contact support') ?></a> <?= te('for help restoring access.') ?></p>
+  </div>
   <button class="login-submit" type="submit"><span class="login-spinner" aria-hidden="true" hidden></span><span data-submit-label><?= te('Sign in') ?></span></button>
   <span class="validation-sr-only" id="login-status" role="status" aria-live="polite"></span>
   <p class="login-signup"><?= te('Don’t have an account?') ?> <a href="pages/register.php"><?= te('Sign up') ?></a></p>

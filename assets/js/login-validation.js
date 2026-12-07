@@ -15,6 +15,8 @@
   const submitLabel = form.querySelector('[data-submit-label]');
   const spinner = form.querySelector('.login-spinner');
   const requestError = document.getElementById('login-request-error');
+  const blockedAlert = document.getElementById('login-blocked');
+  const blockedMessage = document.getElementById('login-blocked-message');
   const status = document.getElementById('login-status');
   let submitting = false;
 
@@ -124,6 +126,7 @@
     if (!window.fetch || !window.DOMParser) return;
     event.preventDefault();
     requestError.hidden = true;
+    blockedAlert.hidden = true;
     const payload = new FormData(form);
     setSubmitting(true);
     try {
@@ -188,7 +191,12 @@
       const serverError = page.getElementById('login-request-error');
       const message = serverError && !serverError.hidden
         ? serverError.querySelector('[data-request-error]').textContent.trim() : '';
-      if (message) showRequestError(message);
+      const serverBlocked = page.getElementById('login-blocked');
+      if (serverBlocked && !serverBlocked.hidden) {
+        blockedMessage.textContent = serverBlocked.querySelector('#login-blocked-message').textContent;
+        blockedAlert.hidden = false;
+        blockedAlert.focus();
+      } else if (message) showRequestError(message);
       else if (firstServerError) firstServerError.focus();
       else showRequestError(translate('Unable to finish signing in. Please refresh the page and try again.'));
     } catch (_) {
@@ -207,5 +215,6 @@
   });
   const initialError = fields.find(function (field) { return field.getAttribute('aria-invalid') === 'true'; });
   if (initialError) initialError.focus();
+  else if (!blockedAlert.hidden) blockedAlert.focus();
   else if (!requestError.hidden) requestError.focus();
 }());
