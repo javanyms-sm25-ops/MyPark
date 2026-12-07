@@ -55,6 +55,51 @@ function ops_valid_csrf(array $input): void {
     }
 }
 
+function ops_account_creation_roles(array $actor): array {
+    return match ($actor['role']) {
+        'superadmin' => ['staff' => OPS_ROLES['staff'], 'admin' => OPS_ROLES['admin']],
+        'admin' => ['staff' => OPS_ROLES['staff']],
+        default => [],
+    };
+}
+
+function ops_create_account(array $actor, array $input): void {
+    $role = $input['role'] ?? '';
+    if (!isset(ops_account_creation_roles($actor)[$role])) {
+        throw new RuntimeException('You do not have permission to create an account with this role.', 403);
+    }
+
+    $name = trim($input['name'] ?? '');
+    $nameLength = mb_strlen($name, 'UTF-8');
+    if ($nameLength < 2 || $nameLength > 100 || !preg_match('/\S/u', $name)) {
+        throw new RuntimeException('Enter a name of 2–100 characters.', 422);
+    }
+    $email = strtolower(trim($input['email'] ?? ''));
+    if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        throw new RuntimeException('Enter an email address like name@example.com.', 422);
+    }
+
+    $accounts = &MyParkData::$records['users'];
+    foreach ($accounts as $account) {
+        if (strcasecmp($account['email'], $email) === 0) throw new RuntimeException('Email already registered.', 409);
+    }
+    require_once __DIR__ . '/account-password.php';
+    $password = $input['password'] ?? '';
+    validate_new_account_password($password, $input['confirm'] ?? '', requireComplexity: true);
+
+    $accounts[] = [
+        'id' => max(array_column($accounts, 'id') ?: [0]) + 1,
+        'name' => $name,
+        'email' => $email,
+        'password' => password_hash($password, PASSWORD_DEFAULT),
+        'role' => $role,
+        'blocked' => false,
+        'created_by' => $actor['id'],
+        'created_at' => date(DATE_ATOM),
+    ];
+    MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
+}
+
 function ops_snapshot(array $actor): array {
     $super = $actor['role'] === 'superadmin';
     $grantedSites = [];
@@ -74,6 +119,7 @@ function ops_snapshot(array $actor): array {
             'id' => (int)$user['id'], 'name' => (string)$user['name'], 'email' => (string)$user['email'],
             'role' => $user['role'], 'role_label' => OPS_ROLES[$user['role']] ?? $user['role'],
             'status' => $user['blocked'] ? 'blocked' : 'active',
+            'last_online_ts' => $canExport ? ($user['last_online_ts'] ?? null) : null,
             'avatar_initial' => function_exists('mb_strtoupper') ? mb_strtoupper($letter, 'UTF-8') : strtoupper($letter),
             'avatar_url' => $canExport && !empty($user['photo'])
                 ? 'api/dashboard.php?account_photo=' . (int)$user['id'] : null,
@@ -342,13 +388,13 @@ function ops_filter_sort(array $rows, string $table, array $query): array {
         }
         return true;
     }));
-    $allowed = $table === 'accounts' ? ['id', 'name', 'email', 'role_label', 'status'] : ['id', 'user', 'lot', 'plate', 'fee', 'hours', 'status', 'created_ts'];
+    $allowed = $table === 'accounts' ? ['id', 'name', 'email', 'role_label', 'status', 'last_online_ts'] : ['id', 'user', 'lot', 'plate', 'fee', 'hours', 'status', 'created_ts'];
     $sort = in_array($query['sort'] ?? '', $allowed, true) ? $query['sort'] : 'id';
     $direction = ($query['dir'] ?? 'desc') === 'asc' ? 1 : -1;
     usort($rows, static function ($a, $b) use ($sort, $direction) {
         $left = $a[$sort]; $right = $b[$sort];
         if ($left === null || $right === null) return $left === $right ? $a['id'] <=> $b['id'] : ($left === null ? 1 : -1);
-        $order = in_array($sort, ['id', 'fee', 'hours', 'created_ts'], true) ? $left <=> $right : strnatcasecmp($left, $right);
+        $order = in_array($sort, ['id', 'fee', 'hours', 'created_ts', 'last_online_ts'], true) ? $left <=> $right : strnatcasecmp($left, $right);
         return $order ? $direction * $order : $a['id'] <=> $b['id'];
     });
     return $rows;

@@ -75,7 +75,7 @@
 }
 @supports (appearance: base-select) and selector(::picker(select)) {
   :where(form[method="get" i], table, .filters, .ops-toolbar, .staff-table-tools,
-    .parking-space-filters, .table-footer .table-page-size) select:not([multiple], [size]:not([size="1"])) {
+    .parking-space-filters, .table-footer .table-page-size, .ops-account-create-role) select:not([multiple], [size]:not([size="1"])) {
     &, &::picker(select) { appearance: base-select; }
 
     align-items: center;

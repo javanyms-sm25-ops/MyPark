@@ -130,6 +130,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
+  max-inline-size: 26rem;
   gap: 16px;
   padding: 14px;
   border: 1px solid var(--border);
@@ -318,7 +319,7 @@
 }
 
 .profile-crop-header button,
-.profile-crop-tools :is([data-crop-in], [data-crop-out]) {
+.profile-crop-tools :is([data-crop-in], [data-crop-out], [data-crop-rotate]) {
   font-size: 1.4rem;
 }
 
@@ -378,6 +379,13 @@
   display: none;
 }
 
+.profile-photo-controls .profile-photo-remove,
+.profile-photo-controls .profile-photo-remove:hover {
+  background: var(--glass-error-bg);
+  border-color: transparent;
+  color: var(--red);
+}
+
 .profile-photo-controls input:focus-visible + label {
   outline: 3px solid var(--glass-focus);
   outline-offset: 3px;
@@ -406,6 +414,10 @@
 .profile-photo-filename:empty,
 .profile-photo-editor .field-feedback:empty {
   margin: 0;
+}
+
+.profile-photo-filename {
+  overflow-wrap: anywhere;
 }
 
 .profile-editor-error {

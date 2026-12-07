@@ -6,6 +6,10 @@
     const translate = window.MyParkLocale?.text ?? (message => message);
     const canvas = section.querySelector('[data-parking-map]');
     const camera = window.MyParkMapMotion.createCamera(canvas);
+    const { createClusters, connectLocateButton, showCurrentPosition } = window.MyParkMapMarkers;
+    const clusters = createClusters(translate, () => choose(''));
+    const locate = section.querySelector('[data-map-locate-template]').content.firstElementChild.cloneNode(true);
+    const locationStatus = section.querySelector('[data-location-status]');
     const mapPanel = canvas.parentElement;
     const layout = mapPanel.parentElement;
     const mapLocation = section.querySelector('[data-map-location]');
@@ -31,8 +35,14 @@
     let locations = new Map();
     let visibleLocations = new Map();
     let selectedId = '', leadingId = '', positionsKey = '', scrollTimer;
-    let maps, map, loadTimeout, stopMapTheme;
+    let maps, map, userMarker, loadTimeout, stopMapTheme;
     let mapState = 'idle', renderedCatalog = '';
+    connectLocateButton(locate, locationStatus, translate, position => {
+      if (mapState !== 'ready') return;
+      choose('');
+      camera.cancel();
+      userMarker = showCurrentPosition(map, position, userMarker, translate);
+    });
 
     function element(tag, className, text) {
       const node = document.createElement(tag);
@@ -224,6 +234,17 @@
       reservationsLink.href = reservationsUrl.href;
       for (const [locationId, button] of buttons) button.setAttribute('aria-pressed', String(locationId === id));
       for (const [locationId, marker] of markers) marker.zIndex = locationId === id ? 2 : 1;
+      renderMarkers();
+    }
+
+    function renderMarkers() {
+      if (mapState !== 'ready') return;
+      const entries = [];
+      for (const [id, location] of visibleLocations) {
+        const marker = markers.get(id);
+        if (location.position && marker) entries.push({ id, position: location.position, marker });
+      }
+      clusters.render(map, entries, selectedId);
     }
 
     function updateMarkers() {
@@ -245,7 +266,6 @@
           continue;
         }
         const marker = new maps.marker.AdvancedMarkerElement({
-          map,
           position: location.position,
           title,
           gmpClickable: true,
@@ -257,6 +277,7 @@
         });
         markers.set(id, marker);
       }
+      renderMarkers();
       if (nextPositions !== positionsKey) {
         positionsKey = nextPositions;
         const selected = visibleLocations.get(selectedId);
@@ -296,6 +317,8 @@
         clearTimeout(loadTimeout);
         mapState = 'failed';
         stopMapTheme?.();
+        clusters.clear();
+        if (userMarker) userMarker.map = null;
         setMapVisible(false);
         showMapMessage('Google Maps could not load. Use the location cards.');
       };
@@ -304,7 +327,7 @@
         if (mapState !== 'loading') return;
         try {
           maps = window.google.maps;
-          const { ColorScheme } = await maps.importLibrary('core');
+          const { ColorScheme, ControlPosition } = await maps.importLibrary('core');
           if (mapState !== 'loading') return;
           clearTimeout(loadTimeout);
           setMapVisible(true);
@@ -316,13 +339,16 @@
           }, (nextMap, replacing) => {
             camera.cancel();
             map = nextMap;
+            map.controls[ControlPosition.INLINE_END_BLOCK_END].push(locate);
             map.addListener('dragstart', camera.cancel);
+            map.addListener('idle', renderMarkers);
             if (!replacing) {
               mapState = 'ready';
               renderMap();
               return;
             }
-            for (const marker of markers.values()) marker.map = map;
+            renderMarkers();
+            if (userMarker) userMarker.map = map;
           }, fail);
         } catch (_) {
           fail();

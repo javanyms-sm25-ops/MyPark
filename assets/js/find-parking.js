@@ -53,9 +53,8 @@
   let mapped = locations.filter(location => location.position);
   let map, selected, timeout, searchTimeout, stopMapTheme;
   let userPosition, userMarker;
-  const clusterMarkers = new Map();
-  const clusterRadius = 48;
-  const individualPinZoom = 18;
+  const { createClusters, connectLocateButton, showCurrentPosition } = window.MyParkMapMarkers;
+  const clusters = createClusters(translate, () => selectLocation(null));
   let mapFailed = false, mapLoading = false;
   let refreshTimer;
   let refreshing = false;
@@ -140,27 +139,6 @@
   listViewport.addEventListener('scrollend', settleCarousel);
 
 
-  function centerUserPosition() {
-    if (!map || mapFailed || !userPosition) return;
-    if (!userMarker) {
-      const dot = document.createElement('span');
-      dot.className = 'find-parking-location-dot';
-      userMarker = new google.maps.marker.AdvancedMarkerElement({
-        map,
-        position: userPosition,
-        title: translate('Your location'),
-        anchorTop: '-50%',
-        zIndex: 2,
-      });
-      userMarker.append(dot);
-    } else {
-      userMarker.position = userPosition;
-    }
-    selectLocation(null);
-    map.panTo(userPosition);
-    map.setZoom(14);
-  }
-
   function distanceInKm(from, to) {
     const radians = degrees => degrees * Math.PI / 180;
     const dLat = radians(to.lat - from.lat);
@@ -188,35 +166,14 @@
   }
 
   mapLocate.hidden = !mapped.length;
-  function findLocation(manual) {
-    if (mapLocate.disabled || !mapped.length) return;
-    if (!window.isSecureContext || !navigator.geolocation) {
-      locationStatus.textContent = translate('Location access requires HTTPS or localhost. You can still search for parking.');
-      return;
+  const findLocation = connectLocateButton(mapLocate, locationStatus, translate, (position, manual) => {
+    userPosition = position;
+    sortByDistance(manual);
+    if (manual && map && !mapFailed) {
+      selectLocation(null);
+      userMarker = showCurrentPosition(map, position, userMarker, translate);
     }
-    mapLocate.disabled = true;
-    locationStatus.textContent = translate('Finding your location…');
-    navigator.geolocation.getCurrentPosition(({ coords }) => {
-      mapLocate.disabled = false;
-      if (!Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude)
-          || !Number.isFinite(coords.accuracy) || coords.accuracy > 1000) {
-        locationStatus.textContent = translate('Location is too imprecise. Try again or search by name.');
-        return;
-      }
-      userPosition = { lat: coords.latitude, lng: coords.longitude };
-      locationStatus.textContent = '';
-      sortByDistance(manual);
-      if (manual) centerUserPosition();
-    }, error => {
-      mapLocate.disabled = false;
-      locationStatus.textContent = translate(error.code === 1
-        ? 'Allow location access or search by name.'
-        : 'Couldn’t find your location. Try again or search by name.');
-    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: manual ? 0 : 30000 });
-  }
-
-  mapLocate.addEventListener('click', () => findLocation(true));
-
+  });
   if (mapped.length && window.isSecureContext && navigator.geolocation && navigator.permissions) {
     // Let the driver initiate the permission prompt. Subsequent visits can show nearby parking immediately.
     navigator.permissions.query({ name: 'geolocation' }).then(permission => {
@@ -272,85 +229,9 @@
     return mapped.filter(location => location.marker && !location.card.hidden);
   }
 
-  function clearClusterMarkers() {
-    for (const marker of clusterMarkers.values()) marker.map = null;
-    clusterMarkers.clear();
-  }
-
   function renderMapMarkers() {
-    if (!map || mapFailed) return;
-    const projection = map.getProjection();
-    const zoom = map.getZoom();
-    const groups = [];
-    for (const location of visibleMapLocations()) {
-      if (location === selected || !projection || zoom == null || zoom >= individualPinZoom) {
-        groups.push({ locations: [location] });
-        continue;
-      }
-      const point = projection.fromLatLngToPoint(new google.maps.LatLng(location.position));
-      const radius = clusterRadius / 2 ** zoom;
-      const nearby = point && groups.find(group => group.point
-        && Math.hypot(point.x - group.point.x, point.y - group.point.y) <= radius);
-      if (nearby) nearby.locations.push(location);
-      else groups.push({ point, locations: [location] });
-    }
-
-    const pins = new Set();
-    const activeClusters = new Set();
-    for (const { locations: members } of groups) {
-      if (members.length === 1) {
-        pins.add(members[0].marker);
-        continue;
-      }
-      const key = members.map(location => location.id).join(',');
-      activeClusters.add(key);
-      if (!clusterMarkers.has(key)) clusterMarkers.set(key, createClusterMarker(members));
-      const marker = clusterMarkers.get(key);
-      if (marker.map !== map) marker.map = map;
-    }
-    for (const [key, marker] of clusterMarkers) {
-      if (activeClusters.has(key)) continue;
-      marker.map = null;
-      clusterMarkers.delete(key);
-    }
-    for (const { marker } of mapped) {
-      if (!marker) continue;
-      const nextMap = pins.has(marker) ? map : null;
-      if (marker.map !== nextMap) marker.map = nextMap;
-    }
+    if (map && !mapFailed) clusters.render(map, visibleMapLocations(), selected?.id);
   }
-
-  function createClusterMarker(members) {
-    const bounds = new google.maps.LatLngBounds();
-    members.forEach(location => bounds.extend(location.position));
-    const position = bounds.getCenter();
-    const badge = document.createElement('span');
-    badge.className = 'find-parking-cluster';
-    badge.setAttribute('aria-hidden', 'true');
-    const count = document.createElement('span');
-    count.className = 'find-parking-cluster-count';
-    count.textContent = new Intl.NumberFormat(document.documentElement.lang || 'en').format(members.length);
-    badge.append(count);
-    const marker = new google.maps.marker.AdvancedMarkerElement({
-      position,
-      title: translate('Zoom in to see {count} parking locations', { count: members.length }),
-      anchorTop: '-50%',
-      zIndex: 0,
-      gmpClickable: true,
-    });
-    marker.append(badge);
-    marker.addEventListener('gmp-click', () => {
-      selectLocation(null);
-      if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
-        map.panTo(position);
-        map.setZoom(individualPinZoom);
-      } else {
-        map.fitBounds(bounds, 56);
-      }
-    });
-    return marker;
-  }
-
   function updateMarkers(refit = true) {
     if (!map || mapFailed) return;
     const visible = visibleMapLocations();
@@ -505,11 +386,7 @@
       .find(selector => active?.matches(selector));
     const selectedId = selected?.id;
     if (selected) selectLocation(null);
-    clearClusterMarkers();
-    for (const location of mapped) {
-      if (location.marker) location.marker.map = null;
-    }
-
+    clusters.clear();
     locationList.replaceChildren(...nextList.children);
     finder.dataset.catalogVersion = version;
     locations = readLocations();
@@ -647,7 +524,8 @@
     mapFailed = true;
     stopMapTheme?.();
     selectLocation(null);
-    clearClusterMarkers();
+    clusters.clear();
+    if (userMarker) userMarker.map = null;
     mapPanel.hidden = true;
     finder.classList.remove('has-parking-map');
     mapped.forEach(location => { location.button.hidden = true; });
@@ -694,7 +572,6 @@
           streetViewControl: false,
         }, (nextMap, replacing) => {
           camera.cancel();
-          clearClusterMarkers();
           map = nextMap;
           map.controls[ControlPosition.INLINE_END_BLOCK_END].push(mapLocate);
           map.addListener('dragstart', camera.cancel);

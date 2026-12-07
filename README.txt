@@ -30,6 +30,9 @@ For the Support inbox on an existing installation, run the support_messages
 CREATE TABLE statement from sql/database.sql in the existing MyPark database.
 Member messages and reviews are available under More > Support inbox for Admin
 and Super Admin.
+Internal messages are available from the Staff menu and under More > Messages
+for Admin and Super Admin. For an existing installation, run
+sql/migrations/team-messages.sql with the MyPark database selected.
 For an existing installation, back up the database, then run:
     C:\xampp\php\php.exe scripts/migrate-records.php
 The script upgrades older dedicated tables to the current column names, then
@@ -365,8 +368,3 @@ tFPDF 1.34 and SimpleXLSXGen 1.5.17 (with licenses in includes/report-libraries)
 Exports need PHP mbstring and zlib, which are enabled in the current XAMPP.
 Excel reports have typed dates and numbers, filtered and frozen headers, and
 conditional status colours.
-
-For the reporting tests, load sql/database.sql with a disposable database name
-starting with mypark_test_ and set MYPARK_DB_NAME to that name. Run
-php -d extension=zip tests/attendance-reporting.php on Windows/XAMPP.
-ZipArchive is used by the test to inspect XLSX files. Report generation uses zlib.

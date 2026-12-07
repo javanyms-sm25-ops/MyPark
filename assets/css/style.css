@@ -3199,7 +3199,41 @@ header:has(.notification-menu[open]) {
 .support-question-ratings { display: grid; gap: .35rem; margin: .6rem 0 0; font-size: .85rem; }
 .support-question-ratings > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
 .support-question-ratings dd { margin: 0; font-weight: 600; }
-.support-inbox { margin-block: 1rem; }
+:is(.support-inbox, .support-inbox__overview) { margin-block: 1rem; }
+.support-inbox__overview h2 { margin: 0 0 .9rem; font-size: 1.25rem; }
+.support-inbox__summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+.support-inbox__summary > div {
+  display: grid;
+  align-content: start;
+  gap: .2rem;
+  min-width: 0;
+  padding: .65rem .9rem;
+  font-size: .85rem;
+}
+.support-inbox__summary > div + div { border-inline-start: 1px solid var(--glass-rim); }
+@media (max-width: 540px) {
+  .support-inbox__summary { grid-template-columns: minmax(0, 1fr); }
+  .support-inbox__summary > div + div { border-inline-start: 0; border-block-start: 1px solid var(--glass-rim); }
+}
+.support-inbox__summary dt { font-weight: 600; }
+.support-inbox__summary dd { margin: 0; }
+.support-inbox__review-total { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.support-inbox__average { display: grid; justify-items: start; gap: .3rem; }
+.support-inbox__average-value { display: flex; align-items: baseline; gap: .35rem; font-variant-numeric: tabular-nums; }
+.support-inbox__average strong { font-size: 1.35rem; }
+.support-inbox__average-stars { display: inline-flex; gap: .1em; font-size: 1.5rem; line-height: 1; }
+.support-inbox__average-star { position: relative; color: var(--glass-field-border); }
+.support-inbox__average-star::before {
+  content: '★';
+  position: absolute;
+  inset: 0;
+  color: var(--glass-warning-text);
+  clip-path: inset(0 calc(100% - var(--star-fill)) 0 0);
+}
 .support-inbox__cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
@@ -3226,6 +3260,7 @@ header:has(.notification-menu[open]) {
   grid-template-columns: auto minmax(0, 1fr);
   gap: .75rem;
   align-items: center;
+  max-width: 100%;
 }
 .support-inbox__avatar {
   position: relative;
@@ -3244,6 +3279,18 @@ header:has(.notification-menu[open]) {
 .support-inbox__entry p { margin: 0; }
 .support-inbox__meta { display: grid; gap: .12rem; font-size: .8rem; }
 .support-inbox__meta time { font-variant-numeric: tabular-nums; }
+.support-inbox__new {
+  display: inline-block;
+  margin-inline-start: .35rem;
+  padding: .05rem .4rem;
+  border-radius: 999px;
+  background: var(--glass-success-bg);
+  color: var(--green);
+  font-size: .72rem;
+  font-weight: 600;
+}
+.support-inbox__feedback { display: grid; gap: .25rem; max-width: 100%; }
+.support-inbox__character-count { font-size: .8rem; font-variant-numeric: tabular-nums; }
 .support-inbox__rating { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: auto; font-weight: 600; }
 .support-inbox__stars { color: var(--glass-warning-text); font-size: 1.25rem; letter-spacing: .05em; }
 .support-inbox__stars span { color: var(--muted-text); }

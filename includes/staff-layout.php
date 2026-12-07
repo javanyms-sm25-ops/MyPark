@@ -12,6 +12,7 @@ function staff_head(string $title): void {
         'pages/support/support.php' => 'support',
         'admin/parking-monitor.php' => 'live-parking',
         'staff/patrol.php' => 'patrol',
+        'staff/messages.php' => 'messages',
         default => is_string($_GET['page'] ?? null) ? $_GET['page'] : 'dashboard',
     };
     $profile = $page === 'profile';
@@ -23,6 +24,7 @@ function staff_head(string $title): void {
         'maintenance' => ['Maintenance', 'staff/dashboard.php?page=maintenance', 'M20 5a5 5 0 0 1-6.4 6.4L6 19a1.4 1.4 0 0 1-2-2l7.6-7.6A5 5 0 0 1 18 3l-3 3 3 3z'],
         'patrol' => ['Smart Patrol', 'staff/patrol.php', 'M4 18l5-12 6 12 5-12'],
         'attendance' => ['Attendance', 'staff/attendance.php', 'M4 6h16v14H4zM8 3v5m8-5v5M4 10h16m-11 5 2 2 4-4'],
+        'messages' => ['Messages', 'staff/messages.php', 'M3 5h18v14H3zM3 6l9 7 9-7'],
         'profile' => ['My profile', 'pages/account/profile.php', 'M16 8a4 4 0 1 0-8 0 4 4 0 0 0 8 0ZM5 21v-2a7 7 0 0 1 14 0v2'],
     ];
     $message = flash();
