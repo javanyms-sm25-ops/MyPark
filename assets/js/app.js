@@ -231,6 +231,13 @@
           if (event.relatedTarget && !group.contains(event.relatedTarget)) group.open = false;
         });
       });
+      const compactManagement = window.matchMedia('(max-width: 1120px)');
+      compactManagement.addEventListener('change', () => setNavigationOpen(false));
+      menuButton.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !navigation.classList.contains('is-open')) return;
+        event.preventDefault();
+        setNavigationOpen(false);
+      });
       navigation.addEventListener('keydown', event => {
         if (event.defaultPrevented || event.key !== 'Escape') return;
         const group = event.target.closest('.management-nav__group[open]');

@@ -478,6 +478,7 @@
 .ops-panel .ops-link-button { min-height: 30px; padding: 4px 6px; background: transparent; color: var(--navy); font-size: 12px; text-decoration: underline; }
 .ops-notice { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin: 0 20px 14px; padding: 12px; border: 1px solid var(--red); background: var(--glass-error-bg); border-radius: 8px; color: var(--red); font-size: 13px; overflow-wrap: anywhere; }
 .ops-loading { padding: 8px 20px; margin: 0; color: var(--navy); font-size: 13px; background: var(--glass-control); }
+.ops-mobile-table-hint { display: none; }
 .ops-table-scroll { width: 100%; max-width: 100%; overflow: auto; max-height: 680px; border-top: 1px solid #e0e7ef; }
 [data-theme="dark"] .ops-table-scroll { border-top-color: var(--border); }
 .ops-table-scroll:focus-visible { outline: 2px solid var(--glass-focus); outline-offset: -2px; }
@@ -1241,4 +1242,23 @@ button.ops-location-thumb { cursor: zoom-in; }
   .ops-result-count { width: 100%; }
   .ops-notice { flex-wrap: wrap; margin-left: 16px; margin-right: 16px; }
   .ops-availability-layout { padding-left: 16px; padding-right: 16px; }
+  .ops-availability-heading { grid-template-columns: minmax(0, 1fr); }
+  .ops-availability-heading [data-reservations-link] { justify-self: start; min-height: 44px; }
+  .ops-toolbar > .ops-button.ops-export-button { margin-inline-start: 0; }
+  .ops-mobile-table-hint {
+    display: block;
+    margin: 0;
+    padding: 0 16px 8px;
+    color: var(--muted-text);
+    font-size: .8125rem;
+  }
+  .ops-table-scroll { max-height: none; }
+  .operations-page .ops-table :is(th, td) { padding-inline: 10px; }
+  .ops-table .ops-row-actions .ops-button { min-height: 44px; }
+  .ops-table-footer :is(.pagination a, .table-page-size select) { min-height: 44px; }
+}
+
+@media (max-width: 390px) {
+  .ops-toolbar > select { flex-basis: 100%; }
+  .ops-toolbar > .ops-button.ops-export-button { width: 100%; }
 }

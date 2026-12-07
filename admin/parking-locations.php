@@ -80,6 +80,7 @@ head('Parking locations');
     ]);
     ajax_table_begin($view);
     ?>
+    <p class="ops-mobile-table-hint"><?= te('Swipe the table to see more columns.') ?></p>
     <div class="ops-table-scroll" tabindex="0" role="region" aria-labelledby="location-list-heading">
       <table class="ops-table">
         <?php ajax_table_head($view, ['selection' => static function () use ($view): void { ?>
