@@ -11,7 +11,7 @@
       <input type="hidden" name="submission_id" value="<?= e($selectedOkuReview['id'] ?? '') ?>">
       <input type="hidden" name="oku_status" value="<?= e($okuFilter) ?>">
       <p class="ops-oku-rejection-empty muted" data-oku-rejection-empty<?= $selectedOkuReview !== null ? ' hidden' : '' ?>><?= te('No pending applications in these results.') ?></p>
-      <div class="ops-oku-rejection-fields">
+      <div class="ops-oku-rejection-fields"<?= $selectedOkuReview === null ? ' hidden' : '' ?>>
         <p class="ops-oku-rejection-member" data-oku-rejection-member<?= $selectedOkuReview === null ? ' hidden' : '' ?>><?= e($selectedOkuReview['name'] ?? '') ?></p>
         <label for="oku-rejection-reason"><?= te('Rejection reason (required)') ?></label>
         <select name="reason_code" id="oku-rejection-reason" required<?= $selectedOkuReview === null ? ' disabled' : '' ?>>
@@ -26,7 +26,7 @@
         </label>
         <textarea name="reason_details" id="oku-rejection-details" rows="3" maxlength="500"<?= $selectedOkuReview === null ? ' disabled' : '' ?>></textarea>
       </div>
-      <div class="ops-oku-rejection-actions">
+      <div class="ops-oku-rejection-actions"<?= $selectedOkuReview === null ? ' hidden' : '' ?>>
         <button type="submit" class="ops-button ops-oku-rejection-confirm"<?= $selectedOkuReview === null ? ' disabled' : '' ?>><?= te('Confirm rejection') ?></button>
       </div>
     </form>

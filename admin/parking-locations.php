@@ -44,9 +44,18 @@ head('Parking locations');
   <?php if ($errorMessage !== '' && !$confirming): ?><p class="error" role="alert"><?= te($errorMessage) ?></p><?php endif; ?>
   <section class="ops-panel ops-location-list" id="location-list" aria-labelledby="location-list-heading">
     <div class="ops-panel-heading">
-      <h1 id="location-list-heading"><?= te('Parking locations') ?></h1>
+      <div class="ops-location-list-title">
+        <span class="ops-location-list-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+            <path d="M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.25"/>
+          </svg>
+        </span>
+        <div>
+          <h1 id="location-list-heading"><?= te('Parking locations') ?></h1>
+          <span class="ops-location-list-total"><?= te('{count} records', ['count' => count($lots)]) ?></span>
+        </div>
+      </div>
       <div class="ops-row-actions">
-        <span class="ops-count"><?= te('{count} records', ['count' => count($lots)]) ?></span>
         <?php if ($canDelete && $lots): ?>
           <button class="btn btn-secondary ops-location-delete-trigger" type="button" aria-haspopup="dialog" aria-controls="location-delete"
                   data-delete-selected-locations data-count-label="<?= te('{count} locations selected') ?>" disabled>
@@ -74,7 +83,8 @@ head('Parking locations');
                 'oku_capacity' => $bays['oku']['capacity'],
             ]);
         },
-        'search_label' => 'Search parking locations', 'empty' => 'No parking locations yet.',
+        'search_label' => 'Search parking locations',
+        'empty' => $lots ? 'No matching parking locations.' : 'No parking locations yet.',
         'numeric' => ['capacity', 'oku_capacity'],
         'unsortable' => ['selection'],
     ]);
@@ -96,7 +106,7 @@ head('Parking locations');
                 <td data-column="selection"><input type="checkbox" value="<?= e($lot['id']) ?>" data-select-location
                     aria-label="<?= te('Select {location}', ['location' => $lot['name']]) ?>"></td>
               <?php endif; ?>
-              <td>
+              <th scope="row" data-column="name">
                 <div class="ops-location-identity">
                   <?php if ($photo !== null): ?>
                     <button type="button" class="ops-location-thumb" data-preview-location-photo="<?= e($lot['name']) ?>"
@@ -109,13 +119,13 @@ head('Parking locations');
                   <?php endif; ?>
                   <span><?= e($lot['name']) ?></span>
                 </div>
-              </td>
-              <td><?= e($lot['city'] ?? '') ?></td>
-              <td><?= e($lot['state'] ?? '') ?></td>
-              <td data-column="address"><?= e($lot['address'] ?? '') ?></td>
-              <td class="ajax-table-number"><?= e(parking_lot_capacity($lot) ?? '—') ?></td>
-              <td><?= te(PARKING_BAY_TYPES[parking_lot_zone($lot)]) ?></td>
-              <td class="ajax-table-number"><?= e($bays['oku']['capacity'] ?? '—') ?></td>
+              </th>
+              <td data-column="city"><?= e(trim((string)($lot['city'] ?? '')) ?: '—') ?></td>
+              <td data-column="state"><?= e(trim((string)($lot['state'] ?? '')) ?: '—') ?></td>
+              <td data-column="address"><?= e(trim((string)($lot['address'] ?? '')) ?: '—') ?></td>
+              <td data-column="capacity" class="ajax-table-number"><?= e(parking_lot_capacity($lot) ?? '—') ?></td>
+              <td data-column="zone"><span class="ops-location-zone"><?= te(PARKING_BAY_TYPES[parking_lot_zone($lot)]) ?></span></td>
+              <td data-column="oku_capacity" class="ajax-table-number"><?= e($bays['oku']['capacity'] ?? '—') ?></td>
               <td data-column="actions">
                 <div class="ops-row-actions">
                   <a class="ops-button" href="admin/add-parking-location.php?edit=<?= e($lot['id']) ?>"><?= te('Edit') ?></a>

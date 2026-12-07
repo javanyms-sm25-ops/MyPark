@@ -36,8 +36,7 @@
 .parking-monitor-section-head p { color: var(--muted-text); }
 
 .parking-monitor-data { display: grid; gap: 20px; }
-.parking-monitor-panel.card,
-.parking-monitor-location.card { padding: clamp(14px, 2.1vw, 22px); margin: 0; min-width: 0; }
+.parking-monitor-panel.card { padding: clamp(14px, 2.1vw, 22px); margin: 0; min-width: 0; }
 .parking-monitor-offshift {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -77,24 +76,63 @@
 
 .parking-monitor-panel summary { font-weight: 650; cursor: pointer; }
 
+.parking-monitor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--glass-rim);
+}
+.parking-monitor-toolbar .btn { min-height: 44px; }
 .parking-monitor-location {
   display: flex;
+  flex: 0 1 32rem;
+  min-width: 0;
   flex-wrap: wrap;
   align-items: end;
   gap: 10px;
 }
 
-.parking-monitor-location label { flex: 0 1 300px; min-width: 0; }
+.parking-monitor-location label { flex: 1 1 14rem; min-width: 0; margin: 0; font-weight: 600; }
+.parking-monitor-location select { width: 100%; }
 .parking-monitor :is(select, textarea, input:not([type="checkbox"])) { min-height: 44px; margin: 4px 0 0; }
 
+.parking-monitor-summary {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(11rem, 14rem);
+  gap: .8rem 1.2rem;
+  margin-block: 1rem;
+}
+.parking-monitor-summary h2 {
+  margin-top: .4rem;
+  font-size: clamp(1.2rem, 2vw, 1.55rem);
+  overflow-wrap: anywhere;
+}
+.parking-monitor .parking-monitor-city { margin-top: .25rem; color: var(--muted-text); }
 .parking-monitor-usage {
   display: grid;
-  justify-items: end;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .3rem .6rem;
+  padding: .7rem .85rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .75rem;
+  background: var(--glass-control);
   color: var(--muted-text);
   font-size: .82rem;
 }
-
-.parking-monitor-usage strong { font-size: 1.28rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.parking-monitor-usage strong { font-size: 1.42rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.parking-monitor-usage meter { grid-column: 1 / -1; appearance: none; width: 100%; height: .45rem; }
+.parking-monitor-usage meter::-webkit-meter-bar {
+  border: 0;
+  border-radius: 999px;
+  background: var(--glass-field-border);
+}
+.parking-monitor-usage meter::-webkit-meter-optimum-value { border-radius: 999px; background: var(--navy); }
+.parking-monitor-usage meter::-moz-meter-bar { border-radius: 999px; background: var(--navy); }
 
 .parking-monitor-metrics {
   display: grid;
@@ -103,7 +141,15 @@
   margin: 10px 0 0;
 }
 
-.parking-monitor-metrics .card { margin: 0; padding: 14px 16px; min-width: 0; }
+.parking-monitor-metric {
+  min-width: 0;
+  padding: .75rem .85rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .75rem;
+  background: var(--glass-control);
+}
+.parking-monitor-metric[data-monitor-status="available"] { background: var(--glass-success-bg); }
+.parking-monitor-metric[data-monitor-status="available"] :is(dt, dd) { color: var(--green); }
 .parking-monitor-metrics dt { font-size: .83rem; overflow-wrap: anywhere; color: var(--muted-text); }
 .parking-monitor-metrics dt::before {
   content: "";
@@ -292,15 +338,24 @@
 
 @media (max-width: 550px) {
   .parking-monitor-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .parking-monitor-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .parking-monitor-toolbar > .btn { justify-self: start; }
   .parking-monitor-location label { flex-basis: 100%; }
+  .parking-monitor-summary { grid-template-columns: minmax(0, 1fr); }
   .parking-monitor-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .parking-monitor-metrics .card { padding: 12px; }
   .parking-monitor-portfolio a { grid-template-columns: minmax(0, 1fr) auto; row-gap: 3px; }
   .parking-monitor-site-available { grid-column: 1 / -1; font-size: .85rem; }
   .parking-monitor-reason { grid-column: 1 / -1; }
 }
 
-.parking-monitor-live { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
-.parking-monitor-live p { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin: 0; }
-.parking-monitor-live time, .parking-monitor-freshness { color: var(--muted-text); font-size: .88rem; }
-.parking-monitor-freshness { margin: .35rem 0 .9rem; }
+.parking-monitor-live { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; }
+.parking-monitor-live > span {
+  padding: .2rem .55rem;
+  border-radius: 999px;
+  background: var(--glass-control);
+  color: var(--navy);
+  font-size: .8rem;
+  font-weight: 600;
+}
+.parking-monitor-live time, .parking-monitor-freshness { color: var(--muted-text); font-size: .82rem; }
+.parking-monitor .parking-monitor-freshness { margin: .85rem 0 0; }

@@ -12,6 +12,8 @@
   const status = form.elements.namedItem('oku_status');
   const member = panel.querySelector('[data-oku-rejection-member]');
   const empty = panel.querySelector('[data-oku-rejection-empty]');
+  const fields = panel.querySelector('.ops-oku-rejection-fields');
+  const actions = panel.querySelector('.ops-oku-rejection-actions');
   const optionalLabel = panel.querySelector('[data-oku-details-optional]');
   const requiredLabel = panel.querySelector('[data-oku-details-required]');
   const confirm = panel.querySelector('.ops-oku-rejection-confirm');
@@ -47,6 +49,7 @@
     member.textContent = row?.dataset.okuMember ?? '';
     member.hidden = !row;
     empty.hidden = Boolean(row);
+    fields.hidden = actions.hidden = !row;
     reason.disabled = details.disabled = confirm.disabled = !row;
     validateDetails();
   }

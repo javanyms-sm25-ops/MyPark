@@ -800,9 +800,33 @@
 }
 .ops-location-submit button:disabled { opacity: .6; cursor: not-allowed; transform: none; }
 #location-form, #location-list { scroll-margin-top: 6rem; }
-.ops-location-list .ops-panel-heading { justify-content: space-between; }
+.ops-location-list .ops-panel-heading { justify-content: space-between; gap: 12px 20px; }
+.ops-location-list-title { display: flex; align-items: center; gap: .8rem; }
+.ops-location-list-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .8rem;
+  background: var(--glass-control);
+  color: var(--navy);
+}
 .ops-location-list .ops-panel-heading h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); }
-.ops-location-list .ops-panel-heading .ops-row-actions { flex-wrap: wrap; }
+.ops-location-list-total { display: block; margin-top: .15rem; color: var(--muted-text); font-size: .8125rem; }
+.ops-location-list .ops-panel-heading .ops-row-actions { flex-wrap: wrap; gap: 8px; }
+.ops-location-list .ajax-table-tools {
+  margin: 0 20px 14px;
+  padding: 12px;
+  border: 1px solid var(--glass-rim);
+  border-radius: .75rem;
+  background: var(--glass-control);
+}
+.ops-location-list .ajax-table-search { max-width: 30rem; }
+@media (max-width: 600px) {
+  .ops-location-list .ajax-table-tools { margin-inline: 16px; }
+  .ops-location-list .ajax-table-search { flex-basis: 100%; max-width: none; }
+}
 .ops-location-list [data-delete-selected-locations] { display: inline-flex; align-items: center; gap: .5rem; }
 .ops-location-list [data-delete-selected-locations]:disabled { opacity: .6; cursor: not-allowed; transform: none; }
 .ops-location-list select[name="parking-locations_filter"] { inline-size: 11rem; }
@@ -823,9 +847,33 @@
   }
 }
 
-.operations-page .ops-location-list .ops-table { min-width: 580px; }
-.ops-location-list .ops-table td { overflow-wrap: anywhere; white-space: normal; }
-.ops-location-list .ops-table :is(th, td)[data-column="address"] { text-align: right; font-variant-numeric: tabular-nums; }
+.operations-page .ops-location-list .ops-table { min-width: 940px; }
+.ops-location-list .ops-table :is(td, tbody th) { overflow-wrap: break-word; white-space: normal; }
+.ops-location-list .ops-table tbody th {
+  width: auto;
+  position: static;
+  z-index: auto;
+  background: transparent;
+  color: var(--text);
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ops-location-list .ops-table :is(th, td) { padding-inline: 10px; }
+.ops-location-list .ops-table thead [data-column="name"] { width: 25%; }
+.ops-location-list .ops-table thead [data-column="city"] { width: 12%; }
+.ops-location-list .ops-table thead [data-column="address"] { width: 18%; }
+.ops-location-list .ops-table tbody [data-column="address"] { color: var(--muted-text); text-align: start; }
+.ops-location-list .ops-table :is(th, td).ajax-table-number { text-align: center; font-variant-numeric: tabular-nums; }
+.ops-location-list .ops-table tbody tr:has([data-select-location]:checked) { background: var(--glass-tab-surface); }
+.ops-location-zone {
+  display: inline-block;
+  padding: .2rem .55rem;
+  border-radius: .5rem;
+  background: var(--glass-control);
+  color: var(--text);
+  font-size: .8rem;
+}
 .ops-location-list .ops-table :is(th, td)[data-column="selection"] { padding-inline: .6rem; text-align: center; }
 .ops-location-list .ops-table [data-column="selection"] input {
   inline-size: 1.15rem;
@@ -1226,6 +1274,85 @@ button.ops-location-thumb { cursor: zoom-in; }
   border-radius: 6px;
   object-fit: cover;
 }
+.ops-overview .ops-overview-role {
+  width: fit-content;
+  padding: .25rem .65rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: 999px;
+  background: var(--glass-control);
+}
+.ops-overview .ops-clock { justify-items: start; }
+.ops-overview .ops-clock__time { font-size: clamp(1.3rem, 2vw, 1.65rem); }
+.ops-overview .ops-overview-stats .ops-stat-link {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  min-height: 7.5rem;
+}
+.ops-overview .ops-stat-link::before { grid-row: 1; }
+.ops-overview .ops-stat-link :is(small, b) { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.ops-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: .65rem;
+  background: var(--glass-tab-surface);
+  color: var(--navy);
+}
+.ops-overview .ops-payments__filters,
+.ops-overview .ops-reservation-date-filter {
+  padding: .8rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .8rem;
+  background: var(--glass-control);
+}
+.ops-overview .ops-payments__filters label { min-width: 0; }
+.ops-overview .ops-payments__filters select { width: 100%; }
+.ops-overview .ops-payments__totals > div { border-inline-start: 3px solid var(--navy); }
+.ops-overview .ops-payments__history { padding-top: 1rem; border-top: 1px solid var(--glass-rim); }
+.ops-overview .ops-reservation-date-filter { margin: 0 clamp(16px, 3vw, 24px) 1rem; }
+.ops-overview .ops-reservation-chart__layout:has(.ops-reservation-pie[data-empty]) { grid-template-columns: minmax(0, 1fr); }
+.ops-overview .ops-reservation-pie[data-empty] { display: none; }
+.ops-overview .ops-reservation-chart__empty {
+  padding: .8rem 1rem;
+  border-radius: .65rem;
+  background: var(--glass-control);
+  color: var(--text);
+}
+.ops-overview .ops-reservation-chart__layout:has(.ops-reservation-pie[data-empty]) .ops-reservation-chart__legend {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .5rem 1rem;
+}
+.ops-overview .ops-availability-heading { padding-bottom: .65rem; }
+.ops-overview .ops-availability-heading .ops-caption { margin-top: .4rem; }
+.ops-overview .ops-availability-update { font-variant-numeric: tabular-nums; margin-block: 0 .8rem; }
+.ops-overview .ops-availability-map {
+  padding: .65rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .8rem;
+  background: var(--glass-control);
+}
+.ops-overview .ops-availability-map-heading { margin-bottom: .65rem; }
+.ops-overview .ops-availability-map-heading strong { overflow-wrap: anywhere; }
+.ops-overview .ops-availability-list { --card-width: 92%; }
+.ops-overview .ops-availability-location { border-radius: .75rem; }
+.ops-overview .ops-availability-name { font-size: .95rem; }
+.ops-oku-rejection .ops-oku-rejection-empty {
+  margin: 0 16px 16px;
+  padding: .85rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .65rem;
+  background: var(--glass-control);
+}
+@media (max-width: 600px) {
+  .ops-overview .ops-reservation-chart__layout:has(.ops-reservation-pie[data-empty]) .ops-reservation-chart__legend {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ops-overview .ops-payments__filters > button { width: 100%; }
+  .ops-overview .ops-availability-map { padding: .55rem; }
+}
+
 @media (max-width: 760px) {
   .ops-availability-layout.has-map { grid-template-columns: 1fr; }
 }
