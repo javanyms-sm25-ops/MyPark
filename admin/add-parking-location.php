@@ -8,15 +8,6 @@ $actor = ops_parking_location_actor();
 $page = 'admin/add-parking-location.php';
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
 if ($isPost) check_csrf();
-if ($isPost && ($_POST['action'] ?? '') === 'delete_lot') {
-    header('Location: parking-locations.php', true, 307);
-    exit;
-}
-if (!$isPost && isset($_GET['delete']) && !isset($_GET['edit'])) {
-    header('Location: parking-locations.php?' . http_build_query(['delete' => $_GET['delete']]), true, 302);
-    exit;
-}
-
 $action = $isPost ? ($_POST['action'] ?? 'add_lot') : (isset($_GET['edit']) ? 'update_lot' : 'add_lot');
 $editing = $action === 'update_lot';
 $id = filter_var($isPost ? ($_POST['id'] ?? null) : ($_GET['edit'] ?? null), FILTER_VALIDATE_INT,
@@ -51,6 +42,16 @@ $zoneError = $errorMessage === OPS_LOCATION_ZONE_ERROR;
 $coordinateError = in_array($errorMessage, [OPS_LOCATION_LATITUDE_ERROR, OPS_LOCATION_LONGITUDE_ERROR], true);
 $title = $editing ? 'Edit parking location' : 'Add parking location';
 $photo = $selected === null ? null : parking_location_photo_src($selected);
+$googleMapsUrl = null;
+$savedPlaceId = '';
+if ($selected !== null) {
+    $savedPlaceId = parking_google_place_id($selected);
+    $query = implode(', ', array_filter([$selected['name'], $selected['address'] ?? '', $selected['city'] ?? '',
+        $selected['state'] ?? '', 'Malaysia']));
+    $params = ['api' => 1, 'query' => $query];
+    if ($savedPlaceId !== '') $params['query_place_id'] = $savedPlaceId;
+    $googleMapsUrl = 'https://www.google.com/maps/search/?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+}
 $mapsPath = dirname(__DIR__) . '/config/maps.local.php';
 $mapsConfig = is_file($mapsPath) ? require $mapsPath : [];
 head($title, 'parking-location-editor');
@@ -115,6 +116,15 @@ head($title, 'parking-location-editor');
           <div data-place-search-input></div>
           <p class="hint parking-search-status" data-place-search-status role="status"></p>
         </div>
+        <?php if ($googleMapsUrl !== null): ?>
+          <div class="ops-google-location-review">
+            <a class="btn btn-secondary" href="<?= e($googleMapsUrl) ?>" target="_blank" rel="noopener"><?= te('Open in Google Maps') ?></a>
+            <?php if ($savedPlaceId !== '' && !empty($mapsConfig['api_key'])): ?>
+              <button type="button" class="btn btn-secondary" data-google-location-check="<?= e($savedPlaceId) ?>"><?= te('Check saved listing status') ?></button>
+            <?php endif; ?>
+          </div>
+          <p class="hint" data-google-location-result role="status"></p>
+        <?php endif; ?>
         <p class="hint" data-location-map-status role="status" tabindex="-1"><?= te('Choose a location on the map.') ?></p>
         <p class="field-feedback" data-location-map-error role="alert" <?= $coordinateError ? '' : 'hidden' ?>><?= $coordinateError ? te('Choose a location on the map before saving.') : '' ?></p>
         <div class="ops-location-map" data-location-map role="region" aria-label="<?= te('Parking map') ?>" hidden></div>

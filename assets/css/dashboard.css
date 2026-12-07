@@ -658,6 +658,9 @@
   margin-block: 10px 12px;
 }
 .parking-location-editor > footer { display: none; }
+.ops-google-location-review { display: flex; flex-wrap: wrap; gap: .5rem; }
+[data-google-location-result]:empty { display: none; }
+
 .ops-location-heading {
   display: flex;
   align-items: center;
@@ -827,8 +830,6 @@
   .ops-location-list .ajax-table-tools { margin-inline: 16px; }
   .ops-location-list .ajax-table-search { flex-basis: 100%; max-width: none; }
 }
-.ops-location-list [data-delete-selected-locations] { display: inline-flex; align-items: center; gap: .5rem; }
-.ops-location-list [data-delete-selected-locations]:disabled { opacity: .6; cursor: not-allowed; transform: none; }
 .ops-location-list select[name="parking-locations_filter"] { inline-size: 11rem; }
 
 @supports (appearance: base-select) and selector(::picker(select)) {
@@ -865,7 +866,6 @@
 .ops-location-list .ops-table thead [data-column="address"] { width: 18%; }
 .ops-location-list .ops-table tbody [data-column="address"] { color: var(--muted-text); text-align: start; }
 .ops-location-list .ops-table :is(th, td).ajax-table-number { text-align: center; font-variant-numeric: tabular-nums; }
-.ops-location-list .ops-table tbody tr:has([data-select-location]:checked) { background: var(--glass-tab-surface); }
 .ops-location-zone {
   display: inline-block;
   padding: .2rem .55rem;
@@ -873,15 +873,6 @@
   background: var(--glass-control);
   color: var(--text);
   font-size: .8rem;
-}
-.ops-location-list .ops-table :is(th, td)[data-column="selection"] { padding-inline: .6rem; text-align: center; }
-.ops-location-list .ops-table [data-column="selection"] input {
-  inline-size: 1.15rem;
-  block-size: 1.15rem;
-  min-height: 0;
-  margin: 0;
-  vertical-align: middle;
-  accent-color: var(--navy);
 }
 
 @media screen {
@@ -1009,7 +1000,6 @@ button.ops-location-thumb { cursor: zoom-in; }
   object-fit: contain;
   border-radius: 7px;
 }
-.ops-location-list .ops-location-delete-trigger { color: var(--red); }
 @media (width > 720px) {
   .parking-location-editor {
     display: flex;
