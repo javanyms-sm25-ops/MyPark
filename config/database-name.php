@@ -9,8 +9,12 @@ function mypark_database_name(): string {
 
     $localFile = __DIR__ . '/presentation.local.php';
     $localPort = mypark_loopback_preview_port();
-    if ($localPort !== null && is_file($localFile) && (require $localFile) === $localPort) {
-        return $name = 'mypark_presentation';
+    if ($localPort !== null && is_file($localFile)) {
+        $preview = require $localFile;
+        if ($preview === $localPort) return $name = 'mypark_presentation';
+        if (is_array($preview) && ($preview['team_port'] ?? null) === $localPort) {
+            return $name = 'mypark_team_presentation';
+        }
     }
     return $name = 'mypark_sabah';
 }

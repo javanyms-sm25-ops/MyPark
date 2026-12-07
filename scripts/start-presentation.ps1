@@ -3,11 +3,16 @@ param(
     [int]$Port = 8001,
     [switch]$Live,
     [switch]$PrepareOnly,
+    [ValidateRange(1024, 65535)]
+    [int]$ConnectPreviewPort,
     [string]$Php = 'C:\xampp\php\php.exe',
     [string]$Mysql = 'C:\xampp\mysql\bin\mysql.exe'
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Live -and $PSBoundParameters.ContainsKey('ConnectPreviewPort')) {
+    throw 'ConnectPreviewPort is for the shared team snapshot.'
+}
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $presentationDatabase = if ($Live) { 'mypark_presentation' } else { 'mypark_team_presentation' }
 $seedMarker = if ($Live) { 'presentation_history_v1' } else { 'team_snapshot_v1' }
@@ -44,7 +49,6 @@ try {
         try {
             [IO.File]::WriteAllText($tempSql, $sql)
             Import-PresentationSql $tempSql
-            Import-PresentationSql (Join-Path $projectRoot 'sql/migrations/smart-patrol.sql')
         } finally {
             Remove-Item -LiteralPath $tempSql
         }
@@ -53,7 +57,17 @@ try {
         & $Php (Join-Path $PSScriptRoot 'seed-presentation.php')
         if ($LASTEXITCODE) { throw 'Presentation activity could not be prepared.' }
     } elseif ($hasHistory -ne '1') {
-        Import-PresentationSql (Join-Path $projectRoot 'sql/team-presentation-data.sql')
+        $snapshotImported = & $Mysql @connection $presentationDatabase --batch --skip-column-names -e "SELECT COUNT(*) FROM workspace_counters WHERE workspace_id='shared' AND counter_name='$seedMarker'"
+        if ($LASTEXITCODE -or $snapshotImported -ne '1') {
+            throw 'The shared snapshot was not imported. Check whether this database already has activity.'
+        }
+    }
+
+    if ($PSBoundParameters.ContainsKey('ConnectPreviewPort')) {
+        $configPath = Join-Path $projectRoot 'config/presentation.local.php'
+        [IO.File]::WriteAllText($configPath, "<?php return ['team_port' => $ConnectPreviewPort];" + [Environment]::NewLine)
+        Write-Host "Refresh http://localhost:$ConnectPreviewPort/ in your existing PHP preview."
+        return
     }
 
     if ($PrepareOnly) {
