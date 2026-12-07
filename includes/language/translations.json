@@ -2588,6 +2588,18 @@
   "FAQ archived.": {"zh-Hans":"FAQ 已归档。","ms":"Soalan lazim diarkibkan."},
   "FAQ restored.": {"zh-Hans":"FAQ 已恢复。","ms":"Soalan lazim dipulihkan."},
   "No FAQs have been published yet.": {"zh-Hans":"目前没有已发布的 FAQ。","ms":"Belum ada soalan lazim yang diterbitkan."},
-  "FAQ storage is unavailable. Import the updated database.sql first.": {"zh-Hans":"FAQ 数据库暂不可用，请先导入更新后的 database.sql。","ms":"Storan soalan lazim tidak tersedia. Import database.sql yang dikemas kini dahulu."}
-
+  "FAQ storage is unavailable. Import the updated database.sql first.": {"zh-Hans":"FAQ 数据库暂不可用，请先导入更新后的 database.sql。","ms":"Storan soalan lazim tidak tersedia. Import database.sql yang dikemas kini dahulu."},
+  "Pricing & availability": {"zh-Hans":"价格与车位","ms":"Harga & ketersediaan"},
+  "Rewards & promotions": {"zh-Hans":"积分与优惠","ms":"Ganjaran & promosi"},
+  "Reports & access": {"zh-Hans":"报表与权限","ms":"Laporan & akses"},
+  "Set hourly rates and daily limits by location and zone.": {"zh-Hans":"按停车地点和区域设置每小时费率和每日收费上限。","ms":"Tetapkan kadar setiap jam dan had harian mengikut lokasi dan zon."},
+  "Set the standard pass price, validity, and introductory offer.": {"zh-Hans":"设置通行证价格、有效期和首次购买优惠。","ms":"Tetapkan harga pas, tempoh sah dan tawaran pembelian pertama."},
+  "Set how members earn points and redeem parking credit.": {"zh-Hans":"设置会员赚取积分和兑换停车额度的规则。","ms":"Tetapkan cara ahli memperoleh mata dan menebus kredit parkir."},
+  "Manage campaign benefits, locations, and dates.": {"zh-Hans":"管理活动优惠、适用地点和日期。","ms":"Urus manfaat, lokasi dan tarikh kempen."},
+  "Set the monthly limit for promotional spending.": {"zh-Hans":"设置每月促销支出的上限。","ms":"Tetapkan had perbelanjaan promosi bulanan."},
+  "Review recorded payments and promotion commitments.": {"zh-Hans":"查看已记录的付款与促销预算承诺。","ms":"Semak bayaran direkodkan dan komitmen promosi."},
+  "Check what changed, who saved it, and when it takes effect.": {"zh-Hans":"查看更改内容、保存人和生效时间。","ms":"Semak perkara yang berubah, siapa yang menyimpannya dan bila ia berkuat kuasa."},
+  "Set how MyPark ranks suggested parking locations.": {"zh-Hans":"设置 MyPark 推荐停车地点的排序规则。","ms":"Tetapkan cara MyPark menyusun cadangan lokasi parkir."},
+  "Choose which business settings each Admin can manage.": {"zh-Hans":"选择每位管理员可以管理的业务设置。","ms":"Pilih tetapan perniagaan yang boleh diurus oleh setiap Pentadbir."},
+  "No changes match these filters.": {"zh-Hans":"没有符合筛选条件的变更。","ms":"Tiada perubahan yang sepadan dengan penapis ini."}
 }
