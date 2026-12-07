@@ -42,13 +42,32 @@ function parking_alert_zones(): array {
     $zones = [];
     foreach (active_parking_locations() as $lot) {
         $id = (int)$lot['id'];
-        $radius = PARKING_ALERT_RADII[$id] ?? null;
+        $arrival = parking_is_tar_umt($lot);
+        $radius = $arrival ? 150 : (PARKING_ALERT_RADII[$id] ?? null);
         $lat = filter_var($lot['lat'] ?? null, FILTER_VALIDATE_FLOAT);
         $lng = filter_var($lot['lng'] ?? null, FILTER_VALIDATE_FLOAT);
         if ($radius === null || $lat === false || $lng === false || abs($lat) > 90 || abs($lng) > 180) continue;
-        $zones[$id] = ['id' => $id, 'lat' => $lat, 'lng' => $lng, 'radius' => $radius];
+        if ($arrival && $lat == 0 && $lng == 0) continue;
+        $zones[$id] = ['id' => $id, 'lat' => $lat, 'lng' => $lng, 'radius' => $radius, 'arrival' => $arrival];
     }
     return $zones;
+}
+
+function parking_arrival_coverage(int $userId, array $lot, int $now): ?string {
+    foreach (MyParkData::$records['bookings'] as $booking) {
+        if (($booking['user_id'] ?? null) === $userId && ($booking['lot_id'] ?? null) === $lot['id']
+            && empty($booking['refunded_at']) && parking_booking_is_live($booking, $now)) {
+            return $booking['plate'];
+        }
+    }
+
+    require_once __DIR__ . '/parking-pass.php';
+    foreach (parking_pass_member_terms($userId) as $pass) {
+        if (parking_pass_coverage($userId, $pass['plate'], $now, $lot['id'], parking_lot_zone($lot))) {
+            return $pass['plate'];
+        }
+    }
+    return null;
 }
 
 function parking_zone_notice(int $userId, int $zoneId): void {
@@ -58,9 +77,12 @@ function parking_zone_notice(int $userId, int $zoneId): void {
 
     $lots = array_column(MyParkData::$records['lots'], null, 'id');
     $lot = $lots[$zoneId];
-    parking_add_notice($userId, [
-        'type' => 'zone', 'location' => $lot['name'], 'lot_id' => $zoneId,
-    ]);
+    $notice = ['type' => 'zone', 'location' => $lot['name'], 'lot_id' => $zoneId];
+    if (parking_is_tar_umt($lot)) {
+        $notice['arrival'] = true;
+        $notice['covered_plate'] = parking_arrival_coverage($userId, $lot, $now);
+    }
+    parking_add_notice($userId, $notice);
     MyParkData::$records['parking_zone_notice_at'][$userId][$zoneId] = $now;
 }
 
@@ -80,7 +102,7 @@ function parking_notice_title(array $notice): string {
     return t(match ($notice['type']) {
         'ending' => 'Parking ends soon',
         'cancelled' => 'Parking cancelled',
-        'zone' => 'Paid parking nearby',
+        'zone' => !empty($notice['arrival']) ? 'Parking arrival reminder' : 'Paid parking nearby',
         'payment' => 'Payment successful',
         'support_feedback' => $notice['support_kind'] === 'review' ? 'New customer review' : 'New support message',
     });
@@ -95,9 +117,11 @@ function parking_notice_message(array $notice): string {
         'cancelled' => t('Parking for {plate} at {location} was cancelled.', [
             'plate' => $notice['plate'], 'location' => $notice['location'],
         ]),
-        'zone' => t('You are near {location}. See parking rates and availability.', [
-            'location' => $notice['location'],
-        ]),
+        'zone' => t(match (true) {
+            empty($notice['arrival']) => 'You are near {location}. See parking rates and availability.',
+            isset($notice['covered_plate']) => 'Did you park at {location}? MyPark found parking coverage for {plate}.',
+            default => 'Did you park at {location}? Remember to start a parking session and pay any applicable fee. Unpaid parking may lead to a compound.',
+        }, ['location' => $notice['location'], 'plate' => $notice['covered_plate'] ?? '']),
         'payment' => t(match (true) {
             isset($notice['location']) => 'You paid RM {amount} for parking at {location}.',
             isset($notice['compound']) => 'You paid RM {amount} for compound {number}.',
@@ -122,7 +146,7 @@ function parking_notice_list(array $items, bool $showLinks = false): string {
               <time datetime="<?= e(date(DATE_ATOM, $notice['created_at'])) ?>"><?= e(date('j M, H:i', $notice['created_at'])) ?> MYT</time>
             </div>
             <p><?= e(parking_notice_message($notice)) ?></p>
-            <?php if ($showLinks || $notice['type'] === 'support_feedback'):
+            <?php if ($showLinks || $notice['type'] === 'support_feedback' || !empty($notice['arrival'])):
                 [$url, $label] = match ($notice['type']) {
                     'support_feedback' => [(me()['role'] === 'superadmin' ? 'superadmin' : 'admin') . '/support-inbox.php', 'Open Support inbox'],
                     'ending', 'cancelled' => ['pages/payments/receipts.php?type=parking#parking-sessions', 'View parking sessions'],
