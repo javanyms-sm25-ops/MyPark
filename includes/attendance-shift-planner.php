@@ -20,13 +20,17 @@ function attendance_roster_url(string $page, string $week, int $lotId, array $ex
 }
 
 function attendance_roster_shifts(PDO $db, int $lotId, string $week, bool $includeCarryIn = false): array {
-    $from = $includeCarryIn ? date('Y-m-d', strtotime($week . ' -1 day')) : $week;
+    return attendance_roster_range($db, $lotId, $week, date('Y-m-d', strtotime($week . ' +6 days')), $includeCarryIn);
+}
+
+function attendance_roster_range(PDO $db, int $lotId, string $firstDay, string $lastDay, bool $includeCarryIn = false): array {
+    $from = $includeCarryIn ? date('Y-m-d', strtotime($firstDay . ' -1 day')) : $firstDay;
     return attendance_query($db, 'SELECT s.id, s.staff_id, s.lot_id, s.lot_name, s.shift_date,
         s.starts_at, s.ends_at, s.break_starts_at, s.break_ends_at,
         EXISTS (SELECT 1 FROM attendance_records r WHERE r.shift_id = s.id) AS has_attendance
         FROM attendance_shifts s WHERE s.scope = ? AND s.lot_id = ? AND s.shift_date BETWEEN ? AND ?
         ORDER BY s.shift_date, s.starts_at, s.staff_id', [
-        vehicle_account_scope(), $lotId, $from, date('Y-m-d', strtotime($week . ' +6 days')),
+        vehicle_account_scope(), $lotId, $from, $lastDay,
     ])->fetchAll();
 }
 

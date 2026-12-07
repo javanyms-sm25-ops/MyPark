@@ -2602,5 +2602,11 @@
   "Set how MyPark ranks suggested parking locations.": {"zh-Hans":"设置 MyPark 推荐停车地点的排序规则。","ms":"Tetapkan cara MyPark menyusun cadangan lokasi parkir."},
   "Choose which business settings each Admin can manage.": {"zh-Hans":"选择每位管理员可以管理的业务设置。","ms":"Pilih tetapan perniagaan yang boleh diurus oleh setiap Pentadbir."},
   "No changes match these filters.": {"zh-Hans":"没有符合筛选条件的变更。","ms":"Tiada perubahan yang sepadan dengan penapis ini."},
-  "Hide details": {"zh-Hans":"收起详情","ms":"Sembunyikan butiran"}
+  "Hide details": {"zh-Hans":"收起详情","ms":"Sembunyikan butiran"},
+  "1 day needs staff": {"zh-Hans":"1 天需要安排人手","ms":"1 hari perlukan petugas"},
+  "{count} days need staff": {"zh-Hans":"{count} 天需要安排人手","ms":"{count} hari perlukan petugas"},
+  "Monthly staff roster": {"zh-Hans":"每月员工排班","ms":"Jadual bulanan kakitangan"},
+  "Roster view": {"zh-Hans":"排班视图","ms":"Paparan jadual"},
+  "Roster month navigation": {"zh-Hans":"排班月份导航","ms":"Navigasi bulan jadual"},
+  "Show month": {"zh-Hans":"显示月份","ms":"Papar bulan"}
 }

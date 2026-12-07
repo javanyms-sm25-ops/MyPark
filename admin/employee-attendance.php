@@ -26,6 +26,13 @@ $shiftPlan = null;
 $shiftPreviewToken = '';
 $shiftPlannerInput = [];
 $rosterWeek = attendance_roster_week($_GET['roster_week'] ?? null, $today);
+$rosterMonthly = ($_GET['roster_view'] ?? '') === 'month' && $_SERVER['REQUEST_METHOD'] !== 'POST'
+    && !isset($_GET['edit_shift']) && !isset($_GET['new_day']) && !isset($_GET['assign']);
+$requestedMonth = $_GET['roster_month'] ?? '';
+$monthDate = is_string($requestedMonth) ? $requestedMonth . '-01' : '';
+$rosterMonthStart = attendance_date($monthDate) && $monthDate >= '1900-02-01' && $monthDate <= '9998-12-01'
+    ? $monthDate : substr($rosterWeek <= $today && $today <= date('Y-m-d', strtotime($rosterWeek . ' +6 days')) ? $today : $rosterWeek, 0, 7) . '-01';
+$rosterMonthEnd = date('Y-m-t', strtotime($rosterMonthStart));
 $rosterLot = 0;
 $rosterShifts = $rosterHolidays = [];
 $rosterEdit = null;
@@ -155,8 +162,10 @@ try {
             $rosterLot = $shiftPlan['lot_id'];
             $rosterWeek = attendance_roster_week($shiftPlannerInput['date_from'], $today);
         }
-        $rosterShifts = attendance_roster_shifts($db, $rosterLot, $rosterWeek, includeCarryIn: true);
-        $rosterHolidays = operational_holidays($db, date('Y-m-d', strtotime($rosterWeek . ' -1 day')), date('Y-m-d', strtotime($rosterWeek . ' +7 days')));
+        $rangeStart = $rosterMonthly ? $rosterMonthStart : $rosterWeek;
+        $rangeEnd = $rosterMonthly ? $rosterMonthEnd : date('Y-m-d', strtotime($rosterWeek . ' +6 days'));
+        $rosterShifts = attendance_roster_range($db, $rosterLot, $rangeStart, $rangeEnd, includeCarryIn: true);
+        $rosterHolidays = operational_holidays($db, date('Y-m-d', strtotime($rangeStart . ' -1 day')), date('Y-m-d', strtotime($rangeEnd . ' +1 day')));
         $editId = filter_var($_GET['edit_shift'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($editId) $rosterEdit = array_column($rosterShifts, null, 'id')[$editId] ?? null;
     }
@@ -319,10 +328,10 @@ else head('Attendance');
     <?php if ($tab === 'schedule' && $rosterLot): ?>
       <?php require dirname(__DIR__) . '/includes/attendance-roster-view.php'; ?>
     <?php endif; ?>
-    <?php if ($tab === 'schedule' && $canSchedule && $super): ?>
+    <?php if ($tab === 'schedule' && !$rosterMonthly && $canSchedule && $super): ?>
       <?php require dirname(__DIR__) . '/includes/attendance-shift-planner-view.php'; ?>
     <?php endif; ?>
-    <?php if ($tab === 'schedule' && $canSchedule && !$super): ?>
+    <?php if ($tab === 'schedule' && !$rosterMonthly && $canSchedule && !$super): ?>
       <?php
         $requestedDay = $_GET['new_day'] ?? null;
         $assignDay = attendance_date($requestedDay) && $requestedDay >= $rosterWeek && $requestedDay <= $weekEnd
@@ -333,10 +342,9 @@ else head('Attendance');
       <details class="ops-panel attendance-panel roster-assign" id="shift-planner" <?= $showAssignment ? 'open' : '' ?>>
         <summary><?= te('Schedule an employee shift') ?></summary>
         <?php if ($assignmentError): ?><p class="attendance-notice" role="alert"><?= te($error) ?></p><?php endif; ?>
-        <p><?= te('Choose one employee and a date. All times are in Malaysia time (MYT).') ?></p>
         <form method="post" action="<?= e($assignUrl) ?>#shift-planner" class="attendance-controls">
           <?= attendance_fields('save_shift') ?>
-          <div class="attendance-fields">
+          <div class="attendance-fields roster-form-section">
             <label><?= te('Employee') ?><select name="staff_id" required><option value=""><?= te('Choose an employee') ?></option>
               <?php foreach ($activeEmployees as $account): ?><option value="<?= $account['id'] ?>" <?= ($_POST['staff_id'] ?? '') === (string)$account['id'] ? 'selected' : '' ?>><?= e($account['name'] . ' · ' . attendance_staff_id($account['id'])) ?></option><?php endforeach; ?>
             </select></label>
@@ -350,9 +358,9 @@ else head('Attendance');
             <label><?= te('End time') ?><input type="time" name="end_time" value="<?= e($_POST['end_time'] ?? '') ?>" required></label>
           </div>
           <p class="muted"><?= te('If the end time is earlier than the start time, the shift ends the next day.') ?></p>
-          <div class="attendance-actions">
-            <button class="btn"><?= te('Save shift') ?></button>
+          <div class="attendance-actions roster-form-actions">
             <a class="btn btn-secondary" href="<?= e($rosterUrl) ?>#weekly-roster"><?= te('Back to roster') ?></a>
+            <button class="btn"><?= te('Save shift') ?></button>
           </div>
         </form>
       </details>

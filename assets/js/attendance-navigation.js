@@ -28,7 +28,7 @@
     try { section = document.getElementById(decodeURIComponent(anchor)); } catch (_) { /* Invalid fragment. */ }
     if (!root.contains(section)) section = null;
     const notice = root.querySelector('[role="alert"]:not([hidden])');
-    const target = notice ?? section?.querySelector('h2, summary, #calendar-day-heading, #calendar-month-heading') ?? section ?? root.querySelector('h1');
+    const target = notice ?? section?.querySelector('h2, summary, h3, #calendar-day-heading, #calendar-month-heading') ?? section ?? root.querySelector('h1');
     if (!target) return;
     if (section instanceof HTMLDetailsElement) section.open = true;
     target.tabIndex = -1;
@@ -68,7 +68,14 @@
       if (current !== task) return;
       if (!next) throw new Error('Missing attendance content.');
       root.replaceWith(next);
+      const previousRoster = root.querySelector('#weekly-roster');
       root = next;
+      const updatedRoster = root.querySelector('#weekly-roster');
+      if (updatedRoster && (!previousRoster
+        || previousRoster.querySelector('.roster-week-range')?.textContent !== updatedRoster.querySelector('.roster-week-range')?.textContent
+        || previousRoster.querySelector('.roster-title p')?.textContent !== updatedRoster.querySelector('.roster-title p')?.textContent)) {
+        updatedRoster.querySelector('.roster-day-grid, .roster-month-grid')?.setAttribute('data-roster-refreshed', '');
+      }
       renderedQuery = url.search;
       if (historyMode === 'push' && url.href !== location.href) {
         if (task.writing && url.search === location.search) history.replaceState(history.state, '', url);

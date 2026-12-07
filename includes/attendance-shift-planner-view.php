@@ -18,8 +18,7 @@ $open = $plannerInput || $singleDay || ($_GET['assign'] ?? '') === '1';
   <form method="post" action="<?= e($rosterUrl) ?>#shift-plan-preview" class="attendance-controls" data-shift-planner
     data-date-range data-date-range-max-days="31" data-today="<?= e($today) ?>">
     <?= attendance_fields('preview_shifts') ?>
-    <p class="muted"><?= te('Choose the dates and employees first. Preview the shifts before saving.') ?></p>
-    <div class="attendance-fields">
+    <div class="attendance-fields roster-form-section">
       <label><?= te('Parking location') ?>
         <select name="lot_id" required>
           <?php foreach ($activeLocations as $lot): ?>
@@ -90,9 +89,9 @@ $open = $plannerInput || $singleDay || ($_GET['assign'] ?? '') === '1';
         data-hours="<?= te('{hours} h {minutes} min scheduled excluding lunch') ?>"
         data-overnight="<?= te('Ends the next day') ?>"></p>
     </details>
-    <div class="attendance-actions">
-      <button class="btn"><?= te('Preview shifts') ?></button>
+    <div class="attendance-actions roster-form-actions">
       <a class="btn btn-secondary" href="<?= e($rosterUrl) ?>#weekly-roster"><?= te('Back to roster') ?></a>
+      <button class="btn"><?= te('Preview shifts') ?></button>
     </div>
   </form>
 </details>
