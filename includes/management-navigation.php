@@ -53,6 +53,7 @@ $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
   <?php endforeach; ?>
   <details class="management-nav__group nav-overflow" name="management-sections">
     <summary class="nav-overflow-trigger" aria-label="<?= te('More') ?>">
+      <span class="management-nav__more-label"><?= te('More') ?></span>
       <span class="nav-overflow-icon" aria-hidden="true"><span class="nav-overflow-icon__middle"></span></span>
     </summary>
     <div class="nav-overflow-links">

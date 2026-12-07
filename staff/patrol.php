@@ -45,7 +45,22 @@ head('Smart Patrol');
   <div><h1>Smart Patrol</h1><p>Record vehicle checks and review your patrols during your assigned shift.</p></div>
 </div>
 <?php if (!$ready): ?>
-  <section class="staff-card"><h2>Patrol setup pending</h2><p>Apply the Smart Patrol database migration to start using this page.</p></section>
+  <section class="staff-card patrol-panel patrol-setup" aria-labelledby="patrol-setup-title">
+    <span class="patrol-setup-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" class="patrol-icon"><path d="M5 17l5-9 4 5 5-8"/><circle cx="5" cy="17" r="2"/><circle cx="19" cy="5" r="2"/></svg>
+    </span>
+    <div class="patrol-setup-content">
+      <div class="patrol-section-heading">
+        <h2 id="patrol-setup-title"><?= te('Smart Patrol is unavailable') ?></h2>
+        <span class="patrol-badge" data-tone="warning"><?= te('Setup pending') ?></span>
+      </div>
+      <p><?= te('Patrol recording and history will be available once your administrator finishes setup.') ?></p>
+      <div class="patrol-actions">
+        <a class="staff-button" href="staff/dashboard.php?page=vehicles"><?= te('Open Vehicle Lookup') ?></a>
+        <a class="staff-button staff-secondary" href="staff/attendance.php"><?= te('Go to My Attendance') ?></a>
+      </div>
+    </div>
+  </section>
 <?php else: ?>
   <section class="staff-card patrol-panel" data-patrol data-endpoint="api/work-patrol.php" data-token="<?= e(csrf()) ?>">
     <script type="application/json" data-patrol-initial><?= json_encode($initial,JSON_THROW_ON_ERROR) ?></script>

@@ -99,14 +99,25 @@ head('My Attendance');
     data-location-unavailable="<?= te('Location is unavailable in this browser or connection. Open MyPark over HTTPS or on localhost, or submit for review.') ?>"
     data-retry-location="<?= te('Retry location') ?>"
     data-submitting="<?= te('Saving attendance…') ?>">
-    <div class="attendance-heading">
-      <div><h2 id="shift-attendance-heading"><?= te($selected && $selected['shift_date'] !== $today ? 'Shift Attendance' : 'Today’s Attendance') ?></h2>
-        <p><?= e($actor['name']) ?> · <?= e(attendance_staff_id($actor['id'])) ?></p></div>
+    <div class="attendance-heading staff-attendance-summary">
+      <div class="staff-attendance-card-title">
+        <span class="staff-attendance-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 10h16m-11 5 2 2 4-4"/>
+          </svg>
+        </span>
+        <div>
+          <h2 id="shift-attendance-heading"><?= te($selected && $selected['shift_date'] !== $today ? 'Shift Attendance' : 'Today’s Attendance') ?></h2>
+          <p><?= e($actor['name']) ?> · <?= e(attendance_staff_id($actor['id'])) ?></p>
+        </div>
+      </div>
       <?php if ($selected):
           $shiftStatus = attendance_status($selected, $now);
           $statusText = in_array($shiftStatus, ['on_time', 'late'], true) ? 'Checked in' : ATTENDANCE_LABELS[$shiftStatus];
       ?>
         <span class="attendance-badge attendance-<?= e($shiftStatus) ?>"><?= te($statusText) ?></span>
+      <?php elseif ($error === '' && empty($todayHoliday)): ?>
+        <span class="attendance-badge staff-attendance-offshift"><?= te('No shift today') ?></span>
       <?php endif; ?>
     </div>
     <?php if ($selected): ?>
@@ -232,11 +243,14 @@ head('My Attendance');
         </details>
       <?php endif; ?>
     <?php elseif ($error === ''): ?>
-      <p class="attendance-workflow-feedback">
-        <?= !empty($todayHoliday) ? e($todayHoliday) . ' · ' . te('Staff are off on public holidays.') : te('You have no scheduled shift today.') ?>
-      </p>
+      <div class="staff-attendance-shiftnote">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+        </svg>
+        <p><?= !empty($todayHoliday) ? e($todayHoliday) . ' · ' . te('Staff are off on public holidays.') : te('You have no scheduled shift today.') ?></p>
+      </div>
       <?php if ($nextShift): ?>
-        <div class="attendance-heading">
+        <div class="attendance-heading staff-attendance-next">
           <div>
             <h3><?= te('Next scheduled shift') ?></h3>
             <p><?= e($nextShift['lot_name']) ?> · <?= e(date('D, j M Y', $nextShift['starts_at'])) ?>
@@ -257,8 +271,10 @@ head('My Attendance');
   <?php if ($calendarView) require dirname(__DIR__) . '/includes/attendance-monthly-panel.php'; ?>
 
   <section class="staff-card" id="attendance-history" aria-labelledby="attendance-history-heading">
-    <h2 id="attendance-history-heading"><?= te('Attendance History') ?></h2>
-    <p><?= te('Your shifts from the last 31 calendar days.') ?></p>
+    <header class="staff-attendance-history-heading">
+      <h2 id="attendance-history-heading"><?= te('Attendance History') ?></h2>
+      <p><?= te('Your shifts from the last 31 calendar days.') ?></p>
+    </header>
     <?php
     $view = ajax_table_view('attendance-history', $history, [
         'shift_date' => 'Date', 'lot_name' => 'Assigned Location', 'in' => 'Check In', 'out' => 'Check Out',
@@ -272,7 +288,8 @@ head('My Attendance');
         },
         'filter' => ['label' => 'Attendance status', 'field' => 'status', 'choices' => ['' => 'All statuses']
             + array_intersect_key(ATTENDANCE_LABELS, array_flip(['pending', 'rejected', 'checked_out', 'on_time', 'late', 'leave', 'missing', 'scheduled']))],
-        'empty' => $error === '' ? 'No shifts to show yet.' : 'Attendance history is unavailable.',
+        'empty' => $error !== '' ? 'Attendance history is unavailable.'
+            : ($history ? 'No attendance records match these filters.' : 'No shifts to show yet.'),
     ]);
     ajax_table_begin($view);
     ?>

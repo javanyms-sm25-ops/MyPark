@@ -153,6 +153,7 @@ $bayStatus = array_column($payload['layout']['bays'] ?? [], 'status', 'id');
 $currentBayState = $bayStatus[$bayValue] ?? '';
 $layoutPhoto = $super && $lot ? parking_layout_public_background($lot) : null;
 $editorPoints = $points ?? json_encode((object)array_column($layout['bays'] ?? [], 'polygon', 'id'), JSON_THROW_ON_ERROR);
+$noStaffAssignment = $staff && $site === null && !$lots && $error === '';
 head($title);
 ?>
 <link rel="stylesheet" href="assets/css/parking-monitor.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/parking-monitor.css') ?>">
@@ -168,11 +169,29 @@ head($title);
     <?php if ($staff && $site !== null): ?>
       <a class="btn" href="<?= e('staff/dashboard.php?' . http_build_query(['page'=>'vehicles','lot_id'=>$lotId])) ?>"><?= te('Check a vehicle') ?></a>
     <?php endif; ?>
-    <a class="btn ghost" href="<?= e($backLink) ?>"><?= te($staff ? 'My attendance' : 'Parking locations') ?></a>
+    <?php if (!$noStaffAssignment): ?>
+      <a class="btn ghost" href="<?= e($backLink) ?>"><?= te($staff ? 'My attendance' : 'Parking locations') ?></a>
+    <?php endif; ?>
   </header>
 
   <?php if ($error !== '' && $formSection === ''): ?><p class="error" role="alert"><?= te($error) ?></p><?php endif; ?>
-  <?php if ($site === null): ?>
+  <?php if ($noStaffAssignment): ?>
+    <section class="card parking-monitor-panel parking-monitor-offshift" aria-labelledby="live-parking-offshift-title">
+      <span class="parking-monitor-offshift-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+        </svg>
+      </span>
+      <div class="parking-monitor-offshift-content">
+        <div class="parking-monitor-offshift-heading">
+          <h2 id="live-parking-offshift-title"><?= te('No active shift assignment') ?></h2>
+          <span class="parking-monitor-offshift-status"><?= te('Shift required') ?></span>
+        </div>
+        <p><?= te('Live parking opens during your assigned shift. Check My Attendance for your work location and shift times.') ?></p>
+        <a class="staff-button" href="<?= e($backLink) ?>"><?= te('Go to My Attendance') ?></a>
+      </div>
+    </section>
+  <?php elseif ($site === null): ?>
     <section class="card parking-monitor-panel">
       <?php if ($lots): ?>
         <h2><?= te('Choose an available location') ?></h2>
@@ -180,10 +199,9 @@ head($title);
           <li><a href="admin/parking-monitor.php?lot_id=<?= e($location['id']) ?>"><?= e($location['name']) ?></a></li>
         <?php endforeach; ?></ul>
       <?php elseif ($error === ''): ?>
-        <h2><?= te($staff ? 'No active shift assignment' : 'No parking locations assigned') ?></h2>
-        <p><?= te($staff ? 'This view opens during your scheduled shift. Check My attendance for your assigned location and time.'
-            : ($super ? 'Add a parking location to start monitoring availability.'
-            : 'Ask a Super Admin to grant location access in Attendance settings.')) ?></p>
+        <h2><?= te('No parking locations assigned') ?></h2>
+        <p><?= te($super ? 'Add a parking location to start monitoring availability.'
+            : 'Ask a Super Admin to grant location access in Attendance settings.') ?></p>
       <?php endif; ?>
     </section>
   <?php else: ?>
@@ -192,38 +210,44 @@ head($title);
       <a href="admin/parking-monitor.php"><?= te('Reload live parking') ?></a>
     </p>
     <div class="parking-monitor-data" data-monitor-data>
-      <form method="get" action="admin/parking-monitor.php" class="card parking-monitor-location">
-        <label><?= te('Parking location') ?>
-          <select name="lot_id">
-            <?php foreach ($lots as $location): ?>
-              <option value="<?= e($location['id']) ?>" <?= (int)$location['id'] === $lotId ? 'selected' : '' ?>><?= e($location['name']) ?></option>
-            <?php endforeach; ?>
-          </select>
-        </label>
-        <button type="submit" class="btn ghost"><?= te('View location') ?></button>
-      </form>
-
-      <section aria-labelledby="monitor-site-title">
-        <div class="parking-monitor-live">
-          <p><strong><?= te('Current availability') ?></strong> <time data-monitor-checked datetime="<?= e($payload['checkedAt']) ?>"><?= e(date('H:i:s', strtotime($payload['checkedAt']))) ?> MYT</time></p>
+      <section class="card parking-monitor-panel parking-monitor-overview" aria-labelledby="monitor-site-title">
+        <div class="parking-monitor-toolbar">
+          <form method="get" action="admin/parking-monitor.php" class="parking-monitor-location">
+            <label><?= te('Parking location') ?>
+              <select name="lot_id">
+                <?php foreach ($lots as $location): ?>
+                  <option value="<?= e($location['id']) ?>" <?= (int)$location['id'] === $lotId ? 'selected' : '' ?>><?= e($location['name']) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </label>
+            <button type="submit" class="btn ghost"><?= te('View location') ?></button>
+          </form>
           <button type="button" class="btn ghost" data-monitor-refresh hidden><?= te('Refresh status') ?></button>
         </div>
-        <p class="parking-monitor-freshness" data-monitor-freshness role="status"><?= te('Based on MyPark bookings and checkout holds. Auto-refreshes every 20 seconds.') ?></p>
-        <div class="parking-monitor-section-head">
-          <div><h2 id="monitor-site-title"><?= e($site['name']) ?></h2>
-          <?php if ($site['city'] !== ''): ?><p><?= e($site['city']) ?></p><?php endif; ?></div>
+        <div class="parking-monitor-summary">
+          <div>
+            <div class="parking-monitor-live">
+              <span><?= te('Current availability') ?></span>
+              <time data-monitor-checked datetime="<?= e($payload['checkedAt']) ?>"><?= e(date('H:i:s', strtotime($payload['checkedAt']))) ?> MYT</time>
+            </div>
+            <h2 id="monitor-site-title"><?= e($site['name']) ?></h2>
+            <?php if ($site['city'] !== ''): ?><p class="parking-monitor-city"><?= e($site['city']) ?></p><?php endif; ?>
+          </div>
           <div class="parking-monitor-usage">
+            <span id="monitor-occupancy-label"><?= te('Occupancy') ?></span>
             <strong data-monitor-metric="usage"><?= $usage === null ? '—' : e($usage . '%') ?></strong>
-            <?= te('Occupancy') ?>
+            <meter aria-labelledby="monitor-occupancy-label" min="0" max="100" value="<?= e($usage ?? 0) ?>"
+              data-monitor-occupancy <?= $usage === null ? 'hidden' : '' ?>></meter>
           </div>
         </div>
         <dl class="parking-monitor-metrics">
           <?php foreach (array_intersect_key($statusLabels, array_flip(['available', 'occupied', 'held', 'unavailable'])) as $metric => $label): ?>
-            <div class="card" data-monitor-status="<?= e($metric) ?>">
+            <div class="parking-monitor-metric" data-monitor-status="<?= e($metric) ?>">
               <dt><?= te($label) ?></dt><dd data-monitor-metric="<?= e($metric) ?>"><?= e($site[$metric] ?? '—') ?></dd>
             </div>
           <?php endforeach; ?>
         </dl>
+        <p class="parking-monitor-freshness" data-monitor-freshness role="status"><?= te('Based on MyPark bookings and checkout holds. Auto-refreshes every 20 seconds.') ?></p>
       </section>
 
       <details class="card parking-monitor-panel" aria-labelledby="monitor-upcoming-title"<?= ($payload['operations']['upcomingNextHour'] ?? 0) > 0 ? ' open' : '' ?>>
@@ -245,6 +269,28 @@ head($title);
           </table>
         </div>
       </details>
+
+      <div class="parking-monitor-stage<?= $layout === null ? ' parking-monitor-stage--summary' : '' ?>">
+        <?php parking_space_view_render($lot, MyParkData::$records['bookings'], monitor: true); ?>
+        <section class="card parking-monitor-panel parking-monitor-inspection" data-monitor-inspection <?= $layout === null ? 'hidden' : '' ?> aria-labelledby="monitor-bay-title">
+          <h2 id="monitor-bay-title"><?= te('Bay details') ?></h2>
+          <p data-inspect-empty><?= te('Choose a bay on the map or in the list to inspect it.') ?></p>
+          <div data-inspect-detail hidden>
+            <span class="parking-monitor-bay" data-inspect-id></span>
+            <span class="parking-monitor-state" data-inspect-status></span>
+            <dl>
+              <div><dt><?= te('Row') ?></dt><dd data-inspect-row></dd></div>
+              <div><dt><?= te('Parking bay type') ?></dt><dd data-inspect-type></dd></div>
+              <div data-inspect-session hidden><dt><?= te('Vehicle plate') ?></dt><dd data-inspect-plate></dd></div>
+              <div data-inspect-session hidden><dt><?= te('Scheduled end') ?></dt><dd data-inspect-end></dd></div>
+              <div data-inspect-session hidden><dt><?= te('Session reference') ?></dt><dd data-inspect-reference></dd></div>
+              <div data-inspect-upcoming hidden><dt><?= te('Next reservation') ?></dt><dd data-inspect-next-reservation></dd></div>
+            </dl>
+            <?php if ($staff): ?><a class="btn ghost" href="staff/dashboard.php?page=vehicles" data-inspect-lookup hidden><?= te('Check this vehicle') ?></a><?php endif; ?>
+            <?php if ($canManageBays): ?><a href="<?= e(mypark_page_anchor('manage-bay')) ?>" data-monitor-maintenance-link><?= te('Manage bay availability') ?></a><?php endif; ?>
+          </div>
+        </section>
+      </div>
 
       <?php if (!$staff && count($portfolio) > 1): ?>
         <details class="card parking-monitor-panel parking-monitor-portfolio" <?= $super ? 'open' : '' ?>>
@@ -271,28 +317,6 @@ head($title);
           </ul>
         </details>
       <?php endif; ?>
-
-      <div class="parking-monitor-stage<?= $layout === null ? ' parking-monitor-stage--summary' : '' ?>">
-        <?php parking_space_view_render($lot, MyParkData::$records['bookings'], monitor: true); ?>
-        <section class="card parking-monitor-panel parking-monitor-inspection" data-monitor-inspection <?= $layout === null ? 'hidden' : '' ?> aria-labelledby="monitor-bay-title">
-          <h2 id="monitor-bay-title"><?= te('Bay details') ?></h2>
-          <p data-inspect-empty><?= te('Choose a bay on the map or in the list to inspect it.') ?></p>
-          <div data-inspect-detail hidden>
-            <span class="parking-monitor-bay" data-inspect-id></span>
-            <span class="parking-monitor-state" data-inspect-status></span>
-            <dl>
-              <div><dt><?= te('Row') ?></dt><dd data-inspect-row></dd></div>
-              <div><dt><?= te('Parking bay type') ?></dt><dd data-inspect-type></dd></div>
-              <div data-inspect-session hidden><dt><?= te('Vehicle plate') ?></dt><dd data-inspect-plate></dd></div>
-              <div data-inspect-session hidden><dt><?= te('Scheduled end') ?></dt><dd data-inspect-end></dd></div>
-              <div data-inspect-session hidden><dt><?= te('Session reference') ?></dt><dd data-inspect-reference></dd></div>
-              <div data-inspect-upcoming hidden><dt><?= te('Next reservation') ?></dt><dd data-inspect-next-reservation></dd></div>
-            </dl>
-            <?php if ($staff): ?><a class="btn ghost" href="staff/dashboard.php?page=vehicles" data-inspect-lookup hidden><?= te('Check this vehicle') ?></a><?php endif; ?>
-            <?php if ($canManageBays): ?><a href="<?= e(mypark_page_anchor('manage-bay')) ?>" data-monitor-maintenance-link><?= te('Manage bay availability') ?></a><?php endif; ?>
-          </div>
-        </section>
-      </div>
 
       <section class="card parking-monitor-panel" aria-labelledby="monitor-sessions-title">
         <div class="parking-monitor-section-head"><h2 id="monitor-sessions-title"><?= te('Active parking sessions') ?></h2>

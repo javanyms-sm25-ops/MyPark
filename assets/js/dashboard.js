@@ -405,7 +405,8 @@
       [10, 25, 50].forEach(n => size.add(new Option(String(n), String(n)))); size.value = String(this.state.size);
       size.addEventListener('change', () => { this.state.size = Number(size.value); this.save(); this.changed(); }); label.append(size);
       this.pager = el('nav', 'pagination'); this.pager.setAttribute('aria-label', this.heading + ' · ' + translate('Pagination')); footer.append(this.counter, this.pager, label);
-      this.host.append(this.tags, this.notice, this.loading, this.scroll, footer);
+      const scrollHint = el('p', 'ops-mobile-table-hint', translate('Swipe the table to see more columns.'));
+      this.host.append(this.tags, this.notice, this.loading, scrollHint, this.scroll, footer);
     }
     updateOptions() {
       const values = this.kind === 'accounts'

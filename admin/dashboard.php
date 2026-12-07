@@ -137,10 +137,21 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
     <noscript><p class="ops-caption"><?= te('Enable JavaScript to see dashboard alerts.') ?></p></noscript>
   <?php endif; ?>
   <div class="stats ops-overview-stats">
+    <?php $statIcons = [
+        'lots' => 'M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0Z M12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
+        'reservations' => 'M5 6h14v14H5z M8 4v4m8-4v4M5 10h14',
+        'active' => 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 7v5l3 2',
+        'revenue' => 'M4 6h16v12H4z M4 10h16m-12 4h3',
+    ]; ?>
     <?php foreach ($statCards as $key => [$label, $url]): ?>
       <?php $value = $key === 'revenue' ? 'RM ' . number_format($snapshot['summary'][$key], 2) : $snapshot['summary'][$key]; ?>
       <?php if ($isManagement): ?><a class="card ops-stat-link" href="<?= e($url) ?>">
       <?php else: ?><div class="card"><?php endif; ?>
+        <?php if ($isManagement): ?>
+          <span class="ops-stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="<?= e($statIcons[$key]) ?>"/></svg>
+          </span>
+        <?php endif; ?>
         <small><?= te($label) ?></small><b data-ops-stat="<?= e($key) ?>"><?= e($value) ?></b>
       <?php if ($isManagement): ?></a><?php else: ?></div><?php endif; ?>
     <?php endforeach; ?>
@@ -201,7 +212,7 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
         </div>
         <a class="btn btn-secondary" href="admin/reservations.php" data-reservations-link><?= te('View parking sessions') ?></a>
       </div>
-      <p class="ops-caption" data-availability-checked></p>
+      <p class="ops-caption ops-availability-update" data-availability-checked></p>
       <p class="ops-caption" data-maps-message role="status" hidden></p>
       <p class="ops-notice" data-availability-error role="alert" hidden></p>
       <div class="ops-availability-layout">

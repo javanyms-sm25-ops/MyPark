@@ -30,6 +30,7 @@
   let liveUnavailable = false;
   const refresh = monitor.querySelector('[data-monitor-refresh]');
   const freshness = monitor.querySelector('[data-monitor-freshness]');
+  const occupancy = monitor.querySelector('[data-monitor-occupancy]');
   const freshLabel = freshness?.textContent;
   if (refresh) {
     refresh.hidden = false;
@@ -170,6 +171,10 @@
       placeText('[data-monitor-metric="' + metric + '"]', location[metric] ?? '—');
     });
     placeText('[data-monitor-metric="usage"]', location.usage === null ? '—' : location.usage + '%');
+    if (occupancy) {
+      occupancy.hidden = location.usage === null;
+      occupancy.value = location.usage ?? 0;
+    }
     placeText('[data-monitor-overall]', operations.overallUsage === null ? '—' : operations.overallUsage + '%');
     setHidden('[data-monitor-partial-capacity]', !operations.missingCapacity);
     setHidden('[data-monitor-inspection]', layout === null);
