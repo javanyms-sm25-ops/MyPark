@@ -865,6 +865,17 @@
 .ops-location-list .ops-table thead [data-column="city"] { width: 12%; }
 .ops-location-list .ops-table thead [data-column="address"] { width: 18%; }
 .ops-location-list .ops-table tbody [data-column="address"] { color: var(--muted-text); text-align: start; }
+.ops-location-list .ops-row-actions .ops-location-edit {
+  gap: .4rem;
+  min-inline-size: 4.4rem;
+  padding-inline: .65rem;
+  border-radius: .45rem;
+  background: var(--card);
+  color: var(--text);
+  font-weight: 600;
+}
+.ops-location-list .ops-location-edit:hover { background: var(--glass-control-hover); }
+.ops-location-edit svg { flex: none; }
 .ops-location-list .ops-table :is(th, td).ajax-table-number { text-align: center; font-variant-numeric: tabular-nums; }
 .ops-location-zone {
   display: inline-block;

@@ -87,7 +87,14 @@ head('Parking locations');
               <td data-column="oku_capacity" class="ajax-table-number"><?= e($bays['oku']['capacity'] ?? '—') ?></td>
               <td data-column="actions">
                 <div class="ops-row-actions">
-                  <a class="ops-button" href="admin/add-parking-location.php?edit=<?= e($lot['id']) ?>"><?= te('Edit parking location') ?></a>
+                  <a class="ops-button ops-location-edit" href="admin/add-parking-location.php?edit=<?= e($lot['id']) ?>"
+                     aria-label="<?= te('Edit') ?> · <?= e($lot['name']) ?>">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                      <path d="m4 16 12-12a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Zm10-10 3 3"/>
+                    </svg>
+                    <?= te('Edit') ?>
+                  </a>
                 </div>
               </td>
             </tr>

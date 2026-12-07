@@ -12,6 +12,16 @@ function parking_space_status_labels(): array {
     ];
 }
 
+function parking_space_view_assets(): void {
+    static $printed = false;
+    if ($printed) return;
+    $printed = true;
+    ?>
+    <link rel="stylesheet" href="assets/css/parking-spaces.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/parking-spaces.css') ?>">
+    <script src="assets/js/parking-spaces.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-spaces.js') ?>" defer></script>
+    <?php
+}
+
 function parking_space_view_render(
     ?array $lot,
     array $bookings,
@@ -20,7 +30,10 @@ function parking_space_view_render(
     string $error = '',
     bool $canChooseOku = false,
     bool $monitor = false,
-    ?array $period = null
+    ?array $period = null,
+    bool $preview = false,
+    ?callable $renderEditor = null,
+    bool $editing = false
 ): void {
     $layout = $lot === null ? null : parking_spaces_view($lot, $bookings, $memberId, period: $period);
     $statuses = parking_space_status_labels();
@@ -31,49 +44,47 @@ function parking_space_view_render(
     ));
     $checkedAt = gmdate(DATE_ATOM);
     $updated = (new DateTimeImmutable($checkedAt))->setTimezone(new DateTimeZone('Asia/Kuala_Lumpur'))->format('H:i:s');
-    $id = $monitor ? 'monitor-space' : 'parking-space';
+    $id = $preview ? 'preview-space' : ($monitor ? 'monitor-space' : 'parking-space');
     $data = ['layout' => $layout, 'checkedAt' => $checkedAt, 'types' => $types, 'rates' => $rates, 'period' => $period];
     $selectedExists = false;
-    static $assetsPrinted = false;
-    if (!$assetsPrinted):
-        $assetsPrinted = true;
-        ?>
-        <link rel="stylesheet" href="assets/css/parking-spaces.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/parking-spaces.css') ?>">
-        <script src="assets/js/parking-spaces.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-spaces.js') ?>" defer></script>
-    <?php endif; ?>
-    <section class="parking-space-panel" data-parking-space-map data-mode="<?= $monitor ? 'monitor' : 'booking' ?>"
+    if (($_SERVER['HTTP_X_MYPARK_PAGE'] ?? '') !== 'live-parking') parking_space_view_assets();
+    ?>
+    <section class="parking-space-panel" data-parking-space-map data-mode="<?= $preview ? 'preview' : ($monitor ? 'monitor' : 'booking') ?>"
         data-lot="<?= e($lot['id'] ?? '') ?>" data-oku="<?= $canChooseOku ? 'true' : 'false' ?>"
         data-has-layout="<?= $layout !== null ? 'true' : 'false' ?>"
-        data-endpoint="api/parking-spaces.php" aria-labelledby="<?= $id ?>-heading"<?= !$monitor && $layout === null && $error === '' ? ' hidden' : '' ?>>
+        data-endpoint="api/parking-spaces.php" aria-labelledby="<?= $id ?>-heading"<?= !$monitor && !$preview && $layout === null && $error === '' ? ' hidden' : '' ?><?= $editing ? ' data-editing-layout' : '' ?>>
         <header class="parking-space-header">
             <div>
                 <h2 id="<?= $id ?>-heading"><?= te($monitor ? 'Parking bay map' : 'Choose a parking bay') ?></h2>
-                <p><?= te($monitor ? 'Availability reflects MyPark sessions and holds.' : 'Check the selected time, then choose a bay. Your bay is held when you review the booking.') ?></p>
+                <?php if (!$monitor): ?><p><?= te('Check the selected time, then choose a bay. Your bay is held when you review the booking.') ?></p><?php endif; ?>
             </div>
             <div class="parking-space-update">
-                <small><?= te('Auto-refreshes every 20 seconds') ?></small>
+              <div class="parking-space-update" data-layout-live-heading<?= $editing ? ' hidden' : '' ?>>
                 <time data-space-checked datetime="<?= e($checkedAt) ?>"<?= $layout === null ? ' hidden' : '' ?>>
                     <?= te('Checked at {time} MYT', ['time' => $updated]) ?>
                 </time>
                 <button class="ghost" type="button" data-space-refresh aria-label="<?= te('Refresh parking bays') ?>" hidden><?= te('Refresh') ?></button>
+              </div>
+              <?php if ($renderEditor !== null): ?>
+                <button class="btn btn-secondary" type="button" data-toggle-layout-editor aria-controls="manage-layout"
+                        aria-expanded="<?= $editing ? 'true' : 'false' ?>"
+                        data-edit-label="<?= te('Edit layout') ?>" data-map-label="<?= te('Back to bay map') ?>">
+                    <?= te($editing ? 'Back to bay map' : 'Edit layout') ?>
+                </button>
+              <?php endif; ?>
             </div>
         </header>
+        <?php if ($renderEditor !== null): ?><div data-layout-live-content<?= $editing ? ' hidden' : '' ?>><?php endif; ?>
         <p data-space-notice class="parking-space-notice" role="status" hidden></p>
-        <p data-space-image-notice class="parking-space-notice" role="status" hidden><?= te('The parking photo could not load. The diagram and list are available.') ?></p>
         <p data-space-no-layout class="parking-space-notice"<?= !$monitor || $layout !== null ? ' hidden' : '' ?>>
             <?= te('Numbered bays have not been configured for this location.') ?>
         </p>
-        <?php if (!$monitor): ?>
+        <?php if (!$monitor && !$preview): ?>
             <p class="booking-error parking-space-error" id="parking-space-error" role="alert"<?= $error === '' ? ' hidden' : '' ?>><?= te($error) ?></p>
             <button class="ghost" type="button" data-space-clear hidden><?= te('Continue without a numbered bay') ?></button>
         <?php endif; ?>
         <div data-space-body<?= $layout === null ? ' hidden' : '' ?>>
             <div class="parking-space-tools" data-space-tools hidden>
-                <div class="parking-space-modes" role="group" aria-label="<?= te('Parking view') ?>">
-                    <button type="button" class="ghost" data-space-mode="isometric" aria-pressed="true"><?= te('3D view') ?></button>
-                    <button type="button" class="ghost" data-space-mode="flat" aria-pressed="false"><?= te('2D view') ?></button>
-                    <button type="button" class="ghost" data-space-mode="list" aria-pressed="false"><?= te('List view') ?></button>
-                </div>
                 <div class="parking-space-zoom" data-space-zoom role="group" aria-label="<?= te('Map controls') ?>">
                     <button type="button" class="ghost" data-space-scale="out" aria-label="<?= te('Zoom out') ?>">−</button>
                     <button type="button" class="ghost" data-space-scale="in" aria-label="<?= te('Zoom in') ?>">+</button>
@@ -115,18 +126,10 @@ function parking_space_view_render(
                     <div class="parking-space-surface" data-space-surface></div>
                 </div>
             </div>
-            <div class="parking-space-list" data-space-list aria-label="<?= te('Parking bay list') ?>" role="group" hidden></div>
-            <div class="parking-space-pagination" data-space-pagination hidden>
-                <small data-space-range></small>
-                <div role="group" aria-label="<?= te('Parking bay list') ?>">
-                    <button type="button" class="ghost" data-space-page="previous"><?= te('Previous') ?></button>
-                    <button type="button" class="ghost" data-space-page="next"><?= te('Next') ?></button>
-                </div>
-            </div>
             <p data-space-no-matches class="parking-space-notice" role="status" hidden><?= te('No bays match these filters.') ?></p>
             <div class="parking-space-selection">
                 <div data-space-detail aria-live="polite" hidden></div>
-                <?php if (!$monitor): ?>
+                <?php if (!$monitor && !$preview): ?>
                     <div class="parking-space-select-field">
                         <label for="parking-space-select"><?= te('Parking bay') ?></label>
                         <select name="space_id" id="parking-space-select" aria-describedby="parking-space-select-help parking-space-error"
@@ -157,12 +160,18 @@ function parking_space_view_render(
                             <li><?= e($bay['id']) ?> · <?= e($bay['row']) ?> · <?= e($types[$bay['type']]) ?> · <?= te($statuses[$bay['status']]) ?></li>
                         <?php endforeach; ?>
                     </ul>
-                <?php else: ?>
+                <?php elseif (!$preview): ?>
                     <p class="parking-space-notice"><?= te('Submit parking details to check the selected bay.') ?></p>
                 <?php endif; ?>
             </noscript>
         </div>
         <script type="application/json" data-space-initial><?= json_encode($data, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+        <?php if ($renderEditor !== null): ?>
+          </div>
+          <section id="manage-layout" aria-labelledby="bay-editor-title"<?= $editing ? ' data-page-focus' : ' hidden' ?>>
+            <?php $renderEditor(); ?>
+          </section>
+        <?php endif; ?>
     </section>
     <?php
 }

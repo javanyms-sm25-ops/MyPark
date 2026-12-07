@@ -217,10 +217,10 @@ function parking_monitor_polygons_overlap(array $first, array $second): bool {
             [$nextX, $nextY] = $points[($i + 1) % 4];
             $dx = $nextX - $x;
             $dy = $nextY - $y;
-            $project = static fn(array $p): int => $p[0] * $dy - $p[1] * $dx;
+        $project = static fn(array $p): float => $p[0] * $dy - $p[1] * $dx;
             $a = array_map($project, $first);
             $b = array_map($project, $second);
-            if (max($a) <= min($b) || max($b) <= min($a)) return false;
+        if (max($a) <= min($b) + 0.000001 || max($b) <= min($a) + 0.000001) return false;
         }
     }
     return true;

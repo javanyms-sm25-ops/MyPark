@@ -345,6 +345,10 @@ function head(string $title, string $bodyClass = ''): void {
     <?php
 }
 
+function mypark_support_email(): string {
+    return filter_var(getenv('MYPARK_SUPPORT_EMAIL'), FILTER_VALIDATE_EMAIL) ?: 'support@gmail.com';
+}
+
 function foot(bool $showChatbot = true, array $vehicleState = []): void {
     if (ajax_table_fragment() !== null) {
         ob_clean();
@@ -364,7 +368,7 @@ function foot(bool $showChatbot = true, array $vehicleState = []): void {
         <section><b>MyPark Sabah</b><p><?= te('Simple parking across Sabah.') ?></p></section>
         <section>
           <b><?= te('Contact') ?></b>
-          <?php $supportEmail = filter_var(getenv('MYPARK_SUPPORT_EMAIL'), FILTER_VALIDATE_EMAIL) ?: 'support@gmail.com'; ?>
+          <?php $supportEmail = mypark_support_email(); ?>
           <p>+60 88 000 000<br>
             <a href="mailto:<?= e($supportEmail) ?>"><?= e($supportEmail) ?></a></p>
         </section>

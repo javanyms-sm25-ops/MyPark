@@ -2,6 +2,8 @@
 
 const LOGIN_ATTEMPT_LIMIT = 3;
 const LOGIN_COOLDOWN_SECONDS = 300;
+const LOGIN_ACCOUNT_BLOCKED = 'This account is blocked.';
+const LOGIN_ACCOUNT_BLOCKED_WITH_REASON = 'This account is blocked. Reason: {reason}';
 
 function blocked_login_error(array $account): array {
     $reason = $account['block_reason'] ?? '';
@@ -13,8 +15,8 @@ function blocked_login_error(array $account): array {
         ];
     }
     return $reason === ''
-        ? ['error' => 'This account is blocked.']
-        : ['error' => 'This account is blocked. Reason: {reason}', 'error_params' => ['reason' => $reason]];
+        ? ['error' => LOGIN_ACCOUNT_BLOCKED]
+        : ['error' => LOGIN_ACCOUNT_BLOCKED_WITH_REASON, 'error_params' => ['reason' => $reason]];
 }
 
 /** Called after form and CAPTCHA validation, inside the workspace transaction. */

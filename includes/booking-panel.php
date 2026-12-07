@@ -55,8 +55,8 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     </a>
     <h1 id="parking-heading" tabindex="-1"><?= te('Parking details') ?></h1>
     <p><?= te('Choose your vehicle and parking duration.') ?>
-    <?php if (isset($selectedLot['parking_layout']['background'])): ?>
-      <a href="<?= e(mypark_page_anchor('parking-space-heading')) ?>"><?= te('View 3D bay map') ?></a>
+    <?php if ($numberedLot): ?>
+      <a href="<?= e(mypark_page_anchor('parking-space-heading')) ?>"><?= te('View bay map') ?></a>
     <?php endif; ?>
     </p>
   </header>
