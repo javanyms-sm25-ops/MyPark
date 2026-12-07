@@ -1549,6 +1549,7 @@
   "{count} staff members checked in": {"zh-Hans":"{count} 名员工已签到","ms":"{count} petugas sudah daftar masuk"},
   "No staff checked in": {"zh-Hans":"目前没有员工签到","ms":"Tiada petugas berdaftar masuk"},
   "Today · Last in {in} · Last out {out}": {"zh-Hans":"今天 · 最近签到 {in} · 最近签退 {out}","ms":"Hari ini · Masuk terakhir {in} · Keluar terakhir {out}"},
+  "Staff attendance is available for assigned locations only.": {"zh-Hans":"仅可查看获分配地点的员工考勤。","ms":"Kehadiran petugas hanya tersedia untuk lokasi yang ditetapkan."},
   "No assigned parking locations yet.": {"zh-Hans":"目前没有分配的停车地点。","ms":"Belum ada lokasi parkir yang ditetapkan."},
   "Last checked {time} MYT": {"zh-Hans":"上次更新 {time}（马来西亚时间）","ms":"Semakan terakhir {time} MYT"},
   "Google Maps could not load. Use the location cards.": {"zh-Hans":"Google 地图无法加载。请查看地点卡片。","ms":"Google Maps tidak dapat dimuatkan. Gunakan kad lokasi."},

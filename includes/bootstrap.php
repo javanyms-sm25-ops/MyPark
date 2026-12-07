@@ -60,6 +60,13 @@ if (isset($_SESSION['user'])) {
     } elseif ($account['id'] === 4 && $account['name'] === 'Parking Member' && $user['name'] === 'Demo Member') {
         $_SESSION['user']['name'] = $account['name'];
     }
+    if (isset($_SESSION['user'])) {
+        if (!empty($account['photo'])) {
+            $_SESSION['user']['photo'] = $account['photo'];
+        } else {
+            unset($_SESSION['user']['photo']);
+        }
+    }
 }
 
 function e(mixed $value): string {
