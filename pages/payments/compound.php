@@ -152,7 +152,7 @@ else head($title);
       </form>
       <div class="compound-scan">
         <span><?= te('Or scan the barcode on your compound notice') ?></span>
-        <button type="button" id="compound-scan" class="compound-scan-button" hidden><span class="compound-barcode" aria-hidden="true"></span> <?= te('Scan barcode') ?></button>
+        <button type="button" id="compound-scan" class="compound-scan-button" aria-haspopup="dialog" aria-controls="compound-camera" hidden><span class="compound-barcode" aria-hidden="true"></span> <?= te('Scan barcode') ?></button>
         <noscript><p>Enter the number above to look up your compound.</p></noscript>
       </div>
       <p id="compound-scan-status" class="hint" role="status"></p>
@@ -233,10 +233,25 @@ else head($title);
 <?php endif; ?>
 
 <dialog id="compound-camera" class="compound-camera" aria-labelledby="compound-camera-title">
-  <h2 id="compound-camera-title"><?= te('Scan compound barcode') ?></h2>
+  <div class="compound-camera__heading">
+    <h2 id="compound-camera-title" tabindex="-1" autofocus><?= te('Scan compound barcode') ?></h2>
+    <form method="dialog">
+      <button type="submit" class="compound-camera__close" aria-label="<?= te('Close camera') ?>"><span aria-hidden="true">×</span></button>
+    </form>
+  </div>
   <p id="compound-camera-status" role="status"><?= te('Requesting camera access…') ?></p>
-  <video muted playsinline aria-label="Barcode camera preview"></video>
-  <form method="dialog"><button type="submit"><?= te('Close camera') ?></button></form>
+  <div class="compound-camera__preview" data-compound-camera-preview hidden>
+    <video muted playsinline aria-label="<?= te('Live camera preview') ?>"></video>
+    <div class="compound-camera__overlay" aria-hidden="true">
+      <div class="compound-camera__frame">
+        <span class="compound-camera__corner"></span>
+        <span class="compound-camera__corner"></span>
+        <span class="compound-camera__corner"></span>
+        <span class="compound-camera__corner"></span>
+        <div class="compound-camera__sweep"></div>
+      </div>
+    </div>
+  </div>
 </dialog>
 <script src="assets/js/compound.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/compound.js') ?>" defer></script>
 <script src="assets/js/page-navigation.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/page-navigation.js') ?>" defer></script>

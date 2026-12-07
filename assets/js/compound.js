@@ -61,8 +61,13 @@
   }
 
   const dialog = document.getElementById('compound-camera');
-  const video = dialog.querySelector('video');
+  if (!dialog) return;
+
+  const preview = dialog.querySelector('[data-compound-camera-preview]');
+  const video = preview.querySelector('video');
   const cameraStatus = document.getElementById('compound-camera-status');
+  const fallbackUrl = new URL('barcode/zxing-library-0.22.0.min.js', document.currentScript.src);
+  let library;
   let scan = null;
 
   function stop() {
@@ -70,30 +75,94 @@
     clearTimeout(scan.timer);
     scan.stream?.getTracks().forEach((track) => track.stop());
     video.srcObject = null;
+    preview.hidden = true;
+    preview.removeAttribute('data-scanning');
     scan = null;
   }
 
-  dialog.addEventListener('close', stop);
-  window.addEventListener('pagehide', stop);
+  function closeCamera() {
+    stop();
+    if (dialog.open) dialog.close();
+  }
 
-  async function detect(active, detector) {
+  dialog.addEventListener('cancel', stop);
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) stop();
+  });
+  window.addEventListener('pagehide', closeCamera);
+
+  async function fallbackReader() {
+    library ??= new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = fallbackUrl;
+      script.onload = () => resolve(window.ZXing);
+      script.onerror = () => {
+        script.remove();
+        reject(new Error('Barcode decoder could not be loaded.'));
+      };
+      document.head.append(script);
+    }).catch(error => {
+      library = null;
+      throw error;
+    });
+    const zxing = await library;
+    const reader = new zxing.BrowserMultiFormatReader();
+    return () => {
+      try {
+        return [reader.decode(video).getText()];
+      } catch (error) {
+        if (error instanceof zxing.NotFoundException || error instanceof zxing.ChecksumException
+          || error instanceof zxing.FormatException) return [];
+        throw error;
+      }
+    };
+  }
+
+  async function barcodeReader() {
+    let nativeDetector;
+    if (typeof window.BarcodeDetector === 'function') {
+      try {
+        const formats = await window.BarcodeDetector.getSupportedFormats();
+        if (formats.includes('code_128') && formats.includes('code_39')) {
+          nativeDetector = new window.BarcodeDetector({ formats });
+        }
+      } catch {
+        // The bundled decoder also works when the platform detector fails to initialize.
+      }
+    }
+
+    let readFallback;
+    return async () => {
+      if (nativeDetector) {
+        try {
+          return (await nativeDetector.detect(video)).map(code => code.rawValue);
+        } catch {
+          nativeDetector = null;
+        }
+      }
+      readFallback ??= await fallbackReader();
+      if (!dialog.open || video.readyState < 2) return [];
+      return readFallback();
+    };
+  }
+
+  async function detect(active, readBarcodes) {
     try {
-      const codes = video.readyState >= 2 ? await detector.detect(video) : [];
+      const codes = video.readyState >= 2 ? await readBarcodes() : [];
       if (scan !== active || !dialog.open) return;
 
-      const match = codes.find((code) => /^[a-z0-9][a-z0-9 -]{0,23}$/i.test(code.rawValue.trim()));
+      const match = codes.map(code => code.trim()).find(code => /^[a-z0-9][a-z0-9 -]{0,23}$/i.test(code));
       if (match) {
         const form = document.getElementById('compound-lookup');
         const input = document.getElementById('compound-query');
-        input.value = match.rawValue.trim();
-        stop();
-        dialog.close();
+        input.value = match;
+        closeCamera();
         form.requestSubmit();
         return;
       }
 
       if (codes.length) cameraStatus.textContent = translate('That barcode does not contain a compound number. Try again or enter the number manually.');
-      active.timer = setTimeout(() => detect(active, detector), 200);
+      active.timer = setTimeout(() => detect(active, readBarcodes), 250);
     } catch (_) {
       if (scan !== active) return;
       stop();
@@ -102,20 +171,22 @@
   }
 
   function mountScanner(root) {
-    root.querySelector('#compound-scan').hidden = false;
+    const button = root.querySelector('#compound-scan');
+    if (button) button.hidden = false;
   }
   mountScanner(document);
   document.addEventListener('mypark:page-updated', event => {
-    if (dialog.open) dialog.close();
-    stop();
+    closeCamera();
     mountScanner(event.detail.root);
   });
   document.addEventListener('click', async function (event) {
-    if (!event.target.closest('#compound-scan')) return;
+    if (!event.target.closest('#compound-scan') || dialog.open) return;
     const input = document.getElementById('compound-query');
     const status = document.getElementById('compound-scan-status');
-    if (typeof window.BarcodeDetector !== 'function' || !navigator.mediaDevices?.getUserMedia || !dialog.showModal) {
-      status.textContent = translate('Camera scanning is unavailable here. Enter the compound number or plate above.');
+    if (!navigator.mediaDevices?.getUserMedia || !dialog.showModal) {
+      status.textContent = translate(window.isSecureContext
+        ? 'Camera scanning is unavailable here. Enter the compound number or plate above.'
+        : 'Camera access requires HTTPS or localhost. You can still enter the compound number or plate above.');
       input.focus();
       return;
     }
@@ -128,25 +199,34 @@
     dialog.showModal();
 
     try {
-      const formats = await window.BarcodeDetector.getSupportedFormats();
-      if (scan !== active || !dialog.open) return;
-      if (!formats.length) throw new Error('No barcode formats supported');
-      const detector = new window.BarcodeDetector({ formats });
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
       if (scan !== active || !dialog.open) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
       active.stream = stream;
+      stream.getVideoTracks().forEach(track => track.addEventListener('ended', () => {
+        if (scan !== active) return;
+        stop();
+        cameraStatus.textContent = translate('Camera scanning is unavailable. Close the camera and enter the number manually.');
+      }, { once: true }));
       video.srcObject = stream;
+      preview.hidden = false;
       await video.play();
+      const readBarcodes = await barcodeReader();
       if (scan !== active || !dialog.open) return;
-      cameraStatus.textContent = translate('Hold the barcode inside the camera view.');
-      detect(active, detector);
-    } catch (_) {
+      preview.setAttribute('data-scanning', '');
+      cameraStatus.textContent = translate('Center the barcode inside the frame.');
+      detect(active, readBarcodes);
+    } catch (error) {
       if (scan !== active) return;
       stop();
-      cameraStatus.textContent = translate('Camera scanning is unavailable. Close the camera and enter the number manually.');
+      cameraStatus.textContent = translate(error.name === 'NotAllowedError'
+        ? 'Camera access was denied. Allow it in your browser and try again, or enter the compound number manually.'
+        : 'Camera scanning is unavailable. Close the camera and enter the number manually.');
     }
   });
 }());

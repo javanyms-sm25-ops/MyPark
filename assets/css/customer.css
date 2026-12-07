@@ -644,17 +644,27 @@
 }
 
 /* Member homepage content and wallet. */
-.member-home {
-  --member-wallet-opacity: 77%;
+.member-home > main {
+  margin-block-start: clamp(12px, 2.4vh, 22px);
 }
 
-[data-theme="dark"] .member-home {
-  --member-wallet-opacity: 81%;
+.member-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 2.5fr) minmax(13rem, 1fr);
+  gap: clamp(12px, 1.6vw, 20px);
+  margin-block-end: 16px;
 }
 
-.member-home .dashboard-hero {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
+.member-home .member-overview > .active-parking {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(12px, 1.1vw, 18px) clamp(14px, 1.7vw, 22px);
 }
+
+.member-overview .active-parking__heading { margin-block-end: 8px; }
+.member-overview .active-parking__session { gap: 9px clamp(12px, 2vw, 24px); }
+.member-overview .active-parking__clock { gap: 5px; padding: clamp(10px, 1.1vw, 14px); }
+.member-overview .active-parking__details h3 { font-size: clamp(1.2rem, 2.1vw, 1.65rem); }
 
 .member-home .dashboard-hero__content .btn {
   display: inline-flex;
@@ -665,30 +675,38 @@
 }
 
 .member-home .dashboard-wallet {
-  background: linear-gradient(150deg, rgb(213 245 255 / 12%), transparent 66%), var(--glass-hero-detail);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  padding: clamp(14px, 1.7vw, 22px);
+  border-color: var(--glass-rim);
+  background: var(--glass-panel);
+  color: var(--text);
+  box-shadow: var(--glass-elevation);
+}
+
+.member-home .dashboard-wallet .dashboard-wallet__label {
+  margin: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 650;
 }
 
 .member-home .dashboard-wallet :is(.dashboard-wallet__amount, .dashboard-wallet__toggle) {
-  color: var(--glass-on-hero);
+  color: var(--navy);
 }
 
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and
-          (background: color-mix(in srgb, white 90%, transparent)) {
-  .member-home .dashboard-wallet {
-    background: linear-gradient(150deg, rgb(213 245 255 / 14%), transparent 66%),
-      color-mix(in srgb, var(--glass-hero-detail) var(--member-wallet-opacity), transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(125%);
-    backdrop-filter: blur(16px) saturate(125%);
-  }
+.member-home .dashboard-wallet__toggle { border-color: var(--glass-field-border); }
+.member-home .dashboard-wallet__toggle:hover { background: var(--glass-control-hover); }
+.member-home .dashboard-wallet__toggle:focus-visible { outline-color: var(--glass-focus); }
+.member-home .dashboard-wallet__link {
+  align-self: flex-start;
+  margin-block-start: 2px;
+  color: var(--navy);
 }
-
-@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  .member-home .dashboard-wallet {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  .member-home .dashboard-wallet { background: var(--glass-hero-detail); }
-}
+.member-home .dashboard-wallet__link:hover { color: var(--navy-hover); }
 
 .dashboard-card-icon {
   display: grid;
@@ -725,12 +743,11 @@
 .member-home :is(.active-parking__empty, .selected-vehicle .parking-actions) .btn svg { flex: none; width: 1rem; height: 1rem; }
 .active-parking__empty .btn { font-weight: 650; }
 
-.member-home .active-parking[data-parking-idle] {
+.member-home .member-overview > .active-parking[data-parking-idle] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: .5rem .9rem;
-  margin-bottom: .8rem;
   padding: .55rem clamp(.8rem, 1.5vw, 1.2rem);
 }
 
@@ -934,14 +951,8 @@
 [data-theme="dark"] .member-home > footer :is(p, a) { color: #dce8f8; }
 [data-theme="dark"] .member-home > footer a:hover { color: #9ec7ff; }
 
-@media (max-width: 760px) {
-  .member-home .dashboard-hero { grid-template-columns: minmax(0, 1fr); }
-  .member-home .dashboard-wallet { max-width: 16rem; }
-}
-
-@media (max-width: 480px) {
-  .member-home > main { margin-top: 20px; }
-  .member-home .dashboard-hero { gap: 17px; }
+@media (max-width: 800px) {
+  .member-overview { grid-template-columns: minmax(0, 1fr); }
 }
 .booking-time {
   margin: 1.25rem 0;

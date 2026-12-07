@@ -1,5 +1,5 @@
 /* Staff Workspace layout and role-specific components. */
-.staff-portal { --staff-sidebar-width: 220px; font-size: 14px; }
+.staff-portal { --staff-sidebar-width: 220px; --staff-menu-duration: 240ms; font-size: 14px; }
 .staff-sidebar {
   position: fixed;
   inset: 0 auto 0 0;
@@ -40,17 +40,18 @@
 }
 
 .staff-sidebar-bottom { display: grid; gap: 5px; margin-top: auto; padding: 24px 8px 0; overflow-wrap: anywhere; }
-.staff-sidebar-bottom strong { font-size: 13px; font-weight: 500; }
-.staff-sidebar-bottom > span { color: var(--muted-text); font-size: 11px; }
+.staff-sidebar-bottom strong { font-size: 15px; font-weight: 500; }
+.staff-sidebar-bottom > span { color: var(--muted-text); font-size: 13px; }
 .staff-workspace { margin-inline-start: var(--staff-sidebar-width); min-width: 0; }
 
 .staff-portal .staff-topbar {
+  --staff-topbar-gap: clamp(8px, 1.5vw, 16px);
   position: sticky;
   top: 8px;
   z-index: 25;
   display: flex;
   align-items: center;
-  gap: clamp(8px, 1.5vw, 16px);
+  gap: var(--staff-topbar-gap);
   min-height: 60px;
   margin: 10px 14px 0;
   padding: 7px clamp(12px, 2vw, 22px);
@@ -368,6 +369,47 @@
 .staff-footer a { color: var(--navy); font-size: .85rem; }
 .staff-footer a:hover { color: var(--navy-hover); }
 .staff-portal .staff-menu-toggle, .staff-portal .staff-sidebar-close { display: none; }
+.staff-menu-ready .staff-sidebar {
+  clip-path: inset(0);
+  opacity: 1;
+  visibility: visible;
+  transition: clip-path var(--staff-menu-duration) ease, opacity var(--staff-menu-duration) ease, visibility 0s;
+}
+.staff-menu-ready:not(.staff-menu-open) .staff-sidebar {
+  clip-path: inset(0 100% 0 0);
+  opacity: 0;
+  visibility: hidden;
+  transition-delay: 0s, 0s, var(--staff-menu-duration);
+}
+.staff-menu-ready .staff-workspace { transition: margin-inline-start var(--staff-menu-duration) ease; }
+.staff-menu-ready:not(.staff-menu-open) .staff-workspace { margin-inline-start: 0; }
+.staff-topbar .staff-topbar__brand { position: relative; display: none; flex: 0 0 auto; margin: 0; padding: 0; }
+.staff-menu-ready:not(.staff-menu-open) .staff-topbar__brand { display: grid; }
+.staff-topbar__brand .logo { width: clamp(78px, 19vw, 128px); }
+.staff-topbar__brand::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: calc(var(--staff-topbar-gap) / -2);
+  inline-size: 1px;
+  block-size: 24px;
+  translate: 0 -50%;
+  background: var(--glass-rim);
+  pointer-events: none;
+}
+.staff-menu-ready .staff-menu-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--navy);
+  transform: none;
+}
+.staff-menu-toggle svg { width: 20px; height: 20px; }
 .staff-skip { position: fixed; left: 16px; top: -80px; z-index: 70; padding: 10px 14px; background: var(--card); color: var(--navy); border-radius: 6px; }
 .staff-skip:focus { top: 10px; }
 .staff-backdrop { position: fixed; inset: 0; z-index: 40; background: rgb(15 34 55 / 40%); }
@@ -383,11 +425,13 @@
 }
 @media (max-width: 900px) {
   .staff-workspace { margin-inline-start: 0; }
-  .staff-sidebar { display: none; width: min(280px, calc(100% - 44px)); }
-  .staff-menu-open .staff-sidebar { display: flex; }
+  .staff-sidebar { width: min(280px, calc(100% - 44px)); }
+  .staff-portal:not(.staff-menu-ready) .staff-sidebar { display: none; }
   .staff-menu-open { overflow: hidden; }
-  .staff-portal .staff-menu-toggle { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 12px; border: 1px solid var(--glass-field-border); border-radius: 999px; background: var(--glass-control); color: var(--navy); font-size: 12px; }
   .staff-portal .staff-sidebar-close { display: inline-flex; align-self: flex-end; margin-bottom: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .staff-menu-ready :is(.staff-sidebar, .staff-workspace) { transition: none; }
 }
 @media (max-width: 560px) {
   .staff-portal .staff-main { padding: 20px 14px; }
@@ -437,7 +481,7 @@
 }
 
 @media (max-width: 560px) {
-  .staff-portal .staff-topbar { gap: 8px; }
+  .staff-portal .staff-topbar { --staff-topbar-gap: 8px; }
   .staff-topbar > .theme-toggle {
     width: 44px;
     min-width: 44px;

@@ -33,10 +33,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($id === false) throw new RuntimeException('Booking not found.', 404);
             if ($action === 'cancel') {
                 cancel_booking($id, $userId);
-                $managementMessage = 'Booking cancelled.';
             } else {
                 change_parking_bay(me(), $id, $_POST['bay_type'] ?? '');
-                $managementMessage = 'Parking bay type updated.';
+                flash(['message' => 'Parking bay type updated.', 'type' => 'success']);
             }
         } catch (RuntimeException $error) {
             $managementMessage = $error->getMessage();
@@ -45,7 +44,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $openSessionId = $id;
         }
         if (!isset($managementError)) {
-            flash(['message' => $managementMessage, 'type' => 'success']);
             header('Location: ' . mypark_page_url('pages/parking/dashboard.php#active-parking-title'), true, 303);
             exit;
         }
@@ -143,28 +141,6 @@ head('MyPark', 'member-home');
     require dirname(__DIR__, 2) . '/includes/parking-cancellation-review.php';
 } ?>
 
-<?php if ($parkingCount || !empty($managementError)): ?>
-  <?php require dirname(__DIR__, 2) . '/includes/active-parking-card.php'; ?>
-<?php endif; ?>
-
-<?php if ($upcomingBookings): ?>
-  <section class="card parking-upcoming" aria-labelledby="parking-upcoming-title">
-    <h2 id="parking-upcoming-title"><?= te('Upcoming parking') ?></h2>
-    <ul>
-      <?php foreach (array_slice($upcomingBookings, 0, 3) as $upcoming): ?>
-        <li>
-          <div>
-            <strong><?= e($upcoming['lot']) ?> · <?= te('Bay {bay}', ['bay' => $upcoming['space_id']]) ?></strong>
-            <p class="hint"><?= e($upcoming['plate']) ?> · <time datetime="<?= e(date(DATE_ATOM, $upcoming['starts_at'])) ?>"><?= e(date('d M Y, H:i', $upcoming['starts_at'])) ?> MYT</time></p>
-          </div>
-          <a class="btn btn-secondary" href="pages/support/ticket.php?id=<?= e($upcoming['id']) ?>"><?= te('View ticket') ?></a>
-        </li>
-      <?php endforeach; ?>
-    </ul>
-    <a href="pages/payments/receipts.php?type=parking#parking-sessions"><?= te('Manage parking sessions') ?></a>
-  </section>
-<?php endif; ?>
-
 <section class="hero dashboard-hero parking-banner" aria-labelledby="dashboard-heading" data-parking-banner>
   <?php parking_banner_photo($bannerSlides); ?>
   <div class="dashboard-hero__content">
@@ -175,6 +151,11 @@ head('MyPark', 'member-home');
       <a class="btn" href="pages/parking/find_parking.php"><?= te('Find parking') ?> <span aria-hidden="true">→</span></a>
     </div>
   </div>
+  <?php parking_banner_controls($bannerSlides); ?>
+</section>
+
+<div class="member-overview">
+  <?php require dirname(__DIR__, 2) . '/includes/active-parking-card.php'; ?>
   <aside class="dashboard-wallet" aria-labelledby="dashboard-wallet-title"
     data-wallet-user="<?= e($userId) ?>"
     data-wallet-balance="RM <?= e(number_format($wallet['balance'], 2)) ?>">
@@ -192,11 +173,24 @@ head('MyPark', 'member-home');
     </div>
     <a class="dashboard-wallet__link" href="pages/payments/wallet.php"><?= te('Manage wallet') ?> <span aria-hidden="true">→</span></a>
   </aside>
-  <?php parking_banner_controls($bannerSlides); ?>
-</section>
+</div>
 
-<?php if (!$parkingCount && empty($managementError)): ?>
-  <?php require dirname(__DIR__, 2) . '/includes/active-parking-card.php'; ?>
+<?php if ($upcomingBookings): ?>
+  <section class="card parking-upcoming" aria-labelledby="parking-upcoming-title">
+    <h2 id="parking-upcoming-title"><?= te('Upcoming parking') ?></h2>
+    <ul>
+      <?php foreach (array_slice($upcomingBookings, 0, 3) as $upcoming): ?>
+        <li>
+          <div>
+            <strong><?= e($upcoming['lot']) ?> · <?= te('Bay {bay}', ['bay' => $upcoming['space_id']]) ?></strong>
+            <p class="hint"><?= e($upcoming['plate']) ?> · <time datetime="<?= e(date(DATE_ATOM, $upcoming['starts_at'])) ?>"><?= e(date('d M Y, H:i', $upcoming['starts_at'])) ?> MYT</time></p>
+          </div>
+          <a class="btn btn-secondary" href="pages/support/ticket.php?id=<?= e($upcoming['id']) ?>"><?= te('View ticket') ?></a>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+    <a href="pages/payments/receipts.php?type=parking#parking-sessions"><?= te('Manage parking sessions') ?></a>
+  </section>
 <?php endif; ?>
 
 <?php if (me()['role'] === 'user') require dirname(__DIR__, 2) . '/includes/vehicle-selector.php'; ?>

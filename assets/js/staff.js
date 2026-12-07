@@ -17,24 +17,29 @@
   }
   const sidebar = document.getElementById('staff-sidebar');
   const menu = document.querySelector('.staff-menu-toggle');
+  const closeMenu = sidebar.querySelector('.staff-sidebar-close');
   const backdrop = document.getElementById('staff-backdrop');
   const mobile = window.matchMedia('(max-width: 900px)');
-  function setMenu(open, restore = true) {
-    open = mobile.matches && open;
+  const menuIsOpen = () => body.classList.contains('staff-menu-open');
+
+  function setMenu(open, moveFocus = false) {
+    const focusWasInside = sidebar.contains(document.activeElement);
     body.classList.toggle('staff-menu-open', open);
     menu.setAttribute('aria-expanded', String(open));
-    sidebar.inert = mobile.matches && !open;
-    backdrop.hidden = !open;
-    if (open) sidebar.querySelector('button').focus();
-    else if (restore && mobile.matches) menu.focus();
+    sidebar.inert = !open;
+    backdrop.hidden = !mobile.matches || !open;
+    if (open && mobile.matches) closeMenu.focus();
+    else if (open && moveFocus) (sidebar.querySelector('[aria-current="page"]') ?? sidebar.querySelector('.staff-brand')).focus();
+    else if (!open && (moveFocus || focusWasInside)) menu.focus();
   }
-  menu.addEventListener('click', () => setMenu(!body.classList.contains('staff-menu-open')));
-  sidebar.querySelector('.staff-sidebar-close').addEventListener('click', () => setMenu(false));
-  backdrop.addEventListener('click', () => setMenu(false));
+
+  menu.addEventListener('click', event => setMenu(!menuIsOpen(), event.detail === 0));
+  closeMenu.addEventListener('click', () => setMenu(false, true));
+  backdrop.addEventListener('click', () => setMenu(false, true));
   document.addEventListener('keydown', event => {
-    if (event.defaultPrevented || !body.classList.contains('staff-menu-open')) return;
-    if (event.key === 'Escape') { event.preventDefault(); setMenu(false); }
-    if (event.key === 'Tab') {
+    if (event.defaultPrevented || !menuIsOpen() || document.querySelector('dialog[open]')) return;
+    if (event.key === 'Escape') { event.preventDefault(); setMenu(false, true); }
+    if (event.key === 'Tab' && mobile.matches) {
       const focusable = [...sidebar.querySelectorAll('a[href], button:not([disabled]), select:not([disabled]), summary')]
         .filter(control => control.getClientRects().length > 0);
       const first = focusable[0], last = focusable.at(-1);
@@ -42,7 +47,9 @@
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }
   });
-  mobile.addEventListener('change', () => setMenu(false, false)); setMenu(false, false);
+  mobile.addEventListener('change', () => setMenu(false));
+  body.classList.add('staff-menu-ready');
+  setMenu(false);
 
   const leaveForm = document.querySelector('.staff-leave-form');
   if (leaveForm) {

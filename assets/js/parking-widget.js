@@ -68,7 +68,6 @@
   const panel = shadow.querySelector('.panel');
   const launcher = shadow.querySelector('.launcher');
   const launcherBadge = shadow.querySelector('.launcher-badge');
-  const welcomeReadKey = 'mypark-chat-welcome-read';
   const messages = shadow.querySelector('.messages');
   const thinking = shadow.querySelector('.thinking');
   const thinkingStatus = shadow.querySelector('.thinking-status');
@@ -86,16 +85,18 @@
   shadow.querySelector('.system-name').textContent = config.name;
   const launcherLabel = t('Parking help');
   launcher.title = launcherLabel;
-  let welcomeUnread = true;
-  try { welcomeUnread = sessionStorage.getItem(welcomeReadKey) !== '1'; } catch (_) { /* Storage can be disabled. */ }
-  launcherBadge.hidden = !welcomeUnread;
-  launcher.setAttribute('aria-label', welcomeUnread ? `${launcherLabel}. ${t('One unread message.')}` : launcherLabel);
+  launcher.setAttribute('aria-label', launcherLabel);
   close.setAttribute('aria-label', t('Close parking chat'));
   messages.setAttribute('aria-label', t('Chat messages'));
   suggestionList.setAttribute('aria-label', t('Suggested questions'));
   input.setAttribute('aria-label', t('Your parking question'));
   input.placeholder = t('Type your question…');
   sendButton.setAttribute('aria-label', t('Send message'));
+
+  function setUnreadReply(unread) {
+    launcherBadge.hidden = !unread;
+    launcher.setAttribute('aria-label', unread ? `${launcherLabel}. ${t('One unread message.')}` : launcherLabel);
+  }
 
   function setOpen(open) {
     if (!open) launcher.focus();
@@ -104,11 +105,7 @@
     launcher.setAttribute('aria-expanded', String(open));
     if (!open) finishReply?.();
     if (open) {
-      if (!launcherBadge.hidden) {
-        launcherBadge.hidden = true;
-        launcher.setAttribute('aria-label', launcherLabel);
-        try { sessionStorage.setItem(welcomeReadKey, '1'); } catch (_) { /* The badge still clears on this page. */ }
-      }
+      setUnreadReply(false);
       input.focus();
       messages.scrollTop = messages.scrollHeight;
     }
@@ -283,6 +280,7 @@
     setThinking(false, language);
     setPending(false);
     addMessage('assistant', reply, language, true);
+    if (panel.inert || document.hidden) setUnreadReply(true);
   }
 
   addMessage('assistant', { text: t('Hi! What can I help with?') }, pageLanguage);
@@ -301,6 +299,9 @@
 
   launcher.addEventListener('click', () => setOpen(!panel.hasAttribute('data-open')));
   close.addEventListener('click', () => setOpen(false));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !panel.inert) setUnreadReply(false);
+  });
   panel.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     event.preventDefault();

@@ -166,11 +166,13 @@ head($editingProfile ? 'Edit profile' : 'Profile');
   <?php if ($profileError !== ''): ?>
     <p class="profile-editor-error" role="alert"><?= te($profileError) ?></p>
   <?php endif; ?>
-  <section class="profile-photo-editor" data-photo-drop aria-labelledby="profile-photo-title">
+  <section class="profile-photo-editor" data-profile-photo-editor aria-labelledby="profile-photo-title">
       <div class="profile-avatar-frame">
         <img class="profile-avatar" data-photo-preview alt="<?= te('Profile photo') ?>" width="80" height="80"
           <?php if ($profilePhoto): ?>src="<?= e($profilePhoto) ?>"<?php else: ?>hidden<?php endif; ?>>
         <span class="profile-avatar-initial" data-photo-initial aria-hidden="true" <?= $profilePhoto ? 'hidden' : '' ?>><?= e(strtoupper($profileInitial[0] ?? 'P')) ?></span>
+        <button type="button" class="profile-crop-trigger" data-open-photo-crop aria-haspopup="dialog"
+          aria-label="<?= te('Profile Picture Preview') ?>" hidden></button>
       </div>
       <div class="profile-photo-content">
         <h2 id="profile-photo-title"><?= te('Profile photo') ?></h2>
@@ -205,6 +207,29 @@ head($editingProfile ? 'Edit profile' : 'Profile');
     <button type="submit"><?= te('Save profile') ?></button>
   </div>
 </form>
+<dialog class="profile-crop-dialog" aria-labelledby="profile-crop-title">
+  <header class="profile-crop-header">
+    <button type="button" data-crop-close aria-label="<?= te('Close') ?>"><span aria-hidden="true">←</span></button>
+    <h2 id="profile-crop-title" tabindex="-1" autofocus><?= te('Profile Picture Preview') ?></h2>
+  </header>
+  <div class="profile-crop-stage" data-crop-stage tabindex="0" aria-describedby="profile-crop-hint">
+    <span class="validation-sr-only" id="profile-crop-hint"><?= te('Drag the photo or use the arrow keys to adjust the crop.') ?></span>
+    <div class="profile-crop-photo" data-crop-photo aria-hidden="true"></div>
+    <div class="profile-crop-ring" data-crop-ring aria-hidden="true"></div>
+    <div class="profile-crop-tools">
+      <button type="button" data-crop-out aria-label="<?= te('Zoom out') ?>">−</button>
+      <button type="button" data-crop-in aria-label="<?= te('Zoom in') ?>">+</button>
+      <button type="button" data-crop-reset><?= te('Reset crop') ?></button>
+    </div>
+  </div>
+  <p class="field-feedback" data-crop-feedback role="alert"></p>
+  <div class="profile-crop-actions">
+    <input type="file" accept="image/jpeg,image/png,image/webp" data-crop-replacement hidden>
+    <button type="button" class="btn btn-secondary" data-crop-reselect><?= te('Choose another photo') ?></button>
+    <button type="button" data-crop-confirm><?= te('Confirm profile picture') ?></button>
+  </div>
+</dialog>
+<script src="assets/js/profile-photo-crop.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/profile-photo-crop.js') ?>" defer></script>
 <?php else: ?>
 <h1 class="profile-page-title"><?= te('My profile') ?></h1>
 <section class="profile-hero" aria-labelledby="profile-identity">

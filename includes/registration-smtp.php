@@ -43,6 +43,7 @@ function account_email_message(string $sender, string $recipient, string $detail
     $plain = implode("\r\n\r\n", ['MyPark Sabah', $title, str_replace('{email}', $recipient, $instructions), $detail, $notice, $guidance]);
     $heading = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
     $description = htmlspecialchars($instructions, ENT_QUOTES, 'UTF-8');
+    $descriptionAlign = $useLink ? 'center' : 'left';
     $detail = htmlspecialchars($detail, ENT_QUOTES, 'UTF-8');
     $footer = htmlspecialchars($notice, ENT_QUOTES, 'UTF-8');
     $guidance = htmlspecialchars($guidance, ENT_QUOTES, 'UTF-8');
@@ -70,9 +71,7 @@ function account_email_message(string $sender, string $recipient, string $detail
 HTML;
     } else {
         $content = <<<HTML
-<div style="padding:14px;background:#ebf3fc;border:1px solid #d8e6f4;border-radius:10px;text-align:center">
-  <strong style="color:#163d68;font-family:Consolas,monospace;font-size:29px;letter-spacing:5px">{$detail}</strong>
-</div>
+<strong style="color:#163d68;font-family:Consolas,monospace;font-size:29px;letter-spacing:5px">{$detail}</strong>
 HTML;
     }
     $html = <<<HTML
@@ -86,7 +85,7 @@ HTML;
         <tr><td align="center" style="padding:{$brandPadding}px 24px 0;font-size:17px;font-weight:bold;color:#163d68">{$brand}</td></tr>
         <tr><td align="center" style="padding:{$headingPadding}px 24px 0">
           <h1 style="margin:0 0 10px;color:#172d49;font-size:23px;line-height:1.25">{$heading}</h1>
-          <p style="margin:0;color:#52677f;font-size:15px;line-height:1.6">{$description}</p>
+          <p style="margin:0;color:#52677f;font-size:15px;line-height:1.6;text-align:{$descriptionAlign}">{$description}</p>
         </td></tr>
         <tr><td align="center" style="padding:21px 24px">{$content}</td></tr>
         <tr><td align="center" style="padding:0 24px 27px;color:#52677f;font-size:13px;line-height:1.6">
