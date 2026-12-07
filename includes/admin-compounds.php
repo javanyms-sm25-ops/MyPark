@@ -69,6 +69,14 @@ $view = ajax_table_view($tableId, $matchingFines, [
 if ($isSuperAdmin) {
     unset($view['query'][$fromField], $view['query'][$throughField]);
 }
+$view['order_options'] = [];
+foreach (array_diff_key($view['columns'], ['actions' => true]) as $field => $label) {
+    foreach (['asc' => 'ascending', 'desc' => 'descending'] as $direction => $directionLabel) {
+        $view['order_options']["$field:$direction"] = t('Sort by {label}, {direction}', [
+            'label' => t($label), 'direction' => t($directionLabel),
+        ]);
+    }
+}
 $renderFilters = static function () use ($isSuperAdmin, $locationField, $fromField, $throughField, $locations, $location, $fromInput, $throughInput): void {
     ?>
     <label class="compound-filter compound-filter-location">
@@ -95,16 +103,22 @@ $renderFilters = static function () use ($isSuperAdmin, $locationField, $fromFie
 head('Compound overview');
 ?>
 <link rel="stylesheet" href="assets/css/compound.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/compound.css') ?>">
-<div class="compound-page compound-overview<?= $isSuperAdmin ? '' : ' compound-overview--dated' ?>">
-  <div class="compound-hero">
-    <h1><?= te('Compound overview') ?></h1>
-    <p><?= te('Review issued compounds, unpaid balances and recorded payments.') ?></p>
-  </div>
+<div class="compound-page compound-overview">
+  <header class="compound-hero">
+    <div>
+      <h1><?= te('Compound overview') ?></h1>
+      <p><?= te('Review issued compounds, unpaid balances and recorded payments.') ?></p>
+    </div>
+    <a class="btn compound-hero-link" href="#admin-compounds-heading"><?= te('Compound records') ?> <span aria-hidden="true">↓</span></a>
+  </header>
   <div class="<?= $isSuperAdmin ? 'compound-summary' : '' ?>">
     <?php if ($isSuperAdmin): ?>
       <?php $totalCount = max(1, array_sum($totals)); ?>
       <section class="card compound-status-chart" aria-labelledby="compound-status-heading">
-        <h2 id="compound-status-heading"><?= te('All-time compound status') ?></h2>
+        <div class="compound-section-head">
+          <h2 id="compound-status-heading"><?= te('All-time compound status') ?></h2>
+          <span class="compound-count"><?= te('Total compounds') ?> <strong><?= e(array_sum($totals)) ?></strong></span>
+        </div>
         <ul>
           <?php foreach (STAFF_FINE_STATUSES as $status => $label): ?>
             <li class="compound-chart-row" data-status="<?= e($status) ?>">
@@ -130,7 +144,7 @@ head('Compound overview');
     </div>
   </div>
 
-  <section class="card" aria-labelledby="admin-compounds-heading">
+  <section class="card compound-records" aria-labelledby="admin-compounds-heading">
     <h2 id="admin-compounds-heading"><?= te('Compound records') ?></h2>
     <?php ajax_table_begin($view, $renderFilters, [$locationField, $fromField, $throughField]); ?>
       <?php if ($filterError !== ''): ?>
@@ -139,23 +153,29 @@ head('Compound overview');
         <p class="compound-filter-feedback" role="status"><?= te($view['total'] === 1 ? '1 matching compound' : '{count} matching compounds',
             ['count' => $view['total']]) ?></p>
       <?php endif; ?>
-      <div class="table-wrap" role="region" aria-labelledby="admin-compounds-heading" tabindex="0">
-        <table class="compound-overview-table">
-          <?php ajax_table_head($view); ?>
-          <tbody>
-          <?php foreach ($view['rows'] as $fine): ?>
-            <tr>
-              <th scope="row"><?= e($fine['code']) ?></th>
-              <td><?= te($fine['violation']) ?></td>
-              <td><?= e($fine['location'] ?? '—') ?></td>
-              <td><?= e(date('d M Y, H:i', $fine['occurred_ts'])) ?> MYT</td>
-              <td class="ajax-table-number"><?= e(staff_money($fine['amount_cents'])) ?></td>
-              <?php $payment = $payments[$fine['id']]; ?>
-              <td class="ajax-table-number"><?= $payment > 0 ? e(staff_money($payment)) : '—' ?></td>
-              <td><span class="tag <?= e($fine['status']) ?>"><?= te($fine['status'] === 'void' && $payment > 0 ? 'Void · payment retained' : STAFF_FINE_STATUSES[$fine['status']]) ?></span></td>
-              <td>
-                <details class="compound-overview-details">
-                  <summary><?= te('View details') ?></summary>
+      <?php if ($view['rows']): ?>
+        <ul class="compound-record-list" role="list" data-table-card-list>
+          <?php foreach ($view['rows'] as $fine): $payment = $payments[$fine['id']]; ?>
+            <li>
+              <details class="compound-record">
+                <summary class="compound-record-summary">
+                  <span class="compound-record-heading">
+                    <strong><?= e($fine['code']) ?></strong>
+                    <span class="tag <?= e($fine['status']) ?>"><?= te($fine['status'] === 'void' && $payment > 0 ? 'Void · payment retained' : STAFF_FINE_STATUSES[$fine['status']]) ?></span>
+                  </span>
+                  <span class="compound-record-location">
+                    <strong><?= te($fine['violation']) ?></strong>
+                    <span><?= e($fine['location'] ?? '—') ?> · <time datetime="<?= e(date(DATE_ATOM, $fine['occurred_ts'])) ?>"><?= e(date('d M Y, H:i', $fine['occurred_ts'])) ?> MYT</time></span>
+                  </span>
+                  <span class="compound-record-amount">
+                    <span><?= te('Amount') ?> <strong><?= e(staff_money($fine['amount_cents'])) ?></strong></span>
+                    <span><?= te('Payment recorded') ?> <strong><?= $payment > 0 ? e(staff_money($payment)) : '—' ?></strong></span>
+                  </span>
+                  <span class="compound-record-toggle">
+                    <span class="compound-record-open"><?= te('View details') ?></span>
+                    <span class="compound-record-close"><?= te('Hide details') ?></span>
+                  </span>
+                </summary>
                   <dl>
                     <div><dt><?= te('Vehicle plate') ?></dt><dd><?= e($fine['plate']) ?></dd></div>
                     <div><dt><?= te('Created by') ?></dt><dd><?= e($fine['created_by_name'] ?? '—') ?></dd></div>
@@ -186,18 +206,13 @@ head('Compound overview');
                       <div><dt><?= te('Notes') ?></dt><dd><?= e($fine['notes']) ?></dd></div>
                     <?php endif; ?>
                   </dl>
-                </details>
-              </td>
-            </tr>
+              </details>
+            </li>
           <?php endforeach; ?>
-          <?php if ($filterError !== ''): ?>
-            <tr><td class="ajax-table-empty" colspan="<?= count($view['columns']) ?>"><?= te('Correct the filters to see matching compounds.') ?></td></tr>
-          <?php else: ?>
-            <?php ajax_table_empty($view); ?>
-          <?php endif; ?>
-          </tbody>
-        </table>
-      </div>
+        </ul>
+      <?php else: ?>
+        <p class="compound-record-empty"><?= te($filterError !== '' ? 'Correct the filters to see matching compounds.' : $view['empty']) ?></p>
+      <?php endif; ?>
     <?php ajax_table_end($view); ?>
   </section>
 </div>

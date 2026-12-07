@@ -355,23 +355,6 @@ main {
       transition-timing-function: ease-in-out, ease-in-out, step-end;
     }
 
-    /* The table needs a grid track so its row follows the disclosure height. */
-    main details.compound-overview-details::details-content {
-      display: grid;
-      block-size: auto;
-      grid-template-rows: minmax(0, 0fr);
-      transition-property: grid-template-rows, content-visibility;
-    }
-
-    main details.compound-overview-details[open]::details-content {
-      grid-template-rows: minmax(0, 1fr);
-      transition-property: grid-template-rows, content-visibility, overflow;
-    }
-
-    main details.compound-overview-details > dl {
-      min-block-size: 0;
-      margin-block: 0;
-    }
   }
 }
 

@@ -2601,5 +2601,6 @@
   "Check what changed, who saved it, and when it takes effect.": {"zh-Hans":"查看更改内容、保存人和生效时间。","ms":"Semak perkara yang berubah, siapa yang menyimpannya dan bila ia berkuat kuasa."},
   "Set how MyPark ranks suggested parking locations.": {"zh-Hans":"设置 MyPark 推荐停车地点的排序规则。","ms":"Tetapkan cara MyPark menyusun cadangan lokasi parkir."},
   "Choose which business settings each Admin can manage.": {"zh-Hans":"选择每位管理员可以管理的业务设置。","ms":"Pilih tetapan perniagaan yang boleh diurus oleh setiap Pentadbir."},
-  "No changes match these filters.": {"zh-Hans":"没有符合筛选条件的变更。","ms":"Tiada perubahan yang sepadan dengan penapis ini."}
+  "No changes match these filters.": {"zh-Hans":"没有符合筛选条件的变更。","ms":"Tiada perubahan yang sepadan dengan penapis ini."},
+  "Hide details": {"zh-Hans":"收起详情","ms":"Sembunyikan butiran"}
 }
