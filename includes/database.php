@@ -218,18 +218,21 @@ final class MyParkData {
         $link = $role === 'staff' ? ($config['staff'][$workspace] ?? null) : ($config[$workspace] ?? null);
         if (!$link) return $workspace;
 
-        $query = $db->prepare("SELECT user_id,login_key,full_name,email,password_hash FROM users
-            WHERE workspace_id=? AND email=? AND role=? AND blocked=0");
+        $query = $db->prepare("SELECT user_id,login_key,full_name,email,password_hash,blocked,metadata FROM users
+            WHERE workspace_id=? AND email=? AND role=?");
         $query->execute([$workspace, $link['email'], $role]);
         $source = $query->fetch();
-        if (!$source || (int)$source['user_id'] !== $session['user']['id']
+        $now = time();
+        if (!$source || mypark_account_is_blocked((bool)$source['blocked'], json_decode($source['metadata'], true)['blocked_until'] ?? null, $now)
+            || (int)$source['user_id'] !== $session['user']['id']
             || $source['login_key'] !== (string)($session['mypark_account_key'] ?? '')
             || !hash_equals($link['source'], hash('sha256', $source['password_hash']))
             || !account_login_matches_password($session, $source['password_hash'])) return $workspace;
 
         $query->execute([$link['workspace'], $link['email'], $role]);
         $target = $query->fetch();
-        if (!$target || !hash_equals($link['target'], hash('sha256', $target['password_hash']))) return $workspace;
+        if (!$target || mypark_account_is_blocked((bool)$target['blocked'], json_decode($target['metadata'], true)['blocked_until'] ?? null, $now)
+            || !hash_equals($link['target'], hash('sha256', $target['password_hash']))) return $workspace;
 
         $session['mypark_workspace'] = $link['workspace'];
         $session['mypark_account_key'] = $target['login_key'];
@@ -375,10 +378,10 @@ final class MyParkData {
         $database = mypark_database();
         $workspace = self::sessionWorkspace($session);
         $user = $session['user'] ?? [];
-        $query = $database->prepare('SELECT user_id, role, blocked, password_hash FROM users WHERE workspace_id = ? AND login_key = ?');
+        $query = $database->prepare('SELECT user_id, role, blocked, password_hash, metadata FROM users WHERE workspace_id = ? AND login_key = ?');
         $query->execute([$workspace, $session['mypark_account_key'] ?? '']);
         $operator = $query->fetch();
-        if (!$operator || (int)$operator['user_id'] !== ($user['id'] ?? null) || $operator['blocked']
+        if (!$operator || (int)$operator['user_id'] !== ($user['id'] ?? null) || mypark_account_is_blocked((bool)$operator['blocked'], json_decode($operator['metadata'], true)['blocked_until'] ?? null, time())
             || $operator['role'] !== ($user['role'] ?? null) || !in_array($operator['role'], ['admin', 'superadmin'], true)
             || !account_login_matches_password($session, $operator['password_hash'])) {
             throw new RuntimeException('Account photo unavailable.', 403);

@@ -120,6 +120,18 @@
 .find-parking p { margin: 0; }
 .find-parking .find-parking-note { color: var(--muted-text); font-size: .9rem; }
 
+.find-parking-arrival {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  margin-top: 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
 .find-parking-tools,
 .find-parking-result-heading,
 .find-parking-map-heading {

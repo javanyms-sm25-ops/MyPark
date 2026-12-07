@@ -62,6 +62,7 @@ $result = [
     'preview' => parking_notice_list(array_slice($items, 0, 3)),
     'live' => array_values(array_map(fn($notice) => [
         'id' => $notice['id'], 'type' => $notice['type'], 'message' => parking_notice_message($notice),
+        'arrival_lot_id' => !empty($notice['arrival']) ? $notice['lot_id'] : null,
     ], $live)),
 ];
 if (($_GET['all'] ?? '') === '1') $result['inbox'] = parking_notice_list($items, true);

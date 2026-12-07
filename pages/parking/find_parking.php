@@ -110,6 +110,16 @@ head('Find parking');
     <p class="find-parking-note"><?= te('Availability reflects MyPark bookings and checkout holds. Reserve a numbered bay to confirm a space for your arrival.') ?></p>
     <p class="find-parking-note" data-parking-refresh-status role="status"></p>
     <p class="find-parking-note" data-location-status role="status"></p>
+    <?php if ($role === 'user' && in_array(true, array_column(parking_alert_zones(), 'arrival'), true)): ?>
+      <div class="find-parking-arrival">
+        <div>
+          <strong><?= te('TAR UMT Sabah arrival reminder') ?></strong>
+          <p class="find-parking-note"><?= te('Get a reminder when you arrive. Location alerts run while this MyPark tab is visible.') ?></p>
+          <p class="find-parking-note" data-location-alert-status role="status" hidden></p>
+        </div>
+        <button type="button" class="btn btn-secondary" data-location-alert-toggle hidden><?= te('Enable location alerts') ?></button>
+      </div>
+    <?php endif; ?>
   </section>
 
   <section class="find-parking-results card" aria-labelledby="find-parking-heading">

@@ -504,12 +504,12 @@
       if (this.kind === 'accounts' && data.can_manage_accounts) {
         const block = record.status === 'active', lastSuper = record.role === 'superadmin' && data.accounts.filter(u => u.role === 'superadmin' && u.status === 'active').length <= 1;
         const action = btn(pending.has(key) ? translate('Saving…') : block ? translate('Block') : translate('Unblock'), async () => {
-          const reason = block ? await window.MyParkConfirm?.ask(
+          const restriction = block ? await window.MyParkConfirm?.ask(
             translate('{name} ({email}) will no longer be able to sign in.', { name: record.name, email: record.email }),
             { heading: translate('Block account?'), label: translate('Block account'), destructive: true, requireReason: true, origin: action },
-          ) : '';
-          if (block && !reason) return;
-          mutateAccount(this, record, block ? 'blocked' : 'active', reason);
+          ) : null;
+          if (block && !restriction) return;
+          mutateAccount(this, record, block ? 'blocked' : 'active', restriction);
         }); action.dataset.recordAction = record.id;
         action.disabled = pending.has(key) || (block && (record.id === data.actor_id || lastSuper));
         if (block && record.id === data.actor_id) action.title = 'You cannot block your own account.';
@@ -527,6 +527,14 @@
         dl.append(el('dt', '', translate('Amount paid')), el('dd', '', money(record.paid_amount)));
       }
       if (this.kind === 'accounts' && data.can_manage_accounts) {
+        if (record.status === 'blocked') {
+          const expiry = record.blocked_until === null
+            ? translate('Until manually unblocked')
+            : new Intl.DateTimeFormat(document.documentElement.lang || 'en-MY', {
+                dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur',
+              }).format(new Date(record.blocked_until * 1000)) + ' MYT';
+          dl.append(el('dt', '', translate('Block duration')), el('dd', '', expiry));
+        }
         if (record.block_reason) {
           dl.append(el('dt', '', translate('Reason for blocking')), el('dd', '', record.block_reason));
         }
@@ -635,10 +643,10 @@
   function setRefreshing(table = null) {
     tables.forEach(item => { item.snapshotBusy = item === table; item.updateLoading(); });
   }
-  async function mutateAccount(table, record, status, reason) {
+  async function mutateAccount(table, record, status, restriction) {
     const key = table.kind + ':' + record.id; if (pending.has(key)) return;
     refreshController?.abort(); refreshController = null; ++refreshSequence; setRefreshing(); pending.add(key); table.notice.hidden = true; table.render();
-    const payload = new FormData(); Object.entries({ action: 'toggle_user', id: record.id, status, block_reason: reason, expected_status: record.status, csrf: data.csrf }).forEach(([k, v]) => payload.set(k, String(v)));
+    const payload = new FormData(); Object.entries({ action: 'toggle_user', id: record.id, status, block_reason: restriction?.reason ?? '', block_duration: restriction?.duration ?? '', expected_status: record.status, csrf: data.csrf }).forEach(([k, v]) => payload.set(k, String(v)));
     try {
       const result = await readResponse(await fetch('api/dashboard.php', { method: 'POST', body: payload, credentials: 'same-origin' })); applySnapshot(result.data); toast(result.message, 'success');
     } catch (error) { table.error('Update failed. ' + error.message + ' Refresh records before retrying the action.', () => refresh(table)); toast(error.message, 'error'); }

@@ -16,6 +16,10 @@ function mypark_initial_users(): array {
     ], $accounts);
 }
 
+function mypark_account_is_blocked(bool $blocked, mixed $until, int $now): bool {
+    return $blocked && (!is_int($until) || $until > $now);
+}
+
 /** Map normalized account columns to the format shared by the account workflows. */
 function mypark_users_load(PDO $db, string $workspace, ?string $key = null): array {
     $query = $db->prepare('SELECT * FROM users WHERE workspace_id = ?'
@@ -24,6 +28,7 @@ function mypark_users_load(PDO $db, string $workspace, ?string $key = null): arr
     $photos = $db->prepare('SELECT bytes FROM user_photo_parts
         WHERE workspace_id = ? AND user_id = ? ORDER BY part_number');
     $accounts = [];
+    $now = time();
     foreach ($query as $row) {
         $account = [
             'id' => (int)$row['user_id'], 'name' => $row['full_name'], 'email' => $row['email'],
@@ -33,6 +38,8 @@ function mypark_users_load(PDO $db, string $workspace, ?string $key = null): arr
             if ($row[$field] !== null) $account[$field] = $field === 'can_review_oku' ? (bool)$row[$field] : $row[$field];
         }
         $account += json_decode($row['metadata'], true, 512, JSON_THROW_ON_ERROR);
+        $account['blocked'] = mypark_account_is_blocked($account['blocked'], $account['blocked_until'] ?? null, $now);
+        if (!$account['blocked']) unset($account['blocked_until'], $account['block_reason']);
         $photos->execute([$workspace, $row['user_id']]);
         $parts = $photos->fetchAll(PDO::FETCH_COLUMN);
         if ($parts) $account['photo'] = implode('', $parts);

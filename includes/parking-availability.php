@@ -15,19 +15,20 @@ function parking_dashboard_availability(array $locations, array $actor, string $
         $now = $checkedAt->getTimestamp();
         $today = $checkedAt->setTime(0, 0)->getTimestamp();
         $placeholders = implode(',', array_fill(0, count($visible), '?'));
-        $query = $db->prepare("SELECT s.lot_id, s.staff_id, s.ends_at,
+        $query = $db->prepare("SELECT s.lot_id, s.staff_id, s.ends_at, u.blocked, JSON_EXTRACT(u.metadata, '$.blocked_until') AS blocked_until,
             COALESCE(r.corrected_in, r.checked_in) AS time_in,
             COALESCE(r.corrected_out, r.checked_out) AS time_out
             FROM attendance_shifts s JOIN attendance_records r ON r.shift_id = s.id
             JOIN users u ON u.workspace_id = s.scope AND u.user_id = s.staff_id
             WHERE s.scope = ? AND s.starts_at <= ? AND s.ends_at > ?
-              AND s.lot_id IN ($placeholders) AND u.role = 'staff' AND u.blocked = 0");
+              AND s.lot_id IN ($placeholders) AND u.role = 'staff'");
         $query->execute([$workspace, $now, $today, ...array_keys($visible)]);
         foreach (array_keys($visible) as $id) {
             $staffing[$id] = ['checked_in' => 0, 'last_check_in' => null, 'last_check_out' => null];
         }
         $present = [];
         foreach ($query as $row) {
+            if (mypark_account_is_blocked((bool)$row['blocked'], json_decode($row['blocked_until'] ?? 'null', true), $now)) continue;
             $id = $row['lot_id'];
             $in = $row['time_in'] === null ? null : (int)$row['time_in'];
             $out = $row['time_out'] === null ? null : (int)$row['time_out'];

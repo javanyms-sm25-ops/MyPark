@@ -297,6 +297,8 @@ body .confirmation-dialog::backdrop {
   text-align: start;
 }
 .confirmation-dialog__reason label { font-weight: 600; }
+.confirmation-dialog__reason select { width: 100%; margin: 0 0 .35rem; min-height: 44px; }
+.confirmation-dialog__reason select[aria-invalid="true"] { border-color: var(--red); }
 .confirmation-dialog__reason textarea { box-sizing: border-box; width: 100%; resize: vertical; }
 .confirmation-dialog__reason textarea[aria-invalid="true"] { border-color: var(--red); }
 .confirmation-dialog__reason small { color: var(--muted-text); }

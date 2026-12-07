@@ -35,9 +35,14 @@
       // In-memory tracking still prevents repeated announcements on this page.
     }
     const success = notice.type === 'payment' || notice.type === 'cancelled';
-    window.MyParkToast?.show(notice.message, success ? 'success' : 'warning', {
-      key, details: notice.type === 'ending',
-    });
+    const options = { key, details: notice.type === 'ending' };
+    if (notice.arrival_lot_id) {
+      const link = document.createElement('a');
+      link.href = 'pages/parking/parking-details.php?lot_id=' + notice.arrival_lot_id;
+      link.textContent = translate('View parking details');
+      options.action = link;
+    }
+    window.MyParkToast?.show(notice.message, success ? 'success' : 'warning', options);
   }
 
   function load(fields) {
@@ -101,8 +106,9 @@
   const geolocation = navigator.geolocation;
   const toggle = document.querySelector('[data-location-alert-toggle]');
   const status = document.querySelector('[data-location-alert-status]');
-  const onParkingFinder = document.querySelector('[data-find-parking]') !== null;
-  let finderPermission;
+  const arrivalDelay = 20000;
+  const watchOptions = { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 };
+  let arrivalCandidate = null;
   const locationKey = 'mypark:zone-alerts:' + menu.dataset.user;
   let locationEnabled = false;
   let currentZone = null;
@@ -141,11 +147,17 @@
     return 12742000 * Math.asin(Math.sqrt(Math.min(1, arc)));
   }
 
-  function checkPosition({ coords }) {
+  function clearArrivalCandidate() {
+    if (arrivalCandidate) window.clearTimeout(arrivalCandidate.timer);
+    arrivalCandidate = null;
+  }
+
+  function checkPosition({ coords }, confirmedArrival = null) {
     if (!locationEnabled || document.hidden || enteringZone) return;
     const accuracy = coords.accuracy;
     const nearby = zones.map(zone => ({ zone, distance: distanceToZone(coords, zone) }));
     if (!Number.isFinite(accuracy) || accuracy > Math.max(...zones.map(zone => zone.radius))) {
+      clearArrivalCandidate();
       updateLocationControl('Waiting for an accurate location…');
       return;
     }
@@ -156,7 +168,30 @@
 
     const closest = nearby.filter(item => item.distance + accuracy <= item.zone.radius)
       .sort((a, b) => a.distance - b.distance)[0];
-    if (!closest) return;
+    if (!closest || (closest.zone.arrival && coords.speed > 3)) {
+      clearArrivalCandidate();
+      return;
+    }
+    const { zone } = closest;
+    if (zone.arrival && zone.id !== confirmedArrival) {
+      if (arrivalCandidate?.id === zone.id) return;
+      clearArrivalCandidate();
+      const candidate = { id: zone.id };
+      arrivalCandidate = candidate;
+      candidate.timer = window.setTimeout(() => {
+        geolocation.getCurrentPosition(position => {
+          if (arrivalCandidate !== candidate) return;
+          clearArrivalCandidate();
+          checkPosition(position, zone.id);
+        }, () => {
+          if (arrivalCandidate !== candidate) return;
+          clearArrivalCandidate();
+          updateLocationControl('Waiting for an accurate location…');
+        }, { ...watchOptions, maximumAge: 0 });
+      }, arrivalDelay);
+      return;
+    }
+    clearArrivalCandidate();
     enteringZone = true;
     load({ action: 'zone', lot_id: closest.zone.id }).then(ok => {
       enteringZone = false;
@@ -166,13 +201,14 @@
   }
 
   function stopPositionWatch() {
+    clearArrivalCandidate();
     if (positionWatch === null) return;
     geolocation.clearWatch(positionWatch);
     positionWatch = null;
   }
 
   function syncPositionWatch() {
-    if (!locationEnabled || document.hidden || (onParkingFinder && finderPermission?.state !== 'granted')) {
+    if (!locationEnabled || document.hidden) {
       stopPositionWatch();
       return;
     }
@@ -183,7 +219,7 @@
       } else {
         updateLocationControl('Waiting for an accurate location…');
       }
-    }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 });
+    }, watchOptions);
   }
 
   function setLocationEnabled(enabled, message = '') {
@@ -207,11 +243,6 @@
   document.addEventListener('visibilitychange', syncPositionWatch);
   window.addEventListener('pagehide', stopPositionWatch);
   window.addEventListener('pageshow', syncPositionWatch);
-  if (onParkingFinder && locationEnabled) {
-    navigator.permissions?.query({ name: 'geolocation' }).then(permission => {
-      finderPermission = permission;
-      syncPositionWatch();
-    }).catch(() => {});
-  }
+
   syncPositionWatch();
 })();
