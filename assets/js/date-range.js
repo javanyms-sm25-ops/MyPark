@@ -14,18 +14,15 @@
   const yearButton = dialog.querySelector('[data-calendar-year]');
   const title = dialog.querySelector('#date-range-title');
   const calendarTitle = title.textContent;
-  const calendarView = dialog.querySelector('[data-calendar-view]');
   const periodView = dialog.querySelector('#date-range-period-picker');
   const periodChoices = dialog.querySelector('[data-period-choices]');
-  const yearNavigation = dialog.querySelector('[data-year-navigation]');
-  const previousYears = dialog.querySelector('[data-prev-years]');
-  const nextYears = dialog.querySelector('[data-next-years]');
-  const yearPageLabel = dialog.querySelector('[data-year-page]');
-  const yearsPerPage = 12;
+  const periodTrack = dialog.querySelector('[data-period-track]');
+  const periodWindow = 12;
   const previous = dialog.querySelector('[data-calendar-prev]');
   const next = dialog.querySelector('[data-calendar-next]');
   const selection = dialog.querySelector('[data-range-selection]');
   const instruction = dialog.querySelector('[data-range-instruction]');
+  const clear = dialog.querySelector('[data-range-clear]');
   const apply = dialog.querySelector('[data-range-apply]');
   const rangeApplyLabel = apply.textContent;
   const dayLength = 86400000;
@@ -41,7 +38,6 @@
   const fullDateLabel = formatter({ dateStyle: 'full' });
   const monthAndYear = formatter({ month: 'long', year: 'numeric' });
   const monthName = formatter({ month: 'long' });
-  const shortMonth = formatter({ month: 'short' });
   const yearNumber = new Intl.NumberFormat(locale, { useGrouping: false });
   const weekdayName = formatter({ weekday: 'short' });
   let view;
@@ -51,7 +47,10 @@
   let choosingEnd;
   let displayedMonth;
   let periodOpener;
-  let firstYearOnPage;
+  let periodWheel;
+  let periodScrollTimer;
+  let periodOpenedByHover = false;
+  let periodHoverTimer;
 
   function monthStart(day, offset = 0) {
     const date = new Date(day);
@@ -61,93 +60,219 @@
   }
 
   if (monthAndYear.formatToParts(today).find(part => part.type === 'month' || part.type === 'year').type === 'year') {
-    monthButton.before(yearButton);
+    monthButton.parentElement.before(yearButton.parentElement);
   }
 
-  function periodChoice(label, value, selected) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = label;
-    button.dataset.periodValue = value;
-    if (selected) button.setAttribute('aria-current', 'true');
-    return button;
+  function periodValue(day, byYear) {
+    const date = new Date(day);
+    const year = date.getUTCFullYear();
+    return byYear ? year : year * 12 + date.getUTCMonth();
   }
 
-  function renderYearPage(pageStart) {
-    const firstYear = new Date(view.earliest).getUTCFullYear();
-    const lastYear = new Date(view.latest).getUTCFullYear();
-    const currentYear = new Date(displayedMonth).getUTCFullYear();
-    firstYearOnPage = pageStart;
-    const lastYearOnPage = Math.min(lastYear, pageStart + yearsPerPage - 1);
-    const choices = [];
-    for (let year = pageStart; year <= lastYearOnPage; year++) {
-      choices.push(periodChoice(yearNumber.format(year), year, year === currentYear));
+  function periodMonth(value, byYear) {
+    const date = new Date(displayedMonth);
+    if (byYear) date.setUTCFullYear(value);
+    else date.setUTCMonth(date.getUTCMonth() + value - periodValue(displayedMonth, false));
+    return Math.max(view.earliest, Math.min(date.getTime(), view.latest));
+  }
+
+  function preparePeriodWheel() {
+    const byYear = periodOpener === yearButton;
+    const earliest = periodValue(view.earliest, byYear);
+    const latest = periodValue(view.latest, byYear);
+    const rowHeight = parseFloat(getComputedStyle(periodChoices).getPropertyValue('--period-row-height'));
+    const padding = (periodChoices.clientHeight - rowHeight) / 2;
+    periodWheel = { byYear, earliest, latest, rowHeight, padding, firstRow: Infinity, lastRow: -Infinity };
+    periodTrack.style.height = (latest - earliest) * rowHeight + periodChoices.clientHeight + 'px';
+  }
+
+  function renderPeriodRows(selected) {
+    const wheel = periodWheel;
+    const first = Math.max(wheel.earliest, selected - 3);
+    const last = Math.min(wheel.latest, selected + 3);
+    let restoreFocus = false;
+    // Keep the full scroll height while drawing only the rows near the viewport.
+    if (first < wheel.firstRow || last > wheel.lastRow) {
+      restoreFocus = periodTrack.contains(document.activeElement);
+      wheel.firstRow = Math.max(wheel.earliest, selected - 8);
+      wheel.lastRow = Math.min(wheel.latest, selected + 8);
+      const rows = document.createDocumentFragment();
+      for (let value = wheel.firstRow; value <= wheel.lastRow; value++) {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.dataset.periodValue = value;
+        row.tabIndex = -1;
+        row.style.insetBlockStart = wheel.padding + (value - wheel.earliest) * wheel.rowHeight + 'px';
+        if (wheel.byYear) {
+          row.textContent = yearNumber.format(value);
+        } else {
+          const month = periodMonth(value, false);
+          row.textContent = monthName.format(month);
+          row.setAttribute('aria-label', monthAndYear.format(month));
+        }
+        rows.append(row);
+      }
+      periodTrack.replaceChildren(rows);
+      wheel.current = null;
     }
-    periodChoices.replaceChildren(...choices);
-    previousYears.disabled = pageStart <= firstYear;
-    nextYears.disabled = lastYearOnPage >= lastYear;
-    yearNavigation.hidden = previousYears.disabled && nextYears.disabled;
-    yearPageLabel.textContent = yearNumber.format(pageStart) + ' – ' + yearNumber.format(lastYearOnPage);
-  }
 
-  function renderMonthChoices() {
-    const currentMonth = new Date(displayedMonth).getUTCMonth();
-    const firstMonth = monthStart(view.earliest);
-    const lastMonth = monthStart(view.latest);
-    const choices = [];
-    for (let month = 0; month < 12; month++) {
-      const day = monthStart(displayedMonth, month - currentMonth);
-      const choice = periodChoice(shortMonth.format(day), month, month === currentMonth);
-      choice.setAttribute('aria-label', monthName.format(day));
-      choice.disabled = day < firstMonth || day > lastMonth;
-      choices.push(choice);
+    const current = periodTrack.children[selected - wheel.firstRow];
+    if (wheel.current !== current) {
+      if (wheel.current) {
+        wheel.current.removeAttribute('aria-current');
+        wheel.current.tabIndex = -1;
+      }
+      current.setAttribute('aria-current', 'true');
+      current.tabIndex = 0;
+      wheel.current = current;
     }
-    periodChoices.replaceChildren(...choices);
+    if (restoreFocus) current.focus({ preventScroll: true });
+    return current;
   }
 
-  function openPeriodPicker(trigger) {
-    periodOpener = trigger;
-    title.textContent = trigger.dataset.pickerTitle;
-    calendarView.hidden = true;
-    periodView.hidden = false;
-    if (trigger === yearButton) {
-      const firstYear = new Date(view.earliest).getUTCFullYear();
-      const year = new Date(displayedMonth).getUTCFullYear();
-      renderYearPage(firstYear + Math.floor((year - firstYear) / yearsPerPage) * yearsPerPage);
-    } else {
-      yearNavigation.hidden = true;
-      renderMonthChoices();
-    }
-    periodChoices.querySelector('[aria-current="true"]').focus();
+  function refreshPeriodPicker() {
+    clearTimeout(periodScrollTimer);
+    const value = periodValue(displayedMonth, periodWheel.byYear);
+    periodChoices.scrollTop = (value - periodWheel.earliest) * periodWheel.rowHeight;
+    return renderPeriodRows(value);
   }
 
-  function returnToCalendar() {
+  function closePeriodPicker(restoreFocus = false) {
+    if (!periodOpener) return;
+    clearTimeout(periodScrollTimer);
+    clearTimeout(periodHoverTimer);
+    periodOpenedByHover = false;
     periodView.hidden = true;
-    calendarView.hidden = false;
-    title.textContent = view.endInput ? calendarTitle : translate('Select a date');
-    periodOpener.focus();
+    periodOpener.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) periodOpener.focus({ preventScroll: true });
     periodOpener = null;
   }
 
+  function openPeriodPicker(button, fromHover = false) {
+    closePeriodPicker(fromHover && periodView.contains(document.activeElement));
+    periodOpener = button;
+    periodOpenedByHover = fromHover;
+    button.setAttribute('aria-expanded', 'true');
+    periodChoices.setAttribute('aria-label', button.dataset.pickerTitle);
+    button.after(periodView);
+    periodView.hidden = false;
+    preparePeriodWheel();
+    const current = refreshPeriodPicker();
+    if (!fromHover) current.focus({ preventScroll: true });
+  }
+
   [monthButton, yearButton].forEach(button => {
-    button.addEventListener('click', () => openPeriodPicker(button));
-  });
-  dialog.querySelector('[data-calendar-back]').addEventListener('click', returnToCalendar);
-  [[previousYears, -yearsPerPage], [nextYears, yearsPerPage]].forEach(([button, offset]) => {
-    button.addEventListener('click', () => {
-      renderYearPage(firstYearOnPage + offset);
-      if (button.disabled) periodChoices.firstElementChild.focus();
+    const field = button.parentElement;
+    field.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'mouse' || event.buttons !== 0 || !dialog.open) return;
+      clearTimeout(periodHoverTimer);
+      if (periodOpener !== button) openPeriodPicker(button, true);
     });
+    field.addEventListener('pointerleave', event => {
+      if (event.pointerType !== 'mouse' || periodOpener !== button || !periodOpenedByHover) return;
+      periodHoverTimer = setTimeout(() => closePeriodPicker(periodView.contains(document.activeElement)), 180);
+    });
+
+    button.addEventListener('click', () => {
+      if (periodOpener !== button) {
+        openPeriodPicker(button);
+      } else if (periodOpenedByHover) {
+        clearTimeout(periodHoverTimer);
+        periodOpenedByHover = false;
+        periodWheel.current.focus({ preventScroll: true });
+      } else {
+        closePeriodPicker(true);
+      }
+    });
+
+    const byYear = button === yearButton;
+    function nextPeriod(offset) {
+      const value = periodValue(displayedMonth, byYear) + offset;
+      if (value >= periodValue(view.earliest, byYear) && value <= periodValue(view.latest, byYear)) return value;
+      return null;
+    }
+
+    function stepPeriod(value) {
+      if (value === null) return;
+      renderMonth(periodMonth(value, byYear));
+      if (periodOpener) refreshPeriodPicker();
+    }
+
+    button.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      stepPeriod(nextPeriod(event.key === 'ArrowUp' ? -1 : 1));
+    });
+
+    const wheelStep = 60;
+    let wheelDistance = 0;
+    let lastWheelTime = -Infinity;
+    button.addEventListener('wheel', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      if (periodOpener === button) {
+        const units = [1, periodWheel.rowHeight, periodChoices.clientHeight];
+        const position = periodChoices.scrollTop;
+        const maximum = periodChoices.scrollHeight - periodChoices.clientHeight;
+        if ((event.deltaY < 0 && position <= 0) || (event.deltaY > 0 && position >= maximum)) return;
+        event.preventDefault();
+        periodChoices.scrollTop += event.deltaY * units[event.deltaMode];
+        return;
+      }
+      const direction = Math.sign(event.deltaY);
+      const value = nextPeriod(direction);
+      if (value === null) return;
+      event.preventDefault();
+      if (event.timeStamp - lastWheelTime > 180 || direction !== Math.sign(wheelDistance)) wheelDistance = 0;
+      lastWheelTime = event.timeStamp;
+      wheelDistance += event.deltaMode === 0 ? event.deltaY : direction * wheelStep;
+      if (Math.abs(wheelDistance) < wheelStep) return;
+      wheelDistance = 0;
+      stepPeriod(value);
+    }, { passive: false });
   });
+
+  function selectPeriod(value, focusChoice = false) {
+    const wheel = periodWheel;
+    if (value !== periodValue(displayedMonth, wheel.byYear)) {
+      renderMonth(periodMonth(value, wheel.byYear));
+    }
+    const current = refreshPeriodPicker();
+    if (focusChoice) current.focus({ preventScroll: true });
+  }
+
   periodChoices.addEventListener('click', event => {
     const choice = event.target.closest('[data-period-value]');
-    if (!choice || choice.disabled) return;
-    const date = new Date(displayedMonth);
-    const value = Number(choice.dataset.periodValue);
-    if (periodOpener === yearButton) date.setUTCFullYear(value);
-    else date.setUTCMonth(value);
-    renderMonth(Math.max(view.earliest, Math.min(date.getTime(), view.latest)));
-    returnToCalendar();
+    if (choice) selectPeriod(Number(choice.dataset.periodValue), true);
+  });
+  periodChoices.addEventListener('scroll', () => {
+    clearTimeout(periodScrollTimer);
+    if (!periodOpener) return;
+    const { byYear, earliest, latest, rowHeight } = periodWheel;
+    const position = periodChoices.scrollTop / rowHeight;
+    const value = Math.max(earliest, Math.min(latest, earliest + Math.round(position)));
+    renderPeriodRows(value);
+    if (value === periodValue(displayedMonth, byYear) && Math.abs(position - (value - earliest)) < .02) return;
+    periodScrollTimer = setTimeout(() => selectPeriod(value, periodTrack.contains(document.activeElement)), 150);
+  });
+  dialog.addEventListener('click', event => {
+    if (!event.composedPath().includes(periodView) && !event.target.closest('[data-calendar-month], [data-calendar-year]')) closePeriodPicker();
+  });
+  dialog.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && periodOpener) {
+      event.preventDefault();
+      closePeriodPicker(true);
+    } else if (periodOpener && periodTrack.contains(event.target) && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+      event.preventDefault();
+      const { earliest, latest, current } = periodWheel;
+      const value = Number(current.dataset.periodValue) + (event.key === 'ArrowUp' ? -1 : 1);
+      selectPeriod(Math.max(earliest, Math.min(latest, value)), true);
+    } else if ((event.key === 'PageUp' || event.key === 'PageDown')
+        && (event.target === yearButton || (periodOpener === yearButton && periodView.contains(event.target)))) {
+      event.preventDefault();
+      const offset = event.key === 'PageUp' ? -periodWindow : periodWindow;
+      renderMonth(periodMonth(periodValue(displayedMonth, true) + offset, true));
+      if (periodOpener) refreshPeriodPicker();
+    }
   });
 
   function renderMonth(focusDay, moveFocus = false) {
@@ -195,6 +320,7 @@
     selection.textContent = dates.map(day => dateLabel.format(day)).join(' – ');
     instruction.hidden = !view.endInput;
     instruction.textContent = translate(message);
+    clear.hidden = Boolean(view.endInput || view.requireStart || start === null);
     const tooLong = start !== null && end !== null && (end - start) / dayLength >= view.maxDays;
     if (tooLong) instruction.textContent = translate('Choose a date range of no more than 31 days.');
     apply.disabled = tooLong || (view.requireStart && start === null) || (view.requireEnd && end === null);
@@ -248,6 +374,7 @@
       for (const { input, trigger, labelText } of controls) {
         const day = parseDay(input.value);
         const text = day === null ? translate('Select a date') : dateLabel.format(day);
+        trigger.disabled = input.disabled;
         trigger.querySelector('span').textContent = text;
         trigger.setAttribute('aria-label', labelText + ': ' + text);
       }
@@ -265,6 +392,7 @@
   days.addEventListener('click', event => {
     const button = event.target.closest('button[data-day]');
     if (!button || button.disabled) return;
+    closePeriodPicker();
     const day = Number(button.dataset.day);
     if (!view.endInput) {
       start = day;
@@ -303,13 +431,19 @@
   });
 
   function closeCalendar() {
+    closePeriodPicker();
     dialog.close();
     opener?.focus();
   }
   dialog.querySelector('[data-range-cancel]').addEventListener('click', closeCalendar);
+  clear.addEventListener('click', () => {
+    start = null;
+    updateSelection('Choose a start date.');
+    renderMonth(Math.max(view.earliest, displayedMonth), true);
+  });
   dialog.addEventListener('cancel', event => {
     event.preventDefault();
-    if (periodOpener) returnToCalendar();
+    if (periodOpener) closePeriodPicker(true);
     else closeCalendar();
   });
   apply.addEventListener('click', () => {

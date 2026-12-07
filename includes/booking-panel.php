@@ -136,7 +136,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       </div>
       <div class="booking-time__fields" id="bookingDateTime">
         <label for="parking_date"><?= te('Parking date') ?>
-          <input type="date" name="parking_date" id="parking_date" value="<?= e($draft['parking_date'] ?? '') ?>"
+          <input type="date" name="parking_date" id="parking_date" value="<?= e($draft['parking_date'] ?? '') ?>" data-single-date
             min="<?= date('Y-m-d', $quoteStart) ?>" max="<?= date('Y-m-d', $scheduleLimit) ?>" aria-describedby="bookingStartError">
         </label>
         <label for="parking_time"><?= te('Start time (MYT)') ?>

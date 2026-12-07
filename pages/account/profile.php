@@ -349,5 +349,6 @@ head($editingProfile ? 'Edit profile' : 'Profile');
 <?php endif; ?>
 </div>
 <?php if (!$editingProfile && $profilePhoto) require dirname(__DIR__, 2) . '/includes/account-photo-preview.php'; ?>
+<?php if (!$editingProfile && $canManageWallet) require dirname(__DIR__, 2) . '/includes/date-range-dialog.php'; ?>
 <script src="assets/js/vehicles.js" defer></script>
 <?php foot(showChatbot: me()['role'] !== 'user'); ?>

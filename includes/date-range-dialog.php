@@ -15,8 +15,17 @@
     <div class="date-range-navigation">
       <button type="button" data-calendar-prev aria-label="<?= te('Previous month') ?>"><span aria-hidden="true">‹</span></button>
       <div class="date-range-period">
-        <button type="button" data-calendar-month data-picker-title="<?= te('Choose a month') ?>" aria-controls="date-range-period-picker"></button>
-        <button type="button" data-calendar-year data-picker-title="<?= te('Choose a year') ?>" aria-controls="date-range-period-picker"></button>
+        <div class="date-range-period-field">
+          <button type="button" data-calendar-month data-picker-title="<?= te('Choose a month') ?>" aria-controls="date-range-period-picker" aria-expanded="false"></button>
+          <div id="date-range-period-picker" class="date-range-wheel" hidden>
+            <div class="date-range-period-options" data-period-choices role="group">
+              <div class="date-range-period-track" data-period-track></div>
+            </div>
+          </div>
+        </div>
+        <div class="date-range-period-field">
+          <button type="button" data-calendar-year data-picker-title="<?= te('Choose a year') ?>" aria-controls="date-range-period-picker" aria-expanded="false" aria-keyshortcuts="PageUp PageDown"></button>
+        </div>
       </div>
       <button type="button" data-calendar-next aria-label="<?= te('Next month') ?>"><span aria-hidden="true">›</span></button>
     </div>
@@ -24,19 +33,9 @@
     <div class="date-range-week" data-calendar-week aria-hidden="true"></div>
     <div class="date-range-days" data-calendar-days role="group" aria-labelledby="date-range-month"></div>
     <div class="date-range-actions">
+      <button type="button" class="date-range-cancel" data-range-clear hidden><?= te('Clear dates') ?></button>
       <button type="button" class="date-range-cancel" data-range-cancel><?= te('Cancel') ?></button>
       <button type="button" data-range-apply><?= te('Apply dates') ?></button>
-    </div>
-  </div>
-  <div id="date-range-period-picker" hidden>
-    <div class="date-range-navigation date-range-year-navigation" data-year-navigation hidden>
-      <button type="button" data-prev-years aria-label="<?= te('Previous years') ?>"><span aria-hidden="true">‹</span></button>
-      <strong data-year-page aria-live="polite"></strong>
-      <button type="button" data-next-years aria-label="<?= te('Next years') ?>"><span aria-hidden="true">›</span></button>
-    </div>
-    <div class="date-range-choices" data-period-choices role="group" aria-labelledby="date-range-title"></div>
-    <div class="date-range-actions">
-      <button type="button" class="date-range-cancel" data-calendar-back><?= te('Back to calendar') ?></button>
     </div>
   </div>
 </dialog>

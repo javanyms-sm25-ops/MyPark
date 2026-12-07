@@ -95,6 +95,7 @@
   const nowChoice = form.querySelector('[name="start_mode"][value="now"]');
   const dateTime = document.getElementById('bookingDateTime');
   const dateField = document.getElementById('parking_date');
+  const dateControl = () => document.getElementById('parking_date-trigger') ?? dateField;
   const timeField = document.getElementById('parking_time');
   const endLabel = document.getElementById('bookingEndTime');
   const durationPicker = document.getElementById('durationPicker');
@@ -162,6 +163,7 @@
     timeGroup.hidden = !hasLayout && !scheduleChoice.checked;
     dateTime.hidden = !scheduleChoice.checked;
     dateField.disabled = timeField.disabled = !scheduleChoice.checked;
+    dateControl().disabled = dateField.disabled;
     const start = parkingStart();
     const valid = scheduleChoice.checked && Number.isFinite(start) && validHours();
     endLabel.hidden = !valid;
@@ -291,6 +293,7 @@
     updateParkingContext();
   });
   [scheduleChoice, nowChoice, dateField, timeField].forEach(field => field.addEventListener('change', () => {
+    dateControl().removeAttribute('aria-invalid');
     setError('start', timeField);
     updateParkingContext();
   }));
@@ -357,7 +360,7 @@
     setError('vehicle', vehicleControl, vehicleMessage);
     setError('plate', plate, plateMessage);
     setError('hours', hours, hoursMessage);
-    setError('start', dateField.value ? timeField : dateField, startMessage);
+    setError('start', dateField.value ? timeField : dateControl(), startMessage);
 
     if (locationMessage || vehicleMessage || plateMessage || hoursMessage || startMessage) {
       event.preventDefault();
