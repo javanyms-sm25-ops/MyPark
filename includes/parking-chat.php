@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/parking-help.php';
+require_once __DIR__ . '/faq-management.php';
 require_once __DIR__ . '/parking-pass.php';
 require_once __DIR__ . '/paypal-checkout.php';
 
@@ -62,15 +62,17 @@ if ($chatMember) {
     }
 }
 $chatLanguages = [];
+$archivedTopics = array_filter(faq_entries(), static fn(array $entry): bool => $entry['archived']);
 foreach (array_keys(MYPARK_LANGUAGES) as $chatLanguage) {
-    $chatHelp = parking_help_questions($chatLanguage);
+    $chatHelp = faq_catalog($chatLanguage);
     foreach ($chatExtraHelp as $chatIntent => [$chatQuestion, $chatLines]) {
-        $chatHelp[$chatIntent] = [$chatQuestion, array_map(static fn(array $line): string =>
+        if (isset($chatHelp[$chatIntent]) || isset($archivedTopics[$chatIntent])) continue;
+        $chatHelp[$chatIntent] = [t($chatQuestion, language: $chatLanguage), array_map(static fn(array $line): string =>
             t($line[0], $line[1] ?? [], $chatLanguage), $chatLines)];
     }
     $chatTopics = [];
     foreach ($chatHelp as $chatIntent => [$chatQuestion, $chatAnswers]) {
-        $chatTopics[$chatIntent] = ['question' => t($chatQuestion, language: $chatLanguage), 'text' => implode("\n", $chatAnswers)];
+        $chatTopics[$chatIntent] = ['question' => $chatQuestion, 'text' => implode("\n", $chatAnswers)];
         if (isset($chatPages[$chatIntent])) {
             [$chatHref, $chatLabel] = $chatMember ? $chatPages[$chatIntent] : ['pages/login.php', 'Sign in'];
             $chatTopics[$chatIntent]['link'] = ['href' => $chatHref, 'label' => t($chatLabel, language: $chatLanguage)];
@@ -98,6 +100,7 @@ foreach (array_keys(MYPARK_LANGUAGES) as $chatLanguage) {
 $chatConfig = [
     'name' => 'MyPark Sabah', 'member' => $chatMember, 'locations' => $chatLocations,
     'language' => current_language(), 'languages' => $chatLanguages,
+    'chatTopicToken' => $chatMember && faq_storage_ready() ? csrf() : null,
 ];
 ?>
 <script type="application/json" id="mypark-parking-chat-config"

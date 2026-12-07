@@ -42,6 +42,7 @@ head('Support inbox');
 <section class="card support-inbox" aria-labelledby="support-inbox-title">
   <h1 id="support-inbox-title"><?= te('Support inbox') ?></h1>
   <p class="muted"><?= te('Read messages and parking reviews submitted by members.') ?></p>
+  <p><a class="btn btn-secondary" href="<?= me()['role'] === 'superadmin' ? 'superadmin' : 'admin' ?>/faq-management.php#faq-insights-title"><?= te('Manage FAQs') ?></a></p>
   <?php if (!MyParkData::reviewsAvailable()): ?>
     <p class="muted" role="status"><?= te('Parking reviews are temporarily unavailable.') ?></p>
   <?php endif; ?>

@@ -2515,5 +2515,27 @@
   "Skip tour": {"zh-Hans":"跳过导览","ms":"Langkau lawatan"},
   "Parking reviews are temporarily unavailable.": {"zh-Hans":"停车评价暂时无法使用。","ms":"Ulasan parkir tidak tersedia buat sementara waktu."},
   "Finish": {"zh-Hans":"完成","ms":"Selesai"},
-  "Complete": {"zh-Hans":"已完成","ms":"Selesai"}
+  "Complete": {"zh-Hans":"已完成","ms":"Selesai"},
+
+  "FAQ management": {"zh-Hans":"FAQ 管理","ms":"Pengurusan soalan lazim"},
+  "Manage FAQs": {"zh-Hans":"管理 FAQ","ms":"Urus soalan lazim"},
+  "Manage the answers members see in the FAQ and Parking Assistant.": {"zh-Hans":"管理会员在 FAQ 和停车助手中看到的答案。","ms":"Urus jawapan yang dipaparkan kepada ahli dalam soalan lazim dan Pembantu Parkir."},
+  "View public FAQ": {"zh-Hans":"查看公开 FAQ","ms":"Lihat soalan lazim awam"},
+  "Add FAQ": {"zh-Hans":"新增 FAQ","ms":"Tambah soalan lazim"},
+  "Edit FAQ": {"zh-Hans":"编辑 FAQ","ms":"Edit soalan lazim"},
+  "Save FAQ": {"zh-Hans":"保存 FAQ","ms":"Simpan soalan lazim"},
+  "FAQ list": {"zh-Hans":"FAQ 列表","ms":"Senarai soalan lazim"},
+  "{count} published": {"zh-Hans":"已发布 {count} 条","ms":"{count} diterbitkan"},
+  "English is required. Add a Chinese or Malay translation if available.": {"zh-Hans":"英文必填，也可添加中文或马来文翻译。","ms":"Bahasa Inggeris diperlukan. Tambahkan terjemahan bahasa Cina atau Melayu jika tersedia."},
+  "Most asked in Parking Assistant": {"zh-Hans":"停车助手常见提问","ms":"Soalan paling kerap dalam Pembantu Parkir"},
+  "Last 30 days. Counts group member questions by topic.": {"zh-Hans":"按主题统计过去 30 天的会员提问。","ms":"Soalan ahli dikira mengikut topik bagi 30 hari yang lalu."},
+  "No member chat questions have been counted yet.": {"zh-Hans":"目前还没有会员提问统计。","ms":"Belum ada soalan ahli yang dikira."},
+  "Questions the assistant could not match": {"zh-Hans":"助手未能匹配的提问","ms":"Soalan yang tidak dapat dipadankan"},
+  "Archived FAQ": {"zh-Hans":"已归档的 FAQ","ms":"Soalan lazim yang diarkibkan"},
+  "FAQ saved.": {"zh-Hans":"FAQ 已保存。","ms":"Soalan lazim disimpan."},
+  "FAQ archived.": {"zh-Hans":"FAQ 已归档。","ms":"Soalan lazim diarkibkan."},
+  "FAQ restored.": {"zh-Hans":"FAQ 已恢复。","ms":"Soalan lazim dipulihkan."},
+  "No FAQs have been published yet.": {"zh-Hans":"目前没有已发布的 FAQ。","ms":"Belum ada soalan lazim yang diterbitkan."},
+  "FAQ storage is unavailable. Import the updated database.sql first.": {"zh-Hans":"FAQ 数据库暂不可用，请先导入更新后的 database.sql。","ms":"Storan soalan lazim tidak tersedia. Import database.sql yang dikemas kini dahulu."}
+
 }

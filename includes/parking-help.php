@@ -2,7 +2,7 @@
 
 require_once __DIR__ . '/member-birthday-rewards.php';
 
-function parking_help_questions(?string $language = null): array {
+function parking_help_defaults(?string $language = null): array {
     $translate = static fn(string $text): string => t($text, language: $language);
     return [
         'parkingGuide' => ['How do I start a parking session?', [

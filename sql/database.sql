@@ -7176,3 +7176,23 @@ END$$
 DELIMITER ;
 CALL mypark_import_team_records_v1();
 DROP PROCEDURE mypark_import_team_records_v1;
+
+CREATE TABLE IF NOT EXISTS support_faq_entries (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    topic_key VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    content JSON NOT NULL,
+    archived TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    revision INT UNSIGNED NOT NULL,
+    created_at BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (workspace_id, topic_key),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS support_faq_daily_topics (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    activity_date DATE NOT NULL,
+    topic_key VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    question_count BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (workspace_id, activity_date, topic_key),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

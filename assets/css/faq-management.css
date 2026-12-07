@@ -1,0 +1,61 @@
+.faq-management {
+  display: grid;
+  gap: 1rem;
+}
+.faq-management .card {
+  min-width: 0;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+.faq-management__header,
+.faq-management__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.faq-management__header {
+  justify-content: space-between;
+  gap: 1rem;
+}
+.faq-management__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+.faq-management__list {
+  list-style: none;
+  padding: 0;
+  margin: .75rem 0 0;
+}
+.faq-management__list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem 1rem;
+  padding: .75rem 0;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.faq-management__form {
+  display: grid;
+  gap: 1rem;
+}
+.faq-management__form fieldset {
+  min-width: 0;
+  display: grid;
+  gap: .4rem;
+  padding: .85rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.faq-management__form fieldset input,
+.faq-management__form fieldset textarea {
+  width: 100%;
+}
+#faq-editor { scroll-margin-top: 7rem; }
+
+@media (max-width: 840px) {
+  .faq-management__grid { grid-template-columns: minmax(0, 1fr); }
+}

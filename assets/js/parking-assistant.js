@@ -112,8 +112,9 @@
     const durations = Object.keys(rates.regular.prices).map(Number);
     const canGroupCappedHours = Object.values(rates).every(({ prices }) => prices[cappedStart] && prices[cappedEnd]
       && prices[cappedStart].amount === prices[cappedEnd].amount);
-    const findParking = topics.parkingGuide.link;
-    const localTopics = Object.entries(topics).map(([key, topic]) => [normalize(topic.question), key]);
+    const findParking = topics.parkingGuide?.link ?? { href: 'pages/parking/find_parking.php', label: 'Find parking' };
+    const matchQuestion = value => normalize(value).trim().replace(/[?.!？。！]+$/u, '').trim();
+    const localTopics = new Map(Object.entries(topics).map(([key, topic]) => [matchQuestion(topic.question), key]));
     const response = (message, params, link) => ({ text: translate(message, params), link });
     const phrase = value => ` ${words(value.replace(/(\p{Script=Han})(?=[a-z0-9])/giu, '$1 ')
       .replace(/([a-z0-9])(?=\p{Script=Han})/giu, '$1 ')).join(' ')} `;
@@ -208,7 +209,7 @@
     }
 
     return {
-      answer(question, selection) {
+      answer(question, selection, onTopic = () => {}) {
         if (selection?.kind === 'location') {
           if (!config.member) return response('Sign in to check live parking availability.', {}, findParking);
           const lot = locations.find(entry => entry.id === selection.id);
@@ -222,7 +223,7 @@
           return estimateReply(selection.minutes, zone, selection.grouped);
         }
         const text = normalize(question).trim();
-        const intent = selection ?? localTopics.find(([label]) => label === text)?.[1] ?? classify(text);
+        const intent = selection ?? localTopics.get(matchQuestion(text)) ?? classify(text);
         const selectedZones = Object.keys(zones).filter(zone => zones[zone].test(text));
         const { matches, exact } = matchingLocations(text);
         const bay = selectedZones.length === 1 ? selectedZones[0] : selectedZones.length === 0 && matches.length === 1 ? matches[0].zone : null;
@@ -232,6 +233,7 @@
         const lookingUpLocation = !intent && duration === null && matches.length > 0 && !(estimate?.minutes && !estimate.zone);
         state.awaitingLocation = false;
         if (intent === 'availability' || followAvailability || lookingUpLocation) {
+          if (!followAvailability) onTopic('availability');
           state.estimate = null;
           if (!config.member) return response('Sign in to check live parking availability.', {}, findParking);
           if (matches.length === 1 && (exact || followAvailability)) return availability(matches[0]);
@@ -241,21 +243,32 @@
         const isBookingGuide = intent === 'parkingGuide' && duration === null;
         if (intent && topics[intent] && (isOpeningHours || isBookingGuide || !['rates', 'oku', 'hours', 'parkingGuide'].includes(intent))) {
           state.estimate = null;
+          onTopic(intent);
           return topics[intent];
         }
         if (intent === 'estimate' && duration === null && !bay) state.estimate = null;
         if (duration !== null || intent === 'estimate' || !intent && estimate && bay) {
           const pendingEstimate = state.estimate;
+          if (intent === 'estimate' || !pendingEstimate) onTopic('estimate');
           const minutes = duration ?? pendingEstimate?.minutes;
           const rememberedZone = duration === null || pendingEstimate?.minutes == null ? pendingEstimate?.zone : null;
           const zone = selectedZones.length > 1 ? null : bay ?? rememberedZone;
           return estimateReply(minutes, zone, duration === null && pendingEstimate?.grouped);
         }
         state.estimate = null;
-        if (intent === 'oku') return topics.oku;
-        if (intent === 'rates' || bay) {
-          return !bay ? topics.rates : { ...topics.rates, text: `${rates[bay].name} — ${rates[bay].label}` };
+        if (intent === 'oku' && topics.oku) {
+          onTopic('oku');
+          return topics.oku;
         }
+        if (intent === 'rates' && topics.rates) {
+          onTopic('rates');
+          return topics.rates;
+        }
+        if (!intent && bay) {
+          onTopic('rates');
+          return response('{zone} — {rate}', { zone: rates[bay].name, rate: rates[bay].label }, findParking);
+        }
+        onTopic('unmatched');
         return response('Try asking about rates, available bays or wallet top-ups.', {}, topics.help.link);
       },
     };

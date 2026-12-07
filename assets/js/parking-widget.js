@@ -255,6 +255,16 @@
     shadow.querySelectorAll('.suggestions button, .reply-options button').forEach(button => { button.disabled = value; });
   }
 
+  function countTopic(topic) {
+    if (!config.chatTopicToken) return;
+    fetch(new URL('api/faq-topic.php', document.baseURI), {
+      method: 'POST',
+      credentials: 'same-origin',
+      keepalive: true,
+      body: new URLSearchParams({ csrf: config.chatTopicToken, topic }),
+    }).catch(() => {});
+  }
+
   async function send(question, selection, language) {
     const text = question.trim();
     if (!text || pending) return;
@@ -269,7 +279,7 @@
     setThinking(true, language);
     let reply;
     try {
-      reply = await language.assistant.answer(text, selection);
+      reply = await language.assistant.answer(text, selection, countTopic);
     } catch (_) {
       reply = { text: language.translate('Please try again.') };
     }

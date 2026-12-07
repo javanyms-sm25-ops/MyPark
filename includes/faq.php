@@ -1,13 +1,15 @@
 <?php
 
-require_once __DIR__ . '/parking-help.php';
+require_once __DIR__ . '/faq-management.php';
 
+$portal = match (me()['role'] ?? '') { 'admin' => 'admin', 'superadmin' => 'superadmin', default => null };
+$questions = faq_catalog();
 $commonSearches = [
-    'How much does parking cost?' => 'Parking rates',
-    'Can I cancel my parking session?' => 'Cancel parking',
-    'How do I use my wallet?' => 'Wallet',
-    'Where can I find my receipts?' => 'Receipts',
-    'How do I use OKU parking?' => 'OKU parking',
+    'rates' => 'Parking rates',
+    'cancel' => 'Cancel parking',
+    'wallet' => 'Wallet',
+    'receipts' => 'Receipts',
+    'oku' => 'OKU parking',
 ];
 
 head('FAQ');
@@ -18,6 +20,7 @@ head('FAQ');
     <div class="faq-hero__content">
       <h1 id="faq-title"><?= te('Frequently asked questions') ?></h1>
       <h2 class="faq-help-title"><?= te('How can we help?') ?></h2>
+      <?php if ($portal): ?><a class="btn btn-secondary" href="<?= e($portal . '/faq-management.php') ?>"><?= te('Manage FAQs') ?></a><?php endif; ?>
       <form class="faq-search" role="search" aria-label="<?= te('Search FAQs') ?>" hidden
         data-no-results="<?= te('No matching questions. Try another keyword.') ?>"
         data-result-count="<?= te('Matching questions: {count}') ?>">
@@ -32,7 +35,7 @@ head('FAQ');
         </div>
         <div class="faq-search__suggestions" role="group" aria-labelledby="faq-common-searches">
           <span id="faq-common-searches"><?= te('Common searches') ?></span>
-          <?php foreach ($commonSearches as $term): ?>
+          <?php foreach (array_intersect_key($commonSearches, $questions) as $term): ?>
             <button type="button" class="faq-search__suggestion" data-faq-search aria-pressed="false"><?= te($term) ?></button>
           <?php endforeach; ?>
         </div>
@@ -42,10 +45,13 @@ head('FAQ');
   <div class="faq-content">
     <p class="faq-status" role="status"></p>
     <div class="faq-list" id="faq-questions">
-      <?php foreach (parking_help_questions() as [$question, $answers]): ?>
-        <details class="faq-item"<?= isset($commonSearches[$question]) ? ' data-search-term="' . te($commonSearches[$question]) . '"' : '' ?>>
+      <?php if (!$questions): ?><p class="muted"><?= te('No FAQs have been published yet.') ?></p><?php endif; ?>
+      <?php foreach ($questions as $key => [$question, $answers]):
+          $searchLabel = $commonSearches[$key] ?? null;
+      ?>
+        <details class="faq-item"<?= $searchLabel ? ' data-search-term="' . te($searchLabel) . '"' : '' ?>>
           <summary>
-            <span><?= te($question) ?></span>
+            <span><?= e($question) ?></span>
             <span class="faq-item__chevron" aria-hidden="true"></span>
           </summary>
           <div class="faq-answer">
