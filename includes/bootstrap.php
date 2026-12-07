@@ -338,9 +338,6 @@ function head(string $title, string $bodyClass = ''): void {
         </header>
       <?php endif; ?>
       <main<?= $hasSkipLink ? ' id="main-content" tabindex="-1"' : '' ?>>
-        <?php if (mypark_local_presentation()): ?>
-          <p class="hint" style="text-align:center;margin:.5rem auto" role="note">Presentation workspace · Fictional activity</p>
-        <?php endif; ?>
       <?php localized_flash($message ?? ''); ?>
     <?php
 }
