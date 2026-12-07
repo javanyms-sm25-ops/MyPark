@@ -8,6 +8,15 @@
   </div>
   <form method="dialog" novalidate>
     <div class="confirmation-dialog__reason" hidden>
+      <label for="confirmation-duration"><?= te('Block duration') ?></label>
+      <select id="confirmation-duration" aria-describedby="confirmation-duration-error" disabled>
+        <option value=""><?= te('Choose a block duration.') ?></option>
+        <option value="1"><?= te('24 hours') ?></option>
+        <option value="7"><?= te('7 days') ?></option>
+        <option value="30"><?= te('30 days') ?></option>
+        <option value="manual"><?= te('Until manually unblocked') ?></option>
+      </select>
+      <p id="confirmation-duration-error" class="field-feedback" role="alert" hidden><?= te('Choose a block duration.') ?></p>
       <label for="confirmation-reason"><?= te('Reason for blocking') ?></label>
       <textarea id="confirmation-reason" rows="3" maxlength="500"
         aria-describedby="confirmation-reason-hint confirmation-reason-error" disabled></textarea>

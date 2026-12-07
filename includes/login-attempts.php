@@ -5,6 +5,13 @@ const LOGIN_COOLDOWN_SECONDS = 300;
 
 function blocked_login_error(array $account): array {
     $reason = $account['block_reason'] ?? '';
+    if (is_int($account['blocked_until'] ?? null)) {
+        $until = (new DateTimeImmutable('@' . $account['blocked_until']))->setTimezone(new DateTimeZone('Asia/Kuala_Lumpur'));
+        return [
+            'error' => 'This account is blocked until {until} MYT. Reason: {reason}',
+            'error_params' => ['until' => $until->format('d M Y, H:i'), 'reason' => $reason],
+        ];
+    }
     return $reason === ''
         ? ['error' => 'This account is blocked.']
         : ['error' => 'This account is blocked. Reason: {reason}', 'error_params' => ['reason' => $reason]];

@@ -81,6 +81,7 @@ function ops_snapshot(array $actor): array {
             'oku_review_access' => $user['role'] === 'superadmin' || ($user['role'] === 'admin' && !empty($user['can_review_oku'])),
             'attendance_locations' => $grantedSites[$user['id']] ?? [],
             'block_reason' => $user['blocked'] ? ($user['block_reason'] ?? null) : null,
+            'blocked_until' => $user['blocked'] ? ($user['blocked_until'] ?? null) : null,
         ] : []);
     }, MyParkData::$records['users']);
     $reservations = array_map(static function ($booking) use ($canExport) {
@@ -306,9 +307,14 @@ function ops_mutate(array $actor, array $input, ?array $photoFile = null): strin
                 if (!mb_check_encoding($reason, 'UTF-8') || !preg_match('/\S/u', $reason) || mb_strlen($reason) > 500) {
                     throw new RuntimeException('Enter a reason of 1 to 500 characters.', 422);
                 }
+                $duration = $input['block_duration'] ?? '';
+                if (!in_array($duration, ['1', '7', '30', 'manual'], true)) {
+                    throw new RuntimeException('Choose a block duration.', 422);
+                }
                 $user['block_reason'] = $reason;
+                $user['blocked_until'] = $duration === 'manual' ? null : time() + (int)$duration * 86400;
             } else {
-                unset($user['block_reason']);
+                unset($user['block_reason'], $user['blocked_until']);
             }
             $user['blocked'] = $next === 'blocked';
             MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
