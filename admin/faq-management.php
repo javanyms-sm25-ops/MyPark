@@ -44,11 +44,20 @@ $draft = $_SESSION['faq_form'] ?? [];
 unset($_SESSION['faq_form']);
 $activeCount = count(array_filter(array_keys($catalog), static fn(string $key): bool => empty($entries[$key]['archived'])));
 $publicUrl = 'pages/support/support.php?view=faq';
+$search = $_GET['q'] ?? '';
+$search = is_string($search) && mb_check_encoding($search, 'UTF-8') ? mb_substr(trim($search), 0, 180) : '';
+$status = $_GET['status'] ?? '';
+$visible = array_filter($catalog, static function (array $faq, string $key) use ($search, $status, $entries): bool {
+    $archived = !empty($entries[$key]['archived']);
+    if (($status === 'published' && $archived) || ($status === 'archived' && !$archived)) return false;
+    return $search === '' || mb_stripos($faq[0], $search) !== false;
+}, ARRAY_FILTER_USE_BOTH);
+$peak = (int)($insights[0]['total'] ?? 1);
 head('FAQ management');
 ?>
 <link rel="stylesheet" href="assets/css/faq-management.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/faq-management.css') ?>">
 <div class="faq-management container">
-  <header class="faq-management__header">
+  <header class="card faq-management__header">
     <div>
       <h1><?= te('FAQ management') ?></h1>
       <p class="muted"><?= te('Manage the answers members see in the FAQ and Parking Assistant.') ?></p>
@@ -97,10 +106,29 @@ head('FAQ management');
     <section class="card" aria-labelledby="faq-library-title">
       <h2 id="faq-library-title"><?= te('FAQ list') ?></h2>
       <p class="muted"><?= te('{count} published', ['count' => $activeCount]) ?></p>
+      <form method="get" action="<?= e($path) ?>" class="faq-management__filters">
+        <div>
+          <label for="faq-manage-search"><?= te('Search questions') ?></label>
+          <input id="faq-manage-search" name="q" type="search" maxlength="180" value="<?= e($search) ?>">
+        </div>
+        <div>
+          <label for="faq-manage-status"><?= te('Status') ?></label>
+          <select id="faq-manage-status" name="status">
+            <?php foreach (['' => 'All statuses', 'published' => 'Published', 'archived' => 'Archived'] as $value => $label): ?>
+              <option value="<?= e($value) ?>" <?= $status === $value ? 'selected' : '' ?>><?= te($label) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <button class="btn btn-secondary" type="submit"><?= te('Search') ?></button>
+      </form>
+      <?php if (!$visible): ?><p class="faq-management__empty"><?= te('No matching questions. Try another keyword.') ?></p><?php endif; ?>
       <ul class="faq-management__list">
-        <?php foreach ($catalog as $key => [$question]): $archived = !empty($entries[$key]['archived']); ?>
+        <?php foreach ($visible as $key => [$question]): $archived = !empty($entries[$key]['archived']); ?>
           <li>
-            <div><strong><?= e($question) ?></strong><?php if ($archived): ?><div class="muted"><?= te('Archived') ?></div><?php endif; ?></div>
+            <div class="faq-management__question">
+              <strong><?= e($question) ?></strong>
+              <span class="faq-management__status<?= $archived ? ' is-archived' : '' ?>"><?= te($archived ? 'Archived' : 'Published') ?></span>
+            </div>
             <?php if ($ready): ?>
               <form method="post" action="<?= e($path) ?>" class="faq-management__actions">
                 <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
@@ -118,13 +146,14 @@ head('FAQ management');
       <h2 id="faq-insights-title"><?= te('Most asked in Parking Assistant') ?></h2>
       <p class="muted"><?= te('Last 30 days. Counts group member questions by topic.') ?></p>
       <?php if (!$insights): ?>
-        <p class="muted"><?= te('No member chat questions have been counted yet.') ?></p>
+        <p class="faq-management__empty"><?= te('No member chat questions have been counted yet.') ?></p>
       <?php else: ?>
-        <ol class="faq-management__list">
+        <ol class="faq-management__list faq-management__ranking">
           <?php foreach ($insights as $item): $key = $item['topic_key']; ?>
             <li>
               <span><?= e($catalog[$key][0] ?? t(FAQ_CHAT_TOPICS[$key] ?? 'Archived FAQ')) ?></span>
               <strong><?= e(number_format((int)$item['total'])) ?></strong>
+              <meter min="0" max="<?= e($peak) ?>" value="<?= e((int)$item['total']) ?>" aria-hidden="true"></meter>
             </li>
           <?php endforeach; ?>
         </ol>
