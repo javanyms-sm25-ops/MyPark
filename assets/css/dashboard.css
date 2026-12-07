@@ -647,25 +647,6 @@
 .ops-dialog::backdrop { background: rgb(17 34 55 / 40%); }
 .ops-dialog h2 { margin: 0 0 18px; font-size: 20px; color: var(--text); }
 .ops-dialog p { overflow-wrap: anywhere; font-size: 14px; }
-.ops-account-photo-preview { width: min(720px, calc(100% - 32px)); padding: clamp(12px, 3vw, 24px); }
-.ops-account-photo-preview::backdrop { background: rgb(3 9 18 / 75%); }
-.ops-account-photo-preview-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ops-account-photo-preview-heading h2 { margin: 0; }
-.ops-account-photo-preview-heading button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text);
-  font-size: 36px;
-  font-weight: 700;
-  line-height: 1;
-}
-.ops-account-photo-preview-heading button:hover { background: transparent; opacity: .8; }
-[data-theme="dark"] .ops-account-photo-preview-heading button { color: #fff; }
-.ops-account-photo-preview-image { display: block; width: 100%; height: min(68dvh, 640px); margin-top: 12px; object-fit: contain; }
 .ops-details { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 14px; font-size: 14px; }
 .ops-details dt { color: var(--muted-text); }
 .ops-details dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

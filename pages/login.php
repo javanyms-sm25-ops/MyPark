@@ -24,6 +24,14 @@ if ($googleCallback) {
 }
 
 require dirname(__DIR__) . '/includes/bootstrap.php';
+
+header('Cache-Control: private, no-store');
+$signedInAccount = me();
+if ($signedInAccount !== null) {
+    header('Location: ' . mypark_page_url(mypark_portal_home($signedInAccount['role'])), true, 303);
+    exit;
+}
+
 require dirname(__DIR__) . '/includes/login-recaptcha.php';
 require dirname(__DIR__) . '/includes/login-attempts.php';
 

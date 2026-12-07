@@ -17,6 +17,7 @@ require_once dirname(__DIR__, 2) . '/includes/parking-booking.php';
 require_once dirname(__DIR__, 2) . '/includes/wallet-rewards.php';
 require_once dirname(__DIR__, 2) . '/includes/smart-parking.php';
 require_once dirname(__DIR__, 2) . '/includes/customer-onboarding.php';
+$useOkuParking = oku_is_approved($userId);
 $vehicleSelectionError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -289,12 +290,19 @@ head('MyPark', 'member-home');
   <?php foreach ($popularLots as $index => $lot): ?>
     <?php
     $photo = parking_location_photo_src($lot);
-    $detailsUrl = 'pages/parking/parking-details.php?' . http_build_query(['lot_id' => $lot['id']]);
     $region = ($lot['state'] ?? 'Sabah') . ', Malaysia';
     $addressParts = array_filter([$lot['address'] ?? '', $lot['city'] ?? '', $lot['state'] ?? '']);
     $areaParts = array_unique(array_filter([$lot['city'] ?? '', $lot['state'] ?? '']));
     $zone = parking_lot_zone($lot);
     $bays = parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []);
+    $canSelectLocation = !$useOkuParking || $bays['oku']['available'] > 0;
+    $detailsQuery = ['lot_id' => $lot['id']] + ($useOkuParking ? ['bay_type' => 'oku'] : []);
+    $detailsUrl = 'pages/parking/parking-details.php?' . http_build_query($detailsQuery);
+    $unavailableLabel = match ($bays['oku']['capacity']) {
+        null => 'Capacity unavailable',
+        0 => 'No OKU bays at this location',
+        default => 'OKU bays full',
+    };
     $hourly = number_format(parking_hourly_cents($zone, $lot['id']) / 100, 2);
     $dailyCents = parking_daily_cents($zone, $lot['id']);
     $daily = number_format($dailyCents / 100, $dailyCents % 100 === 0 ? 0 : 2);
@@ -307,7 +315,7 @@ head('MyPark', 'member-home');
     ?>
     <article class="card lot-card" data-city="<?= e($lotAreas[$index]) ?>" data-name="<?= e(strtolower(implode(' ', [$lot['name'], ...$addressParts]))) ?>">
       <div class="lot-cover">
-        <a class="lot-cover-link" href="<?= e($detailsUrl) ?>"
+        <a class="lot-cover-link" <?= $canSelectLocation ? 'href="' . e($detailsUrl) . '"' : 'role="link" aria-disabled="true"' ?>
            aria-label="<?= te('View parking details for {location}', ['location' => $lot['name']]) ?>">
           <?php if ($photo !== null): ?>
             <img class="lot-photo" src="<?= e($photo) ?>" alt="" loading="lazy" decoding="async">
@@ -359,7 +367,11 @@ head('MyPark', 'member-home');
       </dl>
       <div class="lot-actions">
         <a class="btn btn-secondary" href="<?= e($mapUrl) ?>" target="_blank" rel="noopener"><?= te('View map') ?></a>
-        <a class="btn" href="<?= e($detailsUrl) ?>"><?= te('Select location') ?></a>
+        <?php if ($canSelectLocation): ?>
+          <a class="btn" href="<?= e($detailsUrl) ?>"><?= te('Select location') ?></a>
+        <?php else: ?>
+          <button type="button" class="btn" disabled title="<?= te($unavailableLabel) ?>"><?= te('Select location') ?></button>
+        <?php endif; ?>
       </div>
     </article>
   <?php endforeach; ?>

@@ -402,6 +402,18 @@ button.ghost:hover {
 
 [data-theme="dark"] #registration-form > button[type="submit"]:hover { background-color: #125bc5; }
 
+@media screen {
+  body.login-page { --auth-page-photo: url("../images/login-background-day.webp"); }
+  body.register-page { --auth-page-photo: url("../images/register-background.webp"); }
+
+  body:is(.login-page, .register-page) {
+    background:
+      linear-gradient(180deg, rgb(9 24 47 / 8%), rgb(9 24 47 / 24%)),
+      var(--auth-page-photo) center 45% / cover no-repeat,
+      #152741;
+  }
+}
+
 .login-form.card {
   border-color: var(--glass-rim);
   background: var(--glass-panel);

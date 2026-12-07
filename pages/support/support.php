@@ -15,12 +15,12 @@ MyParkData::$records['reviews'] ??= [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
     if (($_POST['action'] ?? '') === 'review') {
-        $rating = filter_var($_POST['rating'] ?? '', FILTER_VALIDATE_INT);
-        $review = support_input($_POST['review'] ?? null);
+        $rating = support_rating($_POST['rating'] ?? null);
+        $review = support_input($_POST['review'] ?? '', allowBlank: true);
         if (!MyParkData::reviewsAvailable()) {
             flash('Parking reviews are temporarily unavailable.');
-        } elseif ($rating === false || $rating < 1 || $rating > 5 || $review === null) {
-            flash('Review failed. Choose a rating and enter a review of up to 2,000 characters.');
+        } elseif ($rating === null || $review === null) {
+            flash('Choose a star rating and keep feedback to 2,000 characters or fewer.');
         } else {
             $submittedAt = time();
             MyParkData::$records['reviews'][] = [
@@ -74,21 +74,30 @@ head('Support');
     </form>
   </section>
   <section class="card" aria-labelledby="support-review-title">
-    <h2 id="support-review-title"><?= te('Rate your parking experience') ?></h2>
+    <h2 id="support-review-title"><?= te('How was your experience with MyPark?') ?></h2>
     <?php if (!MyParkData::reviewsAvailable()): ?>
       <p class="muted" role="status"><?= te('Parking reviews are temporarily unavailable.') ?></p>
     <?php else: ?>
     <form class="parking-support__form" method="post">
       <input type="hidden" name="csrf" value="<?= csrf() ?>">
       <input type="hidden" name="action" value="review">
-      <label for="support-rating"><?= te('Rating') ?></label>
-      <select id="support-rating" name="rating">
-        <?php foreach ([5 => 'Excellent', 4 => 'Good', 3 => 'Okay', 2 => 'Poor', 1 => 'Bad'] as $value => $label): ?>
-          <option value="<?= $value ?>"><?= $value ?> - <?= te($label) ?></option>
-        <?php endforeach; ?>
-      </select>
-      <label for="support-review"><?= te('Review') ?></label>
-      <textarea id="support-review" name="review" rows="4" required maxlength="2000" placeholder="<?= te('Share feedback') ?>"></textarea>
+      <fieldset class="parking-support__rating" aria-describedby="support-rating-scale">
+        <legend><?= te('Overall experience') ?></legend>
+        <div class="parking-support__stars">
+          <?php foreach ([1 => 'Very poor', 2 => 'Poor', 3 => 'Okay', 4 => 'Good', 5 => 'Excellent'] as $value => $label):
+              $ratingLabel = t('{rating} out of 5: {description}', ['rating' => $value, 'description' => t($label)]);
+          ?>
+            <label class="parking-support__star" title="<?= e($ratingLabel) ?>">
+              <input class="validation-sr-only" type="radio" name="rating" value="<?= $value ?>" required>
+              <span class="parking-support__star-icon" aria-hidden="true"></span>
+              <span class="validation-sr-only"><?= e($ratingLabel) ?></span>
+            </label>
+          <?php endforeach; ?>
+        </div>
+        <p class="muted parking-support__rating-scale" id="support-rating-scale"><em><?= te('Very poor') ?> → <?= te('Excellent') ?></em></p>
+      </fieldset>
+      <label for="support-review"><?= te('What could we improve?') ?> <small class="muted"><?= te('(optional)') ?></small></label>
+      <textarea id="support-review" name="review" rows="4" maxlength="2000" placeholder="<?= te('Share feedback') ?>"></textarea>
       <button type="submit"><?= te('Submit review') ?></button>
     </form>
     <?php endif; ?>
@@ -98,7 +107,16 @@ head('Support');
 <?php if ($reviews): ?>
   <h2><?= te('Your reviews') ?></h2>
   <?php foreach (array_reverse($reviews) as $review): ?>
-    <article class="card"><b><?= (int)$review['rating'] ?>/5</b><small> · <?= e($review['at']) ?></small><p class="parking-support__entry-text"><?= e($review['review']) ?></p></article>
+    <article class="card">
+      <b><?= (int)$review['rating'] ?>/5</b><small> · <?= e($review['at']) ?></small>
+      <?php if (($review['review'] ?? '') !== ''): ?>
+        <p class="parking-support__entry-text"><?= e($review['review']) ?></p>
+      <?php endif; ?>
+      <?php
+      $displayQuestionRatings = $review['question_ratings'] ?? [];
+      require dirname(__DIR__, 2) . '/includes/support-question-ratings.php';
+      ?>
+    </article>
   <?php endforeach; ?>
 <?php endif; ?>
 </div>

@@ -246,31 +246,6 @@
     dialog.querySelector('[data-dialog-cancel]').focus();
   }
   const photoPreview = document.getElementById('account-photo-preview');
-  const photoError = photoPreview?.querySelector('[role="status"]');
-  let photoTrigger;
-  photoPreview?.addEventListener('close', () => {
-    if (photoPreview.open) return;
-    photoPreview.querySelector('img')?.remove();
-    (photoTrigger?.isConnected ? photoTrigger : document.querySelector('#account-management .ops-search input'))
-      ?.focus({ preventScroll: true });
-    photoTrigger = null;
-  });
-  function openAccountPhoto(record, thumbnail, trigger) {
-    if (photoPreview.open) return;
-    photoTrigger = trigger;
-    photoError.hidden = true;
-    const image = el('img', 'ops-account-photo-preview-image');
-    image.alt = translate('Profile picture of {name}', { name: record.name });
-    image.addEventListener('error', () => {
-      if (!image.isConnected) return;
-      image.remove();
-      photoError.hidden = false;
-    }, { once: true });
-    image.src = thumbnail.currentSrc || thumbnail.src;
-    photoPreview.querySelector('img')?.remove();
-    photoPreview.append(image);
-    photoPreview.showModal();
-  }
   function accountAvatar(record) {
     const avatar = el('span', 'ops-account-avatar', record.avatar_initial);
     avatar.setAttribute('aria-hidden', 'true');
@@ -285,7 +260,9 @@
         photo.removeAttribute('data-loading');
         avatar.classList.add('has-photo');
         if (typeof photoPreview?.showModal !== 'function' || !avatar.parentNode) return;
-        const trigger = btn('', () => openAccountPhoto(record, photo, trigger), 'ops-account-avatar-trigger');
+        const trigger = el('button', 'ops-account-avatar-trigger');
+        trigger.type = 'button';
+        trigger.dataset.accountPhotoPreview = translate('Profile picture of {name}', { name: record.name });
         trigger.setAttribute('aria-label', translate('Preview profile picture for {name}', { name: record.name }));
         trigger.setAttribute('aria-haspopup', 'dialog');
         trigger.setAttribute('aria-controls', photoPreview.id);
