@@ -153,6 +153,7 @@ $bayStatus = array_column($payload['layout']['bays'] ?? [], 'status', 'id');
 $currentBayState = $bayStatus[$bayValue] ?? '';
 $layoutPhoto = $super && $lot ? parking_layout_public_background($lot) : null;
 $editorPoints = $points ?? json_encode((object)array_column($layout['bays'] ?? [], 'polygon', 'id'), JSON_THROW_ON_ERROR);
+$noStaffAssignment = $staff && $site === null && !$lots && $error === '';
 head($title);
 ?>
 <link rel="stylesheet" href="assets/css/parking-monitor.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/parking-monitor.css') ?>">
@@ -168,11 +169,29 @@ head($title);
     <?php if ($staff && $site !== null): ?>
       <a class="btn" href="<?= e('staff/dashboard.php?' . http_build_query(['page'=>'vehicles','lot_id'=>$lotId])) ?>"><?= te('Check a vehicle') ?></a>
     <?php endif; ?>
-    <a class="btn ghost" href="<?= e($backLink) ?>"><?= te($staff ? 'My attendance' : 'Parking locations') ?></a>
+    <?php if (!$noStaffAssignment): ?>
+      <a class="btn ghost" href="<?= e($backLink) ?>"><?= te($staff ? 'My attendance' : 'Parking locations') ?></a>
+    <?php endif; ?>
   </header>
 
   <?php if ($error !== '' && $formSection === ''): ?><p class="error" role="alert"><?= te($error) ?></p><?php endif; ?>
-  <?php if ($site === null): ?>
+  <?php if ($noStaffAssignment): ?>
+    <section class="card parking-monitor-panel parking-monitor-offshift" aria-labelledby="live-parking-offshift-title">
+      <span class="parking-monitor-offshift-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+        </svg>
+      </span>
+      <div class="parking-monitor-offshift-content">
+        <div class="parking-monitor-offshift-heading">
+          <h2 id="live-parking-offshift-title"><?= te('No active shift assignment') ?></h2>
+          <span class="parking-monitor-offshift-status"><?= te('Shift required') ?></span>
+        </div>
+        <p><?= te('Live parking opens during your assigned shift. Check My Attendance for your work location and shift times.') ?></p>
+        <a class="staff-button" href="<?= e($backLink) ?>"><?= te('Go to My Attendance') ?></a>
+      </div>
+    </section>
+  <?php elseif ($site === null): ?>
     <section class="card parking-monitor-panel">
       <?php if ($lots): ?>
         <h2><?= te('Choose an available location') ?></h2>
@@ -180,10 +199,9 @@ head($title);
           <li><a href="admin/parking-monitor.php?lot_id=<?= e($location['id']) ?>"><?= e($location['name']) ?></a></li>
         <?php endforeach; ?></ul>
       <?php elseif ($error === ''): ?>
-        <h2><?= te($staff ? 'No active shift assignment' : 'No parking locations assigned') ?></h2>
-        <p><?= te($staff ? 'This view opens during your scheduled shift. Check My attendance for your assigned location and time.'
-            : ($super ? 'Add a parking location to start monitoring availability.'
-            : 'Ask a Super Admin to grant location access in Attendance settings.')) ?></p>
+        <h2><?= te('No parking locations assigned') ?></h2>
+        <p><?= te($super ? 'Add a parking location to start monitoring availability.'
+            : 'Ask a Super Admin to grant location access in Attendance settings.') ?></p>
       <?php endif; ?>
     </section>
   <?php else: ?>

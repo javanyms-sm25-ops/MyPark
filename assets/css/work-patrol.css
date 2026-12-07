@@ -4,6 +4,28 @@
   padding: clamp(1rem, 3vw, 1.65rem);
 }
 .patrol-panel h2 { margin: 0 0 .55rem; }
+.patrol-setup {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: .85rem 1.1rem;
+}
+.patrol-setup-icon {
+  display: grid;
+  place-items: center;
+  width: 2.85rem;
+  height: 2.85rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .85rem;
+  background: var(--glass-control);
+  color: var(--navy);
+}
+.patrol-setup-content > p { max-width: 62ch; color: var(--muted-text); }
+.patrol-setup .patrol-actions { margin-top: 1rem; }
+@media (max-width: 480px) {
+  .patrol-setup { grid-template-columns: minmax(0, 1fr); }
+  .patrol-setup .patrol-actions > a { flex: 1 1 10rem; }
+}
 .patrol-panel :is(p,ul) { margin-block: .7rem; }
 .patrol-panel [hidden], .patrol-route [hidden] { display: none !important; }
 .patrol-section-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; }

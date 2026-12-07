@@ -34,17 +34,20 @@
     return plates.size === 1 ? plates.values().next().value : '';
   }
 
-  function attach(plate) {
+  function attach(plate, feedback = null) {
     const actions = document.createElement('div');
     actions.className = 'staff-plate-scan';
     const button = document.createElement('button');
     button.className = 'staff-button staff-secondary';
     button.type = 'button';
     button.textContent = translate('Scan plate');
-    const status = document.createElement('small');
-    status.setAttribute('role', 'status');
-    status.className = 'staff-help';
-    actions.append(button, status);
+    const status = feedback ?? document.createElement('small');
+    actions.append(button);
+    if (!feedback) {
+      status.setAttribute('role', 'status');
+      status.className = 'staff-help';
+      actions.append(status);
+    }
     plate.after(actions);
 
     button.addEventListener('click', async () => {
@@ -187,5 +190,5 @@
 
   window.MyParkPlateScanner = { attach };
   const lookup = document.getElementById('lookup-plate');
-  if (lookup) attach(lookup);
+  if (lookup) attach(lookup, document.getElementById('lookup-scan-status'));
 })();

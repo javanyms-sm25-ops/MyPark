@@ -38,6 +38,43 @@
 .parking-monitor-data { display: grid; gap: 20px; }
 .parking-monitor-panel.card,
 .parking-monitor-location.card { padding: clamp(14px, 2.1vw, 22px); margin: 0; min-width: 0; }
+.parking-monitor-offshift {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: .85rem 1.1rem;
+}
+.parking-monitor-offshift-icon {
+  display: grid;
+  place-items: center;
+  width: 2.85rem;
+  height: 2.85rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .85rem;
+  background: var(--glass-control);
+  color: var(--navy);
+}
+.parking-monitor-offshift-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+}
+.parking-monitor-offshift-status {
+  padding: .25rem .65rem;
+  border-radius: .6rem;
+  background: var(--glass-warning-bg);
+  color: var(--glass-warning-text);
+  font-size: .82rem;
+  font-weight: 650;
+}
+.parking-monitor-offshift-content > p { max-width: 62ch; color: var(--muted-text); }
+.parking-monitor-offshift-content > a { margin-top: 1rem; min-height: 44px; }
+@media (max-width: 480px) {
+  .parking-monitor-offshift { grid-template-columns: minmax(0, 1fr); }
+}
+
 .parking-monitor-panel summary { font-weight: 650; cursor: pointer; }
 
 .parking-monitor-location {

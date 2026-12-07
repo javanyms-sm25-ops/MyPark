@@ -132,14 +132,23 @@ head($pages[$page]);
       <div id="staff-records" data-kind="<?= e($page) ?>"></div>
     </section>
   <?php else: ?>
-    <section class="staff-card staff-lookup-card"><h2><?= te('Find a vehicle') ?></h2><form id="staff-lookup" method="get">
+    <section class="staff-card staff-lookup-card" aria-labelledby="staff-lookup-title">
+      <div class="staff-lookup-heading">
+        <span class="staff-lookup-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>
+          </svg>
+        </span>
+        <h2 id="staff-lookup-title"><?= te('Find a vehicle') ?></h2>
+      </div>
+      <form id="staff-lookup" method="get">
       <input type="hidden" name="page" value="vehicles">
       <div class="staff-lookup-controls">
         <div>
           <label for="lookup-plate"><?= te('Vehicle plate') ?></label>
-          <div class="table-search-field">
+          <div class="table-search-field staff-lookup-plate">
             <input id="lookup-plate" name="plate" maxlength="<?= VEHICLE_PLATE_MAX_LENGTH ?>" autocapitalize="characters" spellcheck="false"
-              placeholder="<?= te('Enter vehicle plate') ?>" aria-describedby="lookup-hint lookup-error"
+              placeholder="<?= te('Enter vehicle plate') ?>" aria-describedby="lookup-hint lookup-scan-status lookup-error"
               value="<?= e(is_string($_GET['plate'] ?? null) ? $_GET['plate'] : '') ?>" required>
           </div>
         </div>
@@ -156,9 +165,11 @@ head($pages[$page]);
         <button class="staff-button"><?= te('Check parking') ?></button>
       </div>
       <p class="staff-help" id="lookup-hint"><?= te('Type the full plate or scan it with your camera. Check the detected plate before submitting.') ?></p>
+      <p class="staff-help" id="lookup-scan-status" role="status"></p>
       <p class="staff-field-error" id="lookup-error" role="alert" hidden></p>
       <p class="staff-help" id="lookup-status" role="status"></p>
-    </form></section>
+      </form>
+    </section>
     <div id="staff-lookup-results"></div>
   <?php endif; ?>
   <noscript><p class="staff-error-banner"><?= te('Enable JavaScript to manage these records.') ?></p></noscript>

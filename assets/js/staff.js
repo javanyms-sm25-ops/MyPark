@@ -19,16 +19,41 @@
   const menu = document.querySelector('.staff-menu-toggle');
   const backdrop = document.getElementById('staff-backdrop');
   const mobile = window.matchMedia('(max-width: 900px)');
+  const sidebarPreference = 'MyPark:staff-sidebar';
+  let sidebarHidden = false;
+  try {
+    sidebarHidden = localStorage.getItem(sidebarPreference) === 'hidden';
+  } catch (_) {
+    // Keep the toggle usable when browser storage is unavailable.
+  }
   function setMenu(open, restore = true) {
     open = mobile.matches && open;
     body.classList.toggle('staff-menu-open', open);
-    menu.setAttribute('aria-expanded', String(open));
-    sidebar.inert = mobile.matches && !open;
+    const expanded = mobile.matches ? open : !sidebarHidden;
+    const label = translate(mobile.matches ? 'Menu' : (expanded ? 'Hide sidebar' : 'Show sidebar'));
+    menu.setAttribute('aria-expanded', String(expanded));
+    menu.setAttribute('aria-label', label);
+    menu.title = label;
+    body.classList.toggle('staff-sidebar-hidden', !mobile.matches && sidebarHidden);
+    sidebar.inert = !expanded;
     backdrop.hidden = !open;
     if (open) sidebar.querySelector('button').focus();
     else if (restore && mobile.matches) menu.focus();
   }
-  menu.addEventListener('click', () => setMenu(!body.classList.contains('staff-menu-open')));
+  menu.addEventListener('click', () => {
+    if (mobile.matches) {
+      setMenu(!body.classList.contains('staff-menu-open'));
+      return;
+    }
+
+    sidebarHidden = !sidebarHidden;
+    setMenu(false, false);
+    try {
+      localStorage.setItem(sidebarPreference, sidebarHidden ? 'hidden' : 'visible');
+    } catch (_) {
+      // The current page still reflects the selected preference.
+    }
+  });
   sidebar.querySelector('.staff-sidebar-close').addEventListener('click', () => setMenu(false));
   backdrop.addEventListener('click', () => setMenu(false));
   document.addEventListener('keydown', event => {
@@ -42,7 +67,9 @@
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }
   });
-  mobile.addEventListener('change', () => setMenu(false, false)); setMenu(false, false);
+  mobile.addEventListener('change', () => setMenu(false, false));
+  setMenu(false, false);
+  menu.hidden = false;
 
   const leaveForm = document.querySelector('.staff-leave-form');
   if (leaveForm) {
