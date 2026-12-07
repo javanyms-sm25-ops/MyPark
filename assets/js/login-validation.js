@@ -198,7 +198,13 @@
     }
   });
 
-  window.addEventListener('pageshow', function () { setSubmitting(false); });
+  window.addEventListener('pageshow', function (event) {
+    if (event.persisted) {
+      window.location.reload();
+      return;
+    }
+    setSubmitting(false);
+  });
   const initialError = fields.find(function (field) { return field.getAttribute('aria-invalid') === 'true'; });
   if (initialError) initialError.focus();
   else if (!requestError.hidden) requestError.focus();

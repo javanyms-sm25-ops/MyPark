@@ -573,6 +573,41 @@
     renderAmount(restoredError);
   }
 
+  const photoPreview = document.getElementById('account-photo-preview');
+  if (typeof photoPreview?.showModal === 'function') {
+    const photoError = photoPreview.querySelector('[role="status"]');
+    let photoTrigger;
+
+    document.addEventListener('click', event => {
+      const trigger = event.target.closest('[data-account-photo-preview]');
+      const thumbnail = trigger?.querySelector('img');
+      if (!thumbnail || photoPreview.open) return;
+
+      photoTrigger = trigger;
+      photoError.hidden = true;
+      const image = document.createElement('img');
+      image.className = 'account-photo-preview__image';
+      image.alt = trigger.dataset.accountPhotoPreview;
+      image.addEventListener('error', () => {
+        if (!image.isConnected) return;
+        image.remove();
+        photoError.hidden = false;
+      }, { once: true });
+      image.src = thumbnail.currentSrc || thumbnail.src;
+      photoPreview.querySelector('img')?.remove();
+      photoPreview.append(image);
+      photoPreview.showModal();
+    });
+
+    photoPreview.addEventListener('close', () => {
+      if (photoPreview.open) return;
+      photoPreview.querySelector('img')?.remove();
+      const focusTarget = photoTrigger?.isConnected ? photoTrigger : document.querySelector('#account-management .ops-search input');
+      focusTarget?.focus({ preventScroll: true });
+      photoTrigger = null;
+    });
+  }
+
   const photoDrop = document.querySelector('[data-photo-drop]');
   if (photoDrop) {
     const photoInput = photoDrop.querySelector('input[type="file"]');

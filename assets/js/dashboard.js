@@ -246,31 +246,6 @@
     dialog.querySelector('[data-dialog-cancel]').focus();
   }
   const photoPreview = document.getElementById('account-photo-preview');
-  const photoError = photoPreview?.querySelector('[role="status"]');
-  let photoTrigger;
-  photoPreview?.addEventListener('close', () => {
-    if (photoPreview.open) return;
-    photoPreview.querySelector('img')?.remove();
-    (photoTrigger?.isConnected ? photoTrigger : document.querySelector('#account-management .ops-search input'))
-      ?.focus({ preventScroll: true });
-    photoTrigger = null;
-  });
-  function openAccountPhoto(record, thumbnail, trigger) {
-    if (photoPreview.open) return;
-    photoTrigger = trigger;
-    photoError.hidden = true;
-    const image = el('img', 'ops-account-photo-preview-image');
-    image.alt = translate('Profile picture of {name}', { name: record.name });
-    image.addEventListener('error', () => {
-      if (!image.isConnected) return;
-      image.remove();
-      photoError.hidden = false;
-    }, { once: true });
-    image.src = thumbnail.currentSrc || thumbnail.src;
-    photoPreview.querySelector('img')?.remove();
-    photoPreview.append(image);
-    photoPreview.showModal();
-  }
   function accountAvatar(record) {
     const avatar = el('span', 'ops-account-avatar', record.avatar_initial);
     avatar.setAttribute('aria-hidden', 'true');
@@ -285,7 +260,9 @@
         photo.removeAttribute('data-loading');
         avatar.classList.add('has-photo');
         if (typeof photoPreview?.showModal !== 'function' || !avatar.parentNode) return;
-        const trigger = btn('', () => openAccountPhoto(record, photo, trigger), 'ops-account-avatar-trigger');
+        const trigger = el('button', 'ops-account-avatar-trigger');
+        trigger.type = 'button';
+        trigger.dataset.accountPhotoPreview = translate('Profile picture of {name}', { name: record.name });
         trigger.setAttribute('aria-label', translate('Preview profile picture for {name}', { name: record.name }));
         trigger.setAttribute('aria-haspopup', 'dialog');
         trigger.setAttribute('aria-controls', photoPreview.id);
@@ -526,11 +503,12 @@
       if (this.kind === 'accounts' && data.can_manage_accounts) {
         const block = record.status === 'active', lastSuper = record.role === 'superadmin' && data.accounts.filter(u => u.role === 'superadmin' && u.status === 'active').length <= 1;
         const action = btn(pending.has(key) ? translate('Saving…') : block ? translate('Block') : translate('Unblock'), async () => {
-          if (block && !await window.MyParkConfirm?.ask(
+          const reason = block ? await window.MyParkConfirm?.ask(
             translate('{name} ({email}) will no longer be able to sign in.', { name: record.name, email: record.email }),
-            { heading: translate('Block account?'), label: translate('Block account'), destructive: true, origin: action },
-          )) return;
-          mutateAccount(this, record, block ? 'blocked' : 'active');
+            { heading: translate('Block account?'), label: translate('Block account'), destructive: true, requireReason: true, origin: action },
+          ) : '';
+          if (block && !reason) return;
+          mutateAccount(this, record, block ? 'blocked' : 'active', reason);
         }); action.dataset.recordAction = record.id;
         action.disabled = pending.has(key) || (block && (record.id === data.actor_id || lastSuper));
         if (block && record.id === data.actor_id) action.title = 'You cannot block your own account.';
@@ -548,6 +526,9 @@
         dl.append(el('dt', '', translate('Amount paid')), el('dd', '', money(record.paid_amount)));
       }
       if (this.kind === 'accounts' && data.can_manage_accounts) {
+        if (record.block_reason) {
+          dl.append(el('dt', '', translate('Reason for blocking')), el('dd', '', record.block_reason));
+        }
         const locations = record.role === 'superadmin' ? translate('All locations')
           : (record.attendance_locations || []).join(', ') || translate('No assigned locations');
         dl.append(el('dt', '', translate('OKU review access')), el('dd', '', translate(record.oku_review_access ? 'Granted' : 'No access')),
@@ -653,10 +634,10 @@
   function setRefreshing(table = null) {
     tables.forEach(item => { item.snapshotBusy = item === table; item.updateLoading(); });
   }
-  async function mutateAccount(table, record, status) {
+  async function mutateAccount(table, record, status, reason) {
     const key = table.kind + ':' + record.id; if (pending.has(key)) return;
     refreshController?.abort(); refreshController = null; ++refreshSequence; setRefreshing(); pending.add(key); table.notice.hidden = true; table.render();
-    const payload = new FormData(); Object.entries({ action: 'toggle_user', id: record.id, status, expected_status: record.status, csrf: data.csrf }).forEach(([k, v]) => payload.set(k, String(v)));
+    const payload = new FormData(); Object.entries({ action: 'toggle_user', id: record.id, status, block_reason: reason, expected_status: record.status, csrf: data.csrf }).forEach(([k, v]) => payload.set(k, String(v)));
     try {
       const result = await readResponse(await fetch('api/dashboard.php', { method: 'POST', body: payload, credentials: 'same-origin' })); applySnapshot(result.data); toast(result.message, 'success');
     } catch (error) { table.error('Update failed. ' + error.message + ' Refresh records before retrying the action.', () => refresh(table)); toast(error.message, 'error'); }

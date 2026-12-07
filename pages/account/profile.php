@@ -208,13 +208,17 @@ head($editingProfile ? 'Edit profile' : 'Profile');
 <?php else: ?>
 <h1 class="profile-page-title"><?= te('My profile') ?></h1>
 <section class="profile-hero" aria-labelledby="profile-identity">
-  <div class="profile-avatar-frame">
-    <?php if ($profilePhoto): ?>
-      <img class="profile-avatar" src="<?= e($profilePhoto) ?>" width="96" height="96" alt="<?= te('Profile photo') ?>">
-    <?php else: ?>
+  <?php if ($profilePhoto): ?>
+    <button type="button" class="profile-avatar-frame profile-avatar-trigger" aria-haspopup="dialog"
+        aria-controls="account-photo-preview" aria-label="<?= te('Preview profile picture for {name}', ['name' => $profile['name']]) ?>"
+        data-account-photo-preview="<?= te('Profile picture of {name}', ['name' => $profile['name']]) ?>">
+      <img class="profile-avatar" src="<?= e($profilePhoto) ?>" width="96" height="96" alt="">
+    </button>
+  <?php else: ?>
+    <div class="profile-avatar-frame">
       <span class="profile-avatar-initial" aria-hidden="true"><?= e(strtoupper($profileInitial[0] ?? 'P')) ?></span>
-    <?php endif; ?>
-  </div>
+    </div>
+  <?php endif; ?>
   <div class="profile-identity">
     <h2 id="profile-identity"><?= e($profile['name']) ?></h2>
     <span class="profile-role"><?= te($profileRole) ?></span>
@@ -344,5 +348,6 @@ head($editingProfile ? 'Edit profile' : 'Profile');
 </div>
 <?php endif; ?>
 </div>
+<?php if (!$editingProfile && $profilePhoto) require dirname(__DIR__, 2) . '/includes/account-photo-preview.php'; ?>
 <script src="assets/js/vehicles.js" defer></script>
 <?php foot(showChatbot: me()['role'] !== 'user'); ?>

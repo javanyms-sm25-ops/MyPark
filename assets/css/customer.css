@@ -399,6 +399,11 @@
   text-align: center;
 }
 .lot-actions .btn:hover { transform: none; }
+.lot-actions .btn:disabled {
+  background: var(--glass-control);
+  color: var(--muted-text);
+  cursor: not-allowed;
+}
 
 @media (max-width: 1040px) {
   .dashboard-location-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

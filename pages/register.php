@@ -123,7 +123,7 @@ if ($confirmScreen || ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'con
     }
 }
 
-head($confirmation !== null || $verifyScreen ? 'Verify your email' : 'Register');
+head($confirmation !== null || $verifyScreen ? 'Verify your email' : 'Register', 'register-page');
 ?>
 
 <?php if ($confirmation !== null): ?>

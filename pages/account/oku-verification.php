@@ -34,6 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $submission = oku_current_submission(me()['id']);
 $okuStatus = $submission['status'] ?? 'not_submitted';
+$okuApproved = $okuStatus === 'approved';
 head('OKU Parking Verification');
 ?>
 <div class="oku-verification-page">
@@ -41,15 +42,22 @@ head('OKU Parking Verification');
   <section class="card oku-verification-card" id="oku-parking-verification" aria-labelledby="oku-verification-heading">
     <img class="oku-verification-logo" src="assets/images/oku-parking.png" width="80" height="80" alt="<?= te('OKU parking symbol') ?>">
     <h1 id="oku-verification-heading"><?= te('OKU Parking Verification') ?></h1>
-    <p class="oku-verification-status"><?= te('Status') ?> <strong><?= te(OKU_STATUS_LABELS[$okuStatus]) ?></strong></p>
+    <?php if ($okuApproved || $okuStatus === 'rejected'): ?>
+      <div class="oku-review-notice" data-status="<?= e($okuStatus) ?>">
+        <p class="oku-review-notice__status"><?= te(OKU_STATUS_LABELS[$okuStatus]) ?></p>
+        <dl>
+          <dt><?= te($okuApproved ? 'Approval reason' : 'Rejection reason') ?></dt>
+          <dd class="oku-review-notice__reason"><?= $okuApproved ? te('Your submitted proof passed review.') : e($submission['reason']) ?></dd>
+        </dl>
+      </div>
+    <?php else: ?>
+      <p class="oku-verification-status"><?= te('Status') ?> <strong><?= te(OKU_STATUS_LABELS[$okuStatus]) ?></strong></p>
+    <?php endif; ?>
     <?php if ($okuError): ?><p class="booking-error" role="alert"><?= te($okuError) ?></p><?php endif; ?>
     <?php if ($okuStatus === 'pending'): ?>
       <p><?= te('Your proof was submitted for review.') ?></p>
     <?php elseif ($okuStatus === 'approved'): ?>
       <p><?= te('You can now choose an available OKU bay in MyPark Sabah.') ?></p>
-    <?php elseif ($okuStatus === 'rejected'): ?>
-      <p><strong><?= te('Rejection reason') ?></strong></p>
-      <p class="oku-rejection-reason"><?= e($submission['reason']) ?></p>
     <?php endif; ?>
     <?php if (in_array($okuStatus, ['not_submitted', 'rejected'], true)): ?>
       <form method="post" enctype="multipart/form-data" action="<?= e($verificationPage) ?>">

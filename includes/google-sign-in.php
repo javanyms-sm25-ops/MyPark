@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/login-attempts.php';
+
 const GOOGLE_SIGN_IN_ERROR = 'Google sign-in could not be completed. Please try again.';
 const GOOGLE_SIGN_IN_EMAIL_ERROR = 'Use a Google account with a verified Gmail or Google Workspace address.';
 const GOOGLE_SIGN_IN_ACCOUNT_ERROR = 'Use your MyPark email and password to sign in to this account.';
@@ -124,8 +126,10 @@ function google_sign_in_account(array &$users, array $identity): array {
     $emailKey = null;
     foreach ($users as $key => $account) {
         if (($account['google_sub'] ?? null) === $sub) {
-            return $account['role'] === 'user' && !$account['blocked']
-                ? [$key, ''] : [null, GOOGLE_SIGN_IN_ACCOUNT_ERROR];
+            if ($account['role'] !== 'user') return [null, GOOGLE_SIGN_IN_ACCOUNT_ERROR];
+            if (!$account['blocked']) return [$key, ''];
+            $blocked = blocked_login_error($account);
+            return [null, $blocked['error'], $blocked['error_params'] ?? []];
         }
         if (strcasecmp($account['email'], $email) === 0) $emailKey = $key;
     }

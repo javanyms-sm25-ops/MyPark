@@ -103,7 +103,10 @@
         photo.src = location.photo_url;
         content.append(photo);
       }
-      content.append(locationTitle(location), staffingSummary(location.staffing));
+      content.append(locationTitle(location));
+      content.append(location.staffing
+        ? staffingSummary(location.staffing)
+        : element('span', 'ops-availability-note', translate('Staff attendance is available for assigned locations only.')));
       for (const [type, label] of [['regular', 'Zone A (uncovered)'], ['zone_b', 'Zone B (covered)'], ['oku', 'OKU parking']]) {
         if (type !== 'oku' && type !== location.zone) continue;
         content.append(baySummary(type, label, location.bays[type]));
@@ -202,7 +205,7 @@
         if (focusedId) (buttons.get(focusedId) ?? search).focus({ preventScroll: true });
       }
       if (!ids.length) {
-        const message = query ? 'No matching parking locations.' : 'No assigned parking locations yet.';
+        const message = query ? 'No matching parking locations.' : 'No parking locations yet.';
         list.replaceChildren(element('li', 'ops-availability-note', translate(message)));
       }
       if (!buttons.has(leadingId)) leadingId = ids[0] ?? '';
@@ -400,12 +403,13 @@
       }
       refreshError.hidden = true;
       checked.textContent = translate('Last checked {time} MYT', { time: clock.format(new Date(snapshot.refreshed_at)) });
-      const scoped = snapshot.locations.filter(location => Object.hasOwn(snapshot.staffing ?? {}, location.id))
-        .map(location => ({ ...location, staffing: snapshot.staffing[location.id] }));
-      const catalog = JSON.stringify(scoped);
+      const catalogLocations = snapshot.locations.map(location => ({
+        ...location, staffing: snapshot.staffing?.[location.id] ?? null,
+      }));
+      const catalog = JSON.stringify(catalogLocations);
       if (catalog === renderedCatalog) return;
       renderedCatalog = catalog;
-      locations = new Map(scoped.map(location => [String(location.id), location]));
+      locations = new Map(catalogLocations.map(location => [String(location.id), location]));
       render();
     }
 

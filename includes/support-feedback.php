@@ -1,8 +1,20 @@
 <?php
 
-function support_input(mixed $value): ?string {
+const SUPPORT_RATING_QUESTIONS = [
+    'rating_find_parking' => 'Was it easy to find a parking location?',
+    'rating_parking_rates' => 'Were the parking rates clear?',
+    'rating_start_parking' => 'Was it easy to start parking?',
+];
+
+function support_rating(mixed $value): ?int {
+    $score = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 5]]);
+    return $score === false ? null : $score;
+}
+
+function support_input(mixed $value, bool $allowBlank = false): ?string {
     if (!is_string($value)) return null;
     $value = trim($value);
+    if ($allowBlank && $value === '') return '';
     return preg_match('/\A.{1,2000}\z/su', $value) === 1 ? $value : null;
 }
 
@@ -35,10 +47,13 @@ function support_messages(?int $userId = null): array {
 
 function support_inbox_rows(): array {
     $accounts = array_column(MyParkData::$records['users'], null, 'id');
+    $member = static fn(?array $account): array => [
+        'member' => $account['name'] ?? t('Former member'),
+        'avatar_url' => !empty($account['photo']) ? 'api/dashboard.php?account_photo=' . (int)$account['id'] : null,
+    ];
     $rows = [];
     foreach (support_messages() as $message) {
-        $rows[] = [
-            'member' => $accounts[$message['user_id']]['name'] ?? t('Former member'),
+        $rows[] = $member($accounts[$message['user_id']] ?? null) + [
             'kind' => 'message',
             'submitted_at' => (int)$message['submitted_at'],
             'rating' => null,
@@ -48,12 +63,12 @@ function support_inbox_rows(): array {
     foreach (array_reverse(MyParkData::$records['reviews'] ?? []) as $review) {
         $account = $accounts[$review['user_id']] ?? null;
         if (!($review['from_customer'] ?? (($account['role'] ?? '') === 'user'))) continue;
-        $rows[] = [
-            'member' => $account['name'] ?? t('Former member'),
+        $rows[] = $member($account) + [
             'kind' => 'review',
             'submitted_at' => $review['submitted_at'] ?? mypark_payment_date($review['at'] ?? null),
             'rating' => $review['rating'],
             'text' => $review['review'],
+            'question_ratings' => $review['question_ratings'] ?? [],
         ];
     }
     return $rows;
