@@ -247,5 +247,6 @@ head('Parking details', 'parking-details-page');
 ?>
 
 <?php require dirname(__DIR__, 2) . '/includes/booking-panel.php'; ?>
+<?php require dirname(__DIR__, 2) . '/includes/date-range-dialog.php'; ?>
 
 <?php foot(); ?>

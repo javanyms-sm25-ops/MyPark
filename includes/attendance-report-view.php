@@ -23,10 +23,10 @@ function attendance_select(string $name, string $label, array $options, string $
 function attendance_report_filter_fields(array $filters, array $staff, array $locations, bool $usePicker, bool $exception): void {
     ?>
     <label for="attendance-report-from"><?= te('Start Date') ?>
-      <input type="date" name="from" id="attendance-report-from" value="<?= e($filters['from']) ?>" <?= $usePicker ? 'data-date-range-start' : '' ?>>
+      <input type="date" name="from" id="attendance-report-from" value="<?= e($filters['from']) ?>" <?= $usePicker ? 'data-date-range-start' : 'data-single-date' ?>>
     </label>
     <label for="attendance-report-to"><?= te('End Date') ?>
-      <input type="date" name="to" id="attendance-report-to" value="<?= e($filters['to']) ?>" <?= $usePicker ? 'data-date-range-end' : '' ?>>
+      <input type="date" name="to" id="attendance-report-to" value="<?= e($filters['to']) ?>" <?= $usePicker ? 'data-date-range-end' : 'data-single-date' ?>>
     </label>
     <?php
     if ($usePicker): ?>

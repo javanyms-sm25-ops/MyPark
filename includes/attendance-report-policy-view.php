@@ -18,7 +18,7 @@ $publicHolidays = array_diff_key(attendance_report_holidays($db), operational_ho
     <h3><?= te('Report-only holidays') ?></h3>
     <p class="muted"><?= te('These dates affect attendance reports only. Use Public holidays to set free parking and staff days off.') ?></p>
     <div class="attendance-fields">
-      <label><?= te('Holiday date') ?><input type="date" name="holiday_date" required></label>
+      <label><?= te('Holiday date') ?><input type="date" id="report-holiday-date" name="holiday_date" data-single-date required></label>
       <label><?= te('Holiday name') ?><input type="text" name="holiday_name" maxlength="100" required></label>
     </div>
     <button class="btn btn-secondary"><?= te('Save holiday') ?></button>

@@ -4,16 +4,10 @@ require_once __DIR__ . '/parking-capacity.php';
 require_once __DIR__ . '/parking-location-photo.php';
 
 function parking_banner_slides(array $rankedLots): array {
-    $bannerPhotos = [
-        'Kota Kinabalu Waterfront' => 'kota-kinabalu-waterfront.webp',
-        'Sandakan Central Parking' => 'sandakan-central-parking.webp',
-        'Tawau Tanjung Market' => 'tawau-tanjung-market.webp',
-        'TAR UMT Sabah' => 'tar-umt-sabah.webp',
-    ];
     $slides = [];
     foreach ($rankedLots as $lot) {
         $name = $lot['name'];
-        $photo = isset($bannerPhotos[$name]) ? 'assets/images/parkingmaps/' . $bannerPhotos[$name]
+        $photo = isset(PARKING_LOCATION_BANNER_PHOTOS[$name]) ? PARKING_LOCATION_PHOTO_DIR . PARKING_LOCATION_BANNER_PHOTOS[$name]
             : parking_location_photo_src(['name' => $name]);
         if ($photo === null || !is_file(dirname(__DIR__) . '/' . $photo)) continue;
         $slides[] = ['name' => $name, 'photo' => $photo];
@@ -23,7 +17,7 @@ function parking_banner_slides(array $rankedLots): array {
 }
 
 function parking_banner_photo(array $slides): void {
-    $photo = $slides[0]['photo'] ?? 'assets/images/parkingmaps/kota-kinabalu-waterfront.webp';
+    $photo = $slides[0]['photo'] ?? PARKING_LOCATION_PHOTO_DIR . PARKING_LOCATION_BANNER_PHOTOS['Kota Kinabalu Waterfront'];
     [$width, $height] = @getimagesize(dirname(__DIR__) . '/' . $photo) ?: [960, 480];
     ?>
     <div class="parking-banner__photos" aria-hidden="true">

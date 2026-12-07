@@ -11,7 +11,7 @@
         <?php if (isset($rewardProfile['birth_date'])): ?>
           <span><?= e($rewardProfile['birth_date']) ?></span>
         <?php else: ?>
-          <input type="date" name="birth_date" min="1900-01-01" max="<?= e(date('Y-m-d')) ?>" autocomplete="bday">
+          <input type="date" id="member-birth-date" name="birth_date" min="1900-01-01" max="<?= e(date('Y-m-d')) ?>" autocomplete="bday" data-single-date>
         <?php endif; ?>
       </label>
       <label class="wallet-pin-field"><?= te('MyKad number (optional)') ?>

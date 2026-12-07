@@ -58,22 +58,31 @@
 .date-range-navigation button { min-height: 40px; padding: 0; font-size: 1.4rem; }
 .date-range-period {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
 }
-.date-range-period button {
+.date-range-period-field {
+  --period-popup-gap: 8px;
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.date-range-period-field > button {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 5px 8px;
+  gap: 8px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 5px;
   color: var(--text);
   background: transparent;
+  box-shadow: none;
   font-size: 1rem;
   font-weight: 600;
 }
-.date-range-period button::after {
+.date-range-period-field > button::after {
   content: '';
   width: 5px;
   height: 5px;
@@ -81,9 +90,35 @@
   border-width: 0 2px 2px 0;
   transform: translateY(-1px) rotate(45deg);
 }
-.date-range-period button:hover { background: var(--light-blue); transform: none; }
+.date-range-period-field > button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--navy);
+  background: transparent;
+  transform: none;
+}
+.date-range-period-field > button[aria-expanded="true"]::after { transform: translateY(1px) rotate(225deg); }
 
-.date-range-year-navigation { margin-bottom: 8px; }
+@media (max-width: 380px) {
+  [data-calendar-view] > .date-range-navigation {
+    grid-template-columns: 28px minmax(0, 1fr) 28px;
+  }
+
+  .date-range-period-field > button {
+    gap: 5px;
+    padding-inline: 6px;
+    font-size: .9rem;
+  }
+}
+
+.date-range-period-field:has(> button[aria-expanded="true"])::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 100%;
+  left: 50%;
+  translate: -50% 0;
+  inline-size: 100%;
+  block-size: var(--period-popup-gap);
+}
+
 .date-range-choices {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -104,6 +139,111 @@
   color: var(--button-text, #fff);
   transform: none;
 }
+
+.date-range-wheel {
+  --period-row-height: 34px;
+  --period-glass-fill: var(--card);
+  --period-glass-opacity: 26%;
+  --period-text-shadow: none;
+  --period-glass-rim: color-mix(in srgb, var(--glass-focus) 20%, var(--glass-rim));
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(100% + var(--period-popup-gap));
+  left: 50%;
+  translate: -50% 0;
+  inline-size: max(92px, 100%);
+  border: 1px solid var(--period-glass-rim);
+  border-radius: 12px;
+  background: var(--period-glass-fill);
+  box-shadow: inset 0 1px var(--glass-highlight), var(--shadow-hover);
+}
+
+[data-theme="dark"] .date-range-wheel { --period-glass-opacity: 36%; }
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .date-range-wheel {
+    --period-glass-fill: color-mix(in srgb, var(--glass-control) var(--period-glass-opacity), transparent);
+    --period-text-shadow: 0 0 3px var(--card), 0 0 6px var(--card);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--glass-highlight) 22%, transparent), transparent 65%),
+      var(--period-glass-fill);
+    -webkit-backdrop-filter: blur(1px) saturate(140%);
+    backdrop-filter: blur(1px) saturate(140%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .date-range-wheel {
+    --period-glass-fill: var(--card);
+    --period-text-shadow: none;
+    background: var(--period-glass-fill);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.date-range-wheel::after {
+  content: '';
+  position: absolute;
+  inset-block-start: -5px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border: solid var(--period-glass-rim);
+  border-width: 1px 0 0 1px;
+  background: color-mix(in srgb, var(--period-glass-fill) 85%, var(--card));
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.date-range-wheel::before {
+  content: '';
+  position: absolute;
+  inset: 50% 12px auto 4px;
+  height: var(--period-row-height);
+  translate: 0 -50%;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--navy) 13%, transparent);
+  pointer-events: none;
+}
+
+.date-range-period-options {
+  position: relative;
+  height: calc(5 * var(--period-row-height));
+  overflow-y: auto;
+  overflow-anchor: none;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted-text) 56%, transparent) transparent;
+  border-radius: inherit;
+  padding-inline: 4px;
+}
+
+.date-range-period-track { position: relative; }
+
+.date-range-period-options button {
+  position: absolute;
+  inset-inline: 0;
+  width: 100%;
+  height: var(--period-row-height);
+  min-height: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: .93rem;
+  font-weight: 500;
+  text-shadow: var(--period-text-shadow);
+  transform: none;
+}
+
+.date-range-period-options button:is(:hover, [aria-current="true"]) {
+  background: transparent;
+  color: var(--text);
+  transform: none;
+}
+.date-range-period-options button[aria-current="true"] { font-weight: 700; }
+
+.date-range-period-options button:focus-visible { outline-offset: -3px; }
 
 .date-range-week,
 .date-range-days {

@@ -1,7 +1,13 @@
 <?php
 
 const PARKING_LOCATION_PHOTO_LIMIT = 2_000_000;
-const PARKING_LOCATION_GENERATED_DIR = 'assets/images/parkingmaps/ai/';
+const PARKING_LOCATION_PHOTO_DIR = 'assets/images/parkingmaps/';
+const PARKING_LOCATION_BANNER_PHOTOS = [
+    'Kota Kinabalu Waterfront' => 'kota-kinabalu-waterfront.webp',
+    'Sandakan Central Parking' => 'sandakan-central-parking.webp',
+    'Tawau Tanjung Market' => 'tawau-tanjung-market.webp',
+    'TAR UMT Sabah' => 'tar-umt-sabah.webp',
+];
 
 function parking_location_photo_upload(?array $file): ?string {
     if ($file === null || ($file['error'] ?? null) === UPLOAD_ERR_NO_FILE) return null;
@@ -38,21 +44,24 @@ function parking_location_photo_src(array $lot): ?string {
     if (isset($lot['photo'])) return $lot['photo'];
 
     $slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($lot['name'])), '-');
-    $generated = PARKING_LOCATION_GENERATED_DIR . $slug . '.webp';
-    if ($slug !== '' && is_file(dirname(__DIR__) . '/' . $generated)) return $generated;
+    if ($slug !== '') {
+        $filename = $slug . '.webp';
+        if (in_array($filename, PARKING_LOCATION_BANNER_PHOTOS, true)) $filename = $slug . '-illustration.webp';
+        $generated = PARKING_LOCATION_PHOTO_DIR . $filename;
+        if (is_file(dirname(__DIR__) . '/' . $generated)) return $generated;
+    }
 
-    $filename = match ($lot['name']) {
-        'Kota Kinabalu Waterfront' => 'kota-kinabalu-waterfront.webp',
-        'Sandakan Central Parking' => 'sandakan-central-parking.webp',
-        'Tawau Tanjung Market' => 'tawau-tanjung-market.webp',
-        'TAR UMT Sabah' => 'tar-umt-sabah.webp',
-        default => null,
-    };
-    return $filename === null ? null : 'assets/images/parkingmaps/' . $filename;
+    $filename = PARKING_LOCATION_BANNER_PHOTOS[$lot['name']] ?? null;
+    return $filename === null ? null : PARKING_LOCATION_PHOTO_DIR . $filename;
 }
 
 function parking_location_photo_is_generated(?string $src): bool {
-    return $src !== null && str_starts_with($src, PARKING_LOCATION_GENERATED_DIR);
+    if ($src === null || !str_starts_with($src, PARKING_LOCATION_PHOTO_DIR)) return false;
+
+    $filename = substr($src, strlen(PARKING_LOCATION_PHOTO_DIR));
+    return str_ends_with($filename, '.webp')
+        && !str_contains($filename, '/')
+        && !in_array($filename, PARKING_LOCATION_BANNER_PHOTOS, true);
 }
 
 function parking_location_map_photo_url(array $lot): ?string {

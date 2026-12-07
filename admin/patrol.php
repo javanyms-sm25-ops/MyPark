@@ -33,9 +33,9 @@ head('Work patrols');
   <h1>Work patrols</h1>
   <p><?= $actor['role']==='superadmin'?'All authorised locations':'Your assigned locations' ?> · Malaysia time</p>
   <?php if (!$ready): ?><p>Apply the Smart Patrol database migration to see duty and patrol records.</p><?php endif; ?>
-  <form action="admin/patrol.php" method="get" class="patrol-filters">
-    <label>From <input type="date" name="from" value="<?= e($from) ?>" required></label>
-    <label>Through <input type="date" name="to" value="<?= e($to) ?>" required></label>
+  <form action="admin/patrol.php" method="get" class="patrol-filters" data-date-range>
+    <label>From <input type="date" id="patrol-from" name="from" value="<?= e($from) ?>" data-date-range-start required></label>
+    <label>Through <input type="date" id="patrol-to" name="to" value="<?= e($to) ?>" data-date-range-end required></label>
     <label>Location <select name="site"><option value="0">All authorised locations</option>
       <?php foreach (attendance_locations($db,$actor) as $loc): ?><option value="<?= e($loc['id']) ?>" <?= $loc['id']===$site?'selected':'' ?>><?= e($loc['name']) ?></option><?php endforeach; ?>
     </select></label>
@@ -107,5 +107,6 @@ head('Work patrols');
 </section>
 <?php endforeach; ?>
 <?php endif; ?>
+<?php require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>
 <script src="assets/js/work-patrol.js?v=<?= filemtime(dirname(__DIR__).'/assets/js/work-patrol.js') ?>" defer></script>
 <?php foot(); ?>

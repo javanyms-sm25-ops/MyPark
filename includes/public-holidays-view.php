@@ -5,7 +5,7 @@
   <form method="post" action="<?= e($page) ?>?tab=holidays#holiday-impact" class="attendance-controls">
     <?= attendance_fields('preview_public_holiday') ?>
     <div class="attendance-fields">
-      <label><?= te('Holiday date') ?><input type="date" name="holiday_date" min="<?= e($today) ?>" required
+      <label><?= te('Holiday date') ?><input type="date" id="public-holiday-date" name="holiday_date" min="<?= e($today) ?>" data-single-date required
         value="<?= e(($_POST['action'] ?? '') === 'preview_public_holiday' ? ($_POST['holiday_date'] ?? '') : '') ?>"></label>
       <label><?= te('Holiday name') ?><input type="text" name="holiday_name" maxlength="100" required
         value="<?= e($_POST['holiday_name'] ?? '') ?>"></label>

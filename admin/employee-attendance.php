@@ -345,7 +345,7 @@ else head('Attendance');
                 <option value="<?= $lot['id'] ?>" <?= ($_POST['lot_id'] ?? (string)$rosterLot) === (string)$lot['id'] ? 'selected' : '' ?>><?= e($lot['name']) ?></option>
               <?php endforeach; ?>
             </select></label>
-            <label><?= te('Date') ?><input type="date" name="shift_date" value="<?= e($_POST['shift_date'] ?? $assignDay) ?>" required></label>
+            <label><?= te('Date') ?><input type="date" id="attendance-shift-date" name="shift_date" value="<?= e($_POST['shift_date'] ?? $assignDay) ?>" data-single-date required></label>
             <label><?= te('Start time') ?><input type="time" name="start_time" value="<?= e($_POST['start_time'] ?? '') ?>" required></label>
             <label><?= te('End time') ?><input type="time" name="end_time" value="<?= e($_POST['end_time'] ?? '') ?>" required></label>
           </div>
