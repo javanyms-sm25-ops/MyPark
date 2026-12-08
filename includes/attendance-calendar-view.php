@@ -99,8 +99,42 @@ $calendarBadge = static fn(string $state): string => in_array($state, ['work', '
     <?php endif; ?>
   </section>
 </div>
-<details class="attendance-details">
-  <summary><?= te('Monthly attendance summary') ?></summary>
-  <?php attendance_performance_tiles($calendar['performance']); ?>
-</details>
-<?php attendance_performance_help(); ?>
+
+<div class="attendance-month-insights">
+  <details class="attendance-month-summary" open>
+    <summary>
+      <span><?= te('Monthly attendance summary') ?></span>
+      <span class="attendance-month-summary__period"><?= e(t($first->format('F')) . $first->format(' Y')) ?></span>
+    </summary>
+    <?php
+    $performance = $calendar['performance'];
+    $featuredFields = ['attendance_rate', 'punctuality_rate', 'full'];
+    ?>
+    <dl class="attendance-month-summary__grid attendance-month-summary__featured">
+      <?php foreach ($featuredFields as $key):
+          $value = $performance[$key];
+      ?>
+        <div class="attendance-month-summary__metric" data-metric="<?= e($key) ?>"<?= $key === 'full' ? ' data-attendance-state="' . e($value) . '"' : '' ?>>
+          <dt><?= te(ATTENDANCE_PERFORMANCE_FIELDS[$key]) ?></dt>
+          <dd>
+            <?= e(attendance_report_display($key, $value)) ?>
+            <?php if ($key !== 'full' && $value !== null): ?>
+              <span class="attendance-month-summary__track" aria-hidden="true">
+                <span style="width:<?= e(max(0, min(100, (float)$value))) ?>%"></span>
+              </span>
+            <?php endif; ?>
+          </dd>
+        </div>
+      <?php endforeach; ?>
+    </dl>
+    <dl class="attendance-month-summary__grid">
+      <?php foreach (array_diff_key(ATTENDANCE_PERFORMANCE_FIELDS, array_flip($featuredFields)) as $key => $label): ?>
+        <div class="attendance-month-summary__metric">
+          <dt><?= te($label) ?></dt>
+          <dd><?= e(attendance_report_display($key, $performance[$key])) ?></dd>
+        </div>
+      <?php endforeach; ?>
+    </dl>
+  </details>
+  <?php attendance_performance_help(); ?>
+</div>

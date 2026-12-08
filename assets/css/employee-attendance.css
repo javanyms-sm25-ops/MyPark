@@ -1542,3 +1542,114 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
   border-radius: 50%;
   background: var(--glass-warning-text);
 }
+
+
+.attendance-month-insights {
+  display: grid;
+  gap: .7rem;
+  margin-top: 1rem;
+}
+.attendance-month-summary,
+.attendance-month-insights > .attendance-details {
+  min-width: 0;
+  padding: 0 clamp(.65rem, 2vw, 1rem);
+  border: 1px solid var(--glass-rim);
+  border-radius: .9rem;
+  background: var(--glass-panel);
+  box-shadow: var(--glass-elevation);
+}
+.attendance-month-summary > summary,
+.attendance-month-insights > .attendance-details > summary {
+  padding-block: .75rem;
+  color: var(--navy);
+  cursor: pointer;
+  font-weight: 650;
+}
+.attendance-month-summary > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .65rem;
+  list-style: none;
+}
+.attendance-month-summary > summary::-webkit-details-marker { display: none; }
+.attendance-month-summary > summary::after {
+  content: "";
+  width: .48rem;
+  height: .48rem;
+  margin-inline-start: auto;
+  margin-inline-end: .2rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.attendance-month-summary[open] > summary::after { transform: rotate(225deg); }
+.attendance-month-summary__period {
+  padding: .15rem .55rem;
+  border-radius: 999px;
+  background: var(--glass-control);
+  color: var(--muted-text);
+  font-size: .76rem;
+}
+.attendance-month-summary__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: .55rem;
+  margin: 0 0 .75rem;
+}
+.attendance-month-summary__featured {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.attendance-month-summary__metric {
+  display: grid;
+  align-content: start;
+  gap: .3rem;
+  min-width: 0;
+  padding: .65rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: .7rem;
+  background: var(--card);
+}
+.attendance-month-summary__featured .attendance-month-summary__metric {
+  padding: .8rem;
+  background: var(--glass-control);
+}
+.attendance-month-summary__metric dt {
+  color: var(--muted-text);
+  font-size: .8rem;
+  line-height: 1.4;
+}
+.attendance-month-summary__metric dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.attendance-month-summary__featured dd { font-size: clamp(1.25rem, 2.5vw, 1.6rem); }
+.attendance-month-summary__metric[data-metric="full"] dd { font-size: 1.05rem; }
+.attendance-month-summary__metric[data-attendance-state="full"] dd { color: var(--green); }
+.attendance-month-summary__metric:is([data-attendance-state="review"], [data-attendance-state="not_full"]) dd {
+  color: var(--glass-warning-text);
+}
+.attendance-month-summary__track {
+  display: block;
+  overflow: hidden;
+  height: .35rem;
+  margin-top: .25rem;
+  border-radius: 999px;
+  background: var(--border);
+}
+.attendance-month-summary__track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--blue);
+}
+.attendance-month-insights > .attendance-details p {
+  max-width: 74ch;
+  margin: 0 0 .7rem;
+  color: var(--muted-text);
+  font-size: .875rem;
+}
