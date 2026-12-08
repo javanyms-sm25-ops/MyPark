@@ -2608,5 +2608,7 @@
   "Monthly staff roster": {"zh-Hans":"每月员工排班","ms":"Jadual bulanan kakitangan"},
   "Roster view": {"zh-Hans":"排班视图","ms":"Paparan jadual"},
   "Roster month navigation": {"zh-Hans":"排班月份导航","ms":"Navigasi bulan jadual"},
-  "Show month": {"zh-Hans":"显示月份","ms":"Papar bulan"}
+  "Show month": {"zh-Hans":"显示月份","ms":"Papar bulan"},
+  "Scheduled days": {"zh-Hans":"排班天数","ms":"Hari berjadual"},
+  "Recorded hours": {"zh-Hans":"记录工时","ms":"Jam direkodkan"}
 }

@@ -127,8 +127,16 @@ $calendarBadge = static fn(string $state): string => in_array($state, ['work', '
         </div>
       <?php endforeach; ?>
     </dl>
-    <dl class="attendance-month-summary__grid">
-      <?php foreach (array_diff_key(ATTENDANCE_PERFORMANCE_FIELDS, array_flip($featuredFields)) as $key => $label): ?>
+    <dl class="attendance-month-summary__grid attendance-month-summary__counts">
+      <?php
+      $compactLabels = [
+          'scheduled_days' => 'Scheduled days',
+          'leave_days' => 'Approved leave',
+          'hours' => 'Recorded hours',
+      ];
+      foreach (array_diff_key(ATTENDANCE_PERFORMANCE_FIELDS, array_flip($featuredFields)) as $key => $label):
+          $label = $compactLabels[$key] ?? $label;
+      ?>
         <div class="attendance-month-summary__metric">
           <dt><?= te($label) ?></dt>
           <dd><?= e(attendance_report_display($key, $performance[$key])) ?></dd>

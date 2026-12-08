@@ -1627,6 +1627,13 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+.attendance-month-summary__counts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+.attendance-month-summary__counts .attendance-month-summary__metric {
+  grid-template-rows: 1fr auto;
+}
+.attendance-month-summary__counts dt { text-wrap: balance; }
 .attendance-month-summary__featured dd { font-size: clamp(1.25rem, 2.5vw, 1.6rem); }
 .attendance-month-summary__metric[data-metric="full"] dd { font-size: 1.05rem; }
 .attendance-month-summary__metric[data-attendance-state="full"] dd { color: var(--green); }
