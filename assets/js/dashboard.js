@@ -53,11 +53,13 @@
         if (results.innerHTML !== updated.innerHTML) {
           // Keep keyboard focus in the history table or its pagination.
           if (results.contains(document.activeElement)) return;
-          const table = '#payment-history .ops-payments__table';
-          const scrollLeft = results.querySelector(table)?.scrollLeft ?? 0;
+          const regions = ['#payment-history .ops-payments__table', '[data-payment-chart-scroll]'];
+          const scrollPositions = regions.map(selector => results.querySelector(selector)?.scrollLeft ?? 0);
           results.replaceChildren(...updated.childNodes);
-          const historyTable = results.querySelector(table);
-          if (historyTable) historyTable.scrollLeft = scrollLeft;
+          regions.forEach((selector, index) => {
+            const region = results.querySelector(selector);
+            if (region) region.scrollLeft = scrollPositions[index];
+          });
         }
         lastChecked.dateTime = updated.dataset.checkedAt;
         lastChecked.textContent = updated.dataset.checkedTime;
@@ -70,6 +72,16 @@
       }
     }
 
+    function showChartValue(event) {
+      const point = event.target.closest('[data-payment-point]');
+      if (!point) return;
+      const chart = point.closest('[data-payment-chart]');
+      chart.querySelector('[data-payment-chart-value]').textContent = point.getAttribute('aria-label');
+    }
+
+    results.addEventListener('pointerover', showChartValue);
+    results.addEventListener('focusin', showChartValue);
+    results.addEventListener('pointerdown', showChartValue);
     window.setInterval(refreshPayments, 60000);
     document.addEventListener('visibilitychange', refreshPayments);
     window.addEventListener('online', refreshPayments);
@@ -119,17 +131,30 @@
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const btn = (text, fn, cls = 'ops-button') => { const n = el('button', cls, text); n.type = 'button'; n.addEventListener('click', fn); return n; };
   const toast = (text, type) => window.MyParkToast?.show(text, type);
-  const reservationPie = document.querySelector('[data-reservation-pie]');
+  const reservationBars = document.querySelector('[data-reservation-bars]');
   const reservationEmpty = document.querySelector('[data-reservation-empty]');
-  const reservationStatuses = document.querySelectorAll('[data-reservation-status]');
   const reservationTotal = document.querySelector('[data-reservation-total]');
   const chartDates = document.querySelector('[data-reservation-dates]');
   const chartFrom = document.getElementById('chart-created-from');
   const chartTo = document.getElementById('chart-created-to');
-  const clearChartDates = chartDates?.querySelector('[data-reservation-clear-dates]');
+  const chartPresets = chartDates?.querySelectorAll('[data-reservation-period]');
+  const chartLocale = document.documentElement.lang || 'en-MY';
+  const countFormat = new Intl.NumberFormat(chartLocale);
+  const shareFormat = new Intl.NumberFormat(chartLocale, { style: 'percent', maximumFractionDigits: 1 });
+  const reservationDateFormat = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kuala_Lumpur', year: 'numeric', month: '2-digit', day: '2-digit'
+  });
+
+  function reservationPeriods() {
+    const parts = Object.fromEntries(reservationDateFormat.formatToParts().map(({ type, value }) => [type, value]));
+    const today = parts.year + '-' + parts.month + '-' + parts.day;
+    const weekStart = new Date(today + 'T00:00:00Z');
+    weekStart.setUTCDate(weekStart.getUTCDate() - 6);
+    return { all: ['', ''], today: [today, today], week: [weekStart.toISOString().slice(0, 10), today] };
+  }
 
   function renderReservationChart() {
-    if (!reservationPie) return;
+    if (!reservationBars) return;
     const from = chartFrom.value;
     const to = chartTo.value;
     const filtered = Boolean(from || to);
@@ -142,17 +167,27 @@
         if (data.reservation_statuses.includes(status)) counts[status]++;
       }
     }
-    for (const row of reservationStatuses) {
-      const status = row.dataset.reservationStatus;
-      reservationPie.style.setProperty('--count-' + status, counts[status]);
-      row.querySelector('dd').textContent = counts[status];
+
+    const total = counts.reservations;
+    for (const row of reservationBars.children) {
+      const count = counts[row.dataset.reservationStatus];
+      const share = total ? count / total : 0;
+      row.querySelector('[data-reservation-bar]').style.setProperty('--status-share', (share * 100) + '%');
+      row.querySelector('[data-reservation-count]').textContent = countFormat.format(count);
+      row.querySelector('[data-reservation-share]').textContent = shareFormat.format(share);
     }
-    const total = String(counts.reservations);
-    if (reservationTotal.textContent !== total) reservationTotal.textContent = total;
-    reservationPie.toggleAttribute('data-empty', counts.reservations === 0);
+
+    const formattedTotal = countFormat.format(total);
+    if (reservationTotal.textContent !== formattedTotal) reservationTotal.textContent = formattedTotal;
+    reservationBars.hidden = total === 0;
     reservationEmpty.textContent = translate(filtered ? 'No parking sessions in this date range.' : 'No parking sessions yet');
-    reservationEmpty.hidden = counts.reservations > 0;
-    clearChartDates.hidden = !filtered;
+    reservationEmpty.hidden = total > 0;
+
+    const periods = reservationPeriods();
+    for (const preset of chartPresets) {
+      const [start, end] = periods[preset.dataset.reservationPeriod];
+      preset.setAttribute('aria-pressed', String(start === from && end === to));
+    }
   }
 
   if (chartDates) {
@@ -160,17 +195,19 @@
     function onChartDateChange() {
       if (chartFrom.value && chartTo.value && chartFrom.value > chartTo.value) {
         [chartFrom.value, chartTo.value] = [chartTo.value, chartFrom.value];
+        syncChartDates?.();
       }
       renderReservationChart();
     }
     chartFrom.addEventListener('change', onChartDateChange);
     chartTo.addEventListener('change', onChartDateChange);
-    clearChartDates.addEventListener('click', () => {
-      chartFrom.value = chartTo.value = '';
-      syncChartDates?.();
-      (chartDates.querySelector('.date-range-trigger') ?? chartFrom).focus();
-      renderReservationChart();
-    });
+    for (const preset of chartPresets) {
+      preset.addEventListener('click', () => {
+        [chartFrom.value, chartTo.value] = reservationPeriods()[preset.dataset.reservationPeriod];
+        syncChartDates?.();
+        renderReservationChart();
+      });
+    }
     chartDates.hidden = false;
     renderReservationChart();
   }
@@ -708,7 +745,7 @@
     document.addEventListener('visibilitychange', refreshAvailability);
     window.addEventListener('online', refreshAvailability);
   }
-  if (parkingAvailability && (tables.length || reservationPie)) {
+  if (parkingAvailability && (tables.length || reservationBars)) {
     const refreshRecords = () => refresh(tables[0], true);
     window.setInterval(refreshRecords, 60000);
     document.addEventListener('visibilitychange', () => {

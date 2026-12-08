@@ -74,7 +74,7 @@ if ($canReviewOku || $actor['role'] === 'admin') header('Cache-Control: private,
 $availability = $snapshot['parking_availability'] ?? null;
 $isSuperAdmin = $actor['role'] === 'superadmin';
 $isManagement = in_array($actor['role'], ['admin', 'superadmin'], true);
-$paymentQuery = http_build_query(array_intersect_key(ajax_table_query(), array_flip(['payment_year', 'payment_month', 'payment_history'])));
+$paymentQuery = http_build_query(array_intersect_key(ajax_table_query(), array_flip(['payment_year', 'payment_month', 'payment_history', 'payment_date'])));
 $statCards = [
     'lots' => ['Parking locations', 'admin/parking-locations.php'],
     'reservations' => ['Parking sessions', 'admin/reservations.php'],
@@ -159,38 +159,57 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
   </div>
   <?php if ($isSuperAdmin && ajax_table_fragment() === null) require dirname(__DIR__) . '/includes/payment-summary.php'; ?>
   <?php if ($isManagement): ?>
-    <?php $reservationStatuses = ['scheduled' => 'Scheduled', 'active' => 'Active', 'completed' => 'Completed', 'cancelled' => 'Cancelled']; ?>
+    <?php
+      $reservationStatuses = ['scheduled' => 'Scheduled', 'active' => 'Active', 'completed' => 'Completed', 'cancelled' => 'Cancelled'];
+      $reservationCount = $snapshot['summary']['reservations'];
+    ?>
     <section class="ops-panel ops-reservation-chart" id="reservation-status" aria-labelledby="reservation-status-heading">
       <div class="ops-panel-heading">
         <h2 id="reservation-status-heading"><?= te('Parking sessions by status') ?></h2>
-        <span class="ops-count" role="status"><?= te('Total parking sessions') ?> <strong data-reservation-total><?= $snapshot['summary']['reservations'] ?></strong></span>
+        <span class="ops-reservation-chart__total" role="status">
+          <?= te('Sessions shown') ?> <strong data-reservation-total><?= e(number_format($reservationCount)) ?></strong>
+        </span>
       </div>
-      <div class="ops-dates ops-reservation-date-filter" role="group" aria-label="<?= te('Filter by date') ?>" data-reservation-dates hidden>
-        <div>
-          <label for="chart-created-from"><?= te('Created from') ?></label>
-          <input type="date" id="chart-created-from">
+      <div class="ops-reservation-date-filter" role="group" aria-labelledby="chart-date-label" data-reservation-dates hidden>
+        <strong id="chart-date-label"><?= te('Session creation date') ?> <small>MYT</small></strong>
+        <div class="ops-reservation-date-controls">
+          <div class="ops-reservation-date-presets">
+            <button class="ops-button" type="button" data-reservation-period="all" aria-pressed="true"><?= te('All dates') ?></button>
+            <button class="ops-button" type="button" data-reservation-period="today" aria-pressed="false"><?= te('Today') ?></button>
+            <button class="ops-button" type="button" data-reservation-period="week" aria-pressed="false"><?= te('Last 7 days') ?></button>
+          </div>
+          <div class="ops-dates">
+            <div>
+              <label for="chart-created-from"><?= te('Start date') ?></label>
+              <input type="date" id="chart-created-from" aria-describedby="chart-date-label">
+            </div>
+            <div>
+              <label for="chart-created-to"><?= te('End date') ?></label>
+              <input type="date" id="chart-created-to" aria-describedby="chart-date-label">
+            </div>
+          </div>
         </div>
-        <div>
-          <label for="chart-created-to"><?= te('Created to') ?></label>
-          <input type="date" id="chart-created-to">
-        </div>
-        <button class="ops-button" type="button" data-reservation-clear-dates hidden><?= te('Clear dates') ?></button>
       </div>
-      <div class="ops-reservation-chart__layout">
-        <div class="ops-reservation-pie" data-reservation-pie aria-hidden="true"
-          <?= $snapshot['summary']['reservations'] === 0 ? 'data-empty' : '' ?>
-          style="<?php foreach ($reservationStatuses as $status => $label): ?>--count-<?= $status ?>:<?= $snapshot['summary'][$status] ?>;<?php endforeach; ?>"></div>
-        <div>
-          <p class="ops-reservation-chart__empty" data-reservation-empty<?= $snapshot['summary']['reservations'] > 0 ? ' hidden' : '' ?>><?= te('No parking sessions yet') ?></p>
-          <dl class="ops-reservation-chart__legend">
-            <?php foreach ($reservationStatuses as $status => $label): ?>
-              <div data-reservation-status="<?= $status ?>">
-                <dt><?= te($label) ?></dt>
-                <dd><?= $snapshot['summary'][$status] ?></dd>
-              </div>
-            <?php endforeach; ?>
-          </dl>
-        </div>
+      <div class="ops-reservation-chart__body">
+        <p class="ops-reservation-chart__empty" data-reservation-empty<?= $reservationCount ? ' hidden' : '' ?>><?= te('No parking sessions yet') ?></p>
+        <dl class="ops-reservation-chart__bars" data-reservation-bars<?= !$reservationCount ? ' hidden' : '' ?>>
+          <?php foreach ($reservationStatuses as $status => $label):
+              $count = $snapshot['summary'][$status];
+              $share = $reservationCount ? $count / $reservationCount * 100 : 0;
+              $percent = rtrim(rtrim(number_format($share, 1, '.', ''), '0'), '.') . '%';
+          ?>
+            <div data-reservation-status="<?= e($status) ?>">
+              <dt><?= te($label) ?></dt>
+              <dd>
+                <span class="ops-reservation-chart__track" aria-hidden="true">
+                  <span class="ops-reservation-chart__bar" data-reservation-bar style="--status-share: <?= e(number_format($share, 4, '.', '')) ?>%"></span>
+                </span>
+                <strong data-reservation-count><?= e(number_format($count)) ?></strong>
+                <span class="ops-reservation-chart__share" data-reservation-share><?= e($percent) ?></span>
+              </dd>
+            </div>
+          <?php endforeach; ?>
+        </dl>
       </div>
     </section>
   <?php endif; ?>
@@ -200,48 +219,57 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
       <div class="ops-panel-heading ops-availability-heading">
         <div>
           <h2 id="parking-availability-heading"><?= te('Parking Availability Map') ?></h2>
-          <p class="ops-caption">
-            <?= te('Swipe through locations to move the map. Staff status comes from attendance records.') ?>
-            <?= te('Updates every 20 seconds.') ?>
-          </p>
-          <?php if ($mapsApiKey !== ''): ?>
-            <small>
-              <a href="https://www.geonames.org/">GeoNames</a> ·
-              <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
-            </small>
-          <?php endif; ?>
+          <p class="ops-caption"><?= te('Browse parking locations to see available bays and staff check-ins.') ?></p>
         </div>
-        <a class="btn btn-secondary" href="admin/reservations.php" data-reservations-link><?= te('View parking sessions') ?></a>
+        <div class="ops-availability-actions">
+          <p class="ops-availability-update muted" data-availability-checked hidden></p>
+          <a class="btn btn-secondary" href="admin/reservations.php" data-reservations-link><?= te('View parking sessions') ?></a>
+        </div>
       </div>
-      <p class="ops-caption ops-availability-update" data-availability-checked></p>
       <p class="ops-caption" data-maps-message role="status" hidden></p>
       <p class="ops-notice" data-availability-error role="alert" hidden></p>
       <div class="ops-availability-layout">
         <div class="ops-availability-sidebar">
-          <label class="ops-availability-search" hidden>
-            <span class="validation-sr-only"><?= te('Search parking locations') ?></span>
-            <input type="search" data-availability-search maxlength="120" autocomplete="off"
-                   placeholder="<?= te('Search name, city or state') ?>" aria-controls="parking-availability-locations">
-          </label>
+          <div class="ops-availability-search" data-availability-search-area hidden>
+            <label for="availability-location-search"><?= te('Search parking locations') ?></label>
+            <div class="ops-availability-search-input">
+              <input type="search" id="availability-location-search" data-availability-search maxlength="120" autocomplete="off"
+                     placeholder="<?= te('Search name, city or state') ?>" aria-controls="parking-availability-locations">
+              <button type="button" class="btn btn-secondary" data-availability-clear
+                      aria-label="<?= te('Clear search') ?>" hidden><?= te('Clear') ?></button>
+            </div>
+          </div>
           <p class="validation-sr-only" data-availability-search-status role="status"></p>
           <div class="ops-availability-controls" data-availability-controls hidden>
-            <button type="button" class="btn btn-secondary" data-availability-prev aria-label="<?= te('Previous location') ?>" aria-controls="parking-availability-locations">‹</button>
-            <span data-availability-position aria-live="polite"></span>
-            <button type="button" class="btn btn-secondary" data-availability-next aria-label="<?= te('Next location') ?>" aria-controls="parking-availability-locations">›</button>
+            <span class="ops-availability-browse-hint"><?= te('Swipe or use the arrows to browse.') ?></span>
+            <div class="ops-availability-pagination">
+              <button type="button" class="btn btn-secondary" data-availability-prev aria-label="<?= te('Previous location') ?>" aria-controls="parking-availability-locations">‹</button>
+              <span data-availability-position aria-live="polite"></span>
+              <button type="button" class="btn btn-secondary" data-availability-next aria-label="<?= te('Next location') ?>" aria-controls="parking-availability-locations">›</button>
+            </div>
           </div>
           <ul class="ops-availability-list" id="parking-availability-locations" data-availability-locations
               aria-label="<?= te('Parking locations') ?>" tabindex="0"></ul>
         </div>
         <div class="ops-availability-map" hidden>
           <div class="ops-availability-map-heading">
-            <strong data-map-location><?= te('All locations') ?></strong>
-            <button type="button" class="btn btn-secondary" data-map-overview><?= te('Show all locations') ?></button>
+            <div>
+              <h3><?= te('Parking map') ?></h3>
+              <p data-map-location><?= te('All locations') ?></p>
+            </div>
+            <button type="button" class="btn btn-secondary" data-map-overview><?= te('Reset map view') ?></button>
           </div>
           <?php $mapLocateControls = 'availability-map'; require dirname(__DIR__) . '/includes/parking-map-locate.php'; ?>
           <div class="ops-map-canvas parking-map-canvas" id="availability-map" data-parking-map role="region"
                aria-label="<?= te('Map of parking locations') ?>" aria-describedby="availability-map-hint"></div>
-          <p class="ops-availability-map-hint" id="availability-map-hint"><?= te('Numbers show grouped parking locations. Select a number to zoom in.') ?></p>
+          <p class="ops-availability-map-hint" id="availability-map-hint"><?= te('Select a numbered marker to zoom in.') ?></p>
           <p class="ops-availability-map-hint" data-location-status role="status"></p>
+          <?php if ($mapsApiKey !== ''): ?>
+            <small class="ops-availability-map-credit">
+              <a href="https://www.geonames.org/">GeoNames</a> ·
+              <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+            </small>
+          <?php endif; ?>
         </div>
       </div>
       <noscript><p class="ops-caption"><?= te('Enable JavaScript to use the parking availability map.') ?></p></noscript>

@@ -35,7 +35,7 @@ $chartUrl = static fn(array $changes, string $section = 'staff-attendance-chart'
   <div class="attendance-heading">
     <div>
       <h2 id="staff-attendance-chart-title"><?= te('Attendance by staff member') ?></h2>
-      <p class="muted"><?= te('Shift counts use the filters above. Each shift appears once. Check-out details are in Shift records.') ?></p>
+      <p class="muted"><?= te('Shift counts for the selected filters.') ?></p>
     </div>
     <?php if ($filters['employee'] !== ''): ?>
       <a class="btn btn-secondary" href="<?= e($chartUrl(['employee' => ''])) ?>"><?= te('Clear employee filter') ?></a>
@@ -47,11 +47,6 @@ $chartUrl = static fn(array $changes, string $section = 'staff-attendance-chart'
   <?php if (!$chartEmployees): ?>
     <p class="attendance-empty"><?= te('No staff shifts match these filters. Try a wider date range or clear a filter.') ?></p>
   <?php else: ?>
-    <ul class="staff-chart-legend" aria-label="<?= te('Attendance status') ?>">
-      <?php foreach ($series as $key => $label): ?>
-        <li><span class="staff-chart-dot" data-series="<?= e($key) ?>" aria-hidden="true"></span><?= te($label) ?></li>
-      <?php endforeach; ?>
-    </ul>
     <div class="staff-chart-scale" aria-hidden="true">
       <div><span>0</span><span><?= te($chartScale === 1 ? '{count} shift' : '{count} shifts', ['count' => $chartScale]) ?></span></div>
     </div>
@@ -74,7 +69,7 @@ $chartUrl = static fn(array $changes, string $section = 'staff-attendance-chart'
             <ul class="staff-chart-counts" aria-label="<?= te('Attendance status') ?>">
               <?php foreach ($series as $key => $label): ?>
                 <?php if ($count = $employee['counts'][$key] ?? 0): ?>
-                  <li><strong><?= e($count) ?></strong> <?= te($label) ?></li>
+                  <li><span class="staff-chart-dot" data-series="<?= e($key) ?>" aria-hidden="true"></span><strong><?= e($count) ?></strong> <?= te($label) ?></li>
                 <?php endif; ?>
               <?php endforeach; ?>
             </ul>

@@ -24,9 +24,18 @@ try {
         ['options' => ['min_range' => $firstYear, 'max_range' => $thisYear]]) ?: $thisYear;
     $month = filter_var($_GET['payment_month'] ?? null, FILTER_VALIDATE_INT,
         ['options' => ['min_range' => 1, 'max_range' => 12]]) ?: $thisMonth;
-    $yearlyHistory = ($_GET['payment_history'] ?? '') === 'year';
+    $historyLabels = ['day' => 'By day', 'month' => 'By month', 'year' => 'By year'];
+    $historyMode = $_GET['payment_history'] ?? '';
+    if (!is_string($historyMode) || !isset($historyLabels[$historyMode])) $historyMode = 'month';
     $yearStart = $today->setDate($year, 1, 1);
     $monthStart = $today->setDate($year, $month, 1);
+    $firstDate = $today->setDate($firstYear, 1, 1);
+    $dateInput = $_GET['payment_date'] ?? '';
+    $day = is_string($dateInput) && preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $dateInput)
+        ? DateTimeImmutable::createFromFormat('!Y-m-d', $dateInput) : false;
+    if (!$day || $day->format('Y-m-d') !== $dateInput || $day < $firstDate || $day > $today) {
+        $day = min($monthStart->modify('last day of this month'), $today);
+    }
     $monthEnd = $monthStart->modify('+1 month');
     $yearEnd = $yearStart->modify('+1 year');
     // The report counts the date the payment was made, including pass prepayments.
@@ -34,30 +43,41 @@ try {
     if ($rangeEnd < $monthEnd) $monthEnd = $rangeEnd;
     if ($rangeEnd < $yearEnd) $yearEnd = $rangeEnd;
     $query = $db->prepare('SELECT payment_type, SUM(amount_cents) AS yearly,
-        SUM(CASE WHEN paid_at >= ? AND paid_at < ? THEN amount_cents ELSE 0 END) AS monthly,
-        COUNT(*) AS yearly_count, SUM(paid_at >= ? AND paid_at < ?) AS monthly_count
+        SUM(CASE WHEN paid_at >= ? AND paid_at < ? THEN amount_cents ELSE 0 END) AS monthly
         FROM payment_records WHERE workspace_id = ? AND paid_at >= ? AND paid_at < ? GROUP BY payment_type');
     $monthBounds = [$monthStart->getTimestamp(), $monthEnd->getTimestamp()];
-    $query->execute([...$monthBounds, ...$monthBounds, $workspace, $yearStart->getTimestamp(), $yearEnd->getTimestamp()]);
+    $query->execute([...$monthBounds, $workspace, $yearStart->getTimestamp(), $yearEnd->getTimestamp()]);
     $breakdown = $query->fetchAll(PDO::FETCH_UNIQUE);
     $monthTotal = array_sum(array_column($breakdown, 'monthly'));
     $yearTotal = array_sum(array_column($breakdown, 'yearly'));
-    $monthlyPayments = array_fill(1, 12, 0);
-    if ($standalonePaymentSummary && $yearTotal > 0) {
-        // Use the same MYT boundaries and end date as the report totals.
-        $monthCases = [];
-        $monthEnds = [];
-        for ($number = 1; $number < 12; $number++) {
-            $monthCases[] = 'WHEN paid_at < ? THEN ' . $number;
-            $monthEnds[] = $yearStart->setDate($year, $number + 1, 1)->getTimestamp();
+    [$historyStart, $historyEnd, $bucketInterval] = match ($historyMode) {
+        'day' => [$day, $day->modify('+1 day'), new DateInterval('PT1H')],
+        'year' => [$yearStart, $yearEnd, new DateInterval('P1M')],
+        default => [$monthStart, $monthEnd, new DateInterval('P1D')],
+    };
+    $historyBounds = [$historyStart->getTimestamp(), $historyEnd->getTimestamp()];
+    $historyBuckets = [];
+    $historyTotal = $count = 0;
+    if ($historyStart < $historyEnd) {
+        $cases = $bucketEnds = [];
+        foreach (new DatePeriod($historyStart, $bucketInterval, $historyEnd) as $date) {
+            $historyBuckets[] = ['date' => $date, 'amount' => 0];
+            $cases[] = 'WHEN paid_at < ? THEN ' . (count($historyBuckets) - 1);
+            $bucketEnds[] = $date->add($bucketInterval)->getTimestamp();
         }
-        $monthBucket = 'CASE ' . implode(' ', $monthCases) . ' ELSE 12 END';
-        $query = $db->prepare("SELECT $monthBucket AS month_number, SUM(amount_cents)
-            FROM payment_records WHERE workspace_id = ? AND paid_at >= ? AND paid_at < ? GROUP BY month_number");
-        $query->execute([...$monthEnds, $workspace, $yearStart->getTimestamp(), $yearEnd->getTimestamp()]);
-        $monthlyPayments = array_replace($monthlyPayments, $query->fetchAll(PDO::FETCH_KEY_PAIR));
+        // The final bucket is bounded by the WHERE clause, as is the transaction table.
+        array_pop($cases);
+        array_pop($bucketEnds);
+        $bucket = $cases ? 'CASE ' . implode(' ', $cases) . ' ELSE ' . (count($historyBuckets) - 1) . ' END' : '0';
+        $query = $db->prepare("SELECT $bucket AS period_bucket, COUNT(*) AS payments, SUM(amount_cents) AS amount
+            FROM payment_records WHERE workspace_id = ? AND paid_at >= ? AND paid_at < ? GROUP BY period_bucket");
+        $query->execute([...$bucketEnds, $workspace, ...$historyBounds]);
+        foreach ($query->fetchAll() as $row) {
+            $historyBuckets[(int)$row['period_bucket']]['amount'] = (int)$row['amount'];
+            $count += (int)$row['payments'];
+            $historyTotal += (int)$row['amount'];
+        }
     }
-    $count = array_sum(array_column($breakdown, $yearlyHistory ? 'yearly_count' : 'monthly_count'));
     $pageSize = 10;
     $pages = max(1, (int)ceil($count / $pageSize));
     $pageRequest = filter_var($_GET['payment_page'] ?? null, FILTER_VALIDATE_INT);
@@ -66,7 +86,7 @@ try {
     $query = $db->prepare('SELECT payment_type, reference_label, amount_cents, paid_at
         FROM payment_records WHERE workspace_id = ? AND paid_at >= ? AND paid_at < ?
         ORDER BY paid_at DESC, payment_type, source_id LIMIT ' . $pageSize . ' OFFSET ' . $offset);
-    $query->execute([$workspace, ...($yearlyHistory ? [$yearStart->getTimestamp(), $yearEnd->getTimestamp()] : $monthBounds)]);
+    $query->execute([$workspace, ...$historyBounds]);
     $payments = $query->fetchAll();
 } catch (PDOException $error) {
     error_log('MyPark payment summary error: ' . $error->getCode());
@@ -82,9 +102,19 @@ try {
 $money = static fn(int $cents): string => 'RM ' . number_format($cents / 100, 2);
 $monthLabel = static fn(DateTimeImmutable $date): string => t($date->format('F'));
 $monthPeriod = $monthLabel($monthStart) . ' ' . $year;
-$historyPeriod = $yearlyHistory ? (string)$year : $monthPeriod;
-$paymentOptions = ['payment_year' => $year, 'payment_month' => $month, 'payment_history' => $yearlyHistory ? 'year' : 'month'];
+$historyPeriod = match ($historyMode) {
+    'day' => $day->format('j') . ' ' . $monthLabel($day) . ' ' . $day->format('Y'),
+    'year' => (string)$year,
+    default => $monthPeriod,
+};
+$paymentOptions = ['payment_year' => $year, 'payment_month' => $month, 'payment_history' => $historyMode];
+if ($historyMode === 'day') $paymentOptions['payment_date'] = $day->format('Y-m-d');
 $refreshQuery = http_build_query($paymentOptions + ['payment_fragment' => '1', 'payment_page' => $page]);
+$historyChartTitle = match ($historyMode) {
+    'day' => 'Payments by hour',
+    'year' => 'Monthly payments',
+    default => 'Daily payments',
+};
 $checkedAt = new DateTimeImmutable();
 ?>
 <?php if (!$paymentFragment): ?>
@@ -116,12 +146,10 @@ $checkedAt = new DateTimeImmutable();
         <?php endfor; ?>
       </select>
     </label>
-    <label><?= te('Payment history') ?>
-      <select name="payment_history">
-        <option value="month"<?= !$yearlyHistory ? ' selected' : '' ?>><?= te('Selected month') ?></option>
-        <option value="year"<?= $yearlyHistory ? ' selected' : '' ?>><?= te('Selected year') ?></option>
-      </select>
-    </label>
+    <input type="hidden" name="payment_history" value="<?= e($historyMode) ?>">
+    <?php if ($historyMode === 'day'): ?>
+      <input type="hidden" name="payment_date" value="<?= e($paymentOptions['payment_date']) ?>">
+    <?php endif; ?>
     <button type="submit"><?= te('Update summary') ?></button>
   </form>
   <p class="ops-payments__note" data-payment-refresh-error role="status" hidden><?= te('Could not refresh payments. Showing the last available totals.') ?></p>
@@ -156,10 +184,125 @@ $checkedAt = new DateTimeImmutable();
   <div id="payment-history" class="ops-payments__history">
     <div class="ops-payments__header">
       <div>
-        <h3><?= te('Payment history') ?> · <?= e($historyPeriod) ?></h3>
+        <h3><?= te('Payment history') ?></h3>
         <p class="muted"><?= te('Payment records are read-only and kept after cancellation or voiding.') ?></p>
       </div>
     </div>
+    <div class="ops-payments__period">
+      <nav class="ops-payments__period-switch" aria-label="<?= te('Payment history period') ?>">
+        <?php foreach ($historyLabels as $mode => $label): ?>
+          <a class="btn btn-secondary" href="<?= e($paymentPage . '?' . http_build_query(array_replace(
+              $paymentOptions, ['payment_history' => $mode])) . '#payment-history') ?>"
+            <?= $mode === $historyMode ? 'aria-current="true"' : '' ?>><?= te($label) ?></a>
+        <?php endforeach; ?>
+      </nav>
+      <form class="ops-payments__filters" method="get" action="<?= e($paymentPage . '#payment-history') ?>">
+        <input type="hidden" name="payment_history" value="<?= e($historyMode) ?>">
+        <?php if ($historyMode === 'day'): ?>
+          <input type="hidden" name="payment_year" value="<?= $year ?>">
+          <input type="hidden" name="payment_month" value="<?= $month ?>">
+          <?php $adjacentDays = ['Previous day' => $day->modify('-1 day'), 'Next day' => $day->modify('+1 day')]; ?>
+          <label><?= te('Date') ?>
+            <input type="date" name="payment_date" min="<?= e($firstDate->format('Y-m-d')) ?>"
+                   max="<?= e($today->format('Y-m-d')) ?>" value="<?= e($day->format('Y-m-d')) ?>" required>
+          </label>
+        <?php else: ?>
+          <label><?= te('Year') ?>
+            <select name="payment_year">
+              <?php for ($choice = $thisYear; $choice >= $firstYear; $choice--): ?>
+                <option value="<?= $choice ?>"<?= $choice === $year ? ' selected' : '' ?>><?= $choice ?></option>
+              <?php endfor; ?>
+            </select>
+          </label>
+          <?php if ($historyMode === 'month'): ?>
+            <label><?= te('Month') ?>
+              <select name="payment_month">
+                <?php for ($choice = 1; $choice <= 12; $choice++): ?>
+                  <option value="<?= $choice ?>"<?= $choice === $month ? ' selected' : '' ?>><?= e($monthLabel($monthStart->setDate($year, $choice, 1))) ?></option>
+                <?php endfor; ?>
+              </select>
+            </label>
+          <?php else: ?>
+            <input type="hidden" name="payment_month" value="<?= $month ?>">
+          <?php endif; ?>
+        <?php endif; ?>
+        <button class="btn btn-secondary" type="submit"><?= te('View payments') ?></button>
+        <?php if ($historyMode === 'day'): ?>
+          <nav class="ops-payments__day-navigation" aria-label="<?= te('Browse payment dates') ?>">
+            <?php foreach ($adjacentDays as $label => $date): ?>
+              <?php if ($date >= $firstDate && $date <= $today): ?>
+                <a class="btn btn-secondary" href="<?= e($paymentPage . '?' . http_build_query(array_replace(
+                    $paymentOptions, ['payment_date' => $date->format('Y-m-d')])) . '#payment-history') ?>"><?= te($label) ?></a>
+              <?php endif; ?>
+            <?php endforeach; ?>
+          </nav>
+        <?php endif; ?>
+      </form>
+    </div>
+    <div class="ops-payments__header ops-payments__period-total">
+      <strong><?= e($historyPeriod) ?> <small class="muted">MYT</small></strong>
+      <span><?= te('Total for this period') ?> <strong><?= e($money($historyTotal)) ?></strong></span>
+    </div>
+    <?php if ($historyTotal > 0): ?>
+      <?php
+      $peak = max(array_column($historyBuckets, 'amount'));
+      $step = max(1, (int)ceil($peak / 4));
+      $magnitude = 10 ** (int)floor(log10($step));
+      $step = (int)ceil($step / $magnitude) * $magnitude;
+      $chartMax = $step * 4;
+      ?>
+      <section class="ops-payments__chart" aria-labelledby="payment-chart-heading" data-payment-chart>
+        <div class="ops-payments__header">
+          <h4 id="payment-chart-heading"><?= te($historyChartTitle) ?></h4>
+          <p class="ops-payments__chart-value muted" data-payment-chart-value><?= te(match ($historyMode) {
+              'day' => 'Tap or focus a bar to see the amount.',
+              'year' => 'Select a bar to view that month.',
+              default => 'Select a bar to view that day.',
+          }) ?></p>
+        </div>
+        <div class="ops-payments__chart-scroll" role="region" aria-labelledby="payment-chart-heading" tabindex="0" data-payment-chart-scroll>
+          <div class="ops-payments__chart-layout" data-period="<?= e($historyMode) ?>" style="--bucket-count: <?= count($historyBuckets) ?>">
+            <div class="ops-payments__chart-scale" aria-hidden="true">
+              <?php for ($tick = $chartMax; $tick >= 0; $tick -= $step): ?>
+                <span><?= e($money($tick)) ?></span>
+              <?php endfor; ?>
+            </div>
+            <ol class="ops-payments__chart-columns" role="list">
+              <?php foreach ($historyBuckets as ['date' => $date, 'amount' => $amount]):
+                  $shortLabel = match ($historyMode) {
+                      'day' => $date->format('H:i'),
+                      'year' => current_language() === 'zh-Hans' ? $monthLabel($date) : t($date->format('M')),
+                      default => $date->format('j'),
+                  };
+                  $fullLabel = match ($historyMode) {
+                      'day' => $shortLabel . '–' . $date->add($bucketInterval)->format('H:i') . ' MYT',
+                      'year' => $monthLabel($date) . ' ' . $date->format('Y'),
+                      default => $shortLabel . ' ' . $monthLabel($date) . ' ' . $date->format('Y'),
+                  };
+                  $pointLabel = $fullLabel . ' · ' . $money($amount);
+                  $destination = $historyMode === 'year'
+                      ? ['payment_history' => 'month', 'payment_month' => $date->format('n')]
+                      : ['payment_history' => 'day', 'payment_date' => $date->format('Y-m-d')];
+                  $barUrl = $paymentPage . '?' . http_build_query(array_replace($paymentOptions, $destination)) . '#payment-history';
+              ?>
+                <li>
+                  <?php if ($historyMode !== 'day'): ?>
+                    <a class="ops-payments__chart-point" href="<?= e($barUrl) ?>" aria-label="<?= e($pointLabel) ?>" data-payment-point>
+                  <?php else: ?>
+                    <span class="ops-payments__chart-point" tabindex="0" role="img" aria-label="<?= e($pointLabel) ?>" data-payment-point>
+                  <?php endif; ?>
+                    <span class="ops-payments__chart-track" aria-hidden="true">
+                      <span class="ops-payments__chart-bar" style="--bar-height: <?= e(number_format(100 * $amount / $chartMax, 4, '.', '')) ?>%"></span>
+                    </span>
+                    <span class="ops-payments__chart-label" aria-hidden="true"><?= e($shortLabel) ?></span>
+                  <?= $historyMode === 'day' ? '</span>' : '</a>' ?>
+                </li>
+              <?php endforeach; ?>
+            </ol>
+          </div>
+        </div>
+      </section>
+    <?php endif; ?>
     <?php if (!$payments): ?>
       <p class="ops-payments__empty"><?= te('No payments were recorded for this period.') ?></p>
     <?php else: ?>
@@ -185,55 +328,6 @@ $checkedAt = new DateTimeImmutable();
     <?php endif; ?>
   </div>
 
-  <?php if ($standalonePaymentSummary): ?>
-    <?php
-    $chartPeak = max($monthlyPayments);
-    $chartHasPayments = $chartPeak > 0;
-    $step = max(1, (int)ceil($chartPeak / 4));
-    $magnitude = 10 ** (int)floor(log10($step));
-    $step = (int)ceil($step / $magnitude) * $magnitude;
-    $chartMax = $step * 4;
-    ?>
-    <section class="ops-payments__chart" aria-labelledby="payment-chart-heading">
-      <h3 id="payment-chart-heading"><?= te('Monthly payments') ?> · <?= e($year) ?></h3>
-      <?php if (!$chartHasPayments): ?>
-        <p class="muted ops-payments__note"><?= te('No payments recorded in {year}.', ['year' => $year]) ?></p>
-      <?php endif; ?>
-      <div class="ops-payments__chart-scroll" role="region" aria-labelledby="payment-chart-heading" tabindex="0">
-        <div class="ops-payments__chart-layout"<?= $chartHasPayments ? '' : ' data-empty' ?>>
-          <div class="ops-payments__chart-scale" aria-hidden="true">
-            <?php if ($chartHasPayments): ?>
-              <?php for ($tick = $chartMax; $tick > 0; $tick -= $step): ?>
-                <span><?= e($money($tick)) ?></span>
-              <?php endfor; ?>
-            <?php endif; ?>
-            <span><?= e($money(0)) ?></span>
-          </div>
-          <ol class="ops-payments__chart-months" role="list">
-            <?php foreach ($monthlyPayments as $number => $amount):
-                $date = $yearStart->setDate($year, $number, 1);
-                $label = $monthLabel($date) . ' ' . $year;
-                $shortLabel = current_language() === 'zh-Hans' ? $monthLabel($date) : t($date->format('M'));
-                $amountLabel = $money((int)$amount);
-                $monthUrl = $paymentPage . '?' . http_build_query([
-                    'payment_year' => $year, 'payment_month' => $number, 'payment_history' => 'month',
-                ]) . '#payment-summary';
-            ?>
-              <li>
-                <a href="<?= e($monthUrl) ?>" aria-label="<?= e($label . ' · ' . $amountLabel) ?>"<?= $number === $month ? ' aria-current="true"' : '' ?>>
-                  <span class="ops-payments__chart-track" aria-hidden="true">
-                    <span class="ops-payments__chart-bar" style="--bar-height: <?= e(number_format(100 * $amount / $chartMax, 4, '.', '')) ?>%"></span>
-                    <span class="ops-payments__chart-tooltip"><span><?= e($label) ?></span><strong><?= e($amountLabel) ?></strong></span>
-                  </span>
-                  <span class="ops-payments__chart-label" aria-hidden="true"><?= e($shortLabel) ?></span>
-                </a>
-              </li>
-            <?php endforeach; ?>
-          </ol>
-        </div>
-      </div>
-    </section>
-  <?php endif; ?>
 </div>
 <?php if (!$paymentFragment): ?>
 </section>

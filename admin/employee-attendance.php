@@ -269,7 +269,7 @@ else head('Attendance');
 <p class="table-filter-status muted" data-attendance-loading role="status" hidden></p>
 <p class="attendance-notice" data-attendance-request-error role="alert" hidden></p>
 <?php endif; ?>
-<div class="operations-page employee-attendance" id="employee-attendance">
+<div class="operations-page employee-attendance<?= $tab === 'records' ? ' employee-attendance--records' : '' ?>" id="employee-attendance">
   <div class="attendance-workspace-header">
     <div class="attendance-heading attendance-page-header">
       <div class="ops-page-intro">

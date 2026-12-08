@@ -4,17 +4,25 @@
     if (($tabFilters['from'] ?? '') === '' && ($tabFilters['to'] ?? '') === '') {
         $filterValues['from'] = $filterValues['to'] = '';
     }
+    $isRecords = $tab === 'records';
+    $recordPeriods = [
+        'Today' => ['', ''],
+        'This month so far' => [date('Y-m-01', $now), $today],
+        'Last month' => [date('Y-m-d', strtotime('first day of last month', $now)),
+            date('Y-m-d', strtotime('last day of last month', $now))],
+    ];
   ?>
   <section class="ops-panel attendance-panel<?= $tab === 'overview' ? ' attendance-overview' : '' ?>" id="attendance-report" aria-labelledby="report-heading">
     <div class="attendance-heading">
-      <div><h2 id="report-heading"><?= te(match ($tab) {
+      <div<?= $isRecords ? ' class="attendance-record-heading"' : '' ?>><h2 id="report-heading"><?= te(match ($tab) {
         'records' => 'Attendance Records', 'exceptions' => 'Attendance Exceptions', default => 'Attendance Overview',
       }) ?></h2>
-        <?php if ($report): ?><p class="muted">
+        <?php if ($report): ?><p class="muted<?= $isRecords ? ' attendance-record-period' : '' ?>">
           <time datetime="<?= e($filters['from']) ?>"><?= e(date('j M Y', strtotime($filters['from']))) ?></time>
           <?php if ($filters['from'] !== $filters['to']): ?>
             – <time datetime="<?= e($filters['to']) ?>"><?= e(date('j M Y', strtotime($filters['to']))) ?></time>
           <?php endif; ?>
+          <?php if ($isRecords): ?><span>MYT</span><?php endif; ?>
         </p><?php endif; ?>
       </div>
     </div>
@@ -28,20 +36,31 @@
     <?php endif; ?>
     <form method="get" action="<?= e($page) ?>#attendance-report" class="attendance-controls" data-date-range data-date-range-require-both data-table-search-navigation>
       <input type="hidden" name="tab" value="<?= e($tab) ?>">
+      <?php if ($isRecords): ?>
+        <div class="attendance-record-presets" role="group" aria-label="<?= te('Quick date ranges') ?>">
+          <?php foreach ($recordPeriods as $label => [$periodFrom, $periodTo]): ?>
+            <a class="btn btn-secondary" data-table-filter-link
+               <?= $filterValues['from'] === $periodFrom && $filterValues['to'] === $periodTo ? 'aria-current="true"' : '' ?>
+               href="<?= e(attendance_report_links($filters, $page, ['tab' => $tab, 'from' => $periodFrom, 'to' => $periodTo])) ?>#attendance-report"><?= te($label) ?></a>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
       <div class="attendance-fields">
         <?php attendance_report_filter_fields($filterValues, $staff, $locations, true, $tab === 'exceptions'); ?>
       </div>
       <div class="attendance-actions">
         <button type="submit" class="btn" data-date-range-submit="visible"><?= te('Apply filters') ?></button>
         <a class="btn btn-secondary" data-table-filter-link href="<?= e(attendance_report_links([], $page, ['tab' => $tab])) ?>#attendance-report"><?= te('Clear filters') ?></a>
+        <?php if (!$isRecords): ?>
         <a class="attendance-quick-date" data-table-filter-link href="<?= e(attendance_report_links($filters, $page,
           ['tab' => $tab, 'from' => date('Y-m-01', $now), 'to' => $today])) ?>#attendance-report"><?= te('This month so far') ?></a>
         <a class="attendance-quick-date" data-table-filter-link href="<?= e(attendance_report_links($filters, $page,
           ['tab' => $tab, 'from' => date('Y-m-d', strtotime('first day of last month', $now)),
            'to' => date('Y-m-d', strtotime('last day of last month', $now))])) ?>#attendance-report"><?= te('Last month') ?></a>
+        <?php endif; ?>
       </div>
       <p class="table-filter-status muted" data-table-filter-status role="status" hidden><?= te('Refreshing records…') ?></p>
-      <small><?= te('Leave both dates blank to view today’s report.') ?></small>
+      <?php if (!$isRecords): ?><small><?= te('Leave both dates blank to view today’s report.') ?></small><?php endif; ?>
     </form>
     <?php if ($tab === 'overview'): ?></details><?php endif; ?>
   </section>
@@ -186,13 +205,16 @@
         ['count' => count($report['rows'])]) ?></span>
     </div>
     <?php ajax_table_begin($view); ?>
-      <div class="attendance-table attendance-table--compact" tabindex="0" role="region" aria-label="<?= te('Shift records') ?>">
+      <?php if ($tab === 'records' && $view['rows']): ?>
+        <p id="attendance-records-scroll" class="attendance-records-scroll muted"><?= te('Scroll the table to see all columns.') ?></p>
+      <?php endif; ?>
+      <div class="attendance-table attendance-table--compact" tabindex="0" role="region" aria-label="<?= te('Shift records') ?>"<?= $tab === 'records' && $view['rows'] ? ' aria-describedby="attendance-records-scroll"' : '' ?>>
         <table>
           <?php ajax_table_head($view); ?>
           <tbody><?php foreach ($view['rows'] as $entry): ?>
             <tr>
               <th scope="row"><?= e($employees[$entry['staff_id']]['name'] ?? '—') ?><br><small><?= e(attendance_staff_id($entry['staff_id'])) ?></small></th>
-              <td><?= e($entry['lot_name']) ?></td><td><?= e($entry['shift_date']) ?><br><small><?= e(date('H:i', $entry['starts_at'])) ?> – <?= e(date('H:i', $entry['ends_at'])) ?><?= date('Y-m-d', $entry['ends_at']) !== $entry['shift_date'] ? ' · ' . te('Next day') : '' ?></small></td>
+              <td><?= e($entry['lot_name']) ?></td><td><time datetime="<?= e($entry['shift_date']) ?>"><?= e($tab === 'records' ? date('j M Y', strtotime($entry['shift_date'])) : $entry['shift_date']) ?></time><br><small><?= e(date('H:i', $entry['starts_at'])) ?> – <?= e(date('H:i', $entry['ends_at'])) ?><?= date('Y-m-d', $entry['ends_at']) !== $entry['shift_date'] ? ' · ' . te('Next day') : '' ?></small></td>
               <td><?= e(attendance_clock($entry['in'])) ?></td><td><?= e(attendance_clock($entry['out'])) ?></td>
               <td><?= attendance_badge($entry['state']) ?><?php if ($entry['checkout_missing']): ?><br><?= attendance_badge('missing_checkout') ?><?php endif; ?></td>
               <td>

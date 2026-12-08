@@ -861,26 +861,18 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
   --chart-excused: #73bbd2;
 }
 .attendance-staff-chart .attendance-heading p { margin-top: .35rem; }
-.staff-chart-legend,
 .staff-chart-counts,
 .staff-chart-rows {
   list-style: none;
   padding: 0;
   margin: 0;
 }
-.staff-chart-legend, .staff-chart-counts {
+.staff-chart-counts {
   display: flex;
   flex-wrap: wrap;
   gap: .35rem .95rem;
   font-size: .825rem;
 }
-.staff-chart-legend {
-  padding: .65rem .8rem;
-  background: var(--glass-control);
-  border: 1px solid var(--glass-rim);
-  border-radius: .7rem;
-}
-.staff-chart-legend li { display: inline-flex; align-items: center; gap: .35rem; }
 .staff-chart-dot { width: .64rem; height: .64rem; border-radius: 50%; flex: none; }
 .attendance-staff-chart [data-series="on_time"] { background: var(--green); }
 .attendance-staff-chart [data-series="late"] { background: var(--chart-late); }
@@ -1654,9 +1646,162 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
   border-radius: inherit;
   background: var(--blue);
 }
-.attendance-month-insights > .attendance-details p {
-  max-width: 74ch;
-  margin: 0 0 .7rem;
+.attendance-definitions {
+  margin: 0 0 .65rem;
   color: var(--muted-text);
   font-size: .875rem;
+  line-height: 1.6;
+}
+
+.attendance-definitions > div {
+  display: grid;
+  gap: .2rem 1.15rem;
+  padding: .65rem 0;
+  border-block-start: 1px solid var(--glass-rim);
+}
+
+.attendance-definitions dt {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.attendance-definitions dd { margin: 0; }
+
+@media (min-width: 850px) {
+  .attendance-definitions > div {
+    grid-template-columns: minmax(9rem, 22%) minmax(0, 1fr);
+  }
+
+  .attendance-definitions dd {
+    text-align: justify;
+    hyphens: auto;
+  }
+}
+
+/* Attendance Records */
+.employee-attendance--records :is(.attendance-workspace-header, #attendance-report, #staff-attendance-chart, #report-rows) {
+  box-shadow: inset 0 1px var(--glass-highlight), var(--glass-elevation);
+}
+
+.employee-attendance--records #attendance-report .attendance-controls {
+  min-width: 0;
+  padding: clamp(.7rem, 2vw, 1.05rem);
+  border: 1px solid var(--glass-rim);
+  border-radius: 1rem;
+  background: var(--glass-control);
+  box-shadow: inset 0 1px var(--glass-highlight);
+}
+
+.attendance-record-heading {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+}
+
+.attendance-record-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem .55rem;
+  padding: .45rem .8rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: 2rem;
+  background: var(--glass-control);
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.attendance-record-period span {
+  border-inline-start: 1px solid var(--glass-rim);
+  padding-inline-start: .55rem;
+}
+
+.attendance-record-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
+
+.attendance-record-presets .btn {
+  min-height: 44px;
+  padding: .35rem .75rem;
+  border-color: transparent;
+  border-radius: .65rem;
+  background: transparent;
+  font-size: .875rem;
+}
+
+.attendance-record-presets .btn:hover { background: var(--glass-control-hover); }
+.attendance-record-presets .btn[aria-current="true"] {
+  border-color: var(--glass-rim);
+  background: var(--glass-tab-surface);
+  box-shadow: inset 0 1px var(--glass-highlight);
+  font-weight: 650;
+}
+
+.employee-attendance--records #attendance-report .attendance-controls > .attendance-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.35fr);
+  align-items: end;
+}
+
+.employee-attendance--records #attendance-report .attendance-more-filters {
+  padding: .45rem .7rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .7rem;
+  background: var(--glass-panel);
+}
+
+.employee-attendance--records #attendance-report .attendance-actions .btn { min-height: 44px; }
+.employee-attendance--records .staff-chart-rows { display: grid; gap: .45rem; }
+.employee-attendance--records .staff-chart-row {
+  padding: .7rem .75rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .75rem;
+  background: var(--glass-panel);
+}
+
+.employee-attendance--records .staff-chart-scale { padding-inline: .8rem; }
+.employee-attendance--records .staff-chart-counts li { display: inline-flex; align-items: center; gap: .3rem; }
+.employee-attendance--records .staff-chart-track { height: .85rem; box-shadow: inset 0 1px var(--glass-rim); }
+
+.employee-attendance--records #report-rows :is(.ajax-table, .ajax-table-results) { min-width: 0; }
+
+.employee-attendance--records #report-rows .ajax-table-tools {
+  margin: 0 0 .8rem;
+  padding: .7rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .75rem;
+  background: var(--glass-control);
+}
+
+.employee-attendance--records #report-rows .attendance-table table { min-width: 48rem; }
+.employee-attendance--records #report-rows .attendance-table :is(th, td) { vertical-align: middle; }
+.employee-attendance--records #report-rows tbody th { text-transform: none; letter-spacing: normal; font-size: .88rem; }
+.employee-attendance--records #report-rows tbody small { color: var(--muted-text); }
+.employee-attendance--records #report-rows tbody time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.employee-attendance--records #report-rows tbody .btn { min-height: 44px; white-space: nowrap; }
+.employee-attendance--records #report-rows .ajax-table-empty { padding: 1.35rem .85rem; text-align: center; }
+.attendance-records-scroll { display: none; }
+
+@media (max-width: 900px) {
+  .employee-attendance p.attendance-records-scroll { display: block; margin-block-end: .45rem; font-size: .8rem; }
+}
+
+@media (max-width: 700px) {
+  .employee-attendance--records #attendance-report .attendance-controls > .attendance-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .employee-attendance--records #attendance-report .attendance-controls > .attendance-fields > label:last-of-type {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 400px) {
+  .employee-attendance--records #attendance-report .attendance-controls > .attendance-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

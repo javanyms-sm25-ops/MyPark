@@ -20,6 +20,35 @@ function attendance_select(string $name, string $label, array $options, string $
     <?php
 }
 
+function attendance_employee_picker(string $id, array $staff, string $value, bool $required = false): void {
+    ?>
+    <div class="monthly-employee-picker" data-monthly-employee-picker>
+      <label for="<?= e($id) ?>"><?= te('Employee') ?></label>
+      <div class="monthly-employee-field table-search-field">
+        <input type="search" id="<?= e($id) ?>" name="<?= $required ? 'calendar_employee_search' : 'search' ?>"
+               list="<?= e($id) ?>-employees" maxlength="<?= $required ? '160' : '80' ?>"
+               value="<?= e($value) ?>" placeholder="<?= te('Search by name or staff ID') ?>" autocomplete="off"
+               data-monthly-search <?= $required ? 'required' : '' ?>>
+        <button type="button" class="monthly-employee-toggle" aria-label="<?= te('Show employees') ?>" tabindex="-1" hidden></button>
+      </div>
+      <datalist id="<?= e($id) ?>-employees">
+        <?php if (!$required): ?><option value="" data-name="<?= te('All permitted employees') ?>"></option><?php endif; ?>
+        <?php foreach ($staff as $employee):
+            $staffId = attendance_staff_id($employee['id']);
+            $option = $employee['name'] . ($required ? ' · ' : ' ') . $staffId;
+            if (!$required && (strlen($option) > 320 || mb_strlen($option, 'UTF-8') > 80)) $option = $staffId;
+        ?>
+          <option value="<?= e($option) ?>" data-name="<?= e($employee['name']) ?>" data-staff-id="<?= e($staffId) ?>"></option>
+        <?php endforeach; ?>
+      </datalist>
+      <div class="monthly-employee-popup" hidden>
+        <ul id="<?= e($id) ?>-options" role="listbox" aria-label="<?= te('Employee') ?>"></ul>
+        <p class="monthly-employee-empty" role="status" hidden><?= te('No employees match your search.') ?></p>
+      </div>
+    </div>
+    <?php
+}
+
 function attendance_report_filter_fields(array $filters, array $staff, array $locations, bool $usePicker, bool $exception): void {
     ?>
     <label for="attendance-report-from"><?= te('Start Date') ?>
@@ -29,23 +58,28 @@ function attendance_report_filter_fields(array $filters, array $staff, array $lo
       <input type="date" name="to" id="attendance-report-to" value="<?= e($filters['to']) ?>" <?= $usePicker ? 'data-date-range-end' : 'data-single-date' ?>>
     </label>
     <?php
-    if ($usePicker): ?>
+    if ($usePicker && $exception) {
+        $selectedEmployee = $staff[$filters['employee']] ?? null;
+        $value = $filters['search'] !== '' || $selectedEmployee === null
+            ? $filters['search'] : attendance_staff_id($selectedEmployee['id']);
+        attendance_employee_picker('attendance-exceptions-employee', $staff, $value);
+    } elseif ($usePicker) { ?>
       <label><?= te('Search by name or staff ID') ?>
         <span class="table-search-field"><input type="search" name="search" maxlength="80" value="<?= e($filters['search']) ?>"></span>
       </label>
-    <?php else:
+    <?php } else {
         attendance_select('employee', 'Employee', attendance_staff_options($staff), $filters['employee'], 'All permitted employees');
-    endif;
+    }
     $statusLabels = array_map('t', array_intersect_key(ATTENDANCE_LABELS, array_fill_keys(ATTENDANCE_REPORT_STATUSES, true)));
     $moreActive = $filters['location'] !== '' || $filters['status'] !== ''
-        || ($exception && $filters['exception'] !== '') || ($usePicker ? $filters['employee'] !== '' : $filters['search'] !== '');
+        || ($exception && $filters['exception'] !== '') || ($usePicker ? !$exception && $filters['employee'] !== '' : $filters['search'] !== '');
     ?>
     <details class="attendance-details attendance-more-filters" <?= $moreActive ? 'open' : '' ?>>
       <summary><?= te('More filters') ?></summary>
       <div class="attendance-fields">
-        <?php if ($usePicker):
+        <?php if ($usePicker && !$exception):
             attendance_select('employee', 'Employee', attendance_staff_options($staff), $filters['employee'], 'All permitted employees');
-        else: ?>
+        elseif (!$usePicker): ?>
           <label><?= te('Search by name or staff ID') ?>
             <span class="table-search-field"><input type="search" name="search" maxlength="80" value="<?= e($filters['search']) ?>"></span>
           </label>
@@ -82,10 +116,32 @@ function attendance_performance_help(): void {
     ?>
     <details class="attendance-details">
       <summary><?= te('Attendance rules & definitions') ?></summary>
-      <p><?= te('Each employee with a scheduled shift is counted once. Checked-in employees include recorded arrivals waiting for review.') ?></p>
-      <p><?= te('Attendance rate compares present and absent days after shifts end. Unfinished days, pending reviews, unverified check-ins, approved leave, and excused holidays are excluded.') ?></p>
-      <p><?= te('A present day needs a verified check-in for every required shift. Punctuality measures how many present days had all check-ins on time. Recorded hours use paired effective times.') ?></p>
-      <p><?= te('Full attendance uses every required shift in the selected scope and completed period. Status and exception filters can narrow the displayed records.') ?></p>
+      <dl class="attendance-definitions">
+        <div>
+          <dt><?= te('Employees Checked In') ?></dt>
+          <dd><?= te('The scheduled employee count includes each employee once. The check-in count includes anyone with a recorded arrival, including arrivals awaiting review.') ?></dd>
+        </div>
+        <div>
+          <dt><?= te('Days Present') ?></dt>
+          <dd><?= te('A day counts as present once all required shifts have ended and each has a verified check-in.') ?></dd>
+        </div>
+        <div>
+          <dt><?= te('Attendance Rate') ?></dt>
+          <dd><?= te('The percentage of days marked present out of all days marked present or absent. Days with unfinished shifts or unresolved attendance, along with days excused for leave or a holiday, are excluded.') ?></dd>
+        </div>
+        <div>
+          <dt><?= te('Punctuality Rate') ?></dt>
+          <dd><?= te('The percentage of days marked present on which every required check-in was on time.') ?></dd>
+        </div>
+        <div>
+          <dt><?= te('Recorded hours') ?></dt>
+          <dd><?= te('The total time between check-in and check-out for shifts with both times recorded. Approved time corrections are included.') ?></dd>
+        </div>
+        <div>
+          <dt><?= te('Full Attendance Status') ?></dt>
+          <dd><?= te('Assessed after the selected period and its required shifts end. Outstanding reviews must be resolved. Absences and missing check-outs, when check-out is required, affect eligibility. Status and exception filters change which records you see.') ?></dd>
+        </div>
+      </dl>
     </details>
     <?php
 }

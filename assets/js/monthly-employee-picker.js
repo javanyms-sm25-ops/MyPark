@@ -13,14 +13,17 @@
     const options = [...picker.querySelector('datalist').options].map((option, index) => {
       const item = document.createElement('li');
       const name = document.createElement('span');
-      const staffId = document.createElement('small');
       item.id = `${list.id}-${index}`;
       item.setAttribute('role', 'option');
       item.setAttribute('aria-selected', 'false');
       item.dataset.value = option.value;
       name.textContent = option.dataset.name;
-      staffId.textContent = option.dataset.staffId;
-      item.append(name, staffId);
+      item.append(name);
+      if (option.dataset.staffId) {
+        const staffId = document.createElement('small');
+        staffId.textContent = option.dataset.staffId;
+        item.append(staffId);
+      }
       return item;
     });
     let visible = [];
@@ -49,7 +52,7 @@
     function show(query = '') {
       highlight(-1);
       const search = query.trim().toLowerCase();
-      visible = options.filter(option => option.dataset.value.toLowerCase().includes(search));
+      visible = options.filter(option => option.textContent.toLowerCase().includes(search) || option.dataset.value.toLowerCase().includes(search));
       list.replaceChildren(...visible);
       list.hidden = visible.length === 0;
       empty.hidden = visible.length > 0;
