@@ -34,7 +34,7 @@ $pages = [
     'admin/employee-attendance.php', 'admin/parking-locations.php', 'admin/add-parking-location.php',
     'admin/reservations.php', 'admin/accounts.php', 'admin/rewards.php', 'admin/business.php', 'admin/parking-passes.php',
     'api/customer-onboarding.php', 'api/attendance-photo.php', 'api/maintenance-photo.php', 'api/fine-photo.php', 'api/parking-location-photo.php',
-    'api/parking-spaces.php', 'api/parking-layout-image.php', 'admin/support-inbox.php',
+    'api/parking-spaces.php', 'api/parking-layout-image.php', 'admin/support-inbox.php', 'admin/review.php', 'superadmin/review.php',
     'api/work-patrol.php', 'staff/patrol.php', 'admin/patrol.php',
     'staff/messages.php', 'admin/messages.php', 'superadmin/messages.php',
 ];

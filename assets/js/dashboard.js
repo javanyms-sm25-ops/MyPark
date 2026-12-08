@@ -881,7 +881,17 @@
       }
       if (this.kind === 'reservations') fields.push({ key: 'city', label: 'City' }, { key: 'slot', label: 'Space' },
         { key: 'bay_label', label: translate('Parking bay type') });
-      fields.forEach(c => { const value = c.key === 'fee' ? money(record.fee) : c.key === 'hours' ? duration(record.hours) : c.key === 'created_ts' ? record.created_at : record[c.key]; addDetail(c.label, value == null || value === '' ? '—' : value); });
+      fields.forEach(c => {
+        let value = record[c.key];
+        if (c.key === 'fee') value = money(record.fee);
+        else if (c.key === 'hours') value = duration(record.hours);
+        else if (c.key === 'created_ts') value = record.created_at;
+        else if (isAccount && c.key === 'status' && value) value = title(value);
+        addDetail(c.label, value == null || value === '' ? '—' : value);
+        if (isAccount && c.key === 'email' && data.can_export) {
+          addDetail(translate('Phone'), record.phone || '—');
+        }
+      });
       if (this.kind === 'reservations' && data.can_export) {
         addDetail(translate('Amount paid'), money(record.paid_amount));
       }

@@ -58,6 +58,7 @@ $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
     </summary>
     <div class="nav-overflow-links">
       <a href="pages/payments/receipts.php"<?= $currentPage === 'receipts.php' ? ' aria-current="page"' : '' ?>><?= te('Receipt') ?></a>
+      <a href="<?= e($portal . '/review.php') ?>"<?= $currentPage === 'review.php' ? ' aria-current="page"' : '' ?>><?= te('Review') ?></a>
       <a href="<?= e($portal . '/support-inbox.php') ?>"<?= $currentPage === 'support-inbox.php' ? ' aria-current="page"' : '' ?>><?= te('Support inbox') ?></a>
       <a href="<?= e($portal . '/faq-management.php') ?>"<?= $currentPage === 'faq-management.php' ? ' aria-current="page"' : '' ?>><?= te('FAQ management') ?></a>
       <a href="<?= e($portal . '/messages.php') ?>"<?= $currentPage === 'messages.php' ? ' aria-current="page"' : '' ?>><?= te('Messages') ?></a>
