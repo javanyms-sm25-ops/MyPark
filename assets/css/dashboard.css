@@ -1868,15 +1868,6 @@ button.ops-location-thumb { cursor: zoom-in; }
 #account-management .ops-account-tab[aria-pressed="true"] { color: #fff; }
 #account-management .ops-account-tab:focus-visible { outline-offset: -3px; }
 #account-management .ops-account-tab:active { opacity: .82; }
-.ops-account-tab-count {
-  padding: .12rem .42rem;
-  border-radius: 999px;
-  background: var(--glass-tab-surface);
-  color: var(--navy);
-  font-size: .72rem;
-  font-variant-numeric: tabular-nums;
-}
-.ops-account-tab[aria-pressed="true"] .ops-account-tab-count { background: #ffffffdf; color: #123b6d; }
 
 #account-management .ops-toolbar { padding-inline: var(--account-table-inset); }
 #account-management .ops-toolbar :is(input, select, .ops-export-button) { border-radius: 999px; }

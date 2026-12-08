@@ -536,16 +536,15 @@
         tab.dataset.accountCategory = role;
         card.dataset.accountAccent = role || 'all';
         const cardCount = el('strong', 'ops-account-card-count');
-        const tabCount = el('span', 'ops-account-tab-count');
         const badge = el('span', 'ops-account-card-icon');
         const label = el('span', 'ops-account-card-label', translate(cardLabel));
         badge.append(getIcon(path));
         label.append(cardCount);
         card.append(badge, label);
-        tab.append(getIcon(path), el('span', '', translate(tabLabel)), tabCount);
+        tab.append(getIcon(path), el('span', '', translate(tabLabel)));
         cards.append(card);
         tabs.append(tab);
-        return {role, card, tab, cardCount, tabCount};
+        return {role, card, tab, cardCount};
       });
       const select = (index, focus = false) => {
         const next = this.accountTabs[index];
@@ -595,10 +594,10 @@
     syncAccountCategories() {
       const counts = new Map();
       for (const account of data.accounts) counts.set(account.role, (counts.get(account.role) ?? 0) + 1);
-      this.accountTabs.forEach(({role, card, tab, cardCount, tabCount}, index) => {
+      this.accountTabs.forEach(({role, card, tab, cardCount}, index) => {
         const selected = role === this.state.role;
         const count = role ? (counts.get(role) ?? 0) : data.accounts.length;
-        cardCount.textContent = tabCount.textContent = count.toLocaleString();
+        cardCount.textContent = count.toLocaleString();
         card.setAttribute('aria-pressed', String(selected));
         tab.setAttribute('aria-pressed', String(selected));
         tab.tabIndex = selected ? 0 : -1;
