@@ -33,42 +33,78 @@
     const results = payments.querySelector('[data-payment-results]');
     const lastChecked = payments.querySelector('[data-payment-last-checked]');
     const error = payments.querySelector('[data-payment-refresh-error]');
+    const paymentHistory = () => results.querySelector('#payment-history');
+    const refreshUrl = new URL(payments.dataset.paymentRefreshUrl, document.baseURI);
     payments.querySelector('[data-payment-refresh-status]').hidden = false;
-    let refreshing = false;
+    let pending;
 
-    async function refreshPayments() {
-      if (refreshing || document.hidden) return;
-      refreshing = true;
+    async function refreshPayments(page = null, push = false) {
+      const paging = page !== null;
+      if (!paging && (pending || document.hidden)) return;
+      pending?.abort();
       const controller = new AbortController();
+      pending = controller;
       const timeout = window.setTimeout(() => controller.abort(), 10000);
+      const url = new URL(refreshUrl);
+      if (paging) {
+        url.searchParams.set('payment_page', page);
+        paymentHistory().querySelector('[data-payment-page-error]').hidden = true;
+        payments.setAttribute('aria-busy', 'true');
+      }
       try {
-        const response = await fetch(payments.dataset.paymentRefreshUrl, {
+        const response = await fetch(url, {
           credentials: 'same-origin', cache: 'no-store', signal: controller.signal
         });
         if (!response.ok) throw new Error('Payment refresh failed.');
         const fragment = new DOMParser().parseFromString(await response.text(), 'text/html');
         const updated = fragment.querySelector('[data-payment-results]');
-        if (!updated?.dataset.checkedAt) throw new Error('Missing payment summary.');
+        const nextHistory = updated?.querySelector('#payment-history');
+        const nextPage = nextHistory?.querySelector('[data-payment-page-results]');
+        if (!updated?.dataset.checkedAt || !nextHistory?.dataset.paymentPage || !nextPage) throw new Error('Missing payment summary.');
+        if (pending !== controller) return;
 
-        if (results.innerHTML !== updated.innerHTML) {
-          // Keep keyboard focus in the history table or its pagination.
-          if (results.contains(document.activeElement)) return;
-          const regions = ['#payment-history .ops-payments__table', '[data-payment-chart-scroll]'];
-          const scrollPositions = regions.map(selector => results.querySelector(selector)?.scrollLeft ?? 0);
-          results.replaceChildren(...updated.childNodes);
-          regions.forEach((selector, index) => {
-            const region = results.querySelector(selector);
-            if (region) region.scrollLeft = scrollPositions[index];
-          });
+        if (paging || results.innerHTML !== updated.innerHTML) {
+          const active = document.activeElement;
+          // Keep keyboard focus in the table during background refreshes.
+          if (!paging && results.contains(active)) return;
+          const previousHistory = paymentHistory();
+          const previousPage = previousHistory.querySelector('[data-payment-page-results]');
+          const restoreFocus = paging && previousPage.contains(active);
+          const scrollTop = window.scrollY;
+          const scrollLeft = previousPage.querySelector('.ops-payments__table')?.scrollLeft ?? 0;
+          if (paging) {
+            previousPage.replaceWith(nextPage);
+            previousHistory.dataset.paymentPage = nextHistory.dataset.paymentPage;
+          } else {
+            const chartScrollLeft = results.querySelector('[data-payment-chart-scroll]')?.scrollLeft ?? 0;
+            results.replaceChildren(...updated.childNodes);
+            const chart = results.querySelector('[data-payment-chart-scroll]');
+            if (chart) chart.scrollLeft = chartScrollLeft;
+          }
+          const table = nextPage.querySelector('.ops-payments__table');
+          if (table) table.scrollLeft = scrollLeft;
+          if (restoreFocus) (nextPage.querySelector('[aria-current="page"]') ?? table)?.focus({ preventScroll: true });
+          if (paging && window.scrollY !== scrollTop) window.scrollTo({ top: scrollTop, behavior: 'instant' });
+        }
+        refreshUrl.searchParams.set('payment_page', nextHistory.dataset.paymentPage);
+        if (push) {
+          const destination = new URL(location.href);
+          if (nextHistory.dataset.paymentPage === '1') destination.searchParams.delete('payment_page');
+          else destination.searchParams.set('payment_page', nextHistory.dataset.paymentPage);
+          if (destination.href !== location.href) history.pushState(history.state, '', destination);
         }
         lastChecked.dateTime = updated.dataset.checkedAt;
         lastChecked.textContent = updated.dataset.checkedTime;
         error.hidden = true;
       } catch (_) {
-        error.hidden = false;
+        if (pending !== controller) return;
+        (paging ? paymentHistory().querySelector('[data-payment-page-error]') : error).hidden = false;
       } finally {
         window.clearTimeout(timeout);
-        refreshing = false;
+        if (pending === controller) {
+          pending = null;
+          payments.removeAttribute('aria-busy');
+        }
       }
     }
 
@@ -82,9 +118,23 @@
     results.addEventListener('pointerover', showChartValue);
     results.addEventListener('focusin', showChartValue);
     results.addEventListener('pointerdown', showChartValue);
+
+    payments.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target.closest('#payment-history a[data-table-page]');
+      if (!link) return;
+      const page = new URL(link.href).searchParams.get('payment_page');
+      if (page === null) return;
+      event.preventDefault();
+      if (page !== paymentHistory().dataset.paymentPage || pending) refreshPayments(page, true);
+    });
+    window.addEventListener('popstate', () => {
+      const page = new URLSearchParams(location.search).get('payment_page') ?? '1';
+      if (page !== paymentHistory().dataset.paymentPage || pending) refreshPayments(page);
+    });
     window.setInterval(refreshPayments, 60000);
-    document.addEventListener('visibilitychange', refreshPayments);
-    window.addEventListener('online', refreshPayments);
+    document.addEventListener('visibilitychange', () => refreshPayments());
+    window.addEventListener('online', () => refreshPayments());
   }
 
   const accountDialog = document.getElementById('new-account');
@@ -598,31 +648,38 @@
       return group;
     }
     details(record, origin) {
-      const dl = el('dl', 'ops-details'), fields = this.columns.filter(c => c.key !== 'actions' && !c.tableOnly);
+      const isAccount = this.kind === 'accounts';
+      const dl = el('dl', isAccount ? 'ops-details ops-details--account' : 'ops-details');
+      const fields = this.columns.filter(c => c.key !== 'actions' && !c.tableOnly);
+      function addDetail(label, value) {
+        const row = isAccount ? el('div', 'ops-details__row') : dl;
+        row.append(el('dt', '', label), el('dd', '', value));
+        if (isAccount) dl.append(row);
+      }
       if (this.kind === 'reservations') fields.push({ key: 'city', label: 'City' }, { key: 'slot', label: 'Space' },
         { key: 'bay_label', label: translate('Parking bay type') });
-      fields.forEach(c => { const value = c.key === 'fee' ? money(record.fee) : c.key === 'hours' ? duration(record.hours) : c.key === 'created_ts' ? record.created_at : record[c.key]; dl.append(el('dt', '', c.label), el('dd', '', value == null || value === '' ? '—' : value)); });
+      fields.forEach(c => { const value = c.key === 'fee' ? money(record.fee) : c.key === 'hours' ? duration(record.hours) : c.key === 'created_ts' ? record.created_at : record[c.key]; addDetail(c.label, value == null || value === '' ? '—' : value); });
       if (this.kind === 'reservations' && data.can_export) {
-        dl.append(el('dt', '', translate('Amount paid')), el('dd', '', money(record.paid_amount)));
+        addDetail(translate('Amount paid'), money(record.paid_amount));
       }
-      if (this.kind === 'accounts' && data.can_manage_accounts) {
+      if (isAccount && data.can_manage_accounts) {
         if (record.status === 'blocked') {
           const expiry = record.blocked_until === null
             ? translate('Until manually unblocked')
             : new Intl.DateTimeFormat(document.documentElement.lang || 'en-MY', {
                 dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur',
               }).format(new Date(record.blocked_until * 1000)) + ' MYT';
-          dl.append(el('dt', '', translate('Block duration')), el('dd', '', expiry));
+          addDetail(translate('Block duration'), expiry);
         }
         if (record.block_reason) {
-          dl.append(el('dt', '', translate('Reason for blocking')), el('dd', '', record.block_reason));
+          addDetail(translate('Reason for blocking'), record.block_reason);
         }
         const locations = record.role === 'superadmin' ? translate('All locations')
           : (record.attendance_locations || []).join(', ') || translate('No assigned locations');
-        dl.append(el('dt', '', translate('OKU review access')), el('dd', '', translate(record.oku_review_access ? 'Granted' : 'No access')),
-          el('dt', '', translate('Attendance locations')), el('dd', '', locations));
+        addDetail(translate('OKU review access'), translate(record.oku_review_access ? 'Granted' : 'No access'));
+        addDetail(translate('Attendance locations'), locations);
       }
-      openDetailsDialog(this.kind === 'accounts' ? translate('Account details') : translate('Parking session #{id}', { id: record.id }), dl, origin);
+      openDetailsDialog(isAccount ? translate('Account details') : translate('Parking session #{id}', { id: record.id }), dl, origin);
     }
     loadingState(value) {
       this.pageBusy = value;

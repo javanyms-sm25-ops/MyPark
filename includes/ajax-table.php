@@ -130,7 +130,7 @@ function ajax_table_begin(array $view, ?callable $renderFilters = null, array $v
         <?php endif; ?>
         <?php if (!empty($view['order_options'])): ?>
           <label><span class="ajax-table-label"><?= te('Sort order') ?></span>
-            <select name="<?= e($prefix) ?>order" data-table-order data-table-change>
+            <select name="<?= e($prefix) ?>order" data-table-order data-table-change<?= !empty($view['order_picker_below']) ? ' data-picker-below' : '' ?>>
               <?php foreach ($view['order_options'] as $value => $label): ?>
                 <option value="<?= e($value) ?>" <?= $value === $view['order'] ? 'selected' : '' ?>><?= e($label) ?></option>
               <?php endforeach; ?>
@@ -138,7 +138,14 @@ function ajax_table_begin(array $view, ?callable $renderFilters = null, array $v
           </label>
         <?php endif; ?>
         <?php if ($renderFilters !== null) $renderFilters(); ?>
-        <button type="submit" class="btn<?= isset($view['submit_label']) ? '' : ' btn-secondary' ?>"<?= isset($view['submit_label']) ? ' data-table-apply-filters' : '' ?><?= !empty($view['date_range']) ? ' data-date-range-submit="visible"' : '' ?>><?= te($view['submit_label'] ?? 'Search') ?></button>
+        <button type="submit" class="btn<?= isset($view['submit_label']) ? '' : ' btn-secondary' ?>"<?= isset($view['submit_label']) ? ' data-table-apply-filters' : '' ?><?= !empty($view['date_range']) ? ' data-date-range-submit="visible"' : '' ?><?= !empty($view['search_button_icon']) ? ' data-table-search-button' : '' ?>>
+          <?php if (!empty($view['search_button_icon'])): ?>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+              <circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4" stroke-linecap="round"/>
+            </svg>
+          <?php endif; ?>
+          <?= te($view['submit_label'] ?? 'Search') ?>
+        </button>
         <?php if (isset($view['clear_url'])): ?>
           <a class="btn btn-secondary" href="<?= e($view['clear_url']) ?>" data-table-clear><?= te('Clear filters') ?></a>
         <?php endif; ?>

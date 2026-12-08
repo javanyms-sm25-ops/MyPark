@@ -33,6 +33,8 @@ unset($_SESSION['registration_link_error']);
 $pending = $_SESSION['registration_pending'] ?? null;
 $verifyScreen = ($_GET['step'] ?? '') === 'verify' && $pending !== null;
 $confirmScreen = ($_GET['step'] ?? '') === 'confirm';
+$verifiedScreen = $_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['step'] ?? '') === 'verified'
+    && !empty($_SESSION['registration_verified']);
 $confirmation = null;
 $action = $_POST['action'] ?? 'register';
 
@@ -48,8 +50,8 @@ if ($confirmScreen || ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'con
                 throw new RuntimeException('Open your verification link again to confirm this registration.', 422);
             }
             registration_complete($tokenHash, $_POST['registration_password'] ?? '');
-            flash('Account created. You can now sign in.');
-            header('Location: login.php', true, 303);
+            $_SESSION['registration_verified'] = true;
+            header('Location: register.php?step=verified', true, 303);
             exit;
         }
         $confirmationNeedsPassword = !registration_confirmation_is_local($tokenHash);
@@ -66,6 +68,7 @@ if ($confirmScreen || ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'con
         }
     }
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'register') {
+    unset($_SESSION['registration_verified']);
     $verifyScreen = false;
     $name = trim($_POST['name'] ?? '');
     $email = strtolower(trim($_POST['email'] ?? ''));
@@ -123,50 +126,79 @@ if ($confirmScreen || ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'con
     }
 }
 
-head($confirmation !== null || $verifyScreen ? 'Verify your email' : 'Register', 'register-page');
+$title = match (true) {
+    $verifiedScreen => 'Email verified',
+    $confirmation !== null => 'Verify your email',
+    $verifyScreen => 'Check your inbox',
+    default => 'Register',
+};
+head($title, 'register-page');
 ?>
 
-<?php if ($confirmation !== null): ?>
-  <section class="card narrow registration-form email-code-card" aria-labelledby="verify-email-heading">
-    <h2 id="verify-email-heading"><?= te('Verify your email') ?></h2>
-    <p class="email-code-intro"><?= te('Confirm your email address to create your account for {email}.',
-        ['email' => $confirmation['account']['email']]) ?></p>
-    <?php if ($formError !== ''): ?><p class="registration-summary" role="alert"><?= te($formError) ?></p><?php endif; ?>
-    <form method="post" action="pages/register.php?step=confirm">
-      <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
-      <input type="hidden" name="action" value="confirm">
-      <input type="hidden" name="confirmation" value="<?= e($tokenHash) ?>">
-      <?php if ($confirmationNeedsPassword): ?>
-        <div class="email-code-field">
-          <label for="verification-password"><?= te('Password') ?></label>
-          <div class="password-field__control">
-            <input id="verification-password" name="registration_password" type="password" autocomplete="current-password"
-                   aria-describedby="verification-password-hint" required>
-          </div>
-          <p class="hint" id="verification-password-hint"><?= te('Enter the password you chose when you registered.') ?></p>
-        </div>
-      <?php endif; ?>
-      <button class="email-code-submit" type="submit"><?= te('Confirm registration') ?></button>
-    </form>
+<?php if ($verifiedScreen): ?>
+  <section class="card narrow registration-verification registration-verification--success" aria-labelledby="verify-email-heading">
+    <span class="registration-verification__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>
+    </span>
+    <h1 id="verify-email-heading"><?= te($title) ?></h1>
+    <p class="registration-verification__guidance"><?= te('Account created. You can now sign in.') ?></p>
+    <a class="btn" href="pages/login.php"><?= te('Sign in') ?></a>
   </section>
-<?php elseif ($verifyScreen): $resendWait = registration_resend_wait($pending); ?>
-  <section class="card narrow registration-form email-code-card" aria-labelledby="verify-email-heading">
-    <h2 id="verify-email-heading"><?= te('Verify your email') ?></h2>
-    <?php if (registration_link_is_active($pending)): ?>
-      <p class="email-code-intro"><?= te('Open the verification link sent to {email}. The link expires in 10 minutes.', ['email' => $pending['account']['email']]) ?></p>
-    <?php else: ?>
-      <p class="email-code-intro"><?= te('Request a new verification link to finish registering.') ?></p>
+<?php elseif ($confirmation !== null || $verifyScreen): ?>
+  <?php if ($confirmation === null): ?>
+    <div class="registration-verification-nav">
+      <a class="btn btn-secondary" href="pages/register.php">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        <?= te('Back') ?>
+      </a>
+    </div>
+  <?php endif; ?>
+  <section class="card narrow registration-verification<?= $confirmation === null ? ' registration-verification--inbox' : '' ?>" aria-labelledby="verify-email-heading">
+    <div class="registration-verification__heading">
+      <span class="registration-verification__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+      </span>
+      <h1 id="verify-email-heading"><?= te($title) ?></h1>
+    </div>
+    <?php if ($confirmation !== null): ?>
+      <p class="registration-verification__guidance"><?= te('Confirm your email address to create your account for {email}.',
+          ['email' => $confirmation['account']['email']]) ?></p>
+      <?php if ($formError !== ''): ?><p class="registration-summary" role="alert"><?= te($formError) ?></p><?php endif; ?>
+      <form method="post" action="pages/register.php?step=confirm">
+        <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+        <input type="hidden" name="action" value="confirm">
+        <input type="hidden" name="confirmation" value="<?= e($tokenHash) ?>">
+        <?php if ($confirmationNeedsPassword): ?>
+          <div class="email-code-field">
+            <label for="verification-password"><?= te('Password') ?></label>
+            <div class="password-field__control">
+              <input id="verification-password" name="registration_password" type="password" autocomplete="current-password"
+                     aria-describedby="verification-password-hint" required>
+            </div>
+            <p class="hint" id="verification-password-hint"><?= te('Enter the password you chose when you registered.') ?></p>
+          </div>
+        <?php endif; ?>
+        <button class="email-code-submit" type="submit"><?= te('Confirm registration') ?></button>
+      </form>
+    <?php else: $resendWait = registration_resend_wait($pending); ?>
+      <?php if (registration_link_is_active($pending)): ?>
+        <p class="registration-verification__recipient">
+          <?= te('We sent a verification link to') ?>
+          <strong><?= e($pending['account']['email']) ?></strong>
+        </p>
+        <p class="registration-verification__guidance"><?= te('The link expires in 10 minutes.') ?></p>
+      <?php else: ?>
+        <p class="registration-verification__guidance"><?= te('Request a new verification link to finish registering.') ?></p>
+      <?php endif; ?>
+      <?php if ($formError !== ''): ?><p class="registration-summary" role="alert"><?= te($formError) ?></p><?php endif; ?>
+      <form id="registration-resend" method="post" action="pages/register.php?step=verify" class="registration-code-actions"
+            data-resend-seconds="<?= $resendWait ?>">
+        <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+        <input type="hidden" name="action" value="resend">
+        <button type="submit" class="btn btn-secondary"><?= te('Resend verification link') ?></button>
+        <?php if ($resendWait > 0): ?><noscript><?= te('You can resend the link in {seconds}s.', ['seconds' => $resendWait]) ?></noscript><?php endif; ?>
+      </form>
     <?php endif; ?>
-    <?php if ($formError !== ''): ?><p class="registration-summary" role="alert"><?= te($formError) ?></p><?php endif; ?>
-    <form id="registration-resend" method="post" action="pages/register.php?step=verify" class="registration-code-actions">
-      <input type="hidden" name="csrf" value="<?= csrf() ?>">
-      <input type="hidden" name="action" value="resend">
-      <button type="submit" class="ghost" aria-describedby="registration-resend-status"><?= te('Resend verification link') ?></button>
-      <a class="btn btn-secondary" href="pages/register.php"><?= te('Change email address') ?></a>
-    </form>
-    <p class="email-code-back" id="registration-resend-status" data-resend-seconds="<?= $resendWait ?>" <?= $resendWait === 0 ? 'hidden' : '' ?>>
-      <?= te('You can resend the link in {seconds}s.', ['seconds' => $resendWait]) ?>
-    </p>
   </section>
 <?php else: ?>
 <form method="post" action="pages/register.php" class="card narrow registration-form" id="registration-form" data-password-validation="register" novalidate>
@@ -197,7 +229,7 @@ head($confirmation !== null || $verifyScreen ? 'Verify your email' : 'Register',
     <div class="password-field__control">
       <input id="register-confirm-password" type="password" name="confirm" placeholder="<?= te('Enter password') ?>" autocomplete="new-password" aria-describedby="register-confirm-error register-password-match" aria-invalid="<?= isset($errors['confirm']) ? 'true' : 'false' ?>" required>
     </div>
-    <p class="field-feedback" id="register-confirm-error" <?= !isset($errors['confirm']) ? 'hidden' : '' ?>><span data-error-text><?= te($errors['confirm'] ?? '') ?></span></p>
+    <p class="field-feedback" id="register-confirm-error" aria-live="polite" <?= !isset($errors['confirm']) ? 'hidden' : '' ?>><span data-error-text><?= te($errors['confirm'] ?? '') ?></span></p>
     <p class="password-match" id="register-password-match" role="status"></p>
   </div>
   <button type="submit"><?= te('Send verification link') ?></button>

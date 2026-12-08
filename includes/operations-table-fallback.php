@@ -19,7 +19,7 @@ function ops_table_fallback(string $kind, array $rows, string $heading, array $c
                     <time datetime="<?= e(date(DATE_ATOM, $row['last_online_ts'])) ?>"><?= e(date('d M Y, H:i', $row['last_online_ts']) . ' MYT') ?></time>
                   <?php else: ?><?= te('No activity recorded') ?><?php endif; ?>
                 </td>
-              <?php else: ?><td><?= match ($field) {
+              <?php else: ?><td data-column="<?= e($field) ?>"><?= match ($field) {
                   'role_label', 'status' => te($row[$field]),
                   'paid_amount' => e('RM ' . number_format($row[$field], 2)),
                   default => e($row[$field]),

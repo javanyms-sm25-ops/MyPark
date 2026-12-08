@@ -78,9 +78,13 @@ foreach ($view['rows'] as $review) {
                     <input type="hidden" name="oku_status" value="<?= e($okuFilter) ?>">
                     <label class="ops-oku-inline-reason"><?= te('Rejection reason (required to reject)') ?><textarea name="reason" maxlength="500" rows="2"></textarea></label>
                     <div class="row">
-                      <button type="submit" name="decision" value="approved" class="ops-button" data-confirm-title="<?= te('Approve OKU verification') ?>" data-confirm="<?= te('Approve this member for OKU parking in MyPark Sabah?') ?>"><?= te('Approve') ?></button>
+                      <button type="submit" name="decision" value="approved" class="ops-button" data-confirm-title="<?= te('Approve OKU verification') ?>" data-confirm="<?= te('Approve this member for OKU parking in MyPark Sabah?') ?>">
+                        <span class="ops-oku-decision-icon" aria-hidden="true">✓</span><?= te('Approve') ?>
+                      </button>
                       <button type="submit" name="decision" value="rejected" class="ops-button" aria-controls="oku-rejection-panel"
-                        <?= ($selectedOkuReview['id'] ?? null) === $row['id'] ? 'aria-current="true"' : '' ?>><?= te('Reject') ?></button>
+                        <?= ($selectedOkuReview['id'] ?? null) === $row['id'] ? 'aria-current="true"' : '' ?>>
+                        <span class="ops-oku-decision-icon" aria-hidden="true">×</span><?= te('Reject') ?>
+                      </button>
                     </div>
                   </form>
                 <?php else: ?>

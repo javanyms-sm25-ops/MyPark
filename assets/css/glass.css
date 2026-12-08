@@ -426,6 +426,87 @@ button.ghost:hover {
 /* Keep sign-in, registration and password recovery in the same palette. */
 #registration-form { max-width: 520px; }
 
+.registration-verification-nav,
+.registration-verification.card {
+  max-width: 32rem;
+  margin: clamp(1.5rem, 6vh, 3.5rem) auto;
+}
+
+.registration-verification.card {
+  --verification-padding: clamp(1.125rem, 4vw, 1.875rem);
+  padding: var(--verification-padding);
+}
+
+.registration-verification-nav { margin-bottom: .85rem; }
+.registration-verification-nav .btn { gap: .45rem; }
+.registration-verification-nav svg { width: 1.1rem; height: 1.1rem; }
+.registration-verification--inbox.card { margin-top: 0; }
+
+.registration-verification__heading {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  margin-bottom: 1.15rem;
+}
+
+.registration-verification h1 {
+  margin: 0;
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  line-height: 1.2;
+}
+
+.registration-verification__icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: .7rem;
+  background: var(--glass-tab-surface);
+  color: var(--navy);
+}
+
+.registration-verification__icon svg { width: 1.5rem; height: 1.5rem; }
+.registration-verification--inbox .registration-verification__heading { gap: .7rem; }
+.registration-verification--inbox .registration-verification__icon {
+  width: 2rem;
+  height: 2rem;
+  background: transparent;
+}
+.registration-verification--inbox .registration-verification__icon svg { width: 100%; height: 100%; }
+
+.registration-verification__recipient { margin: 0 0 .85rem; }
+.registration-verification__recipient,
+.registration-verification__guidance { overflow-wrap: anywhere; }
+.registration-verification__guidance { margin: 0 0 1rem; color: var(--muted-text); }
+
+.registration-verification .registration-code-actions {
+  margin: 1.3rem calc(-1 * var(--verification-padding)) calc(-1 * var(--verification-padding));
+  padding: .95rem var(--verification-padding);
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 17px 17px;
+  background: var(--glass-control);
+}
+
+.registration-verification .registration-code-actions button:disabled {
+  background: var(--glass-control);
+  color: var(--muted-text);
+  cursor: not-allowed;
+  font-variant-numeric: tabular-nums;
+  transform: none;
+}
+
+.registration-verification--success.card { max-width: 26rem; text-align: center; }
+.registration-verification--success .registration-verification__icon {
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-bottom: 1rem;
+  border-radius: 50%;
+  background: var(--glass-success-bg);
+  color: var(--green);
+}
+.registration-verification--success .registration-verification__guidance { margin: .65rem 0 1.2rem; }
+
 [data-theme="dark"] #registration-form {
   background: linear-gradient(155deg, #101b2e, #0e1829 70%);
 }

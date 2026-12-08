@@ -13,22 +13,25 @@ $retryUrl = './' . rawurlencode(basename($script)) . ($query === '' ? '' : '?' .
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= $label('MyPark is temporarily unavailable') ?></title>
+  <title><?= $label('Service temporarily unavailable') ?> - MyPark</title>
   <link rel="stylesheet" href="<?= $assets ?>css/style.css">
   <link rel="stylesheet" href="<?= $assets ?>css/glass.css">
 </head>
 <body class="database-recovery">
-  <main class="card database-recovery-card">
-    <p class="database-recovery-brand">MyPark Sabah</p>
-    <p class="database-recovery-label"><?= $label('Connection error') ?></p>
-    <h1><?= $label('MyPark is temporarily unavailable') ?></h1>
-    <p><?= $escape($message) ?></p>
+  <main class="database-recovery-content">
+    <p class="database-recovery-meta">
+      <strong>MyPark Sabah</strong>
+      <span><?= $label('Connection error') ?></span>
+    </p>
+    <h1><?= $label('Service temporarily unavailable') ?></h1>
+    <p class="database-recovery-message"><?= $label('MyPark could not connect to its records. Please wait a moment, then try again.') ?></p>
     <?php if ($failedPost): ?>
-      <p><?= $label('Return to the page and check your last action before submitting again.') ?></p>
-    <?php elseif (in_array($_SERVER['SERVER_NAME'] ?? '', ['localhost', '127.0.0.1', '::1'], true)): ?>
-      <p><?= $label('If you are running MyPark locally, check that its database is running.') ?></p>
+      <p class="database-recovery-message"><?= $label('Return to the page and check your last action before submitting again.') ?></p>
     <?php endif; ?>
     <a class="btn" href="<?= $escape($retryUrl) ?>"><?= $label($failedPost ? 'Return to page' : 'Try again') ?></a>
+    <?php if (!$failedPost && in_array($_SERVER['SERVER_NAME'] ?? '', ['localhost', '127.0.0.1', '::1'], true)): ?>
+      <p class="database-recovery-hint"><?= $label('Running MyPark locally? Check that MySQL is running in XAMPP.') ?></p>
+    <?php endif; ?>
   </main>
 </body>
 </html>

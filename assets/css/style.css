@@ -851,20 +851,63 @@ button:hover,
 .parking-cancellation-actions .danger:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 
 body.database-recovery {
+  --glass-page-glow: rgb(137 201 231 / 14%);
   display: grid;
   place-items: center;
   min-height: 100vh;
-  padding: 1rem;
+  min-height: 100dvh;
+  padding: clamp(2rem, 8vh, 4rem) clamp(1.25rem, 7vw, 3.5rem);
 }
-.database-recovery .database-recovery-card {
-  width: min(100%, 36rem);
+
+.database-recovery .database-recovery-content {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 42rem;
+  min-height: 0;
   margin: 0;
-  padding: clamp(1.25rem, 5vw, 2.5rem);
+  padding: 0;
 }
-.database-recovery-card h1 { margin: .45rem 0 1rem; }
-.database-recovery-brand { margin: 0; font-weight: 700; color: var(--navy); }
-.database-recovery-label { margin: .75rem 0 0; color: var(--muted-text); }
-.database-recovery-card .btn { margin-top: .5rem; }
+
+.database-recovery-content::before {
+  content: "";
+  position: absolute;
+  inset: -1.25rem clamp(-2rem, -3.5vw, -.75rem);
+  z-index: -1;
+  border: 1px solid var(--glass-rim);
+  border-radius: 18px;
+  background: var(--glass-panel);
+  box-shadow: var(--glass-elevation);
+  pointer-events: none;
+}
+
+.database-recovery-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .75rem;
+  margin: 0 0 .85rem;
+  color: var(--muted-text);
+  font-size: .875rem;
+}
+.database-recovery-meta strong { color: var(--navy); }
+
+.database-recovery-content h1 {
+  margin: 0 0 .9rem;
+  color: var(--navy);
+  font-size: clamp(1.8rem, 4.8vw, 2.4rem);
+  line-height: 1.15;
+}
+
+.database-recovery-message { margin: 0 0 1rem; line-height: 1.5; }
+.database-recovery-content .btn { margin-top: .2rem; border-radius: .35rem; font-weight: 600; }
+.database-recovery-hint {
+  margin: 1.55rem 0 0;
+  padding-top: .85rem;
+  border-top: 1px solid var(--glass-rim);
+  color: var(--muted-text);
+  font-size: .9rem;
+}
 
 [data-theme="dark"] body.database-recovery {
   --background: #0c1324;
@@ -874,9 +917,9 @@ body.database-recovery {
   --muted-text: #b9c6d8;
 }
 
-[data-theme="dark"] .database-recovery-brand { color: #78baff; }
-[data-theme="dark"] .database-recovery-card .btn { background-color: #1b67cf; color: #fff; }
-[data-theme="dark"] .database-recovery-card .btn:hover { background-color: #1756ae; }
+[data-theme="dark"] .database-recovery-meta strong { color: #78baff; }
+[data-theme="dark"] .database-recovery-content .btn { background-color: #1b67cf; color: #fff; }
+[data-theme="dark"] .database-recovery-content .btn:hover { background-color: #1756ae; }
 
 button:focus-visible,
 .btn:focus-visible,
@@ -982,27 +1025,27 @@ button.ghost {
 /* Login form: explicit sizing overrides generic input/button inheritance. */
 .login-form.card {
   width: 100%;
-  max-width: 458px;
-  margin: 40px auto;
-  padding: 28px;
+  max-width: 380px;
+  margin: 28px auto;
+  padding: 22px;
   background: #fff;
   color: #172b4d;
   font-size: 14px;
   line-height: 1.5;
 }
 .login-form h2 { margin: 0 0 8px; color: #172b4d; font-size: 24px; line-height: 32px; font-weight: 600; }
-.login-form > .muted { margin: 0 0 24px; color: #657184; font-size: 14px; line-height: 21px; }
+.login-form > .muted { margin: 0 0 16px; color: #657184; font-size: 14px; line-height: 21px; }
 .login-form .login-field,
-.login-form .password-field { margin: 0 0 22px; }
-.login-form label { display: block; margin: 0 0 8px; font-size: 14px; line-height: 20px; font-weight: 500; }
+.login-form .password-field { margin: 0 0 14px; }
+.login-form label { display: block; margin: 0 0 5px; font-size: 14px; line-height: 20px; font-weight: 500; }
 .login-form input:not([type="hidden"], [type="checkbox"]) {
   display: block;
   width: 100%;
   min-width: 0;
-  height: 48px;
-  min-height: 48px;
+  height: 44px;
+  min-height: 44px;
   margin: 0;
-  padding: 12px 15px;
+  padding: 8px 12px;
   border: 1px solid #d2d8e0;
   border-radius: 8px;
   background: #fff;
@@ -1054,7 +1097,7 @@ button.ghost {
   align-items: center;
   flex-wrap: wrap;
   gap: 0 14px;
-  margin: -8px 0 12px;
+  margin: -4px 0 8px;
 }
 
 .login-form .login-remember,
@@ -1101,7 +1144,7 @@ button.ghost {
   align-items: center;
   gap: 9px;
   width: 100%;
-  height: 48px;
+  height: 44px;
   padding: 0 16px;
   border-radius: 8px;
   background: #123b6d;
@@ -1115,12 +1158,12 @@ button.ghost {
 }
 .login-form .login-submit:hover { background: #194979; transform: none; }
 .login-form .login-submit:disabled { cursor: wait; background: #294d78; }
-.login-form .login-signup { margin: 20px 0 0; text-align: center; font-size: 14px; line-height: 21px; }
+.login-form .login-signup { margin: 14px 0 0; text-align: center; font-size: 14px; line-height: 21px; }
 .login-form .login-divider {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 18px 0 12px;
+  margin: 12px 0 10px;
   color: var(--muted-text);
   font-size: 12px;
   font-weight: 600;
@@ -1162,7 +1205,7 @@ button.ghost {
   font-weight: 600;
   text-decoration: underline;
 }
-.login-form .login-test-accounts { margin-top: 24px; padding-top: 16px; border-top: 1px solid #e5e9ee; color: #657184; font-size: 12px; }
+.login-form .login-test-accounts { margin-top: 16px; padding-top: 12px; border-top: 1px solid #e5e9ee; color: #657184; font-size: 12px; }
 .login-form .login-test-accounts summary { cursor: pointer; list-style: none; font-weight: 500; }
 .login-form .login-test-accounts summary::-webkit-details-marker { display: none; }
 .login-form .login-test-accounts summary:focus-visible { outline: 2px solid #123b6d; outline-offset: 3px; }
@@ -1171,7 +1214,7 @@ button.ghost {
 .login-form [hidden] { display: none; }
 @keyframes login-spin { to { transform: rotate(360deg); } }
 @media (max-width: 480px) {
-  .login-form.card { margin: 24px auto; padding: 24px 20px; }
+  .login-form.card { margin: 18px auto; padding: 18px; }
 }
 
 /* Registration feedback remains beside the field; colour is reinforced by text. */
@@ -1236,8 +1279,17 @@ button.ghost {
   font-size: 0.85rem;
 }
 
+.password-reset-request-nav,
 .card.password-reset-request {
   max-width: 420px;
+}
+
+.password-reset-request-nav { margin: clamp(1.5rem, 4vh, 2rem) auto .85rem; }
+.password-reset-request-nav .btn { display: inline-flex; align-items: center; gap: .45rem; }
+.password-reset-request-nav svg { width: 1.1rem; height: 1.1rem; }
+
+.card.password-reset-request {
+  margin-top: 0;
   padding: clamp(18px, 4vw, 24px);
   background: var(--card);
   font-family: system-ui, sans-serif;
@@ -1249,8 +1301,15 @@ button.ghost {
 }
 
 .password-reset-request .email-code-intro { margin-bottom: 16px; }
-.password-reset-request .password-reset-back { margin-top: 12px; }
 .password-reset-request .email-code-field input { min-height: 46px; }
+.password-reset-request .password-reset-send { width: auto; min-width: 7rem; }
+.password-reset-try-email { margin: 0 0 .9rem; font-size: .9rem; }
+.password-reset-create {
+  margin: 1.05rem 0 0;
+  padding-top: .9rem;
+  border-top: 1px solid var(--border);
+  font-size: .9rem;
+}
 .password-reset-required { color: var(--red); }
 
 .reset-code-layout {
@@ -1375,8 +1434,7 @@ button.ghost {
   transform: none;
 }
 
-.registration-code-actions,
-.password-reset-email-actions {
+.registration-code-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3191,6 +3249,26 @@ header:has(.notification-menu[open]) {
 .support-question-ratings > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
 .support-question-ratings dd { margin: 0; font-weight: 600; }
 :is(.support-inbox, .support-inbox__overview) { margin-block: 1rem; }
+.support-inbox .ajax-table-tools [data-table-search-button] {
+  --inbox-search-bg: var(--brand-navy);
+  --inbox-search-hover: #1c5180;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  border-color: var(--inbox-search-bg);
+  background: var(--inbox-search-bg);
+  color: #fff;
+}
+[data-theme="dark"] .support-inbox [data-table-search-button] {
+  --inbox-search-bg: #2b5185;
+  --inbox-search-hover: #345f99;
+}
+.support-inbox .ajax-table-tools [data-table-search-button]:hover {
+  border-color: var(--inbox-search-hover);
+  background: var(--inbox-search-hover);
+}
+.support-inbox [data-table-search-button] svg { flex: none; }
 .support-inbox__overview h2 { margin: 0 0 .9rem; font-size: 1.25rem; }
 .support-inbox__summary {
   display: grid;

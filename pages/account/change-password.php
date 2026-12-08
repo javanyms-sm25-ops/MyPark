@@ -49,7 +49,7 @@ head('Change password');
         <input id="change-confirm-password" name="confirm" type="password" autocomplete="new-password" minlength="8"
                aria-describedby="change-confirm-error change-password-match" required>
       </div>
-      <p class="field-feedback" id="change-confirm-error" hidden><span data-error-text></span></p>
+      <p class="field-feedback" id="change-confirm-error" aria-live="polite" hidden><span data-error-text></span></p>
       <p class="password-match" id="change-password-match" role="status"></p>
     </div>
     <button type="submit" class="email-code-submit"><?= te('Change password') ?></button>

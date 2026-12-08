@@ -245,6 +245,7 @@
 .ops-payments__table :is(th, td):nth-child(2):nth-last-child(2) { text-align: end; }
 .ops-payments__table td:last-child, .ops-payments__amount { font-variant-numeric: tabular-nums; }
 .ops-payments__history { display: grid; min-width: 0; gap: 10px; scroll-margin-top: 9rem; }
+.ops-payments__page-results { display: contents; }
 .ops-payments__period {
   display: grid;
   gap: .8rem;
@@ -621,6 +622,11 @@
 
 #account-management {
   --account-table-inset: clamp(10px, 2vw, 20px);
+  --account-table-heading: #eef5fa;
+  --account-table-stripe: #eaf3f9;
+  --account-table-hover: #e0eef8;
+  --account-detail-border: #afc4d9;
+  --account-block-border: #cc9aa4;
 }
 
 #account-management :is(.ops-table-scroll, .table-footer) {
@@ -637,8 +643,52 @@
   background: var(--card);
 }
 
+#account-management .ops-table { min-width: 40rem; }
+#account-management .ops-table :is(th, td:not(.ops-empty)) { padding: 6px 10px; }
+#account-management .ops-table td:not(.ops-empty) { height: 52px; padding-block: 5px; font-size: .875rem; line-height: 1.4; }
+#account-management .ops-table td:is([data-column="name"], [data-column="email"], [data-column="last_online_ts"]) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#account-management .ops-table td:is([data-column="name"], [data-column="email"]) .ops-cell-text {
+  min-width: 0;
+  max-width: none;
+  white-space: inherit;
+  overflow-wrap: inherit;
+}
 #account-management .ops-table tr:last-child td { border-bottom: 0; }
-#account-management .ops-table th { color: var(--text); }
+#account-management .ops-table th {
+  background: var(--account-table-heading);
+  color: var(--text);
+  font-size: .8125rem;
+}
+
+#account-management .ops-table tbody > tr:nth-child(odd):has([data-column="name"]) {
+  background: var(--account-table-stripe);
+}
+
+#account-management .ops-table tbody > tr:hover:has([data-column="name"]) {
+  background: var(--account-table-hover);
+}
+
+#account-management .ops-table .ops-row-actions .ops-button {
+  --glass-control: var(--card);
+  --glass-control-hover: var(--account-table-hover);
+  --glass-field-border: var(--account-detail-border);
+}
+
+#account-management .ops-table tr:has(.ops-badge--active) .ops-row-actions [data-record-action]:enabled {
+  --glass-control-hover: var(--glass-error-bg);
+  --glass-field-border: var(--account-block-border);
+  --navy: var(--red);
+}
+
+#account-management .ops-table .ops-row-actions [data-record-action]:disabled {
+  --glass-control: var(--account-table-heading);
+  --glass-control-hover: var(--account-table-heading);
+  --navy: var(--muted-text);
+  opacity: .75;
+}
 
 .ops-account-avatar {
   position: relative;
@@ -656,6 +706,7 @@
   vertical-align: middle;
 }
 
+#account-management .ops-account-avatar { width: 36px; height: 36px; font-size: .875rem; }
 .ops-account-avatar.has-photo { color: transparent; }
 .ops-account-avatar img {
   position: absolute;
@@ -677,6 +728,11 @@
 }
 
 [data-theme="dark"] #account-management {
+  --account-table-heading: #1d304a;
+  --account-table-stripe: #182a42;
+  --account-table-hover: #243d5a;
+  --account-detail-border: #597292;
+  --account-block-border: #a0687b;
   --card: #101d30;
   --border: #3b4d66;
   --glass-panel: linear-gradient(155deg, #18263a, var(--card) 70%);
@@ -689,10 +745,6 @@
   --navy: #87bdff;
   --muted-text: #bdcbe0;
   --text: #f4f7fc;
-}
-
-[data-theme="dark"] #account-management .ops-row-actions .ops-button:not(:hover) {
-  background: var(--card);
 }
 
 @media screen {
@@ -790,11 +842,16 @@
   #new-account-role::picker(select) {
     border-color: var(--glass-rim);
     border-radius: 9px;
-    box-shadow: var(--shadow-hover);
+    background: color-mix(in srgb, var(--card) 66%, transparent);
+    backdrop-filter: blur(12px) saturate(145%);
+    box-shadow: inset 0 1px var(--glass-highlight), var(--shadow-hover);
   }
 
   #new-account-role option { border: 0; border-radius: 5px; }
-  #new-account-role option:checked { background: var(--glass-control); color: var(--text); }
+  #new-account-role option:checked {
+    background: color-mix(in srgb, var(--glass-control-hover) 65%, transparent);
+    color: var(--text);
+  }
 
   @media (prefers-reduced-motion: no-preference) {
     #new-account-role:open::picker(select) { animation: ops-account-role-enter 140ms ease-out; }
@@ -825,9 +882,23 @@
   color: var(--button-text);
 }
 .ops-dialog.ops-account-create .ops-account-create-actions button:hover { background: var(--navy-hover); }
-.ops-details { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 14px; font-size: 14px; }
+.ops-details { --ops-details-gap: 14px; display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: var(--ops-details-gap); font-size: 14px; }
 .ops-details dt { color: var(--muted-text); }
 .ops-details dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ops-details--account > .ops-details__row {
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.ops-details--account > .ops-details__row::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(var(--ops-details-gap) / -2);
+  border-block-end: 1px solid var(--border);
+  pointer-events: none;
+}
 .ops-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 .parking-location-editor { display: flow-root; }
 .parking-location-editor > main {
@@ -1488,7 +1559,28 @@ button.ops-location-thumb { cursor: zoom-in; }
   margin-inline-end: .25rem;
   vertical-align: middle;
 }
-.ops-oku-page .ops-oku-decision button[aria-current] { background: var(--glass-control-hover); }
+#oku-verification .ops-oku-decision .ops-button {
+  gap: .4rem;
+  padding-inline: .7rem;
+  font-weight: 600;
+}
+.ops-oku-decision-icon { font: 600 1rem / 1 system-ui, sans-serif; }
+#oku-verification .ops-oku-decision .ops-button[value="approved"] {
+  --glass-control: var(--glass-success-bg);
+  --glass-control-hover: color-mix(in srgb, var(--glass-success-bg) 88%, var(--green));
+  --glass-field-border: color-mix(in srgb, var(--glass-success-bg) 55%, var(--green));
+  --navy: var(--green);
+}
+#oku-verification .ops-oku-decision .ops-button[value="rejected"] {
+  --glass-control: var(--glass-error-bg);
+  --glass-control-hover: color-mix(in srgb, var(--glass-error-bg) 88%, var(--red));
+  --glass-field-border: color-mix(in srgb, var(--glass-error-bg) 55%, var(--red));
+  --navy: var(--red);
+}
+#oku-verification .ops-oku-decision .ops-button[aria-current] {
+  background: var(--glass-control-hover);
+  box-shadow: inset 0 0 0 1px var(--glass-field-border);
+}
 .ops-oku-rejection[hidden], .ops-oku-rejection [hidden] { display: none; }
 .ops-oku-rejection-fields { display: grid; gap: .4rem; padding: 0 16px 14px; }
 .ops-oku-rejection-member { margin: 0 0 .35rem; font-weight: 600; overflow-wrap: anywhere; }
@@ -1537,18 +1629,6 @@ button.ops-location-thumb { cursor: zoom-in; }
 }
 [data-theme="dark"] #oku-verification .ops-oku-table {
   background-color: #192b47;
-}
-[data-theme="dark"] #oku-verification .ops-oku-decision .ops-button[value="approved"] {
-  --glass-control: #265c46;
-  --glass-control-hover: #2e7054;
-  --glass-field-border: #387957;
-  --navy: #f0fff6;
-}
-[data-theme="dark"] #oku-verification .ops-oku-decision .ops-button[value="rejected"] {
-  --glass-control: transparent;
-  --glass-control-hover: #412939;
-  --glass-field-border: #ab7180;
-  --navy: var(--red);
 }
 
 .ops-overview .ops-overview-role {

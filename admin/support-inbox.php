@@ -46,6 +46,8 @@ $view = ajax_table_view('support-inbox', $feedback, $columns, [
     'empty' => 'No customer feedback yet.',
 ]);
 $view['order'] = $view['order'] ?: $defaultOrder;
+$view['order_picker_below'] = true;
+$view['search_button_icon'] = true;
 $view['order_options'] = [];
 foreach (array_diff_key($columns, array_flip($view['unsortable'])) as $field => $label) {
     foreach (['desc' => 'descending', 'asc' => 'ascending'] as $direction => $directionLabel) {

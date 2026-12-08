@@ -10,6 +10,7 @@
     email.setAttribute('aria-describedby', 'password-reset-request-intro');
     document.getElementById('reset-email-error').remove();
     tryAnotherEmail.parentElement.remove();
+    document.querySelector('[data-reset-create-account]')?.remove();
     email.focus();
   });
 

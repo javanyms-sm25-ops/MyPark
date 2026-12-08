@@ -169,7 +169,7 @@
       if (adjustTargetStatus && bay) condition.value = bay.status === 'unavailable' ? 'available' : 'unavailable';
       const busy = bay && (bay.status === 'occupied' || bay.status === 'held' || blockedBays.has(bay.id));
       const stale = hasLiveData && Number(maintenance.elements.revision.value) !== layout?.revision;
-      maintenanceHint.textContent = text(liveUnavailable ? 'Refresh availability before changing a bay.' : stale ? layoutChanged : unavailableHint);
+      maintenanceHint.textContent = text(liveUnavailable ? 'Wait for live availability to update before changing a bay.' : stale ? layoutChanged : unavailableHint);
       maintenanceHint.hidden = !busy && !stale && !liveUnavailable;
       maintenanceButton.disabled = busy || stale || liveUnavailable;
     }
@@ -285,9 +285,13 @@
     monitor.addEventListener('parking:availability-error', event => {
       liveUnavailable = true;
       updateMaintenance();
-      if (![401, 403, 404].includes(event.detail?.httpStatus)) return;
+      const status = event.detail?.httpStatus;
+      if (![401, 403, 404].includes(status)) return;
       setHidden('[data-monitor-data]', true);
+      setHidden('[data-monitor-rechecking]', status === 401);
+      setHidden('[data-monitor-session-ended]', status !== 401);
       setHidden('[data-monitor-restricted]', false);
+      if (status !== 401) monitor.dispatchEvent(new Event('mypark:page-recheck', { bubbles: true }));
     });
 
   }

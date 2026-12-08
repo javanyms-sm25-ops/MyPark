@@ -28,7 +28,7 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch(form.action, {
+      const response = await fetch(form.getAttribute('action'), {
         method: 'POST', body: data, credentials: 'same-origin', cache: 'no-store',
         headers: { 'X-MyPark-Feedback': '1' }, signal: controller.signal,
       });

@@ -181,7 +181,7 @@ $checkedAt = new DateTimeImmutable();
     <p class="ops-payments__note muted"><?= te('{count} older payment records have no usable payment date. They are saved in the database and excluded from period totals.', ['count' => $undated]) ?></p>
   <?php endif; ?>
 
-  <div id="payment-history" class="ops-payments__history">
+  <div id="payment-history" class="ops-payments__history" data-payment-page="<?= $page ?>">
     <div class="ops-payments__header">
       <div>
         <h3><?= te('Payment history') ?></h3>
@@ -303,6 +303,7 @@ $checkedAt = new DateTimeImmutable();
         </div>
       </section>
     <?php endif; ?>
+    <div class="ops-payments__page-results" data-payment-page-results>
     <?php if (!$payments): ?>
       <p class="ops-payments__empty"><?= te('No payments were recorded for this period.') ?></p>
     <?php else: ?>
@@ -323,9 +324,11 @@ $checkedAt = new DateTimeImmutable();
             'first' => $offset + 1, 'last' => $offset + count($payments), 'total' => $count,
         ]) ?></span>
         <?php if ($pages > 1) pagination_nav($page, $pages, static fn(int $number): string =>
-            $paymentPage . '?' . http_build_query($paymentOptions + ['payment_page' => $number]) . '#payment-history'); ?>
+            $paymentPage . '?' . http_build_query($paymentOptions + ['payment_page' => $number]) . '#payment-history', ajax: true); ?>
       </div>
     <?php endif; ?>
+    <p class="ops-payments__note" data-payment-page-error role="status" hidden><?= te('The table could not be updated.') ?></p>
+    </div>
   </div>
 
 </div>

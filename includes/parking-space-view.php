@@ -63,7 +63,6 @@ function parking_space_view_render(
                 <time data-space-checked datetime="<?= e($checkedAt) ?>"<?= $layout === null ? ' hidden' : '' ?>>
                     <?= te('Checked at {time} MYT', ['time' => $updated]) ?>
                 </time>
-                <button class="ghost" type="button" data-space-refresh aria-label="<?= te('Refresh parking bays') ?>" hidden><?= te('Refresh') ?></button>
               </div>
               <?php if ($renderEditor !== null): ?>
                 <button class="btn btn-secondary" type="button" data-toggle-layout-editor aria-controls="manage-layout"
@@ -80,7 +79,7 @@ function parking_space_view_render(
             <?= te('Numbered bays have not been configured for this location.') ?>
         </p>
         <?php if (!$monitor && !$preview): ?>
-            <p class="booking-error parking-space-error" id="parking-space-error" role="alert"<?= $error === '' ? ' hidden' : '' ?>><?= te($error) ?></p>
+            <p class="booking-error parking-space-error" id="parking-space-error" role="alert" tabindex="-1"<?= $error === '' ? ' hidden' : '' ?>><?= te($error) ?></p>
             <button class="ghost" type="button" data-space-clear hidden><?= te('Continue without a numbered bay') ?></button>
         <?php endif; ?>
         <div data-space-body<?= $layout === null ? ' hidden' : '' ?>>

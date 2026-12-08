@@ -240,8 +240,8 @@ if ($pageFragment) {
     </section>
   <?php else: ?>
     <p class="parking-monitor-access" role="alert" data-monitor-restricted hidden>
-      <?= te('Live parking access changed. Reload to see your assigned locations.') ?>
-      <a href="admin/parking-monitor.php"><?= te('Reload live parking') ?></a>
+      <span data-monitor-rechecking><?= te('Live parking access changed. Checking your assigned locations…') ?></span>
+      <span data-monitor-session-ended hidden><?= te('Your session has expired.') ?> <a href="pages/login.php"><?= te('Sign in again') ?></a></span>
     </p>
     <div class="parking-monitor-data" data-monitor-data>
       <section class="card parking-monitor-panel parking-monitor-overview" aria-labelledby="monitor-site-title">

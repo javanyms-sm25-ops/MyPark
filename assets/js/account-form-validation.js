@@ -23,25 +23,23 @@
   const resendForm = document.getElementById('registration-resend');
   if (resendForm) {
     const button = resendForm.querySelector('button[type="submit"]');
-    const notice = document.getElementById('registration-resend-status');
-    const deadline = Date.now() + Number(notice.dataset.resendSeconds) * 1000;
+    const readyLabel = button.textContent;
+    const deadline = Date.now() + Number(resendForm.dataset.resendSeconds) * 1000;
     function updateResend() {
       const seconds = Math.ceil((deadline - Date.now()) / 1000);
-      notice.hidden = seconds <= 0;
       button.disabled = seconds > 0;
-      if (seconds > 0) {
-        notice.textContent = translate('You can resend the link in {seconds}s.').replace('{seconds}', seconds);
-        window.setTimeout(updateResend, 1000);
-      }
+      button.textContent = seconds > 0 ? translate('Resend email in {seconds}s').replace('{seconds}', seconds) : readyLabel;
+      if (seconds > 0) window.setTimeout(updateResend, 1000);
     }
-    updateResend();
     guardSubmit(resendForm, button);
+    updateResend();
   }
 
   const form = document.querySelector('[data-password-validation]');
   if (!form) return;
   const prefix = form.dataset.passwordValidation;
   const registration = prefix === 'register';
+  const matchOnly = form.hasAttribute('data-password-match-only');
   const keys = registration ? ['name', 'email', 'password', 'confirm'] : ['password', 'confirm'];
   const fields = Object.fromEntries(keys.map(key => [key, form.elements.namedItem(key)]));
   const match = document.getElementById(prefix + '-password-match');
@@ -74,12 +72,17 @@
     return '';
   }
 
+  function renderError(key, message) {
+    const feedback = document.getElementById(prefix + '-' + key + '-error');
+    const errorText = feedback.querySelector('[data-error-text]');
+    fields[key].setAttribute('aria-invalid', message ? 'true' : 'false');
+    feedback.hidden = !message;
+    if (errorText.textContent !== message) errorText.textContent = message;
+  }
+
   function showError(key) {
     const message = validate(key);
-    const feedback = document.getElementById(prefix + '-' + key + '-error');
-    fields[key].setAttribute('aria-invalid', message ? 'true' : 'false');
-    feedback.querySelector('[data-error-text]').textContent = message;
-    feedback.hidden = !message;
+    renderError(key, message);
     if (!message) reported.delete(key);
     else reported.add(key);
     return !!message;
@@ -95,26 +98,33 @@
       const status = hasPassword ? translate(met ? ' — met' : ' — not met') : '';
       if (rule.status.textContent !== status) rule.status.textContent = status;
     }
-    const text = fields.confirm.value && password === fields.confirm.value ? translate('Passwords match.') : '';
-    if (match.textContent !== text) match.textContent = text;
+    if (match) {
+      const text = fields.confirm.value && password === fields.confirm.value ? translate('Passwords match.') : '';
+      if (match.textContent !== text) match.textContent = text;
+    }
   }
 
   Object.keys(fields).forEach(function (key) {
     fields[key].addEventListener('input', function () {
-      if (reported.has(key)) showError(key);
-      if (key === 'password' && reported.has('confirm')) showError('confirm');
-      if (key === 'password' || key === 'confirm') updateHints();
+      if (key !== 'confirm' && reported.has(key)) showError(key);
+      if (key === 'password' || key === 'confirm') {
+        if (reported.has('confirm')) showError('confirm');
+        else renderError('confirm', fields.confirm.value ? validate('confirm') : '');
+        updateHints();
+      }
     });
   });
 
-  form.addEventListener('submit', function (event) {
-    const invalidFields = Object.keys(fields).filter(showError);
-    updateHints();
-    if (invalidFields.length) {
-      event.preventDefault();
-      fields[invalidFields[0]].focus();
-    }
-  });
+  if (!matchOnly) {
+    form.addEventListener('submit', function (event) {
+      const invalidFields = Object.keys(fields).filter(showError);
+      updateHints();
+      if (invalidFields.length) {
+        event.preventDefault();
+        fields[invalidFields[0]].focus();
+      }
+    });
+  }
   if (registration) guardSubmit(form, form.querySelector('button[type="submit"]'));
   updateHints();
 }());

@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         switch ($_POST['action'] ?? '') {
             case 'request':
-                if ($pending !== null) throw new RuntimeException('Cancel the current request before starting a new one.', 409);
+                if ($pending !== null) throw new RuntimeException('An email change request is already in progress.', 409);
                 $email = strtolower(trim($_POST['email'] ?? ''));
                 email_change_check_password($account, $_POST['password'] ?? '');
                 email_change_issue_link($account, $email, 'send_email_change_link');
@@ -90,13 +90,11 @@ head('Change email address');
       <p class="email-code-intro"><?= te('You verified {email}. Confirm to use it to sign in.', ['email' => $pending['new_email']]) ?></p>
       <div class="row">
         <button type="submit" name="action" value="confirm"><?= te('Confirm email change') ?></button>
-        <button class="btn btn-secondary" type="submit" name="action" value="cancel"><?= te('Cancel request') ?></button>
       </div>
     <?php else: ?>
       <p class="email-code-intro"><?= te('Open the verification link sent to {email} in this browser. The link expires in 10 minutes.', ['email' => $pending['new_email']]) ?></p>
       <div class="row">
         <button type="submit" name="action" value="resend"><?= te('Resend verification link') ?></button>
-        <button class="btn btn-secondary" type="submit" name="action" value="cancel"><?= te('Cancel request') ?></button>
       </div>
     <?php endif; ?>
   </form>

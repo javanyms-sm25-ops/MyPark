@@ -50,7 +50,6 @@
     const notice = find('[data-space-notice]');
     const count = find('[data-space-count]');
     const checked = find('[data-space-checked]');
-    const refresh = find('[data-space-refresh]');
     let lotId = panel.dataset.lot;
     let layout = initial.layout;
     let layoutKey = JSON.stringify(layout);
@@ -324,7 +323,6 @@
       endpoint.searchParams.set('lot_id', lotId);
       period.forEach((value, field) => endpoint.searchParams.set(field, value));
       let httpStatus;
-      refresh.setAttribute('aria-busy', 'true');
       try {
         const response = await fetch(endpoint, {
           cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: controller.signal
@@ -361,15 +359,12 @@
         if (pendingRequest !== controller) return;
         panel.hidden = false;
         showNotice(text(checked.hidden
-          ? 'Parking availability could not be loaded. Refresh to try again.'
+          ? 'Parking availability could not be loaded. Retrying automatically.'
           : 'Live updates paused. Showing the last checked availability.'));
         announce('parking:availability-error', { httpStatus });
       } finally {
         window.clearTimeout(timer);
-        if (pendingRequest === controller) {
-          pendingRequest = undefined;
-          refresh.removeAttribute('aria-busy');
-        }
+        if (pendingRequest === controller) pendingRequest = undefined;
       }
     }
 
@@ -399,7 +394,6 @@
       lastPeriod = next;
       pendingRequest?.abort();
       pendingRequest = undefined;
-      refresh.removeAttribute('aria-busy');
       knownLayout = false;
       checked.hidden = true;
       count.hidden = true;
@@ -410,7 +404,6 @@
     }
 
     tools.hidden = false;
-    refresh.hidden = false;
     applyLayout();
 
     zoomButtons.forEach(button => button.addEventListener('click', () => {
@@ -479,7 +472,8 @@
       event.preventDefault();
       event.stopImmediatePropagation();
       showError(problem);
-      (knownLayout ? (layout ? select : clear) : (refresh.offsetParent ? refresh : form.elements.namedItem('hours')))?.focus();
+      const target = knownLayout ? (layout ? select : clear) : error;
+      (target?.offsetParent ? target : form.elements.namedItem('hours'))?.focus();
     });
     if (preview) {
       panel.addEventListener('mypark:layout-preview', event => {
@@ -491,11 +485,13 @@
       });
       return;
     }
-    refresh.addEventListener('click', loadAvailability);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) loadAvailability();
     }, { signal });
     window.addEventListener('online', loadAvailability, { signal });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) loadAvailability();
+    }, { signal });
     refreshTimer = window.setInterval(() => {
       if (!document.hidden) loadAvailability();
     }, monitor ? 5000 : 20000);

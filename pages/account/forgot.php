@@ -72,6 +72,14 @@ $unknownEmail = $emailError === PASSWORD_RESET_UNKNOWN_EMAIL;
 head('Password recovery');
 ?>
 <div<?= $showCode ? ' class="reset-code-layout"' : '' ?>>
+<?php if (!$showReset): ?>
+  <div class="password-reset-request-nav">
+    <a class="btn btn-secondary" href="pages/login.php">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+      <?= te('Back to sign in') ?>
+    </a>
+  </div>
+<?php endif; ?>
 <section class="card narrow email-code-card password-reset-card<?= $showReset ? '' : ' password-reset-request' ?>" aria-labelledby="password-reset-heading">
   <h2 id="password-reset-heading"><?= te($showReset ? 'Reset your password' : 'Password Reset') ?></h2>
   <?php if ($formError !== ''): ?><p class="registration-summary" id="password-reset-error" role="alert"><?= te($formError) ?></p><?php endif; ?>
@@ -116,7 +124,7 @@ head('Password recovery');
     </form>
     <button type="submit" id="verify-reset-code" form="reset-code-form" class="email-code-submit"><?= te('Verify email OTP') ?></button>
   <?php elseif ($showPassword): ?>
-    <form method="post" action="pages/account/forgot.php?step=reset">
+    <form method="post" action="pages/account/forgot.php?step=reset" data-password-validation="reset" data-password-match-only>
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <input type="hidden" name="action" value="reset">
       <div class="email-code-field">
@@ -128,8 +136,10 @@ head('Password recovery');
       <div class="email-code-field">
         <label for="reset-password-confirm"><?= te('Confirm password') ?></label>
         <div class="password-field__control">
-          <input id="reset-password-confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" required>
+          <input id="reset-password-confirm" name="confirm" type="password" autocomplete="new-password" minlength="8"
+                 aria-describedby="reset-confirm-error" required>
         </div>
+        <p class="field-feedback" id="reset-confirm-error" aria-live="polite" hidden><span data-error-text></span></p>
       </div>
       <button type="submit" class="email-code-submit"><?= te('Reset password') ?></button>
     </form>
@@ -146,22 +156,26 @@ head('Password recovery');
         <?php if ($emailError !== ''): ?>
           <p class="field-feedback" id="reset-email-error" role="alert"><?= te($emailError) ?></p>
         <?php endif; ?>
-        <?php if ($unknownEmail): ?>
-          <div class="password-reset-email-actions">
-            <a class="btn btn-secondary" href="pages/account/forgot.php#reset-email" data-reset-try-email><?= te('Try another email') ?></a>
-            <a href="pages/register.php"><?= te('Create an account') ?></a>
-          </div>
-        <?php endif; ?>
       </div>
-      <button type="submit" class="email-code-submit"><?= te('Send code') ?></button>
+      <?php if ($unknownEmail): ?>
+        <p class="password-reset-try-email"><a href="pages/account/forgot.php#reset-email" data-reset-try-email><?= te('Try another email') ?></a></p>
+      <?php endif; ?>
+      <button type="submit" class="email-code-submit password-reset-send"><?= te('Send code') ?></button>
     </form>
+    <?php if ($unknownEmail): ?>
+      <p class="password-reset-create" data-reset-create-account><a href="pages/register.php"><?= te('Create an account') ?></a></p>
+    <?php endif; ?>
   <?php endif; ?>
-  <p class="email-code-back password-reset-back">
-    <a class="btn btn-secondary email-code-submit" href="pages/login.php"><?= te('Back to sign in') ?></a>
-  </p>
+  <?php if ($showReset): ?>
+    <p class="email-code-back password-reset-back">
+      <a class="btn btn-secondary email-code-submit" href="pages/login.php"><?= te('Back to sign in') ?></a>
+    </p>
+  <?php endif; ?>
 </section>
 </div>
 <?php if ($showCode || $unknownEmail): ?>
   <script src="assets/js/password-reset.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/password-reset.js') ?>" defer></script>
+<?php elseif ($showPassword): ?>
+  <script src="assets/js/account-form-validation.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/account-form-validation.js') ?>" defer></script>
 <?php endif; ?>
 <?php foot(false); ?>

@@ -39,14 +39,16 @@
     (section ?? target).scrollIntoView({ block: 'start' });
   }
 
-  async function load(url, { restoring = false, data = null, filter = null } = {}) {
-    if (current?.writing) return;
+  async function load(url, { restoring = false, data = null, filter = null, background = false } = {}) {
+    if (current?.writing || (background && current)) return;
     current?.controller.abort();
     const request = { controller: new AbortController(), writing: data !== null };
     current = request;
     const timeout = setTimeout(() => request.controller.abort(), 15000);
-    error.hidden = true;
-    setBusy(true, request.writing);
+    if (!background) {
+      error.hidden = true;
+      setBusy(true, request.writing);
+    }
     try {
       const response = await fetch(url, {
         headers: { [header]: page }, credentials: 'same-origin', cache: 'no-store', signal: request.controller.signal,
@@ -55,6 +57,7 @@
       const responseTime = performance.now();
       if (current !== request) return;
       if (response.redirected) {
+        if (background) return;
         const destination = new URL(response.url);
         if (destination.origin !== endpoint.origin) throw new Error('Invalid page redirect');
         if (!request.writing || !isPage(destination)) {
@@ -75,7 +78,10 @@
       root = next;
       const navigated = !request.writing || response.redirected;
       renderedQuery = navigated ? url.search : null;
-      if (navigated && !restoring && url.href !== location.href) history.pushState(history.state, '', url);
+      if (navigated && !restoring && url.href !== location.href) {
+        if (background) history.replaceState(history.state, '', url);
+        else history.pushState(history.state, '', url);
+      }
       document.dispatchEvent(new CustomEvent('mypark:page-updated', { detail: { root, responseTime } }));
       const flash = root.querySelector('.flash');
       if (request.writing && flash && window.MyParkToast) {
@@ -84,13 +90,13 @@
       }
       if (filter) {
         if (focusedFilter) document.getElementById(focusedFilter)?.focus({ preventScroll: true });
-      } else {
+      } else if (!background) {
         focusResult(url);
       }
     } catch (_) {
       if (current !== request) return;
       if (restoring) location.reload();
-      else {
+      else if (!background) {
         filter?.reset();
         error.textContent = request.writing ? translate('Could not confirm the save. Reload this page before trying again.') : loadError;
         error.hidden = false;
@@ -99,7 +105,7 @@
       clearTimeout(timeout);
       if (current === request) {
         current = null;
-        setBusy(false);
+        if (!background) setBusy(false);
         if (restoreAfterWrite) {
           restoreAfterWrite = false;
           load(new URL(location.href), { restoring: true });
@@ -144,6 +150,11 @@
 
   document.addEventListener('mypark:table-updated', event => {
     if (root.contains(event.target)) renderedQuery = location.search;
+  });
+
+  document.addEventListener('mypark:page-recheck', event => {
+    if (event.target !== root || page !== 'live-parking') return;
+    load(new URL(endpoint.pathname, endpoint), { background: true });
   });
 
   window.addEventListener('popstate', () => {

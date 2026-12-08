@@ -97,7 +97,7 @@ head($heading);
               </select>
             </div>
             <div>
-              <label for="new-account-password"><?= te('Initial password') ?></label>
+              <label for="new-account-password"><?= te('Password') ?></label>
               <div class="password-field__control">
                 <input id="new-account-password" name="password" type="password" autocomplete="new-password"
                   minlength="8" aria-describedby="new-account-requirements new-account-password-error"
@@ -112,7 +112,7 @@ head($heading);
                 <input id="new-account-confirm" name="confirm" type="password" autocomplete="new-password" minlength="8"
                   aria-describedby="new-account-confirm-error new-account-password-match" required>
               </div>
-              <p class="field-feedback" id="new-account-confirm-error" hidden><span data-error-text></span></p>
+              <p class="field-feedback" id="new-account-confirm-error" aria-live="polite" hidden><span data-error-text></span></p>
               <p class="password-match" id="new-account-password-match" role="status"></p>
             </div>
           </div>

@@ -2,15 +2,15 @@
 require_once __DIR__ . '/page-paths.php';
 
 function send_registration_link(string $recipient, string $token): void {
-    send_account_email($recipient, $token, 'Verify your email address', 'Confirm that {email} is your email address to finish setting up your MyPark Sabah account.', 'pages/register.php');
+    send_account_email($recipient, $token, 'Verify your email address', 'Confirm that {email} is your email address to finish setting up your MyPark account.', 'pages/register.php');
 }
 
 function send_email_change_link(string $recipient, string $token): void {
-    send_account_email($recipient, $token, 'Verify your new email address', 'Confirm that {email} is the new email address for your MyPark Sabah account.', 'pages/account/change-email.php');
+    send_account_email($recipient, $token, 'Verify your new email address', 'Confirm that {email} is the new email address for your MyPark account.', 'pages/account/change-email.php');
 }
 
 function send_password_reset_code(string $recipient, string $code): void {
-    send_account_email($recipient, $code, 'Reset your password', 'Enter this code on the MyPark Sabah password recovery page to choose a new password.');
+    send_account_email($recipient, $code, 'Reset your password', 'Enter this code on the MyPark password recovery page to choose a new password.');
 }
 
 function account_verification_url(array $config, string $token, string $page): string {
@@ -36,25 +36,29 @@ function account_verification_url(array $config, string $token, string $page): s
     return rtrim($appUrl, '/') . '/' . $page . '?verify=' . rawurlencode($token);
 }
 
-function account_email_message(string $sender, string $recipient, string $detail, string $title, string $instructions, bool $useLink, bool $sameBrowser = true): string {
+function account_email_message(
+    string $sender, string $recipient, string $detail, string $title, string $instructions, bool $useLink,
+    bool $sameBrowser = true, bool $leftAlignDescription = false
+): string {
+    $brandName = 'MyPark';
     $notice = $useLink ? 'This link expires in 10 minutes and can be used once.' : 'This code expires in 10 minutes.';
     $guidance = 'If you did not request this email, you can ignore it.';
     if ($useLink && $sameBrowser) $guidance = 'Open the link in the browser where you requested it. ' . $guidance;
-    $plain = implode("\r\n\r\n", ['MyPark Sabah', $title, str_replace('{email}', $recipient, $instructions), $detail, $notice, $guidance]);
+    $plain = implode("\r\n\r\n", [$brandName, $title, str_replace('{email}', $recipient, $instructions), $detail, $notice, $guidance]);
     $heading = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
     $description = htmlspecialchars($instructions, ENT_QUOTES, 'UTF-8');
-    $descriptionAlign = $useLink ? 'center' : 'left';
+    $descriptionAlign = $useLink && !$leftAlignDescription ? 'center' : 'left';
     $detail = htmlspecialchars($detail, ENT_QUOTES, 'UTF-8');
     $footer = htmlspecialchars($notice, ENT_QUOTES, 'UTF-8');
     $guidance = htmlspecialchars($guidance, ENT_QUOTES, 'UTF-8');
 
     $logo = @file_get_contents(dirname(__DIR__) . '/assets/images/mypark-email-logo.png') ?: null;
-    $brand = 'MyPark Sabah';
+    $brand = $brandName;
     $brandPadding = 29;
     $headingPadding = 18;
     if ($logo !== null) {
         $logoId = 'mypark-logo-' . bin2hex(random_bytes(12)) . '@mypark-sabah.local';
-        $brand = '<img src="cid:' . $logoId . '" alt="MyPark Sabah" width="220" style="display:block;width:220px;max-width:100%;height:auto;margin:0 auto;border:0">';
+        $brand = '<img src="cid:' . $logoId . '" alt="' . $brandName . '" width="220" style="display:block;width:220px;max-width:100%;height:auto;margin:0 auto;border:0">';
         $brandPadding = 8;
         $headingPadding = 6;
     }
@@ -85,7 +89,7 @@ HTML;
         <tr><td align="center" style="padding:{$brandPadding}px 24px 0;font-size:17px;font-weight:bold;color:#163d68">{$brand}</td></tr>
         <tr><td align="center" style="padding:{$headingPadding}px 24px 0">
           <h1 style="margin:0 0 10px;color:#172d49;font-size:23px;line-height:1.25">{$heading}</h1>
-          <p style="margin:0;color:#52677f;font-size:15px;line-height:1.6;text-align:{$descriptionAlign}">{$description}</p>
+          <p align="{$descriptionAlign}" style="margin:0;color:#52677f;font-size:15px;line-height:1.6;text-align:{$descriptionAlign}">{$description}</p>
         </td></tr>
         <tr><td align="center" style="padding:21px 24px">{$content}</td></tr>
         <tr><td align="center" style="padding:0 24px 27px;color:#52677f;font-size:13px;line-height:1.6">
@@ -125,9 +129,9 @@ HTML;
     }
     return implode("\r\n", [
         'Date: ' . date(DATE_RFC2822),
-        'From: MyPark Sabah <' . $sender . '>',
+        'From: ' . $brandName . ' <' . $sender . '>',
         'To: <' . $recipient . '>',
-        'Subject: MyPark Sabah - ' . $title,
+        'Subject: ' . $brandName . ' - ' . $title,
         'MIME-Version: 1.0',
         'Content-Type: multipart/alternative; boundary="' . $boundary . '"',
         '',
@@ -162,7 +166,7 @@ function send_account_email(string $recipient, string $detail, string $title, st
     $useLink = $verificationPage !== null;
     if ($useLink) $detail = account_verification_url($config, $detail, $verificationPage);
     $message = account_email_message($sender, $recipient, $detail, $title, $instructions, $useLink,
-        $verificationPage !== 'pages/register.php');
+        $verificationPage !== 'pages/register.php', leftAlignDescription: $verificationPage === 'pages/account/change-email.php');
     $offset = 0;
     $smtp = curl_init('smtp://' . $host . ':' . $port);
     if ($smtp === false) {
