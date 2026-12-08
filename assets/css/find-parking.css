@@ -132,6 +132,12 @@
   border-radius: 12px;
 }
 
+.find-parking-arrival-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
 .find-parking-tools,
 .find-parking-result-heading,
 .find-parking-map-heading {
