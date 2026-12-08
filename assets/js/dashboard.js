@@ -37,6 +37,7 @@
     const refreshUrl = new URL(payments.dataset.paymentRefreshUrl, document.baseURI);
     payments.querySelector('[data-payment-refresh-status]').hidden = false;
     let pending;
+    let inspectedPaymentPoint = null;
 
     async function refreshPayments(page = null, push = false) {
       const paging = page !== null;
@@ -66,7 +67,7 @@
         if (paging || results.innerHTML !== updated.innerHTML) {
           const active = document.activeElement;
           // Keep keyboard focus in the table during background refreshes.
-          if (!paging && results.contains(active)) return;
+          if (!paging && (results.contains(active) || inspectedPaymentPoint)) return;
           const previousHistory = paymentHistory();
           const previousPage = previousHistory.querySelector('[data-payment-page-results]');
           const restoreFocus = paging && previousPage.contains(active);
@@ -108,16 +109,96 @@
       }
     }
 
-    function showChartValue(event) {
+    function dismissChartPoint() {
+      if (!inspectedPaymentPoint) return;
+      const chart = inspectedPaymentPoint.closest('[data-payment-chart]');
+      const popover = chart.querySelector('[data-payment-chart-popover]');
+      inspectedPaymentPoint.setAttribute('aria-expanded', 'false');
+      popover.inert = true;
+      inspectedPaymentPoint = null;
+    }
+
+    function positionChartPopover() {
+      const point = inspectedPaymentPoint;
+      if (!point) return;
+      const chart = point.closest('[data-payment-chart]');
+      const scroll = chart.querySelector('[data-payment-chart-scroll]').getBoundingClientRect();
+      const popover = chart.querySelector('[data-payment-chart-popover]');
+      const bounds = chart.getBoundingClientRect();
+      const bar = point.querySelector('.ops-payments__chart-bar').getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const screenLeft = viewport?.offsetLeft ?? 0;
+      const screenRight = screenLeft + (viewport?.width ?? document.documentElement.clientWidth);
+      const left = Math.max(bounds.left, screenLeft) + 8;
+      const right = Math.min(bounds.right, screenRight) - 8;
+      if (bar.right <= Math.max(scroll.left, left) || bar.left >= Math.min(scroll.right, right)) {
+        dismissChartPoint();
+        return;
+      }
+
+      popover.style.maxWidth = Math.max(0, right - left) + 'px';
+      const width = popover.offsetWidth;
+
+      const after = bar.right + 8;
+      const before = bar.left - width - 8;
+      const x = after + width <= right ? after : before >= left ? before
+        : Math.max(left, Math.min(right - width, bar.left + (bar.width - width) / 2));
+      const screenTop = viewport?.offsetTop ?? 0;
+      const screenBottom = screenTop + (viewport?.height ?? document.documentElement.clientHeight);
+      const top = Math.max(bounds.top, screenTop) + 8;
+      const bottom = Math.min(bounds.bottom, screenBottom) - 8;
+      if (bottom <= top) {
+        dismissChartPoint();
+        return;
+      }
+      popover.style.maxHeight = (bottom - top) + 'px';
+      const height = popover.offsetHeight;
+      const preferredTop = x === after || x === before ? bar.top - 12 : bar.top - height - 8;
+      const y = Math.max(top, Math.min(bottom - height, preferredTop));
+      popover.style.left = x - bounds.left - chart.clientLeft + 'px';
+      popover.style.top = y - bounds.top - chart.clientTop + 'px';
+    }
+
+    function inspectChartPoint(event) {
       const point = event.target.closest('[data-payment-point]');
       if (!point) return;
       const chart = point.closest('[data-payment-chart]');
-      chart.querySelector('[data-payment-chart-value]').textContent = point.getAttribute('aria-label');
+      const popover = chart.querySelector('[data-payment-chart-popover]');
+      const link = popover.querySelector('[data-payment-chart-link]');
+      if (point !== inspectedPaymentPoint) {
+        inspectedPaymentPoint?.setAttribute('aria-expanded', 'false');
+        inspectedPaymentPoint = point;
+        popover.querySelector('[data-payment-chart-period]').textContent = point.dataset.periodLabel;
+        popover.querySelector('[data-payment-chart-value]').textContent = point.dataset.amountLabel;
+        if (link) link.href = point.dataset.paymentDrilldown;
+        positionChartPopover();
+        if (!inspectedPaymentPoint) return;
+        point.setAttribute('aria-expanded', 'true');
+        popover.inert = false;
+      }
+      if (event.type === 'click' && event.detail === 0) link?.focus({ preventScroll: true });
     }
 
-    results.addEventListener('pointerover', showChartValue);
-    results.addEventListener('focusin', showChartValue);
-    results.addEventListener('pointerdown', showChartValue);
+    results.addEventListener('pointerover', event => {
+      if (event.pointerType === 'mouse' && event.target.closest('.ops-payments__chart-bar, .ops-payments__chart-label')) {
+        inspectChartPoint(event);
+      }
+    });
+    results.addEventListener('focusin', inspectChartPoint);
+    results.addEventListener('click', inspectChartPoint);
+    document.addEventListener('pointerdown', event => {
+      if (!event.target.closest('[data-payment-chart]')) dismissChartPoint();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !inspectedPaymentPoint) return;
+      const popover = inspectedPaymentPoint.closest('[data-payment-chart]').querySelector('[data-payment-chart-popover]');
+      if (popover.contains(document.activeElement)) inspectedPaymentPoint.focus({ preventScroll: true });
+      dismissChartPoint();
+    });
+    window.addEventListener('scroll', positionChartPopover, { capture: true, passive: true });
+    window.addEventListener('resize', positionChartPopover);
+    window.visualViewport?.addEventListener('resize', positionChartPopover);
+    window.visualViewport?.addEventListener('scroll', positionChartPopover);
 
     payments.addEventListener('click', event => {
       if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -143,6 +224,10 @@
     trigger.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
+      const selectedRole = document.querySelector('[data-account-category][aria-pressed="true"]')?.dataset.accountCategory;
+      const role = accountDialog.querySelector('#new-account-role');
+      role.value = [...role.options].some(option => option.value === selectedRole)
+        ? selectedRole : role.options[0].value;
       accountDialog.showModal();
     });
     accountDialog.querySelectorAll('[data-close-account-create]').forEach(link => {
@@ -420,6 +505,106 @@
       this.request = tableRequest();
       this.build(); this.updateOptions(); this.load();
     }
+    buildAccountCategories() {
+      const categories = [
+        ['', 'Total Accounts', 'All Accounts', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-3-7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm-8 0a3 3 0 1 0 0 6'],
+        ['user', 'Members', 'Members', 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z'],
+        ['staff', 'Staff', 'Staff', 'M4 7h16v14H4zM9 7V3h6v4M8 12h1m4 0h3m-8 4h1m4 0h3'],
+        ['admin', 'Admins', 'Admins', 'm12 3 8 3v6c0 5-5 8-8 9-3-1-8-4-8-9V6l8-3Zm-3 9 2 2 4-4'],
+        ['superadmin', 'Super Admins', 'Super Admins', 'm12 3 8 3v6c0 5-5 8-8 9-3-1-8-4-8-9V6l8-3Zm0 5 1 2 2 .3-1.5 1.5.4 2.2-1.9-1-1.9 1 .4-2.2L9 10.3l2-.3 1-2Z'],
+      ];
+      const cards = el('div', 'ops-account-cards');
+      const strip = el('div', 'ops-account-category-scroll');
+      const tabs = el('div', 'ops-account-categories');
+      tabs.setAttribute('role', 'group');
+      tabs.setAttribute('aria-label', translate('Account categories'));
+      tabs.append(el('span', 'ops-account-indicator'));
+      strip.append(tabs);
+      const getIcon = path => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        [[ 'viewBox', '0 0 24 24' ], ['fill', 'none'], ['stroke', 'currentColor'],
+          ['stroke-width', '1.7'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'],
+          ['aria-hidden', 'true']].forEach(([key, value]) => svg.setAttribute(key, value));
+        const line = document.createElementNS(svg.namespaceURI, 'path');
+        line.setAttribute('d', path);
+        svg.append(line);
+        return svg;
+      };
+      this.accountTabs = categories.map(([role, cardLabel, tabLabel, path], index) => {
+        const card = btn('', () => select(index), 'ops-account-card');
+        const tab = btn('', () => select(index), 'ops-account-tab');
+        tab.dataset.accountCategory = role;
+        card.dataset.accountAccent = role || 'all';
+        const cardCount = el('strong', 'ops-account-card-count');
+        const tabCount = el('span', 'ops-account-tab-count');
+        const badge = el('span', 'ops-account-card-icon');
+        const label = el('span', 'ops-account-card-label', translate(cardLabel));
+        badge.append(getIcon(path));
+        label.append(cardCount);
+        card.append(badge, label);
+        tab.append(getIcon(path), el('span', '', translate(tabLabel)), tabCount);
+        cards.append(card);
+        tabs.append(tab);
+        return {role, card, tab, cardCount, tabCount};
+      });
+      const select = (index, focus = false) => {
+        const next = this.accountTabs[index];
+        if (!next) return;
+        const current = this.accountTabs.findIndex(item => item.role === this.state.role);
+        if (index !== current) {
+          this.state.role = next.role;
+          this.categorySlide = index > current ? 1 : -1;
+          this.paged = null;
+          this.tbody.replaceChildren();
+          this.counter.textContent = '';
+          this.pager.replaceChildren();
+          this.syncAccountCategories();
+          this.changed(true);
+        }
+        const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+        strip.scrollTo({left: next.tab.offsetLeft - (strip.clientWidth - next.tab.offsetWidth) / 2, behavior});
+        if (focus) next.tab.focus({preventScroll: true});
+      };
+      tabs.addEventListener('keydown', event => {
+        const index = this.accountTabs.findIndex(item => item.tab === event.target);
+        if (index < 0) return;
+        const last = this.accountTabs.length - 1;
+        const destination = {ArrowRight: (index + 1) % (last + 1), ArrowLeft: (index + last) % (last + 1), Home: 0, End: last}[event.key];
+        if (destination === undefined) return;
+        event.preventDefault();
+        select(destination, true);
+      });
+      let touchStart;
+      tabs.addEventListener('touchstart', event => {
+        touchStart = event.touches.length === 1 ? event.touches[0] : null;
+      }, {passive: true});
+      tabs.addEventListener('touchend', event => {
+        if (!touchStart) return;
+        const touch = event.changedTouches[0];
+        const dx = touch.clientX - touchStart.clientX;
+        const dy = touch.clientY - touchStart.clientY;
+        touchStart = null;
+        if (Math.abs(dx) < 45 || Math.abs(dx) <= Math.abs(dy)) return;
+        if (event.cancelable) event.preventDefault();
+        const index = this.accountTabs.findIndex(item => item.role === this.state.role);
+        select(index + (dx < 0 ? 1 : -1));
+      });
+      this.accountCategories = tabs;
+      this.host.prepend(cards, strip);
+    }
+    syncAccountCategories() {
+      const counts = new Map();
+      for (const account of data.accounts) counts.set(account.role, (counts.get(account.role) ?? 0) + 1);
+      this.accountTabs.forEach(({role, card, tab, cardCount, tabCount}, index) => {
+        const selected = role === this.state.role;
+        const count = role ? (counts.get(role) ?? 0) : data.accounts.length;
+        cardCount.textContent = tabCount.textContent = count.toLocaleString();
+        card.setAttribute('aria-pressed', String(selected));
+        tab.setAttribute('aria-pressed', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        if (selected) this.accountCategories.style.setProperty('--account-category', index);
+      });
+    }
     save() {
       try { localStorage.setItem(this.storageKey, JSON.stringify({ size: this.state.size })); } catch (_) { /* Optional storage. */ }
     }
@@ -453,6 +638,7 @@
         const restoreFocus = this.table.contains(active) || inPager;
         const focusKey = focus ?? (inPager ? 'page' : active?.closest('th')?.dataset.column);
         this.render(background, slideRows);
+        if (!background) this.animateAccountRows();
         if (restoreFocus && (focus || background)) {
           const target = focusKey === 'page' ? this.pager.querySelector('[aria-current="page"]')
             : this.thead.querySelector('[data-column="' + focusKey + '"] button');
@@ -480,7 +666,7 @@
       this.clearSearch = btn(translate('Clear'), () => { this.state.q = ''; this.search.value = ''; this.changed(); this.search.focus(); }, 'ops-search-clear');
       this.clearSearch.setAttribute('aria-label', translate('Clear search')); this.searchWrap.append(icon(true), this.search, this.clearSearch); toolbar.append(this.searchWrap);
       this.filters = {};
-      const filters = this.kind === 'accounts' ? [['role', translate('Role')], ['status', translate('Status')]] : [['status', translate('Status')], ['location', translate('Location')]];
+      const filters = this.kind === 'accounts' ? [['status', translate('Status')]] : [['status', translate('Status')], ['location', translate('Location')]];
       if (this.kind === 'reservations' && data.can_export) filters.push(['payment', translate('Payment status')]);
       filters.forEach(([key, label]) => {
         const input = el('select'); input.setAttribute('aria-label', label);
@@ -526,10 +712,16 @@
       this.pager = el('nav', 'pagination'); this.pager.setAttribute('aria-label', this.heading + ' · ' + translate('Pagination')); footer.append(this.counter, this.pager, label);
       const scrollHint = el('p', 'ops-mobile-table-hint', translate('Swipe the table to see more columns.'));
       this.host.append(this.tags, this.notice, this.loading, scrollHint, this.scroll, footer);
+      if (this.kind === 'accounts') {
+        this.buildAccountCategories();
+        this.scroll.addEventListener('scroll', () => {
+          if (CSS.supports('selector(:popover-open)')) this.scroll.querySelector(':popover-open')?.hidePopover();
+        }, {passive: true});
+      }
     }
     updateOptions() {
       const values = this.kind === 'accounts'
-        ? { role: Object.entries(data.roles), status: data.account_statuses.map(v => [v, title(v)]) }
+        ? { status: data.account_statuses.map(v => [v, title(v)]) }
         : {
             status: data.reservation_statuses.filter(v => v !== 'scheduled').map(v => [v, title(v)]),
             location: [...new Map([
@@ -545,6 +737,7 @@
         options.forEach(([v, t]) => control.add(new Option(key === 'role' ? translate(t) : t, v)));
         if (current && !options.some(([v]) => v === current)) control.add(new Option(current + ' (unavailable)', current)); control.value = current;
       });
+      if (this.accountTabs) this.syncAccountCategories();
       if (this.dateGroup) this.dateGroup.hidden = !data.reservations.some(r => r.created_ts != null) && !this.state.from && !this.state.to;
     }
     clear() {
@@ -556,7 +749,7 @@
       this.tags.replaceChildren();
       const labels = { q: translate('Search'), role: translate('Role'), status: translate('Status'), location: translate('Location'), payment: translate('Payment status'), from: translate('Created from'), to: translate('Created to') };
       Object.keys(labels).forEach(key => {
-        if (!this.state[key].trim()) return;
+        if (!this.state[key].trim() || (key === 'role' && this.accountTabs)) return;
         const control = this.filters[key], value = control?.selectedOptions ? control.selectedOptions[0]?.textContent : this.state[key].trim();
         const chip = btn(labels[key] + ': ' + value + ' ×', () => {
           this.state[key] = ''; if (key === 'q') this.search.value = ''; else control.value = '';
@@ -570,8 +763,8 @@
     render(background = false, slideRows = false) {
       const page = this.paged;
       if (!page) return;
-      const count = data[this.kind].length;
-      this.panel.querySelector('[data-total]').textContent = translate('{count} records', { count });
+      const totalBadge = this.panel.querySelector('[data-total]');
+      if (totalBadge) totalBadge.textContent = translate('{count} records', { count: data[this.kind].length });
       if (!background) this.renderTags();
       const visible = this.columns.filter(c => !c.detailOnly), header = el('tr');
       visible.forEach(c => {
@@ -592,6 +785,9 @@
           const td = el('td', c.number ? 'ops-number' : ''); td.dataset.column = c.key;
           if (c.key === 'actions') td.append(this.actions(record));
           else if (c.key === 'profile_picture') td.append(accountAvatar(record));
+          else if (this.kind === 'accounts' && c.key === 'role_label') {
+            td.append(el('span', 'ops-account-role', translate(record.role_label)));
+          }
           else if (c.key === 'status') td.append(el('span', 'ops-badge ops-badge--' + record.status, title(record.status)));
           else if (c.key === 'last_online_ts') {
             if (record.last_online_ts) {
@@ -613,7 +809,7 @@
           ? (this.kind === 'reservations' ? translate('No matching parking sessions') : translate('No matching accounts'))
           : (this.kind === 'reservations' ? translate('No parking sessions yet') : translate('No accounts yet'));
         td.append(el('strong', '', translate(emptyText)));
-        if (data[this.kind].length) td.append(btn(translate('Clear filters'), () => { this.clear(); this.search.focus(); })); tr.append(td); body.append(tr);
+        if (data[this.kind].length && (!this.accountTabs || this.state.q || this.state.status)) td.append(btn(translate('Clear filters'), () => { this.clear(); this.search.focus(); })); tr.append(td); body.append(tr);
       }
       this.tbody.replaceWith(body);
       this.tbody = body;
@@ -622,6 +818,14 @@
         this.state.page = number;
         this.load('page');
       });
+    }
+    animateAccountRows() {
+      if (!this.categorySlide) return;
+      const offset = this.categorySlide * 16;
+      this.categorySlide = 0;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      this.tbody.animate([{ opacity: .45, transform: 'translateX(' + offset + 'px)' },
+        { opacity: 1, transform: 'translateX(0)' }], { duration: 240, easing: 'ease-out' });
     }
     actions(record) {
       const group = el('div', 'ops-row-actions'), key = this.kind + ':' + record.id;
@@ -632,10 +836,12 @@
       group.append(view);
       if (this.kind === 'accounts' && data.can_manage_accounts) {
         const block = record.status === 'active', lastSuper = record.role === 'superadmin' && data.accounts.filter(u => u.role === 'superadmin' && u.status === 'active').length <= 1;
+        let trigger;
         const action = btn(pending.has(key) ? translate('Saving…') : block ? translate('Block') : translate('Unblock'), async () => {
+          trigger?.popoverTargetElement.hidePopover();
           const restriction = block ? await window.MyParkConfirm?.ask(
             translate('{name} ({email}) will no longer be able to sign in.', { name: record.name, email: record.email }),
-            { heading: translate('Block account?'), label: translate('Block account'), destructive: true, requireReason: true, origin: action },
+            { heading: translate('Block account?'), label: translate('Block account'), destructive: true, requireReason: true, origin: trigger ?? action },
           ) : null;
           if (block && !restriction) return;
           mutateAccount(this, record, block ? 'blocked' : 'active', restriction);
@@ -643,7 +849,24 @@
         action.disabled = pending.has(key) || (block && (record.id === data.actor_id || lastSuper));
         if (block && record.id === data.actor_id) action.title = 'You cannot block your own account.';
         else if (block && lastSuper) action.title = 'The last active Super Admin cannot be blocked.';
-        group.append(action);
+        const popover = el('div', 'ops-account-actions-popover');
+        if (typeof popover.showPopover !== 'function') {
+          group.append(action);
+          return group;
+        }
+        popover.popover = 'auto';
+        trigger = el('button', 'ops-button ops-account-actions-trigger', '⋯');
+        trigger.type = 'button';
+        trigger.setAttribute('aria-label', translate('More actions for {name}', {name: record.name}));
+        trigger.popoverTargetElement = popover;
+        popover.append(action);
+        popover.addEventListener('beforetoggle', event => {
+          if (event.newState !== 'open') return;
+          const rect = trigger.getBoundingClientRect();
+          popover.style.right = Math.max(8, document.documentElement.clientWidth - rect.right) + 'px';
+          popover.style.top = rect.bottom + 52 > innerHeight ? Math.max(8, rect.top - 52) + 'px' : rect.bottom + 4 + 'px';
+        });
+        group.append(trigger, popover);
       }
       return group;
     }
@@ -791,7 +1014,7 @@
     } catch (error) { table.error('Update failed. ' + error.message + ' Refresh records before retrying the action.', () => refresh(table)); toast(error.message, 'error'); }
     finally {
       pending.delete(key); table.render();
-      if (document.activeElement === document.body || !document.activeElement?.isConnected) (table.tbody.querySelector('[data-record-action="' + record.id + '"]') || table.search).focus();
+      if (document.activeElement === document.body || !document.activeElement?.isConnected) (table.tbody.querySelector('[data-record-action="' + record.id + '"]')?.closest('.ops-row-actions')?.querySelector('.ops-account-actions-trigger') ?? table.search).focus();
     }
   }
   document.querySelectorAll('[data-table-host]').forEach(host => tables.push(new ManagementTable(host, host.dataset.tableHost)));

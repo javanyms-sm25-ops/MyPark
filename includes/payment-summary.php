@@ -254,11 +254,6 @@ $checkedAt = new DateTimeImmutable();
       <section class="ops-payments__chart" aria-labelledby="payment-chart-heading" data-payment-chart>
         <div class="ops-payments__header">
           <h4 id="payment-chart-heading"><?= te($historyChartTitle) ?></h4>
-          <p class="ops-payments__chart-value muted" data-payment-chart-value><?= te(match ($historyMode) {
-              'day' => 'Tap or focus a bar to see the amount.',
-              'year' => 'Select a bar to view that month.',
-              default => 'Select a bar to view that day.',
-          }) ?></p>
         </div>
         <div class="ops-payments__chart-scroll" role="region" aria-labelledby="payment-chart-heading" tabindex="0" data-payment-chart-scroll>
           <div class="ops-payments__chart-layout" data-period="<?= e($historyMode) ?>" style="--bucket-count: <?= count($historyBuckets) ?>">
@@ -286,20 +281,27 @@ $checkedAt = new DateTimeImmutable();
                   $barUrl = $paymentPage . '?' . http_build_query(array_replace($paymentOptions, $destination)) . '#payment-history';
               ?>
                 <li>
-                  <?php if ($historyMode !== 'day'): ?>
-                    <a class="ops-payments__chart-point" href="<?= e($barUrl) ?>" aria-label="<?= e($pointLabel) ?>" data-payment-point>
-                  <?php else: ?>
-                    <span class="ops-payments__chart-point" tabindex="0" role="img" aria-label="<?= e($pointLabel) ?>" data-payment-point>
-                  <?php endif; ?>
+                  <button type="button" class="ops-payments__chart-point" aria-label="<?= e($pointLabel) ?>"
+                          aria-controls="payment-chart-popover" aria-expanded="false"
+                          data-payment-point="<?= $date->getTimestamp() ?>" data-period-label="<?= e($fullLabel) ?>"
+                          data-amount-label="<?= e($money($amount)) ?>"
+                          <?php if ($historyMode !== 'day'): ?>data-payment-drilldown="<?= e($barUrl) ?>"<?php endif; ?>>
                     <span class="ops-payments__chart-track" aria-hidden="true">
                       <span class="ops-payments__chart-bar" style="--bar-height: <?= e(number_format(100 * $amount / $chartMax, 4, '.', '')) ?>%"></span>
                     </span>
                     <span class="ops-payments__chart-label" aria-hidden="true"><?= e($shortLabel) ?></span>
-                  <?= $historyMode === 'day' ? '</span>' : '</a>' ?>
+                  </button>
                 </li>
               <?php endforeach; ?>
             </ol>
           </div>
+        </div>
+        <div class="ops-payments__chart-popover" id="payment-chart-popover" data-payment-chart-popover inert>
+          <p data-payment-chart-period></p>
+          <strong data-payment-chart-value></strong>
+          <?php if ($historyMode !== 'day'): ?>
+            <a class="btn btn-secondary" data-payment-chart-link><?= te('View transactions') ?></a>
+          <?php endif; ?>
         </div>
       </section>
     <?php endif; ?>

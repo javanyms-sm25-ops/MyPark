@@ -52,16 +52,20 @@ head($heading);
 <div class="operations-page">
   <section class="ops-panel ops-management-panel" id="<?= $panelId ?>" aria-labelledby="management-heading">
     <div class="ops-panel-heading">
-      <h1 id="management-heading"><?= te($heading) ?></h1>
-      <span class="ops-count" data-total><?= te('{count} records', ['count' => count($snapshot[$managementTable])]) ?></span>
+      <div class="<?= $isReservations ? '' : 'ops-account-intro' ?>">
+        <h1 id="management-heading"><?= te($heading) ?></h1>
+        <?php if (!$isReservations): ?>
+          <p><?= te('Manage accounts, roles and access to MyPark.') ?></p>
+        <?php endif; ?>
+      </div>
+      <?php if ($isReservations): ?>
+        <span class="ops-count" data-total><?= te('{count} records', ['count' => count($snapshot[$managementTable])]) ?></span>
+      <?php endif; ?>
       <?php if ($accountRoles): ?>
         <a class="btn ops-account-create-trigger" href="<?= e(mypark_page_url('admin/accounts.php?add=1#new-account')) ?>"
           aria-haspopup="dialog" aria-controls="new-account"><?= te('Add user') ?></a>
       <?php endif; ?>
     </div>
-    <?php if (!$isReservations): ?>
-      <p class="ops-caption"><?= te('Only Super Admin can block or unblock accounts.') ?></p>
-    <?php endif; ?>
     <?php if ($accountRoles): ?>
       <?php require_once __DIR__ . '/password-requirements.php'; ?>
       <dialog class="ops-dialog ops-account-create" id="new-account" aria-labelledby="new-account-title" <?= $showAccountForm ? 'open' : '' ?>>
