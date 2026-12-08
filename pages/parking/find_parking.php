@@ -50,25 +50,28 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && ($_GET['_locations'] ?? '') 
 $mapsConfigPath = dirname(__DIR__, 2) . '/config/maps.local.php';
 $mapsConfig = is_file($mapsConfigPath) ? require $mapsConfigPath : [];
 
-head('Find parking');
+head('Find parking', 'find-parking-page');
 ?>
 <link rel="stylesheet" href="assets/css/parking-map-markers.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/parking-map-markers.css') ?>">
 <link rel="stylesheet" href="assets/css/find-parking.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/find-parking.css') ?>">
-<h1 class="validation-sr-only"><?= te('Find parking') ?></h1>
 <div class="find-parking<?= $okuOnly ? ' is-oku-search' : '' ?>" data-find-parking
      data-catalog-version="<?= e($catalogVersion) ?>"
      data-maps-key="<?= e(trim($mapsConfig['api_key'] ?? '')) ?>"
      data-map-id="<?= e($mapsConfig['map_id'] ?? 'DEMO_MAP_ID') ?>">
-  <section class="find-parking-search card" aria-label="<?= te('Search parking locations') ?>">
+  <section class="find-parking-search" aria-label="<?= te('Search parking locations') ?>">
+    <header class="find-parking-panel-title find-parking-intro">
+      <span class="find-parking-heading-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.4"/></svg>
+      </span>
+      <div>
+        <h1><?= te('Find Parking with MyPark') ?></h1>
+        <p class="find-parking-note"><?= te('Search, filter and view nearby parking locations in real time.') ?></p>
+      </div>
+    </header>
     <form id="find-parking-filters" method="get" action="pages/parking/find_parking.php" data-parking-filters>
       <div class="find-parking-filter-row">
         <div class="find-parking-query">
-          <label for="find-parking-query" class="find-parking-control-heading">
-            <span class="find-parking-heading-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-            </span>
-            <?= te('Search parking locations') ?>
-          </label>
+          <label for="find-parking-query" class="validation-sr-only"><?= te('Search parking locations') ?></label>
           <div class="find-parking-query-field">
             <svg class="find-parking-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
             <input id="find-parking-query" name="q" type="search" value="<?= e($query) ?>"
@@ -108,16 +111,20 @@ head('Find parking');
       </div>
     </noscript>
     <p class="find-parking-note parking-search-status" data-parking-search-status role="status"></p>
-    <p class="find-parking-note"><?= te('Availability reflects MyPark bookings and checkout holds. Reserve a numbered bay to confirm a space for your arrival.') ?></p>
     <p class="find-parking-note" data-parking-refresh-status role="status"></p>
     <p class="find-parking-note" data-location-status role="status"></p>
     <?php $arrivalZones = $role === 'user' ? array_filter(parking_alert_zones(), static fn(array $zone): bool => $zone['arrival']) : []; ?>
     <?php if ($arrivalZones): ?>
       <div class="find-parking-arrival">
-        <div>
-          <strong><?= te('TAR UMT Sabah arrival reminder') ?></strong>
-          <p class="find-parking-note"><?= te('Get a reminder when you arrive. Location alerts run while this MyPark tab is visible.') ?></p>
-          <p class="find-parking-note" data-location-alert-status role="status" hidden></p>
+        <div class="find-parking-panel-title">
+          <span class="find-parking-heading-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg>
+          </span>
+          <div>
+            <strong><?= te('TAR UMT Sabah arrival reminder') ?></strong>
+            <p class="find-parking-note"><?= te('Get a reminder when you arrive. Location alerts run while this MyPark tab is visible.') ?></p>
+            <p class="find-parking-note" data-location-alert-status role="status" hidden></p>
+          </div>
         </div>
         <div class="find-parking-arrival-actions">
           <a class="btn btn-secondary" href="pages/parking/parking-details.php?lot_id=<?= (int)array_key_first($arrivalZones) ?>"><?= te('View campus parking') ?></a>
@@ -141,19 +148,18 @@ head('Find parking');
           </p>
         </div>
       </div>
+      <div class="find-parking-carousel" data-parking-carousel hidden>
+        <div class="find-parking-carousel-nav" role="group" aria-label="<?= te('Browse parking locations') ?>">
+          <button type="button" class="btn btn-secondary" data-carousel-previous aria-controls="find-parking-list" aria-label="<?= te('Previous location') ?>">‹</button>
+          <span class="find-parking-note" data-carousel-position role="status"></span>
+          <button type="button" class="btn btn-secondary" data-carousel-next aria-controls="find-parking-list" aria-label="<?= te('Next location') ?>">›</button>
+        </div>
+      </div>
       <a class="btn btn-secondary" href="pages/parking/find_parking.php" data-parking-clear <?= $query !== '' || $availableOnly || $okuOnly ? '' : 'hidden' ?>><?= te('Clear filters') ?></a>
     </div>
     <p class="find-parking-note find-parking-map-message" data-map-message role="status"></p>
     <noscript><p class="find-parking-note"><?= te('Enable JavaScript to use the parking map.') ?></p></noscript>
 
-    <div class="find-parking-carousel" data-parking-carousel hidden>
-      <p class="find-parking-note"><?= te('Swipe through locations to move the map.') ?></p>
-      <div class="find-parking-carousel-nav" role="group" aria-label="<?= te('Browse parking locations') ?>">
-        <button type="button" class="btn btn-secondary" data-carousel-previous aria-controls="find-parking-list" aria-label="<?= te('Previous location') ?>">‹</button>
-        <span class="find-parking-note" data-carousel-position role="status"></span>
-        <button type="button" class="btn btn-secondary" data-carousel-next aria-controls="find-parking-list" aria-label="<?= te('Next location') ?>">›</button>
-      </div>
-    </div>
     <div class="find-parking-list-wrap">
       <div class="card find-parking-empty" data-parking-empty <?= $visibleCount ? 'hidden' : '' ?>>
         <div data-parking-empty-default>
@@ -184,7 +190,6 @@ head('Find parking');
         </span>
         <div><h2 id="find-parking-map-heading"><?= te('Parking map') ?></h2><p class="find-parking-note" data-carousel-map-location></p></div>
       </div>
-      <img class="find-parking-map-preview" data-carousel-map-photo alt="" width="104" height="63" decoding="async" hidden>
       <a class="find-parking-map-back" href="<?= e(mypark_page_anchor('find-parking-heading')) ?>"><?= te('Back to results') ?></a>
     </div>
     <?php $mapLocateControls = 'find-parking-map find-parking-list'; require dirname(__DIR__, 2) . '/includes/parking-map-locate.php'; ?>

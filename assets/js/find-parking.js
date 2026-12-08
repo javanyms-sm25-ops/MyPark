@@ -66,8 +66,6 @@
   const next = carousel.querySelector('[data-carousel-next]');
   const positionLabel = carousel.querySelector('[data-carousel-position]');
   const mapLocation = finder.querySelector('[data-carousel-map-location]');
-  const mapPhoto = finder.querySelector('[data-carousel-map-photo]');
-  mapPhoto.addEventListener('error', () => { mapPhoto.hidden = true; });
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let scrollTimer, carouselCard, pendingLocation;
 
@@ -189,16 +187,7 @@
       selected.marker.zIndex = null;
     }
     selected = location;
-    const photo = location?.card.querySelector('.find-parking-location-photo img')?.getAttribute('src');
-    if (photo) {
-      if (mapPhoto.getAttribute('src') !== photo) mapPhoto.src = photo;
-      mapPhoto.hidden = mapPhoto.complete && !mapPhoto.naturalWidth;
-    } else {
-      mapPhoto.hidden = true;
-      mapPhoto.removeAttribute('src');
-    }
-    mapLocation.textContent = location ? (location.approximatePosition
-      ? translate('{location} · Approximate location', { location: location.title }) : location.title) : '';
+    mapLocation.textContent = location?.title ?? '';
     renderMapMarkers();
     if (!location) return;
 
@@ -535,7 +524,7 @@
   function addLocationMarker(location) {
     location.marker = new google.maps.marker.AdvancedMarkerElement({
       position: location.position,
-      title: location.approximatePosition ? `${location.title} · ${translate('Approximate location')}` : location.title,
+      title: location.title,
       gmpClickable: true,
     });
     location.marker.addEventListener('gmp-click', () => {
@@ -570,6 +559,7 @@
           gestureHandling: 'cooperative',
           mapTypeControl: false,
           streetViewControl: false,
+          zoomControl: true,
         }, (nextMap, replacing) => {
           camera.cancel();
           map = nextMap;

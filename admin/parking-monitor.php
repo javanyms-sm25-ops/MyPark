@@ -246,15 +246,36 @@ if ($pageFragment) {
     <div class="parking-monitor-data" data-monitor-data>
       <section class="card parking-monitor-panel parking-monitor-overview" aria-labelledby="monitor-site-title">
         <div class="parking-monitor-toolbar">
-          <form method="get" action="admin/parking-monitor.php" class="parking-monitor-location">
-            <label><?= te('Parking location') ?>
-              <select name="lot_id">
-                <?php foreach ($lots as $location): ?>
-                  <option value="<?= e($location['id']) ?>" <?= (int)$location['id'] === $lotId ? 'selected' : '' ?>><?= e($location['name']) ?></option>
-                <?php endforeach; ?>
-              </select>
-            </label>
-            <noscript><button type="submit" class="btn ghost"><?= te('View location') ?></button></noscript>
+          <form method="get" action="admin/parking-monitor.php" class="parking-monitor-location" data-page-auto-submit>
+            <label for="monitor-location-select" id="monitor-location-label"><?= te('Parking location') ?></label>
+            <select name="lot_id" id="monitor-location-select">
+              <?php foreach ($lots as $location): ?>
+                <option value="<?= e($location['id']) ?>" data-city="<?= e($location['city'] ?? '') ?>"
+                  <?= (int)$location['id'] === $lotId ? 'selected' : '' ?>><?= e($location['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <button type="submit" class="btn ghost" data-location-fallback><?= te('View location') ?></button>
+            <button type="button" class="parking-monitor-location-toggle" id="monitor-location-toggle"
+              aria-expanded="false" aria-controls="monitor-location-options"
+              aria-labelledby="monitor-location-label monitor-location-name" hidden>
+              <svg aria-hidden="true" class="parking-monitor-location-pin" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>
+              </svg>
+              <span id="monitor-location-name"><?= e($site['name']) ?></span>
+              <svg aria-hidden="true" class="parking-monitor-location-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="parking-monitor-location-popup" id="monitor-location-options" hidden>
+              <div class="parking-monitor-location-search">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+                <input type="search" data-location-search autocomplete="off"
+                  aria-label="<?= te('Search parking locations') ?>" placeholder="<?= te('Search parking locations') ?>">
+              </div>
+              <ul class="parking-monitor-location-list" data-location-list></ul>
+              <p class="parking-monitor-location-empty" role="status" hidden><?= te('No matching parking locations.') ?></p>
+            </div>
           </form>
         </div>
         <div class="parking-monitor-summary">

@@ -2,7 +2,6 @@
 
 require_once __DIR__ . '/faq-management.php';
 
-$portal = match (me()['role'] ?? '') { 'admin' => 'admin', 'superadmin' => 'superadmin', default => null };
 $questions = faq_catalog();
 $commonSearches = [
     'rates' => 'Parking rates',
@@ -20,7 +19,6 @@ head('FAQ');
     <div class="faq-hero__content">
       <h1 id="faq-title"><?= te('Frequently asked questions') ?></h1>
       <h2 class="faq-help-title"><?= te('How can we help?') ?></h2>
-      <?php if ($portal): ?><a class="btn btn-secondary" href="<?= e($portal . '/faq-management.php') ?>"><?= te('Manage FAQs') ?></a><?php endif; ?>
       <form class="faq-search" role="search" aria-label="<?= te('Search FAQs') ?>" hidden
         data-no-results="<?= te('No matching questions. Try another keyword.') ?>"
         data-result-count="<?= te('Matching questions: {count}') ?>">

@@ -24,6 +24,7 @@
       hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kuala_Lumpur',
     });
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const stacked = window.matchMedia('(max-width: 760px)');
     const list = section.querySelector('[data-availability-locations]');
     const search = section.querySelector('[data-availability-search]');
     const searchStatus = section.querySelector('[data-availability-search-status]');
@@ -53,17 +54,39 @@
       return node;
     }
 
+    function lineIcon(path) {
+      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      icon.setAttribute('class', 'ops-availability-inline-icon');
+      icon.setAttribute('viewBox', '0 0 24 24');
+      icon.setAttribute('fill', 'none');
+      icon.setAttribute('stroke', 'currentColor');
+      icon.setAttribute('stroke-width', '1.8');
+      icon.setAttribute('stroke-linecap', 'round');
+      icon.setAttribute('stroke-linejoin', 'round');
+      icon.setAttribute('aria-hidden', 'true');
+      const outline = document.createElementNS(icon.namespaceURI, 'path');
+      outline.setAttribute('d', path);
+      icon.append(outline);
+      return icon;
+    }
+
     function baySummary(type, label, bay) {
       const row = element('span', 'ops-availability-summary-row');
-      const heading = element('strong', 'ops-availability-bay-label', translate(label));
+      const heading = element('span', 'ops-availability-bay-label');
+      const name = element('span', 'ops-availability-bay-name');
+      name.append(element('strong', '', translate(type === 'oku' ? 'OKU parking' : 'Regular parking')));
+      name.append(element('span', 'ops-availability-note', translate(label)));
       if (type === 'oku') {
         const icon = element('img', 'ops-availability-oku-icon');
         icon.alt = '';
         icon.width = 18;
         icon.height = 18;
         icon.src = 'assets/images/oku-parking.png';
-        heading.prepend(icon);
+        heading.append(icon);
+      } else {
+        heading.prepend(lineIcon('M5 10l1.5-4h11L19 10M5 10h14l2 2v5H3v-5l2-2ZM5 17v2m14-2v2M7 13.5h1m8 0h1'));
       }
+      heading.append(name);
       row.append(heading);
       if (bay.capacity === 0 || bay.available == null) {
         row.append(element('span', 'ops-availability-note', translate(bay.capacity === 0 ? 'No bays in this zone' : 'Bay availability unavailable')));
@@ -83,7 +106,11 @@
       const title = element('span', 'ops-availability-title');
       title.append(element('strong', 'ops-availability-name', location.name));
       const area = [...new Set([location.city, location.state].filter(Boolean))].join(' · ');
-      if (area) title.append(element('span', 'ops-availability-city', area));
+      if (area) {
+        const city = element('span', 'ops-availability-city');
+        city.append(lineIcon('M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z'), document.createTextNode(area));
+        title.append(city);
+      }
       return title;
     }
 
@@ -124,7 +151,7 @@
         ? staffingSummary(location.staffing)
         : element('span', 'ops-availability-scope', translate('Staff attendance is available for assigned locations only.')));
       const bays = element('span', 'ops-availability-bays');
-      for (const [type, label] of [['regular', 'Zone A (uncovered)'], ['zone_b', 'Zone B (covered)'], ['oku', 'OKU parking']]) {
+      for (const [type, label] of [['regular', 'Zone A (uncovered)'], ['zone_b', 'Zone B (covered)'], ['oku', 'Accessible parking']]) {
         if (type !== 'oku' && type !== location.zone) continue;
         bays.append(baySummary(type, label, location.bays[type]));
       }
@@ -132,6 +159,11 @@
       if (!location.position || location.position_approximate) {
         content.append(element('span', 'ops-availability-note', translate(location.position
           ? 'Approximate location' : 'Map position unavailable')));
+      }
+      if (location.position) {
+        const action = element('span', 'ops-availability-map-action');
+        action.append(lineIcon('M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z'), document.createTextNode(translate('Show on map')));
+        content.append(action);
       }
       return content;
     }
@@ -210,6 +242,9 @@
           button.addEventListener('click', () => {
             choose(id);
             revealLocation(id);
+            if (!mapPanel.hidden && stacked.matches && locations.get(id)?.position) {
+              mapPanel.scrollIntoView({ block: 'start', behavior: motion.matches ? 'instant' : 'smooth' });
+            }
           });
         }
         button.setAttribute('aria-pressed', String(id === selectedId));
@@ -353,6 +388,9 @@
             isFractionalZoomEnabled: true,
             mapTypeControl: false,
             streetViewControl: false,
+            zoomControl: true,
+            cameraControl: false,
+            fullscreenControl: true,
           }, (nextMap, replacing) => {
             camera.cancel();
             map = nextMap;

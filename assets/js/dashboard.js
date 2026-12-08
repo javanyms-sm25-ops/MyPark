@@ -365,9 +365,8 @@
       this.heading = kind === 'accounts' ? translate('Account Management') : translate('Parking sessions');
       this.storageKey = 'MyPark:operations:preferences:' + data.actor_id + ':' + kind;
       let prefs = {}; try { prefs = JSON.parse(localStorage.getItem(this.storageKey) || '{}') || {}; } catch (_) { /* Optional storage. */ }
-      const dated = kind === 'reservations' && data.reservations.some(r => r.created_ts != null);
       const location = host.dataset.initialLocation || '';
-      this.state = { q: '', status: host.dataset.initialStatus || '', role: '', location, payment: host.dataset.initialPayment || '', from: '', to: '', sort: dated ? 'created_ts' : 'id', dir: kind === 'accounts' ? 'asc' : 'desc', page: 1, size: [10, 25, 50].includes(prefs.size) ? prefs.size : 10 };
+      this.state = { q: '', status: host.dataset.initialStatus || '', role: '', location, payment: host.dataset.initialPayment || '', from: '', to: '', sort: 'id', dir: kind === 'accounts' ? 'asc' : 'desc', page: 1, size: [10, 25, 50].includes(prefs.size) ? prefs.size : 10 };
       this.request = tableRequest();
       this.build(); this.updateOptions(); this.load();
     }
@@ -482,7 +481,7 @@
       const values = this.kind === 'accounts'
         ? { role: Object.entries(data.roles), status: data.account_statuses.map(v => [v, title(v)]) }
         : {
-            status: data.reservation_statuses.map(v => [v, title(v)]),
+            status: data.reservation_statuses.filter(v => v !== 'scheduled').map(v => [v, title(v)]),
             location: [...new Map([
               ...data.reservations.map(r => [String(r.lot_id), r.lot]),
               ...(parkingAvailability?.locations ?? []).map(lot => [String(lot.id), lot.name])
@@ -633,7 +632,10 @@
     updateLoading() {
       const busy = Boolean(this.pageBusy || this.snapshotBusy);
       this.loading.hidden = !busy;
-      this.loading.textContent = busy ? translate('Refreshing records…') : '';
+      this.loading.classList.toggle('ops-loading-animation', busy);
+      this.loading.replaceChildren(...(busy
+        ? [el('span', '', translate('Refreshing…'))]
+        : []));
       this.table.setAttribute('aria-busy', String(busy));
     }
     error(message, retry) { this.notice.replaceChildren(el('span', '', message)); if (retry) this.notice.append(btn('Retry', retry)); this.notice.hidden = false; }

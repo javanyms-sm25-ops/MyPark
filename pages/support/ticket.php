@@ -1,6 +1,8 @@
 <?php
+if (($_SERVER['HTTP_X_MYPARK_FEEDBACK'] ?? '') === '1') define('MYPARK_JSON_REQUEST', true);
 require dirname(__DIR__, 2) . '/includes/bootstrap.php';
 require_login();
+require_once dirname(__DIR__, 2) . '/includes/parking-feedback.php';
 
 $user = me();
 $ticketId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -17,6 +19,37 @@ if ($bookingKey === null) {
 }
 
 $booking = MyParkData::$records['bookings'][$bookingKey];
+$feedbackError = '';
+$showFeedback = false;
+header('Cache-Control: private, no-store');
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    check_csrf();
+    try {
+        if (($_POST['action'] ?? '') !== 'parking_feedback' || $booking['user_id'] !== $user['id']) {
+            throw new RuntimeException('This feedback request is unavailable.', 403);
+        }
+        parking_feedback_submit($user, $ticketId, $_POST);
+        if (defined('MYPARK_JSON_REQUEST')) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok' => true, 'message' => t('Thank you for your feedback!')]);
+            exit;
+        }
+        flash(['type' => 'success', 'message' => 'Thank you for your feedback!']);
+        header('Location: ' . mypark_page_url('pages/support/ticket.php?id=' . $ticketId), true, 303);
+        exit;
+    } catch (RuntimeException $error) {
+        http_response_code($error->getCode() ?: 422);
+        $feedbackError = $error->getMessage();
+        if (defined('MYPARK_JSON_REQUEST')) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok' => false, 'error' => t($feedbackError)]);
+            exit;
+        }
+        $showFeedback = $user['role'] === 'user' && $booking['user_id'] === $user['id'];
+    }
+} elseif ($booking['user_id'] === $user['id']) {
+    $showFeedback = parking_feedback_show($user, $ticketId);
+}
 $receipt = null;
 $end = booking_expiry($booking);
 if ($booking['user_id'] === $user['id'] && $user['role'] !== 'staff') {
@@ -54,4 +87,5 @@ head('Parking e-ticket');
   <p class="hint">Prototype QR ticket; entry validation will be connected to backend later.</p>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<?php if ($showFeedback) require dirname(__DIR__, 2) . '/includes/parking-feedback-dialog.php'; ?>
 <?php foot(); ?>

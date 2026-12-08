@@ -86,6 +86,7 @@
 .parking-space-panel [data-space-color="reserved"], .parking-space-panel [data-state="reserved"] { --bay-color: var(--bay-reserved); }
 .parking-space-panel [data-space-color="held"], .parking-space-panel [data-state="held"] { --bay-color: var(--bay-held); }
 .parking-space-panel [data-space-color="unavailable"], .parking-space-panel [data-state="unavailable"] { --bay-color: var(--bay-unavailable); }
+.parking-space-panel [data-bay-type="oku"][data-state="available"] { --bay-color: var(--bay-oku); }
 .parking-space-panel [data-space-color="selected"],
 .parking-space-panel [aria-pressed="true"][data-state]:not([aria-disabled="true"]) { --bay-color: var(--bay-selected); }
 .parking-space-oku { color: var(--navy); line-height: 1; font-size: 1.1em; }

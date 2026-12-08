@@ -229,7 +229,11 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
       <p class="ops-caption" data-maps-message role="status" hidden></p>
       <p class="ops-notice" data-availability-error role="alert" hidden></p>
       <div class="ops-availability-layout">
-        <div class="ops-availability-sidebar">
+        <section class="ops-availability-sidebar" aria-labelledby="parking-availability-locations-heading">
+          <div class="ops-availability-panel-title">
+            <span class="ops-availability-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z"/></svg></span>
+            <h3 id="parking-availability-locations-heading"><?= te('Parking locations') ?></h3>
+          </div>
           <div class="ops-availability-search" data-availability-search-area hidden>
             <label for="availability-location-search"><?= te('Search parking locations') ?></label>
             <div class="ops-availability-search-input">
@@ -250,12 +254,15 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
           </div>
           <ul class="ops-availability-list" id="parking-availability-locations" data-availability-locations
               aria-label="<?= te('Parking locations') ?>" tabindex="0"></ul>
-        </div>
-        <div class="ops-availability-map" hidden>
+        </section>
+        <section class="ops-availability-map" aria-labelledby="parking-availability-map-heading" hidden>
           <div class="ops-availability-map-heading">
-            <div>
-              <h3><?= te('Parking map') ?></h3>
-              <p data-map-location><?= te('All locations') ?></p>
+            <div class="ops-availability-panel-title">
+              <span class="ops-availability-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></svg></span>
+              <div>
+                <h3 id="parking-availability-map-heading"><?= te('Parking map') ?></h3>
+                <p data-map-location><?= te('All locations') ?></p>
+              </div>
             </div>
             <button type="button" class="btn btn-secondary" data-map-overview><?= te('Reset map view') ?></button>
           </div>
@@ -270,7 +277,7 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
               <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
             </small>
           <?php endif; ?>
-        </div>
+        </section>
       </div>
       <noscript><p class="ops-caption"><?= te('Enable JavaScript to use the parking availability map.') ?></p></noscript>
     </section>

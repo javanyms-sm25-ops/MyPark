@@ -1,0 +1,58 @@
+.parking-feedback-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 30px;
+  overflow-y: auto;
+  border: 1px solid var(--glass-rim);
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 24px 80px #092b5240;
+  text-align: center;
+}
+.parking-feedback-dialog::backdrop { background: #071b386b; backdrop-filter: blur(4px); }
+.parking-feedback-dialog .parking-feedback-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-text);
+  font-size: 26px;
+}
+.parking-feedback-mark {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 16px;
+  border-radius: 16px;
+  background: var(--light-blue);
+  color: var(--navy);
+  font-size: 28px;
+}
+.parking-feedback-dialog h2 { margin: 0; font-size: 1.45rem; line-height: 1.3; }
+.parking-feedback-dialog > p { margin: 10px 0 18px; color: var(--muted-text); font-size: .9rem; }
+.parking-feedback-rating { display: flex; justify-content: center; gap: 8px; padding: 0; margin: 0 0 22px; border: 0; }
+.parking-feedback-star { position: relative; display: grid; place-items: center; margin: 0; cursor: pointer; }
+.parking-feedback-star input { position: absolute; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.parking-feedback-star > span[aria-hidden] { font-size: 38px; line-height: 44px; color: var(--border); }
+.parking-feedback-star:is(:has(input:checked), :has(~ label input:checked)) > span[aria-hidden] { color: #268fae; }
+[data-theme="dark"] .parking-feedback-star > span[aria-hidden] { color: #8395af; }
+[data-theme="dark"] .parking-feedback-star:is(:has(input:checked), :has(~ label input:checked)) > span[aria-hidden] { color: #6dd3e6; }
+.parking-feedback-star:has(input:focus-visible) { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: 6px; }
+.parking-feedback-dialog form > label { display: block; text-align: start; margin: 0 0 8px; font-size: .9rem; }
+.parking-feedback-dialog small { color: var(--muted-text); }
+.parking-feedback-dialog textarea { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid var(--glass-field-border); border-radius: 12px; background: var(--glass-control); color: var(--text); font: inherit; resize: vertical; }
+.parking-feedback-dialog .parking-feedback-submit { display: block; width: 100%; min-height: 46px; margin-top: 18px; border-radius: 12px; background: linear-gradient(135deg, #174f79, #123258); color: #fff; }
+.parking-feedback-error { color: var(--red); text-align: start; font-size: .85rem; }
+.parking-feedback-submit:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 440px) { .parking-feedback-dialog { padding: 28px 20px 22px; } }
+@media print { .parking-feedback-dialog { display: none; } }
