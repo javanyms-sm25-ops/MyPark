@@ -2620,5 +2620,9 @@
   "Expired": {"zh-Hans":"已过期","ms":"Tamat tempoh"},
   "{amount} remaining": {"zh-Hans":"剩余 {amount}","ms":"Baki {amount}"},
   "New parking rewards expire 90 days after redemption. New birthday rewards expire 30 days after claiming.": {"zh-Hans":"新停车奖励在兑换 90 天后过期，新生日奖励在领取 30 天后过期。","ms":"Ganjaran parkir baharu tamat 90 hari selepas penebusan. Ganjaran hari lahir baharu tamat 30 hari selepas tuntutan."},
-  "RM5 is added to your parking credit and applied automatically at any MyPark location with paid parking. New birthday credit expires 30 days after claiming. The reward costs no points and cannot pay for passes or compounds.": {"zh-Hans":"RM5 将加入停车额度，在 MyPark 收费停车地点自动使用。新生日奖励在领取 30 天后过期。此奖励无需积分，且不能支付停车通行证或罚单。","ms":"RM5 ditambah pada kredit parkir dan digunakan secara automatik di lokasi parkir berbayar MyPark. Kredit hari lahir baharu tamat 30 hari selepas tuntutan. Ganjaran ini tidak memerlukan mata dan tidak boleh digunakan untuk pas atau kompaun."}
+  "RM5 is added to your parking credit and applied automatically at any MyPark location with paid parking. New birthday credit expires 30 days after claiming. The reward costs no points and cannot pay for passes or compounds.": {"zh-Hans":"RM5 将加入停车额度，在 MyPark 收费停车地点自动使用。新生日奖励在领取 30 天后过期。此奖励无需积分，且不能支付停车通行证或罚单。","ms":"RM5 ditambah pada kredit parkir dan digunakan secara automatik di lokasi parkir berbayar MyPark. Kredit hari lahir baharu tamat 30 hari selepas tuntutan. Ganjaran ini tidak memerlukan mata dan tidak boleh digunakan untuk pas atau kompaun."},
+  "Points do not expire": {"ms":"Mata tidak luput","zh-Hans":"积分不会过期"},
+  "Next reward expiry": {"ms":"Ganjaran seterusnya yang akan luput","zh-Hans":"下一笔奖励到期时间"},
+  "No active rewards with an expiry date": {"ms":"Tiada ganjaran aktif dengan tarikh luput","zh-Hans":"目前没有设有到期日期的可用奖励"},
+  "Points do not expire. Expiry dates apply to newly claimed birthday and parking reward credits.": {"ms":"Mata tidak luput. Tarikh luput terpakai pada kredit baharu daripada ganjaran hari lahir dan ganjaran parkir.","zh-Hans":"积分不会过期。到期日期适用于新领取的生日奖励和新兑换的停车奖励。"}
 }

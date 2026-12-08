@@ -28,6 +28,17 @@ function reward_credit_available(array $wallet, int $at): int {
     return $balance;
 }
 
+function reward_credit_next_expiry(array $wallet, int $now): ?int {
+    $next = null;
+    foreach ($wallet['expiring_reward_credits'] ?? [] as $credit) {
+        $expires = $credit['expires_at'];
+        if ($credit['remaining'] > 0 && $expires > $now && ($next === null || $expires < $next)) {
+            $next = $expires;
+        }
+    }
+    return $next;
+}
+
 /** Spend the soonest-expiring rewards first, then older parking credit. */
 function reward_credit_allocate(array $wallet, int $amount, int $at): array {
     $credits = $wallet['expiring_reward_credits'] ?? [];

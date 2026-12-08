@@ -21,11 +21,14 @@ if ($fragment !== null && $fragment !== 'member-rewards') {
 
 $rows = [];
 $wallets = MyParkData::$records['wallets'] ?? [];
+$now = time();
 foreach (MyParkData::$records['users'] as $account) {
     if ($account['role'] !== 'user') continue;
-    $points = wallet_reward_status($wallets[$account['id']] ?? []);
+    $wallet = $wallets[$account['id']] ?? [];
+    $points = wallet_reward_status($wallet);
+    $nextExpiry = reward_credit_next_expiry($wallet, $now);
     $rows[] = ['id' => $account['id'], 'name' => $account['name'], 'email' => $account['email'],
-        'eligible' => $points['needed'] === 0 ? 'ready' : 'below'] + $points;
+        'next_expiry' => $nextExpiry, 'eligible' => $points['needed'] === 0 ? 'ready' : 'below'] + $points;
 }
 usort($rows, static fn(array $a, array $b): int => ($b['available'] <=> $a['available'])
     ?: ajax_table_compare($a['name'], $b['name'], 'asc') ?: ($a['id'] <=> $b['id']));
@@ -70,10 +73,23 @@ if ($fragment === null): ?>
     </header>
     <dl class="rewards-metrics">
       <div class="card"><dt><?= te('Current rank') ?></dt><dd><?= $member['rank'] === null ? te('Unranked') : '#' . e($member['rank']) ?></dd></div>
-      <div class="card"><dt><?= te('Available points') ?></dt><dd><?= e(number_format($points['available'])) ?></dd></div>
+      <div class="card"><dt><?= te('Available points') ?></dt><dd><?= e(number_format($points['available'])) ?></dd><small class="rewards-caption"><?= te('Points do not expire') ?></small></div>
       <div class="card"><dt><?= te('Points earned') ?></dt><dd><?= e(number_format($points['earned'])) ?></dd></div>
       <div class="card"><dt><?= te('Points redeemed') ?></dt><dd><?= e(number_format($points['redeemed'])) ?></dd></div>
     </dl>
+    <section class="card rewards-panel rewards-expiry" aria-labelledby="reward-expiry-title">
+      <div>
+        <h2 id="reward-expiry-title"><?= te('Next reward expiry') ?></h2>
+        <?php if ($member['next_expiry'] !== null): ?>
+          <p><time datetime="<?= e(date(DATE_ATOM, $member['next_expiry'])) ?>"><?= e(reward_credit_deadline($member['next_expiry'])) ?></time></p>
+        <?php else: ?>
+          <p class="rewards-caption"><?= te('No active rewards with an expiry date') ?></p>
+        <?php endif; ?>
+      </div>
+      <?php if ($points['claims']): ?>
+        <a class="btn btn-secondary" href="#claimed-rewards"><?= te('View claimed rewards') ?></a>
+      <?php endif; ?>
+    </section>
     <link rel="stylesheet" href="assets/css/business.css">
     <?php $claims = $points['claims']; require dirname(__DIR__) . '/includes/reward-claims-view.php'; ?>
     <section class="card rewards-panel" id="reward-history" aria-labelledby="reward-history-title">
@@ -117,11 +133,11 @@ if ($fragment === null): ?>
 <?php else:
     $view = ajax_table_view('member-rewards', $rows, [
         'rank' => 'Rank', 'name' => 'Member', 'available' => 'Available points',
-        'earned' => 'Points earned', 'redeemed' => 'Points redeemed', 'actions' => 'Actions',
+        'earned' => 'Points earned', 'redeemed' => 'Points redeemed', 'next_expiry' => 'Next reward expiry', 'actions' => 'Actions',
     ], [
-        'order' => 'rank:asc', 'numeric' => ['available', 'earned', 'redeemed'],
+        'order' => 'rank:asc', 'numeric' => ['available', 'earned', 'redeemed'], 'unsortable' => ['next_expiry'],
         'search_label' => 'Search name or email', 'empty' => 'No member accounts yet.',
-        'values' => static fn(array $row): array => array_replace($row, ['actions' => $row['email']]),
+        'values' => static fn(array $row): array => array_replace($row, ['actions' => $row['email'], 'next_expiry' => null]),
         'filter' => ['label' => 'Reward eligibility', 'field' => 'eligible', 'choices' => [
             '' => 'All members', 'ready' => 'Ready to redeem', 'below' => 'Below reward threshold',
         ]],
@@ -141,27 +157,34 @@ if ($fragment === null): ?>
     <div class="card"><dt><?= te('Members ready to redeem') ?></dt><dd><?= e(number_format($eligibleCount)) ?></dd></div>
   </dl>
 
-  <section class="card rewards-panel" aria-labelledby="reward-chart-title">
+  <section class="card rewards-panel rewards-chart" aria-labelledby="reward-chart-title">
     <h2 id="reward-chart-title"><?= te('Top members by available points') ?></h2>
     <?php if (!$leaders): ?>
       <p class="rewards-empty"><?= te('Members appear here when they have points available.') ?></p>
     <?php else: ?>
+      <?php $step = (int)ceil($leaders[0]['available'] / 4); $axisMax = $step * 4; ?>
       <ol class="rewards-bars" aria-labelledby="reward-chart-title">
         <?php foreach ($leaders as $leader): ?>
           <li>
-            <span class="rewards-rank"><?= '#' . e($leader['rank']) ?></span>
-            <a href="<?= e($memberUrl($leader['id'], [])) ?>"><?= e($leader['name']) ?></a>
+            <a href="<?= e($memberUrl($leader['id'], $rankParams)) ?>"><?= e($leader['name']) ?></a>
+            <div class="rewards-track" aria-hidden="true"><span style="width:<?= e(round(100 * $leader['available'] / $axisMax, 2)) ?>%"></span></div>
             <strong><?= te($leader['available'] === 1 ? '1 point' : '{count} points', ['count' => number_format($leader['available'])]) ?></strong>
-            <div class="rewards-track" aria-hidden="true"><span style="width:<?= e(round(100 * $leader['available'] / $leaders[0]['available'], 2)) ?>%"></span></div>
           </li>
         <?php endforeach; ?>
       </ol>
+      <div class="rewards-axis" aria-hidden="true">
+        <div class="rewards-axis-scale">
+          <?php for ($tick = 0; $tick <= 4; $tick++): ?>
+            <span style="inset-inline-start:<?= $tick * 25 ?>%"><?= e(number_format($tick * $step)) ?></span>
+          <?php endfor; ?>
+        </div>
+      </div>
     <?php endif; ?>
   </section>
 
   <section class="card rewards-panel" id="reward-rankings" aria-labelledby="reward-rankings-title">
     <h2 id="reward-rankings-title"><?= te('Member rankings') ?></h2>
-    <p class="rewards-caption"><?= te('Ranks use the available balance. Members with equal points share a rank. A zero balance appears as unranked.') ?></p>
+    <p class="rewards-caption"><?= te('Points do not expire. Expiry dates apply to newly claimed birthday and parking reward credits.') ?></p>
     <?php ajax_table_begin($view); ?>
       <div class="rewards-table-wrap" role="region" aria-labelledby="reward-rankings-title" tabindex="0">
         <table class="rewards-table">
@@ -177,6 +200,11 @@ if ($fragment === null): ?>
                 <td class="ajax-table-number"><strong><?= e(number_format($row['available'])) ?></strong></td>
                 <td class="ajax-table-number"><?= e(number_format($row['earned'])) ?></td>
                 <td class="ajax-table-number"><?= e(number_format($row['redeemed'])) ?></td>
+                <td class="rewards-deadline">
+                  <?php if ($row['next_expiry'] !== null): ?>
+                    <a href="<?= e($memberUrl($row['id'], $currentParams)) ?>#claimed-rewards"><time datetime="<?= e(date(DATE_ATOM, $row['next_expiry'])) ?>"><?= e(reward_credit_deadline($row['next_expiry'])) ?></time></a>
+                  <?php else: ?>—<?php endif; ?>
+                </td>
                 <td><a class="btn btn-secondary rewards-view" href="<?= e($memberUrl($row['id'], $currentParams)) ?>"
                        aria-label="<?= te('View points history for {member}', ['member' => $row['name']]) ?>"><?= te('View history') ?></a></td>
               </tr>
