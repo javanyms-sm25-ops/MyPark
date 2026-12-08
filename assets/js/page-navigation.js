@@ -141,10 +141,9 @@
   }, { capture: supportsPost && !root.hasAttribute('data-page-validate-first') });
 
   document.addEventListener('change', event => {
-    const select = event.target;
-    if (select instanceof HTMLSelectElement && root.contains(select) && select.form?.matches(autoSubmit)) {
-      select.form.requestSubmit();
-    }
+    const control = event.target;
+    if (!control.matches?.('select, input[data-page-filter-date]') || !root.contains(control)) return;
+    if (control.form?.matches(autoSubmit)) control.form.requestSubmit();
   });
   root.setAttribute('data-page-enhanced', '');
 

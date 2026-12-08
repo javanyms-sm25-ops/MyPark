@@ -2,8 +2,15 @@
 const MYPARK_ADMIN_PAGE=true;
 require dirname(__DIR__).'/includes/bootstrap.php';
 require_admin();
+$accessPage = defined('MYPARK_ADMIN_PERMISSIONS_PAGE');
+if ($accessPage && me()['role'] !== 'superadmin') {
+    http_response_code(403);
+    exit(te('Permission required'));
+}
 require_once dirname(__DIR__).'/includes/business-management.php';
 require_once dirname(__DIR__).'/includes/business-report.php';
+require_once dirname(__DIR__).'/includes/business-period-report.php';
+require_once dirname(__DIR__).'/includes/parking-pricing.php';
 header('Cache-Control: private, no-store');
 header('Vary: X-MyPark-Page');
 $pageFragment = ($_SERVER['HTTP_X_MYPARK_PAGE'] ?? '') === 'business';
@@ -20,17 +27,52 @@ $locations=attendance_locations(mypark_database(),$actor,in_array('global',$righ
 $search=is_string($_GET['q'] ?? null)?$_GET['q']:'';
 $tabs=[];
 foreach (BUSINESS_RIGHTS as $key=>$label) {
-    if ($key==='global') continue;
+    if (in_array($key, ['global', ...BUSINESS_RETIRED_TABS], true)) continue;
     if (business_allowed($actor,$key,0) || (in_array($key,['pricing','campaign','reports','audit'],true) && $locations && in_array($key,$rights,true))) $tabs[$key]=$label;
 }
+if (!$accessPage && $_SERVER['REQUEST_METHOD'] === 'GET' && in_array($_GET['tab'] ?? null, BUSINESS_RETIRED_TABS, true)) {
+    $destination = $tabs ? mypark_current_page() : mypark_portal_home($actor['role']);
+    header('Location: ' . mypark_page_url($destination), true, 302);
+    exit;
+}
+if (isset($tabs['reports'])) $tabs['refunds'] = 'Parking refunds';
 if ($super) $tabs['access']='Admin permissions';
-$tab=$_POST['tab'] ?? $_GET['tab'] ?? array_key_first($tabs);
+$tab = $accessPage ? 'access' : ($_POST['tab'] ?? $_GET['tab'] ?? array_key_first($tabs));
 if (!is_string($tab) || !isset($tabs[$tab])) { http_response_code(403); exit(te('Permission required')); }
-$global=business_allowed($actor,$tab,0);
+$accessEditor = $tab === 'access';
+$accessPath = 'superadmin/admin-permissions.php';
+if ($accessEditor && !$accessPage && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    $query = isset($_GET['subject']) && is_string($_GET['subject']) ? '?' . http_build_query(['subject' => $_GET['subject']]) : '';
+    header('Location: ' . mypark_page_url($accessPath . $query), true, 302);
+    exit;
+}
+$global=business_allowed($actor,$tab === 'refunds' ? 'reports' : $tab,0);
 $scope=(int)($_POST['scope'] ?? $_GET['scope'] ?? ($global?0:array_key_first($locations)));
 if ((!$scope && !$global) || ($scope && !isset($locations[$scope]))) {http_response_code(403);exit(te('Permission required'));}
+$reportNow = time();
+$reportFilter = $tab === 'reports' ? business_report_filter($_GET, $reportNow) : null;
+$reportActivity = $reportFilter !== null && $reportFilter['mode'] !== 'all'
+    ? business_report_activity($scope, $reportFilter) : null;
+$export = $_GET['export'] ?? null;
+if ($export !== null && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    if ($tab !== 'reports' || !in_array($export, ['pdf', 'xlsx'], true)) {
+        http_response_code(400);
+        exit(te('Invalid action.'));
+    }
+    require_once dirname(__DIR__) . '/includes/business-report-download.php';
+    try {
+        business_download_report($export, $scope, $scope ? $locations[$scope]['name'] : t('All locations'), $reportNow, $reportFilter, $reportActivity);
+    } catch (RuntimeException $exception) {
+        error_log('MyPark financial report export: ' . $exception->getMessage());
+        http_response_code(500);
+        exit(te('Could not generate financial report.'));
+    }
+    exit;
+}
+$pricing = $tab === 'pricing';
+$pricingZones = $pricing ? array_map('parking_lot_zone', $locations) : [];
 $subjects=match($tab) {
-    'pricing'=>['regular'=>'Zone A','zone_b'=>'Zone B'],
+    'pricing'=>array_intersect_key(business_choices('zones', $actor, $scope), array_flip($scope ? [$pricingZones[$scope]] : $pricingZones)),
     'access'=>array_column(array_filter(MyParkData::$records['users'],static fn($a)=>$a['role']==='admin'),'name','id'),
     default=>['default'=>''],
 };
@@ -40,6 +82,24 @@ if ($tab==='campaign') {
     $subjects['new']='New campaign';
 }
 $subject=(string)($_POST['subject'] ?? $_GET['subject'] ?? array_key_first($subjects));
+if (($pricing || $accessEditor) && $_SERVER['REQUEST_METHOD'] === 'GET' && !isset($subjects[$subject])) {
+    $subject = (string)array_key_first($subjects);
+}
+$pricingLocation = $scope ? $locations[$scope]['name'] : t('All locations');
+$affectedLocations = $pricing ? ($scope ? 1 : count(array_keys($pricingZones, $subject, true))) : 0;
+if ($pricing && isset($_GET['price_preview']) && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    header('Content-Type: application/json; charset=utf-8');
+    try {
+        $hourly = business_parse_amount('hourly', $_GET['hourly'] ?? null);
+        $daily = business_parse_amount('daily', $_GET['daily'] ?? null);
+        if ($daily < $hourly) business_reject('The daily maximum must cover at least one hour.');
+        echo json_encode(business_price_samples($hourly, $daily));
+    } catch (RuntimeException $exception) {
+        http_response_code(422);
+        echo json_encode(['error' => t($exception->getMessage())]);
+    }
+    exit;
+}
 $pending=null;$error='';$input=$_POST;
 $revision=count(MyParkData::$records['business_rules']);
 if ($_SERVER['REQUEST_METHOD']==='POST') {
@@ -48,16 +108,17 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     try {
         $action=$_POST['action'] ?? '';
         if ($action==='refund' || $action==='confirm_refund') {
-            if (!$super || $tab!=='reports') business_reject('Permission required',403);
+            if (!$super || $tab !== 'refunds') business_reject('Permission required',403);
             $id=(int)($_POST['booking'] ?? 0);
             $b=array_column(MyParkData::$records['bookings'],null,'id')[$id] ?? [];
-            if (!isset($b['incentive']) || isset($b['refunded_at']) || !in_array($b['status'],['completed','cancelled'],true) ||
-                (!$b['paid_amount_cents'] && !$b['incentive']['parking_credit'])) business_reject('No eligible payment for this booking.');
+            $refundAmounts = $b && (!$scope || $b['lot_id'] === $scope) && in_array($b['status'], ['completed', 'cancelled'], true)
+                ? parking_refund_amounts($b) : null;
+            if ($refundAmounts === null) business_reject('No eligible payment for this booking.');
             if ($action==='confirm_refund') {
                 $review=$_SESSION['business_refund'] ?? [];
                 if (($review['actor'] ?? null)!==$actor['id'] || ($review['id'] ?? null)!==$id || !hash_equals($review['token'],$_POST['token'] ?? '')) business_reject('Review the refund again.',409);
                 business_refund($id,$actor,$review['reason']); unset($_SESSION['business_refund']);
-                flash(['type' => 'success', 'message' => 'Parking payment refunded.']); header('Location: business.php?tab=reports',true,303); exit;
+                flash(['type' => 'success', 'message' => 'Parking payment refunded.']); header('Location: business.php?' . http_build_query(['tab' => 'refunds', 'scope' => $scope, 'booking_search' => $id]), true, 303); exit;
             }
             $reason=trim($_POST['reason'] ?? '');
             if (!$reason || strlen($reason)>500) business_reject('Enter a refund reason.');
@@ -66,12 +127,23 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             $saved=$_SESSION['business_review'] ?? [];
             if (($saved['actor'] ?? null)!==$actor['id'] || ($saved['revision'] ?? null)!==$revision ||
                 !hash_equals($saved['token'],$_POST['token'] ?? '') || $saved['expires']<time()) business_reject('Settings changed or review expired. Review again.',409);
+            if (in_array($saved['input']['tab'] ?? null, BUSINESS_RETIRED_TABS, true)) {
+                business_reject('Settings changed or review expired. Review again.', 409);
+            }
             $change=business_validate($saved['input'],$actor);
+            if ($change['kind'] === 'pricing' && !$change['scope'] && ($_POST['confirm_global_pricing'] ?? '') !== '1') {
+                business_reject('Confirm that you want to update the default for all locations.');
+            }
             business_write($change['kind'],$change['subject'],$change['scope'],$change['value'],$actor,$change['effective'],$change['reason']);
             unset($_SESSION['business_review']);flash(['type' => 'success', 'message' => 'Business settings saved.']);
-            header('Location: business.php?'.http_build_query(['tab'=>$change['kind'],'subject'=>$change['subject'],'scope'=>$change['scope']]),true,303);exit;
+            $destination = $change['kind'] === 'access'
+                ? mypark_page_url($accessPath . '?' . http_build_query(['subject' => $change['subject']]))
+                : 'business.php?' . http_build_query(['tab'=>$change['kind'],'subject'=>$change['subject'],'scope'=>$change['scope']]);
+            header('Location: ' . $destination, true, 303);
+            exit;
         } elseif ($action==='review') {
             if ((string)$revision!==($input['revision'] ?? '')) business_reject('Settings changed. Reload the form.',409);
+            if ($pricing && !isset($subjects[$subject])) business_reject('Choose a parking zone.');
             $pending=business_validate($input,$actor);
             $_SESSION['business_review']=['input'=>$input,'actor'=>$actor['id'],'revision'=>$revision,'token'=>bin2hex(random_bytes(16)),'expires'=>time()+600];
         } else business_reject('Invalid action.');
@@ -79,6 +151,9 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
 }
 $subject=$tab==='campaign' && $subject==='new'?bin2hex(random_bytes(8)):$subject;
 $rule=isset(BUSINESS_DEFAULTS[$tab])?business_value($tab,$subject,$scope):[];
+if ($pricing && $subject !== '' && !business_revision('pricing', $subject, $scope)) {
+    $rule = ['enabled' => 1] + business_rates($subject, $scope);
+}
 $names=array_column(MyParkData::$records['users'],'name','id');
 $fieldGroups = match ($tab) {
     'pricing' => ['Rate and availability' => ['enabled', 'hourly', 'daily']],
@@ -95,15 +170,13 @@ $fieldGroups = match ($tab) {
         'Benefit and limits' => ['discount', 'multiplier', 'budget', 'limit'],
         'Availability' => ['locations', 'from', 'until', 'from_time', 'until_time'],
     ],
-    'budget' => ['Promotion budgets' => ['monthly']],
-    'recommendations' => ['Recommendation weights' => ['enabled','distance','availability','cost','preference']],
     'access' => ['Admin permissions' => ['rights']],
     default => [],
 };
 $navigationGroups = [
-    'Pricing & availability' => ['pricing', 'pass', 'recommendations'],
-    'Rewards & promotions' => ['rewards', 'campaign', 'budget'],
-    'Reports & access' => ['reports', 'audit', 'access'],
+    'Pricing & availability' => ['pricing', 'pass'],
+    'Rewards & promotions' => ['rewards', 'campaign'],
+    'Reports' => ['reports', 'refunds', 'audit'],
 ];
 foreach ($navigationGroups as $group => $keys) {
     $navigationGroups[$group] = array_intersect_key(array_replace(array_fill_keys($keys, ''), $tabs), array_intersect_key($tabs, array_flip($keys)));
@@ -114,40 +187,47 @@ $sectionDescriptions = [
     'pass' => 'Set the standard pass price, validity, and introductory offer.',
     'rewards' => 'Set how members earn points and redeem parking credit.',
     'campaign' => 'Manage campaign benefits, locations, and dates.',
-    'budget' => 'Set the monthly limit for promotional spending.',
     'reports' => 'Review recorded payments and promotion commitments.',
+    'refunds' => 'Review cancellations and refunds credited to MyPark wallets.',
     'audit' => 'Check what changed, who saved it, and when it takes effect.',
-    'recommendations' => 'Set how MyPark ranks suggested parking locations.',
     'access' => 'Choose which business settings each Admin can manage.',
 ];
-$businessPage = mypark_current_page();
+$sectionIcons = [
+    'pricing' => 'coins', 'pass' => 'pass',
+    'rewards' => 'gift', 'campaign' => 'megaphone',
+    'reports' => 'chart', 'refunds' => 'wallet', 'audit' => 'clock', 'access' => 'shield',
+];
+$businessPage = $accessEditor ? $accessPath : mypark_current_page();
 $tabUrl = static fn(string $key): string => mypark_page_url($businessPage . '?' . http_build_query(['tab' => $key]));
 if ($pageFragment) {
     header('X-MyPark-Page: business');
     header('Content-Type: text/html; charset=utf-8');
     header('Content-Language: ' . current_language());
 } else {
-    head('Pricing & rewards');
+    head($accessEditor ? 'Admin permissions' : 'Pricing & rewards');
 }
 ?>
 <?php if (!$pageFragment): ?>
 <link rel="stylesheet" href="assets/css/business.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/business.css') ?>">
+<link rel="stylesheet" href="assets/css/parking-prices.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/parking-prices.css') ?>">
 <?php require dirname(__DIR__) . '/includes/page-navigation-status.php'; ?>
+<?php $dateRangeWithTime = true; require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>
 <?php endif; ?>
-<div class="business-page business-workspace" data-ajax-page="business" data-ajax-post>
+<?php require dirname(__DIR__) . '/includes/parking-prices-icons.php'; ?>
+<div class="business-page business-workspace<?= $tab === 'reports' ? ' business-report-workspace' : '' ?>" data-ajax-page="business" data-ajax-post data-page-validate-first>
 <?php if ($pageFragment) localized_flash(flash() ?? ''); ?>
-<header class="card business-title">
-    <h1><?= te('Pricing & rewards') ?></h1>
-    <p><?= te('Manage parking prices, member benefits and promotional spending.') ?></p>
-</header>
-<div class="business-layout">
+<?php if ($accessEditor): ?>
+    <a class="btn btn-secondary business-account-back" href="<?= e(mypark_page_url('admin/accounts.php')) ?>"><?= te('Back to Account Management') ?></a>
+<?php endif; ?>
+<div class="business-layout<?= $accessEditor ? ' business-layout-account' : '' ?>">
+<?php if (!$accessEditor): ?>
 <nav class="business-tabs" aria-label="<?= te('Business settings') ?>">
     <?php foreach ($navigationGroups as $group => $links): ?>
         <div class="business-nav-group">
             <p><?= te($group) ?></p>
             <ul>
                 <?php foreach ($links as $key => $label): ?>
-                    <li><a href="<?= e($tabUrl($key)) ?>" <?= $key === $tab ? 'aria-current="page"' : '' ?>><?= te($label) ?></a></li>
+                    <li><a href="<?= e($tabUrl($key)) ?>" <?= $key === $tab ? 'aria-current="page"' : '' ?>><?= $priceIcon($sectionIcons[$key]) ?><span><?= te($label) ?></span></a></li>
                 <?php endforeach; ?>
             </ul>
         </div>
@@ -168,16 +248,25 @@ if ($pageFragment) {
         <button class="btn-secondary" type="submit"><?= te('Show') ?></button>
     </div>
 </form>
-<section class="card business-panel" data-page-result>
-    <header class="business-panel-title">
-        <h2><?= te($tabs[$tab]) ?></h2>
-        <p><?= te($sectionDescriptions[$tab]) ?></p>
+<?php endif; ?>
+<section class="business-panel" data-page-result>
+    <header class="business-panel-title business-heading" <?= $pending || isset($refund) || $error ? '' : 'data-page-focus' ?>>
+        <span class="business-icon"><?= $priceIcon($sectionIcons[$tab]) ?></span>
+        <div>
+            <h1><?= te($tabs[$tab]) ?></h1>
+            <p><?= te($sectionDescriptions[$tab]) ?></p>
+        </div>
     </header>
 <?php if ($error): ?><p class="business-warning" role="alert"><?= te($error) ?></p><?php endif; ?>
 <?php if ($pending): ?>
-<div class="business-review">
-<h3><?= te('Review changes') ?></h3>
+<div class="business-review business-surface" data-page-focus>
+<h2><span class="business-icon"><?= $priceIcon('summary') ?></span><?= te('Review changes') ?></h2>
 <dl class="business-review-meta">
+    <?php if ($pricing): ?>
+    <div><dt><?= te('Parking location') ?></dt><dd><?= e($pricingLocation) ?></dd></div>
+    <div><dt><?= te('Parking zone') ?></dt><dd><?= te($subjects[$subject]) ?></dd></div>
+    <?php endif; ?>
+    <?php if ($accessEditor): ?><div><dt><?= te('Administrator') ?></dt><dd><?= e($subjects[$pending['subject']] ?? '') ?></dd></div><?php endif; ?>
     <div><dt><?= te('Reason for change') ?></dt><dd><?= e($pending['reason']) ?></dd></div>
     <div><dt><?= te('Effective from (MYT)') ?></dt><dd><?= e(date('d M Y, H:i',$pending['effective'])) ?></dd></div>
 </dl>
@@ -186,72 +275,87 @@ if ($pageFragment) {
 <?php $v=$pending['value'];if ((isset($v['intro']) && $v['intro']<$v['standard']*.7) || (isset($v['threshold']) && $v['credit']*$v['rate']>$v['threshold']*20) || ($v['multiplier'] ?? 1)>3): ?><p role="status"><?= te('This offers a high benefit. Check the cost before confirming.') ?></p><?php endif; ?>
 <form method="post" data-submit-once><input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="tab" value="<?= e($tab) ?>"><input type="hidden" name="scope" value="<?= $scope ?>"><input type="hidden" name="token" value="<?= e($_SESSION['business_review']['token']) ?>"><div class="business-actions">
     <a class="btn btn-secondary" href="<?= e(mypark_page_url($businessPage . '?' . http_build_query(['tab'=>$tab,'scope'=>$scope,'subject'=>$subject]))) ?>"><?= te('Cancel') ?></a>
+    <?php if ($pricing && !$scope): ?>
+    <label class="pricing-confirm"><input type="checkbox" name="confirm_global_pricing" value="1" required> <?= te('Confirm that you want to update the default for all locations.') ?></label>
+    <?php endif; ?>
     <button name="action" value="confirm"><?= te('Confirm changes') ?></button>
 </div></form>
 </div>
 <?php elseif (isset($refund)): ?>
-<div class="business-review"><p><?= te('Confirm refund') ?> #<?= $id ?> · <?= e(business_money($b['paid_amount_cents'])) ?> + <?= e(business_money($b['incentive']['parking_credit'])) ?> <?= te('Parking credit') ?> · <?= e($refund['reason']) ?></p>
-<form method="post"><input type="hidden" name="tab" value="reports"><input type="hidden" name="booking" value="<?= $id ?>"><input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="token" value="<?= e($refund['token']) ?>"><div class="business-actions">
-    <a class="btn btn-secondary" href="<?= e($tabUrl('reports')) ?>"><?= te('Cancel') ?></a>
+<div class="business-review business-surface" data-page-focus><h2><span class="business-icon"><?= $priceIcon('wallet') ?></span><?= te('Confirm refund') ?></h2><p> #<?= $id ?> · <?= e($refund['reason']) ?> · <?= te('Returned to wallet') ?> <?= e(business_money($refundAmounts['cash'])) ?><?php if ($refundAmounts['reward']): ?> · <?= te('Parking credit restored') ?> <?= e(business_money($refundAmounts['reward'])) ?><?php endif; ?></p>
+<form method="post"><input type="hidden" name="tab" value="refunds"><input type="hidden" name="scope" value="<?= $scope ?>"><input type="hidden" name="booking" value="<?= $id ?>"><input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="token" value="<?= e($refund['token']) ?>"><div class="business-actions">
+    <a class="btn btn-secondary" href="<?= e($tabUrl('refunds') . '&scope=' . $scope) ?>"><?= te('Cancel') ?></a>
     <button name="action" value="confirm_refund"><?= te('Confirm refund') ?></button>
 </div></form></div>
+<?php elseif ($pricing): ?>
+<?php require dirname(__DIR__) . '/includes/parking-prices-view.php'; ?>
+<?php elseif ($accessEditor && !$subjects): ?>
+<p class="business-surface"><?= te('No Admin accounts to manage.') ?></p>
 <?php else: ?>
-<?php if (in_array($tab,['pricing','campaign','reports','audit','access'],true)): ?>
-<form method="get" class="business-fields business-filter"><input type="hidden" name="tab" value="<?= e($tab) ?>">
-<?php if ($tab!=='access'): ?><label><?= te('Parking location') ?><select name="scope"><?php foreach (($global?[0=>'All locations']:[])+array_column($locations,'name','id') as $k=>$label): ?><option value="<?= e($k) ?>" <?= $scope===$k?'selected':'' ?>><?= te($label) ?></option><?php endforeach; ?></select></label><?php endif; ?>
+<?php if (in_array($tab,['campaign','reports','refunds','audit','access'],true)): ?>
+<section class="business-surface business-filter-card">
+<h2 id="business-filter-title"<?= $tab === 'reports' ? ' class="validation-sr-only"' : '' ?>><span class="business-icon"><?= $priceIcon('filter') ?></span><?= te('Filters') ?></h2>
+<form method="get" class="business-fields business-filter" aria-labelledby="business-filter-title" <?= $tab === 'reports' ? 'data-page-auto-submit' : '' ?>><input type="hidden" name="tab" value="<?= e($tab) ?>">
+<?php if ($tab!=='access'): ?><label><?= te('Parking location') ?><select name="scope"<?= $tab === 'reports' ? ' id="financial-scope"' : '' ?>><?php foreach (($global?[0=>'All locations']:[])+array_column($locations,'name','id') as $k=>$label): ?><option value="<?= e($k) ?>" <?= $scope===$k?'selected':'' ?>><?= te($label) ?></option><?php endforeach; ?></select></label><?php endif; ?>
 <?php if ($subjects!==['default'=>'']): ?><label><?= te(match($tab){'access'=>'Administrator','pricing'=>'Parking zone',default=>'Campaign'}) ?><select name="subject"><?php foreach ($subjects as $k=>$label): ?><option value="<?= e($k) ?>" <?= (string)$k===$subject || ($k==='new' && !isset($subjects[$subject]))?'selected':'' ?>><?= te($label) ?></option><?php endforeach; ?></select></label><?php endif; ?>
-<?php if ($tab==='audit'): ?><label><?= te('Search changes') ?><input name="q" value="<?= e($search) ?>"></label><?php endif; ?>
-<button class="btn-secondary"><?= te('Show') ?></button></form>
+<?php if ($tab === 'reports'): ?>
+    <label><?= te('Reporting period') ?>
+        <select name="period" id="financial-period">
+            <?php foreach (['day' => 'By day', 'month' => 'By month', 'year' => 'By year', 'all' => 'All time'] as $mode => $label): ?>
+                <option value="<?= $mode ?>" <?= $reportFilter['mode'] === $mode ? 'selected' : '' ?>><?= te($label) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </label>
+    <label for="financial-date"><?= te('Date (MYT)') ?>
+        <input type="date" id="financial-date" name="date" data-single-date data-page-filter-date value="<?= e($reportFilter['selectedDate']) ?>">
+    </label>
+<?php elseif ($tab === 'refunds'): ?>
+    <label><?= te('Booking number') ?><input type="search" name="booking_search" value="<?= e(is_string($_GET['booking_search'] ?? null) ? $_GET['booking_search'] : '') ?>"></label>
+<?php elseif ($tab === 'audit'): ?><label><?= te('Search changes') ?><input name="q" value="<?= e($search) ?>"></label><?php endif; ?>
+<button type="submit" class="btn-secondary"<?= $tab === 'reports' ? ' data-financial-apply' : '' ?>><?= te('Show') ?></button></form>
+</section>
 <?php endif; ?>
-<?php if ($tab==='reports'): ?><p><?= te('All-time recorded activity. Promotion commitments are for the current month.') ?></p>
-<dl class="business-results"><?php foreach (business_metrics($scope,time()) as $label=>$n): ?><div><dt><?= te($label) ?></dt><dd><?= e($n) ?></dd></div><?php endforeach; ?></dl>
-<?php if ($super): ?><details><summary><?= te('Refund a parking payment') ?></summary><form method="post" class="business-fields"><input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="tab" value="reports"><label><?= te('Booking number') ?><input type="number" name="booking" min="1" required></label><label><?= te('Reason') ?><input name="reason" required maxlength="500"></label><button name="action" value="refund"><?= te('Review refund') ?></button></form></details><?php endif; ?>
+<?php if ($tab === 'reports'): ?>
+<?php require dirname(__DIR__) . '/includes/business-financial-view.php'; ?>
+<?php elseif ($tab === 'refunds'): ?>
+<?php require dirname(__DIR__) . '/includes/business-refunds-view.php'; ?>
 <?php elseif ($tab==='audit'): ?>
-<div class="business-history">
-<?php $hasAuditRows = false; foreach (array_reverse(MyParkData::$records['business_rules']) as $r):
-if (($scope && $r['scope_id']!==$scope) || !business_allowed($actor,'audit',$r['scope_id'])) continue;
-$subjectLabel = match ($r['kind']) {
-    'pricing' => t($r['subject'] === 'zone_b' ? 'Zone B' : 'Zone A'),
-    'campaign' => $r['new_value']['name'] ?? '',
-    'access' => $names[$r['subject']] ?? '',
-    default => '',
-};
-$summary=implode(' · ',array_filter([
-    t(BUSINESS_RIGHTS[$r['kind']] ?? 'Admin permissions'),
-    $subjectLabel,
-    $names[$r['actor_id']] ?? t('System'),
-    $r['reason'],
-]));
-if (stripos($summary,$search)===false) continue;
-$hasAuditRows = true; ?>
-<details><summary><span><?= e($summary) ?></span><time datetime="<?= e(date(DATE_ATOM, $r['changed_at'])) ?>"><?= e(date('d M Y', $r['changed_at'])) ?></time></summary><p><?= te('Saved') ?> <?= e(date('d M Y H:i',$r['changed_at'])) ?> · <?= te('Effective') ?> <?= e(date('d M Y H:i',$r['effective_at'] ?: $r['changed_at'])) ?> MYT · <?= e($locations[$r['scope_id']]['name'] ?? t('All locations')) ?></p>
-<?php foreach ($r['new_value'] as $key=>$v): ?><p><?= te(BUSINESS_FIELDS[$key][0]) ?> · <?= e(isset($r['old_value'][$key])?business_display($key,$r['old_value'][$key]):'—') ?> → <?= e(business_display($key,$v)) ?></p><?php endforeach; ?></details><?php endforeach; ?>
-<?php if (!$hasAuditRows): ?><p class="muted"><?= te('No changes match these filters.') ?></p><?php endif; ?>
-</div>
+<?php require dirname(__DIR__) . '/includes/business-audit-view.php'; ?>
 <?php else: ?>
 <form method="post" class="business-edit"><input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="action" value="review"><input type="hidden" name="revision" value="<?= $revision ?>"><input type="hidden" name="tab" value="<?= e($tab) ?>"><input type="hidden" name="scope" value="<?= $scope ?>"><input type="hidden" name="subject" value="<?= e($subject) ?>">
 <?php foreach ($fieldGroups as $groupLabel => $keys): ?>
-<section class="business-fields-group">
-<h3><?= te($groupLabel) ?></h3>
+<section class="business-fields-group business-surface">
+<h2><span class="business-icon"><?= $priceIcon($sectionIcons[$tab]) ?></span><?= te($groupLabel) ?></h2>
 <div class="business-fields">
 <?php foreach ($keys as $key): $val=$rule[$key]; [$label,$type]=BUSINESS_FIELDS[$key];$spec=BUSINESS_FIELDS[$key]; ?>
-<?php if (in_array($type,['locations','rights'],true)): ?><fieldset class="business-options"><legend><?= te($label) ?></legend><?php if ($type==='locations'): ?><small><?= te('Leave empty to include all locations in scope.') ?></small><?php endif; ?><?php foreach (business_choices($key,$actor,$scope) as $k=>$name): ?><label class="business-check"><input type="checkbox" name="<?= e($key) ?>[]" value="<?= e($k) ?>" <?= in_array($k,$val,true)?'checked':'' ?>><?= te($name) ?></label><?php endforeach; ?></fieldset>
-<?php elseif ($type==='switch'): ?><label class="business-check"><input type="checkbox" name="<?= e($key) ?>" value="1" <?= $val?'checked':'' ?>><?= te($label) ?></label>
+<?php if (in_array($type,['locations','rights'],true)): ?><fieldset class="business-options"><legend><?= te($label) ?></legend><?php if ($type==='locations'): ?><small><?= te('Leave empty to include all locations in scope.') ?></small><?php endif; ?><?php foreach (business_choices($key,$actor,$scope) as $k=>$name): ?>
+    <?php if ($type === 'rights' && in_array($k, BUSINESS_RETIRED_TABS, true)): ?>
+        <?php if (in_array($k, $val, true)): ?><input type="hidden" name="rights[]" value="<?= e($k) ?>"><?php endif; ?>
+        <?php continue; ?>
+    <?php endif; ?>
+    <label class="business-check"><input type="checkbox" name="<?= e($key) ?>[]" value="<?= e($k) ?>" <?= in_array($k,$val,true)?'checked':'' ?>><?= te($name) ?></label><?php endforeach; ?></fieldset>
+<?php elseif ($type==='switch'): ?><label class="business-switch"><input type="checkbox" role="switch" name="<?= e($key) ?>" value="1" <?= $val?'checked':'' ?>><span class="business-switch-track" aria-hidden="true"></span><strong><?= te($label) ?></strong></label>
 <?php elseif (in_array($type,['type','status'],true)): ?><label><?= te($label) ?><select name="<?= e($key) ?>"><?php foreach (business_choices($key,$actor,$scope) as $k=>$name): ?><option value="<?= e($k) ?>" <?= $val===$k?'selected':'' ?>><?= te($name) ?></option><?php endforeach; ?></select></label>
-<?php else: ?><label><?= te($label) ?><input name="<?= e($key) ?>" value="<?= e($type==='money'?number_format($val/100,2,'.',''):$val) ?>" type="<?= e(in_array($type,['money','integer'],true)?'number':$type) ?>" <?= isset($spec[2])?'min="'.($spec[2]/($type==='money'?100:1)).'" max="'.($spec[3]/($type==='money'?100:1)).'"':'' ?> <?= $type==='money'?'step="0.01"':'' ?> <?= $type==='date'?'':'required' ?>></label><?php endif; endforeach; ?>
+<?php else: ?><label<?= $type === 'date' ? ' for="business-field-' . e($key) . '"' : '' ?>><?= te($label) ?><input <?= $type === 'date' ? 'id="business-field-' . e($key) . '" data-single-date' : '' ?> name="<?= e($key) ?>" value="<?= e($type==='money'?number_format($val/100,2,'.',''):$val) ?>" type="<?= e(in_array($type,['money','integer'],true)?'number':$type) ?>" <?= isset($spec[2])?'min="'.($spec[2]/($type==='money'?100:1)).'" max="'.($spec[3]/($type==='money'?100:1)).'"':'' ?> <?= $type==='money'?'step="0.01"':'' ?> <?= $type==='date'?'':'required' ?>></label><?php endif; endforeach; ?>
 </div>
 </section>
 <?php endforeach; ?>
-<section class="business-fields-group business-publish">
-<h3><?= te('Review and publish') ?></h3>
+<section class="business-fields-group business-publish business-surface">
+<h2><span class="business-icon"><?= $priceIcon('calendar') ?></span><?= te('Review and publish') ?></h2>
 <div class="business-fields">
-<label><?= te('Effective from (MYT)') ?><input type="datetime-local" name="effective"><small><?= te('Leave empty to apply after confirmation.') ?></small></label>
-<label><?= te('Reason for change') ?><input name="reason" maxlength="500" required></label></div>
-<button><?= te('Review changes') ?></button>
-</section></form>
+<label for="business-effective"><?= te('Effective from (MYT)') ?>
+    <input type="datetime-local" id="business-effective" name="effective" data-single-date-time aria-describedby="business-effective-hint" value="<?= e(is_string($input['effective'] ?? null) ? $input['effective'] : '') ?>">
+    <small id="business-effective-hint"><?= te('Leave empty to apply after confirmation.') ?></small>
+</label>
+<label><?= te('Reason for change') ?><textarea name="reason" maxlength="500" rows="2" required></textarea></label>
+</div>
+</section>
+<div class="business-action-bar"><button><?= te('Review changes') ?></button></div>
+</form>
 <?php endif; endif; ?></section>
 </div>
 </div>
 <?php if ($pageFragment) exit; ?>
+<script src="assets/js/parking-prices.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-prices.js') ?>" defer></script>
 <script src="assets/js/page-navigation.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/page-navigation.js') ?>" defer></script>
 <?php foot(); ?>

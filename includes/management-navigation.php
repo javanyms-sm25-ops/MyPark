@@ -26,7 +26,7 @@ $managementGroups = [
         'admin/rewards.php' => 'Member rewards',
     ],
 ];
-if (business_capabilities($user)) {
+if (array_diff(business_capabilities($user), ['global', ...BUSINESS_RETIRED_TABS])) {
     $managementGroups['Payments'][$portal . '/business.php'] = 'Pricing & rewards';
 }
 if ($user['role'] === 'superadmin') {

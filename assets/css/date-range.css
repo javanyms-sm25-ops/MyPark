@@ -1,4 +1,5 @@
 [id][type="date"][hidden],
+[data-single-date-time][hidden],
 [data-date-range-submit][hidden] {
   display: none;
 }
@@ -303,6 +304,27 @@
 
 .date-range-picker button:disabled { opacity: 0.42; cursor: default; transform: none; }
 .date-range-picker .date-range-day:focus-visible { outline-color: var(--blue); outline-offset: -2px; }
+.date-range-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--glass-rim);
+  border-radius: 12px;
+  background: var(--glass-control);
+  font-size: .875rem;
+  font-weight: 600;
+}
+.date-range-time input {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 10px;
+  color: var(--text);
+  background: var(--card);
+}
 .date-range-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .date-range-actions .date-range-cancel { border: 1px solid var(--border); }
 

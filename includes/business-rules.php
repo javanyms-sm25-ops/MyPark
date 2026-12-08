@@ -3,6 +3,7 @@
 const BUSINESS_RIGHTS = ['pricing'=>'Parking prices', 'pass'=>'Parking passes', 'rewards'=>'Reward rules',
     'campaign'=>'Promotions', 'budget'=>'Promotion budgets', 'reports'=>'Financial reports',
     'audit'=>'Change history', 'recommendations'=>'Parking recommendations', 'global'=>'All-location management'];
+const BUSINESS_RETIRED_TABS = ['recommendations', 'budget'];
 const BUSINESS_DEFAULTS = [
     'pricing'=>['enabled'=>1, 'hourly'=>100, 'daily'=>800],
     'pass'=>['enabled'=>1,'standard'=>13900,'intro'=>12900,'offer'=>1,'days'=>30,

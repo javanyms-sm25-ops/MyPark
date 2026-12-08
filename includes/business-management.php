@@ -28,6 +28,26 @@ function business_choices(string $field,array $actor,int $scope): array {
 }
 function business_reject(string $message,int $code=422): never {throw new RuntimeException($message,$code);}
 
+function business_parse_amount(string $key, mixed $raw): int {
+    [$label, $type, $minimum, $maximum] = BUSINESS_FIELDS[$key];
+    if (!is_string($raw) || !preg_match($type==='money'?'/^\d{1,9}(?:\.\d{1,2})?$/D':'/^\d{1,9}$/D',$raw)) business_reject('Enter a valid amount: '.$label);
+    $parts = explode('.', $raw);
+    $amount = $type === 'money' ? (int)$parts[0] * 100 + (int)str_pad($parts[1] ?? '', 2, '0') : (int)$raw;
+    if ($amount < $minimum || $amount > $maximum) business_reject('Value outside the allowed range: '.$label);
+    return $amount;
+}
+
+function business_price_samples(int $hourly, int $daily): array {
+    $samples = [];
+    foreach ([1, 3, 10] as $hours) {
+        $samples[$hours] = [
+            'amount' => 'RM ' . number_format(parking_fee_cents($hours, $hourly, $daily) / 100, 2),
+            'capped' => $hours * $hourly > $daily,
+        ];
+    }
+    return $samples;
+}
+
 function business_validate(array $input,array $actor): array {
     $kind=$input['tab'] ?? '';
     if (!isset(BUSINESS_DEFAULTS[$kind])) business_reject('Choose a settings section.');
@@ -64,11 +84,7 @@ function business_validate(array $input,array $actor): array {
             if (!in_array($raw,[null,'1'],true)) business_reject('Invalid switch.');
             $value[$key]=(int)($raw==='1');
         } elseif ($type==='money' || $type==='integer') {
-            if (!is_string($raw) || !preg_match($type==='money'?'/^\d{1,9}(?:\.\d{1,2})?$/D':'/^\d{1,9}$/D',$raw)) business_reject('Enter a valid amount: '.$label);
-            $parts=explode('.',$raw);
-            $n=$type==='money'?(int)$parts[0]*100+(int)str_pad($parts[1] ?? '',2,'0'):(int)$raw;
-            if ($n<$spec[2] || $n>$spec[3]) business_reject('Value outside the allowed range: '.$label);
-            $value[$key]=$n;
+            $value[$key]=business_parse_amount($key, $raw);
         } elseif ($type==='date') {
             $raw=$raw ?? '';
             if ($raw!=='' && !attendance_date($raw)) business_reject('Choose a valid date.');

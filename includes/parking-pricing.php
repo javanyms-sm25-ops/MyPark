@@ -28,7 +28,11 @@ function parking_daily_cents(string $bayType,int $lot=0): int {
 }
 
 function parking_fee(float $hours, string $bayType,int $lot=0): float {
-    return min(round($hours * parking_hourly_cents($bayType,$lot)), parking_daily_cents($bayType,$lot)) / 100;
+    return parking_fee_cents($hours, parking_hourly_cents($bayType,$lot), parking_daily_cents($bayType,$lot)) / 100;
+}
+
+function parking_fee_cents(float $hours, int $hourly, int $daily): int {
+    return min((int)round($hours * $hourly), $daily);
 }
 
 function parking_upcoming_holidays(int $start): array {

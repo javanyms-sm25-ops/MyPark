@@ -30,8 +30,11 @@ if ($cancelError !== '') http_response_code($cancelBooking === null ? 404 : 409)
     </dl>
     <p><?= te($cancelBooking['status'] === 'scheduled'
         ? 'Cancelling releases your reserved bay for other drivers.' : 'Cancelling ends this parking session immediately.') ?></p>
-    <?php if (($cancelBooking['paid_amount_cents'] ?? round((float)$cancelBooking['fee'] * 100)) > 0): ?>
-      <p><strong><?= te('The parking fee stays charged. Your wallet balance will stay the same.') ?></strong></p>
+    <?php if ($refundAmounts = parking_refund_amounts($cancelBooking)): ?>
+      <?php if ($refundAmounts['cash'] > 0): ?><p><?= te('Returned to wallet') ?> <strong><?= e(business_money($refundAmounts['cash'])) ?></strong></p><?php endif; ?>
+      <?php if ($refundAmounts['reward'] > 0): ?><p><?= te('Parking credit restored') ?> <strong><?= e(business_money($refundAmounts['reward'])) ?></strong></p><?php endif; ?>
+    <?php elseif (!empty($cancelBooking['paid_amount_cents'])): ?>
+      <p><?= te('This payment needs review before it can be refunded.') ?></p>
     <?php endif; ?>
     <p data-cancel-review-status aria-live="polite"><?= te('You can cancel until {time}.', [
         'time' => date('j M, g:i:s A', $cancelDeadline) . ' MYT',
@@ -40,6 +43,12 @@ if ($cancelError !== '') http_response_code($cancelBooking === null ? 404 : 409)
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <input type="hidden" name="id" value="<?= e($cancelId) ?>">
       <?php if (!empty($cancelFromDashboard)): ?><input type="hidden" name="manage_session" value="1"><?php endif; ?>
+      <label><?= te('Reason for cancellation') ?>
+        <select name="cancel_reason">
+          <option value=""><?= te('Select a reason (optional)') ?></option>
+          <?php foreach (PARKING_CANCEL_REASONS as $reason): ?><option value="<?= e($reason) ?>"><?= te($reason) ?></option><?php endforeach; ?>
+        </select>
+      </label>
       <a class="btn btn-secondary" href="<?= e($cancelReturn) ?>" data-keep-parking><?= te('Keep parking') ?></a>
       <button type="submit" name="action" value="cancel" class="danger" data-cancel-review-deadline="<?= e($cancelDeadline) ?>"
         data-server-time="<?= time() ?>"><?= te('Confirm cancellation') ?></button>

@@ -13,6 +13,7 @@ require_once __DIR__ . '/database.php';
 MyParkData::start();
 require_once __DIR__ . '/business-rules.php';
 require_once __DIR__ . '/wallet-rewards.php';
+require_once __DIR__ . '/parking-refunds.php';
 business_initialize();
 
 // Create the initial accounts and locations once per workspace.
@@ -196,7 +197,11 @@ function complete_expired_bookings(): void {
     unset($booking);
     if ($changed) MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
 }
-function cancel_booking(int $id, int $userId): void {
+function cancel_booking(int $id, int $userId, string $reason = ''): void {
+    $reason = $reason === '' ? 'Customer cancellation' : $reason;
+    if ($reason !== 'Customer cancellation' && !in_array($reason, PARKING_CANCEL_REASONS, true)) {
+        throw new RuntimeException('Choose a valid cancellation reason.', 422);
+    }
     if (!can_cancel_own_parking()) throw new RuntimeException('Reservation status updates automatically.', 403);
     complete_expired_bookings();
     foreach (MyParkData::$records['bookings'] as &$booking) {
@@ -205,12 +210,18 @@ function cancel_booking(int $id, int $userId): void {
             throw new RuntimeException('Only scheduled or active bookings can be cancelled.', 409);
         }
         $deadline = booking_cancellation_deadline($booking);
-        if ($deadline === null || time() >= $deadline) throw new RuntimeException(PARKING_CANCELLATION_CLOSED, 409);
+        $now = time();
+        if ($deadline === null || $now >= $deadline) throw new RuntimeException(PARKING_CANCELLATION_CLOSED, 409);
 
         parking_add_notice($userId, [
             'type' => 'cancelled', 'location' => $booking['lot'], 'plate' => $booking['plate'],
         ]);
         $booking['status'] = 'cancelled';
+        $booking['cancelled_at'] = $now;
+        $booking['cancel_reason'] = $reason;
+        if (parking_credit_refund($booking, $reason, $now)) {
+            flash(['message' => 'Parking payment returned to your MyPark wallet.', 'type' => 'success']);
+        }
         if (isset($booking['incentive'])) {
             $booking['incentive']['cost']=$booking['incentive']['discount'];
             $booking['incentive']['campaign_cost']=$booking['incentive']['discount'];

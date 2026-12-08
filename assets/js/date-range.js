@@ -25,6 +25,10 @@
   const clear = dialog.querySelector('[data-range-clear]');
   const apply = dialog.querySelector('[data-range-apply]');
   const rangeApplyLabel = apply.textContent;
+  const rangeClearLabel = clear.textContent;
+  const timeField = dialog.querySelector('[data-calendar-time-field]');
+  const timeInput = dialog.querySelector('[data-calendar-time]');
+  const datePart = value => parseDay(value.split('T')[0]);
   const dayLength = 86400000;
   function parseDay(value) {
     const day = Date.parse(value + 'T00:00:00Z');
@@ -320,21 +324,28 @@
     selection.textContent = dates.map(day => dateLabel.format(day)).join(' – ');
     instruction.hidden = !view.endInput;
     instruction.textContent = translate(message);
+    const incompleteTime = view.withTime && (start === null || !timeInput.value);
     clear.hidden = Boolean(view.endInput || view.requireStart || start === null);
+    if (view.withTime) timeInput.disabled = start === null;
     const tooLong = start !== null && end !== null && (end - start) / dayLength >= view.maxDays;
     if (tooLong) instruction.textContent = translate('Choose a date range of no more than 31 days.');
-    apply.disabled = tooLong || (view.requireStart && start === null) || (view.requireEnd && end === null);
+    apply.disabled = incompleteTime || tooLong || (view.requireStart && start === null) || (view.requireEnd && end === null);
   }
 
   function openCalendar(config, trigger, field) {
     if (dialog.open) return;
     view = config;
     opener = trigger;
-    start = parseDay(config.startInput.value);
+    start = datePart(config.startInput.value);
+    if (timeField) {
+      timeField.hidden = !config.withTime;
+      timeInput.value = config.withTime ? config.startInput.value.slice(11) : '';
+    }
     end = config.endInput ? parseDay(config.endInput.value) : null;
     choosingEnd = field === 'end';
-    title.textContent = config.endInput ? calendarTitle : translate('Select a date');
-    apply.textContent = config.endInput ? rangeApplyLabel : translate('Apply date');
+    title.textContent = config.endInput ? calendarTitle : translate(config.withTime ? 'Select date and time' : 'Select a date');
+    apply.textContent = config.endInput ? rangeApplyLabel : translate(config.withTime ? 'Apply date and time' : 'Apply date');
+    clear.textContent = config.withTime ? translate('Clear date and time') : rangeClearLabel;
     const preferred = (choosingEnd ? end ?? start : start ?? end) ?? today;
     updateSelection(choosingEnd ? 'Choose an end date.' : 'Choose a start date.');
     dialog.showModal();
@@ -344,6 +355,7 @@
   function enhance(startInput, endInput, onApply, { requireBoth = false, maxDays = Infinity } = {}) {
     const config = {
       startInput,
+      withTime: startInput.type === 'datetime-local' && Boolean(timeInput),
       endInput,
       onApply,
       maxDays,
@@ -356,7 +368,9 @@
     const controls = fields.map(([input, field]) => {
       const label = input.labels[0];
       const trigger = template.content.firstElementChild.cloneNode(true);
-      const labelText = label.textContent.trim();
+      const labelCopy = label.cloneNode(true);
+      if (config.withTime) labelCopy.querySelector('small')?.remove();
+      const labelText = labelCopy.textContent.trim();
       trigger.id = input.id + '-trigger';
       const description = input.getAttribute('aria-describedby');
       if (description) trigger.setAttribute('aria-describedby', description);
@@ -372,8 +386,10 @@
     });
     config.sync = () => {
       for (const { input, trigger, labelText } of controls) {
-        const day = parseDay(input.value);
-        const text = day === null ? translate('Select a date') : dateLabel.format(day);
+        const day = datePart(input.value);
+        const text = day === null
+          ? translate(config.withTime ? 'Select date and time' : 'Select a date')
+          : dateLabel.format(day) + (config.withTime ? ' · ' + input.value.slice(11) : '');
         trigger.disabled = input.disabled;
         trigger.querySelector('span').textContent = text;
         trigger.setAttribute('aria-label', labelText + ': ' + text);
@@ -436,7 +452,13 @@
     opener?.focus();
   }
   dialog.querySelector('[data-range-cancel]').addEventListener('click', closeCalendar);
+  timeInput?.addEventListener('input', () => updateSelection(''));
   clear.addEventListener('click', () => {
+    if (view.withTime) {
+      start = null;
+      applySelection();
+      return;
+    }
     start = null;
     updateSelection('Choose a start date.');
     renderMonth(Math.max(view.earliest, displayedMonth), true);
@@ -446,19 +468,22 @@
     if (periodOpener) closePeriodPicker(true);
     else closeCalendar();
   });
-  apply.addEventListener('click', () => {
-    view.startInput.value = isoDay(start);
+  function applySelection() {
+    view.startInput.value = view.withTime && start !== null
+      ? isoDay(start) + 'T' + timeInput.value
+      : isoDay(start);
     if (view.endInput) view.endInput.value = isoDay(end);
     view.sync();
     view.startInput.dispatchEvent(new Event('change', { bubbles: true }));
     view.endInput?.dispatchEvent(new Event('change', { bubbles: true }));
     closeCalendar();
     view.onApply?.();
-  });
+  }
+  apply.addEventListener('click', applySelection);
 
   window.MyParkDateRange = { enhance };
   function mountDateFields(root) {
-    root.querySelectorAll('input[type="date"][data-single-date]').forEach(input => {
+    root.querySelectorAll('input[type="date"][data-single-date], input[type="datetime-local"][data-single-date-time]').forEach(input => {
       const sync = enhance(input, null);
       input.form?.addEventListener('reset', () => queueMicrotask(sync));
     });

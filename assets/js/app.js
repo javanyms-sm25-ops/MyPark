@@ -169,7 +169,8 @@
 
     const pagePath = pathname => pathname.replace(/\/index\.php$/, '/').replace(/\/$/, '');
     const currentPage = pagePath(window.location.pathname)
-      .replace(/\/admin\/add-parking-location\.php$/, '/admin/parking-locations.php');
+      .replace(/\/admin\/add-parking-location\.php$/, '/admin/parking-locations.php')
+      .replace(/\/superadmin\/admin-permissions\.php$/, '/admin/accounts.php');
     navigation.parentElement.querySelectorAll('.site-nav a[href], .management-header-actions .profile-nav-options a[href]').forEach(function (link) {
       const destination = new URL(link.href);
       if (!managementPages?.contains(link) && destination.origin === window.location.origin &&

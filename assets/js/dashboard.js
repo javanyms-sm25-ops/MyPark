@@ -910,6 +910,15 @@
           : (record.attendance_locations || []).join(', ') || translate('No assigned locations');
         addDetail(translate('OKU review access'), translate(record.oku_review_access ? 'Granted' : 'No access'));
         addDetail(translate('Attendance locations'), locations);
+        if (record.role === 'admin') {
+          const link = el('a', '', translate('Manage admin permissions'));
+          link.href = 'superadmin/admin-permissions.php?' + new URLSearchParams({ subject: record.id });
+          const row = el('div', 'ops-details__row');
+          const value = el('dd');
+          value.append(link);
+          row.append(el('dt', '', translate('Admin permissions')), value);
+          dl.append(row);
+        }
       }
       openDetailsDialog(isAccount ? translate('Account details') : translate('Parking session #{id}', { id: record.id }), dl, origin);
     }

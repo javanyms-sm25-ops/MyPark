@@ -32,6 +32,12 @@
     <h3 id="date-range-month" class="validation-sr-only" aria-live="polite"></h3>
     <div class="date-range-week" data-calendar-week aria-hidden="true"></div>
     <div class="date-range-days" data-calendar-days role="group" aria-labelledby="date-range-month"></div>
+    <?php if (!empty($dateRangeWithTime)): ?>
+    <label class="date-range-time" data-calendar-time-field hidden>
+      <span><?= te('Time (MYT)') ?></span>
+      <input type="time" data-calendar-time>
+    </label>
+    <?php endif; ?>
     <div class="date-range-actions">
       <button type="button" class="date-range-cancel" data-range-clear hidden><?= te('Clear dates') ?></button>
       <button type="button" class="date-range-cancel" data-range-cancel><?= te('Cancel') ?></button>

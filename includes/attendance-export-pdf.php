@@ -6,7 +6,7 @@ require_once __DIR__ . '/report-libraries/pdf/tfpdf.php';
 class MyParkAttendancePdf extends tFPDF {
     private const FONT_DIRECTORY = __DIR__ . '/report-libraries/pdf/font/unifont/';
 
-    public function __construct(private string $reportTitle, private string $period) {
+    public function __construct(private string $reportTitle, private string $period, private ?string $footerLabel = null) {
         parent::__construct('L', 'mm', 'A4');
         $this->SetMargins(12, 10, 12);
         $this->SetAutoPageBreak(false);
@@ -59,7 +59,7 @@ class MyParkAttendancePdf extends tFPDF {
         $this->SetDrawColor(213, 226, 238);
         $this->Line(12, $this->GetY(), 285, $this->GetY());
         $this->SetY(-10);
-        $footer = 'MyPark Sabah  |  ' . t('Private attendance report');
+        $footer = 'MyPark Sabah  |  ' . ($this->footerLabel ?? t('Private attendance report'));
         $pageNumber = t('Page') . ' ' . $this->PageNo() . ' / {nb}';
         $this->setTextFont($footer, false, 8);
         $this->SetTextColor(67, 84, 106);

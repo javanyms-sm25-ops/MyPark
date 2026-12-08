@@ -57,7 +57,7 @@ function attendance_xlsx_datetime(string $iso): string {
     return attendance_xlsx_number($serial, strlen($iso) === 10 ? 'yyyy-mm-dd' : 'yyyy-mm-dd hh:mm:ss');
 }
 
-function attendance_xlsx_add_table(MyParkAttendanceWorkbook $workbook, string $name, array $headings, array $rows, array $widths): void {
+function attendance_xlsx_add_table(\Shuchkin\SimpleXLSXGen $workbook, string $name, array $headings, array $rows, array $widths): void {
     $workbook->addSheet([array_map('attendance_xlsx_header', $headings), ...$rows], $name)->freezePanes('A2');
     foreach ($widths as $index => $width) $workbook->setColWidth($index + 1, $width);
     if ($rows) $workbook->autoFilter('A1:' . chr(64 + count($headings)) . (count($rows) + 1));
