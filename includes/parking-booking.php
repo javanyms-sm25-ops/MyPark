@@ -281,7 +281,7 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
         'starts_at' => $checked['details']['starts_at'],
         'expires_at' => $checked['details']['ends_at'],
     ] + array_intersect_key($checked['details'], ['covered_estimate_cents' => true]) + (isset($details['space_id']) ? ['space_id' => $details['space_id']] : []);
-    $wallet['parking_credit_cents']=($wallet['parking_credit_cents'] ?? 0)-$checked['details']['incentive']['parking_credit'];
+    reward_credit_apply($wallet, $checked['details']['incentive']);
     if ($feeCents > 0) {
         $wallet['balance'] = ($balanceCents - $feeCents) / 100;
         $wallet['transactions'][] = [

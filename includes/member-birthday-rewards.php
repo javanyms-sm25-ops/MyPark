@@ -1,8 +1,10 @@
 <?php
 
+require_once __DIR__ . '/reward-credit.php';
+
 const BIRTHDAY_CREDIT_CENTS = 500;
 const BIRTHDAY_REWARD_TERMS = 'Complete a paid parking session within the previous 90 days. Claim once per birthday year, from your birthday through the next six days (Malaysia time). A 29 February birthday is observed on 28 February in non-leap years.';
-const BIRTHDAY_CREDIT_TERMS = 'RM5 is added to your parking credit and applied automatically at any MyPark location with paid parking. Unused credit carries forward. The reward costs no points and cannot pay for passes or compounds.';
+const BIRTHDAY_CREDIT_TERMS = 'RM5 is added to your parking credit and applied automatically at any MyPark location with paid parking. New birthday credit expires 30 days after claiming. The reward costs no points and cannot pay for passes or compounds.';
 
 function member_identity_key(): string {
     $key = getenv('MYPARK_IDENTITY_KEY');
@@ -69,8 +71,7 @@ function claim_birthday_reward(array &$wallet, array $member, array $bookings, i
     $wallet['birthday_claims'][$offer['year']] = [
         'type' => 'birthday', 'created_at' => date('Y-m-d H:i', $now), 'amount_cents' => BIRTHDAY_CREDIT_CENTS,
         'reward_kind' => 'parking_credit', 'change' => 0,
-    ];
-    $wallet['parking_credit_cents'] = ($wallet['parking_credit_cents'] ?? 0) + BIRTHDAY_CREDIT_CENTS;
+    ] + reward_credit_issue($wallet, BIRTHDAY_CREDIT_CENTS, $now, BIRTHDAY_REWARD_USE_DAYS);
 }
 
 function reward_claim_label(array $claim): string {
