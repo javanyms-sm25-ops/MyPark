@@ -21,15 +21,9 @@
   const backdrop = document.getElementById('staff-backdrop');
   const mobile = window.matchMedia('(max-width: 900px)');
   const menuIsOpen = () => body.classList.contains('staff-menu-open');
-  const sidebarPreference = 'MyPark:staff-sidebar';
-  let desktopMenuOpen = false;
-  try {
-    desktopMenuOpen = localStorage.getItem(sidebarPreference) === 'visible';
-  } catch {
-    // The sidebar still works when browser storage is unavailable.
-  }
+  let desktopMenuOpen = true;
 
-  function setMenu(open, { moveFocus = false, remember = false } = {}) {
+  function setMenu(open, { moveFocus = false } = {}) {
     const focusWasInside = sidebar.contains(document.activeElement);
     body.classList.toggle('staff-menu-open', open);
     const label = translate(mobile.matches ? 'Menu' : (open ? 'Hide sidebar' : 'Show sidebar'));
@@ -38,25 +32,18 @@
     menu.title = label;
     sidebar.inert = !open;
     backdrop.hidden = !mobile.matches || !open;
-    if (remember && !mobile.matches) {
-      desktopMenuOpen = open;
-      try {
-        localStorage.setItem(sidebarPreference, open ? 'visible' : 'hidden');
-      } catch {
-        // The selected state still applies to the current page.
-      }
-    }
+    if (!mobile.matches) desktopMenuOpen = open;
     if (open && mobile.matches) closeMenu.focus();
     else if (open && moveFocus) (sidebar.querySelector('[aria-current="page"]') ?? sidebar.querySelector('.staff-brand')).focus();
     else if (!open && (moveFocus || focusWasInside)) menu.focus();
   }
 
-  menu.addEventListener('click', event => setMenu(!menuIsOpen(), { moveFocus: event.detail === 0, remember: true }));
+  menu.addEventListener('click', event => setMenu(!menuIsOpen(), { moveFocus: event.detail === 0 }));
   closeMenu.addEventListener('click', () => setMenu(false, { moveFocus: true }));
   backdrop.addEventListener('click', () => setMenu(false, { moveFocus: true }));
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented || !menuIsOpen() || document.querySelector('dialog[open]')) return;
-    if (event.key === 'Escape') { event.preventDefault(); setMenu(false, { moveFocus: true, remember: true }); }
+    if (event.key === 'Escape') { event.preventDefault(); setMenu(false, { moveFocus: true }); }
     if (event.key === 'Tab' && mobile.matches) {
       const focusable = [...sidebar.querySelectorAll('a[href], button:not([disabled]), select:not([disabled]), summary')]
         .filter(control => control.getClientRects().length > 0);

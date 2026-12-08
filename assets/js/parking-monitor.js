@@ -1,4 +1,131 @@
 (() => {
+  function mountLocationPicker(form) {
+    if (!form) return () => {};
+
+    const select = form.elements.lot_id;
+    const toggle = form.querySelector('#monitor-location-toggle');
+    const popup = form.querySelector('#monitor-location-options');
+    const search = form.querySelector('[data-location-search]');
+    const list = form.querySelector('[data-location-list]');
+    const empty = form.querySelector('.parking-monitor-location-empty');
+    const current = select.value;
+    const searchable = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+    function render() {
+      const terms = searchable(search.value).trim().split(/\s+/);
+      const matches = [...select.options].filter(option => {
+        const keywords = searchable(option.text + ' ' + option.dataset.city);
+        return terms.every(term => keywords.includes(term));
+      });
+      list.replaceChildren(...matches.map(option => {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.locationId = option.value;
+        const label = document.createElement('span');
+        label.textContent = option.text;
+        if (option.dataset.city && option.dataset.city !== option.text) {
+          const city = document.createElement('small');
+          city.textContent = option.dataset.city;
+          label.append(city);
+        }
+        button.append(label);
+        if (option.value === current) button.setAttribute('aria-current', 'true');
+        item.append(button);
+        return item;
+      }));
+      list.hidden = matches.length === 0;
+      empty.hidden = matches.length > 0;
+      list.scrollTop = 0;
+    }
+
+    function setOpen(open) {
+      if (open === !popup.hidden) return;
+      if (open) {
+        search.value = '';
+        render();
+      }
+      popup.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    }
+
+    function choose(button) {
+      const id = button.dataset.locationId;
+      toggle.focus({ preventScroll: true });
+      setOpen(false);
+      if (id === current) return;
+      select.value = id;
+      form.requestSubmit();
+    }
+
+    select.hidden = true;
+    form.querySelector('[data-location-fallback]').hidden = true;
+    form.querySelector('label').htmlFor = toggle.id;
+    toggle.hidden = false;
+
+    form.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse') setOpen(true);
+    });
+    form.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse' && !popup.contains(document.activeElement)) setOpen(false);
+    });
+    form.addEventListener('focusout', event => {
+      if (!form.contains(event.relatedTarget)) setOpen(false);
+    });
+    toggle.addEventListener('click', () => {
+      setOpen(true);
+      search.focus();
+    });
+    search.addEventListener('input', render);
+    list.addEventListener('click', event => {
+      const button = event.target.closest('[data-location-id]');
+      if (button) choose(button);
+    });
+    form.addEventListener('keydown', event => {
+      if (event.isComposing) return;
+      if (event.key === 'Escape' && !popup.hidden) {
+        event.preventDefault();
+        toggle.focus();
+        setOpen(false);
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        setOpen(true);
+        const buttons = [...list.querySelectorAll('button')];
+        const index = buttons.indexOf(event.target);
+        const next = event.key === 'ArrowDown' ? index + 1 : (index === -1 ? buttons.length - 1 : index - 1);
+        (buttons[next] ?? search).focus();
+      } else if (event.key === 'Enter' && event.target === search) {
+        event.preventDefault();
+        const first = list.querySelector('button');
+        if (first) choose(first);
+      }
+    });
+
+    return rows => {
+      const options = [...select.options];
+      if (rows.length === options.length && rows.every((site, index) =>
+        String(site.id) === options[index].value && site.name === options[index].text && site.city === options[index].dataset.city
+      )) return;
+
+      const focused = document.activeElement?.dataset.locationId;
+      select.replaceChildren(...rows.map(site => {
+        const value = String(site.id);
+        const option = new Option(site.name, value, value === current, value === current);
+        option.dataset.city = site.city;
+        return option;
+      }));
+      const name = select.selectedOptions[0]?.text;
+      if (name) toggle.querySelector('span').textContent = name;
+      if (!popup.hidden) {
+        render();
+        if (focused) {
+          const replacement = [...list.querySelectorAll('button')].find(button => button.dataset.locationId === focused);
+          (replacement ?? search).focus({ preventScroll: true });
+        }
+      }
+    };
+  }
+
   function mount(monitor) {
     if (!monitor) return;
 
@@ -28,9 +155,8 @@
     let layout = null;
     let hasLiveData = false;
     let liveUnavailable = false;
-    const locationSelect = monitor.querySelector('.parking-monitor-location select');
+    const updateLocationOptions = mountLocationPicker(monitor.querySelector('.parking-monitor-location'));
     const occupancy = monitor.querySelector('[data-monitor-occupancy]');
-    locationSelect?.addEventListener('change', () => locationSelect.form.requestSubmit());
     const maintenance = monitor.querySelector('[data-monitor-maintenance]');
     const choice = maintenance?.elements.space_id;
     const condition = maintenance?.elements.state;
@@ -117,15 +243,6 @@
         });
         return line;
       }));
-    }
-
-    function updateLocationOptions(rows) {
-      const select = locationSelect;
-      const previous = select.value;
-      if (rows.length !== select.options.length || rows.some((site, i) => String(site.id) !== select.options[i]?.value)) {
-        select.replaceChildren(...rows.map(site => new Option(site.name, String(site.id))));
-        if ([...select.options].some(option => option.value === previous)) select.value = previous;
-      }
     }
 
     monitor.addEventListener('parking:availability', event => {

@@ -200,49 +200,71 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
       <div class="ops-panel-heading ops-availability-heading">
         <div>
           <h2 id="parking-availability-heading"><?= te('Parking Availability Map') ?></h2>
-          <p class="ops-caption">
-            <?= te('Swipe through locations to move the map. Staff status comes from attendance records.') ?>
-            <?= te('Updates every 20 seconds.') ?>
-          </p>
-          <?php if ($mapsApiKey !== ''): ?>
-            <small>
-              <a href="https://www.geonames.org/">GeoNames</a> ·
-              <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
-            </small>
-          <?php endif; ?>
         </div>
-        <a class="btn btn-secondary" href="admin/reservations.php" data-reservations-link><?= te('View parking sessions') ?></a>
+        <a class="btn btn-secondary" href="admin/reservations.php" data-reservations-link>
+          <svg class="ops-availability-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></svg>
+          <?= te('View parking sessions') ?>
+        </a>
       </div>
-      <p class="ops-caption ops-availability-update" data-availability-checked></p>
-      <p class="ops-caption" data-maps-message role="status" hidden></p>
       <p class="ops-notice" data-availability-error role="alert" hidden></p>
       <div class="ops-availability-layout">
-        <div class="ops-availability-sidebar">
+        <section class="ops-availability-sidebar" aria-labelledby="parking-availability-locations-heading">
+          <div class="ops-availability-panel-title">
+            <span class="ops-availability-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.4"/></svg>
+            </span>
+            <div>
+              <h3 id="parking-availability-locations-heading"><?= te('Parking locations') ?></h3>
+              <p class="ops-availability-note" data-availability-search-status role="status" aria-atomic="true"></p>
+            </div>
+          </div>
           <label class="ops-availability-search" hidden>
             <span class="validation-sr-only"><?= te('Search parking locations') ?></span>
+            <svg class="ops-availability-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
             <input type="search" data-availability-search maxlength="120" autocomplete="off"
                    placeholder="<?= te('Search name, city or state') ?>" aria-controls="parking-availability-locations">
           </label>
-          <p class="validation-sr-only" data-availability-search-status role="status"></p>
+          <p class="ops-availability-note" data-maps-message role="status" hidden></p>
           <div class="ops-availability-controls" data-availability-controls hidden>
-            <button type="button" class="btn btn-secondary" data-availability-prev aria-label="<?= te('Previous location') ?>" aria-controls="parking-availability-locations">‹</button>
-            <span data-availability-position aria-live="polite"></span>
-            <button type="button" class="btn btn-secondary" data-availability-next aria-label="<?= te('Next location') ?>" aria-controls="parking-availability-locations">›</button>
+            <p class="ops-availability-browse-hint">
+              <svg class="ops-availability-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></svg>
+              <?= te('Swipe or use the arrows to browse parking locations.') ?>
+            </p>
+            <div class="ops-availability-nav" role="group" aria-label="<?= te('Browse parking locations') ?>">
+              <button type="button" class="btn btn-secondary" data-availability-prev aria-label="<?= te('Previous location') ?>" aria-controls="parking-availability-locations">‹</button>
+              <span data-availability-position aria-live="polite"></span>
+              <button type="button" class="btn btn-secondary" data-availability-next aria-label="<?= te('Next location') ?>" aria-controls="parking-availability-locations">›</button>
+            </div>
           </div>
           <ul class="ops-availability-list" id="parking-availability-locations" data-availability-locations
               aria-label="<?= te('Parking locations') ?>" tabindex="0"></ul>
-        </div>
-        <div class="ops-availability-map" hidden>
+        </section>
+        <section class="ops-availability-map" aria-labelledby="parking-availability-map-heading" hidden>
           <div class="ops-availability-map-heading">
-            <strong data-map-location><?= te('All locations') ?></strong>
-            <button type="button" class="btn btn-secondary" data-map-overview><?= te('Show all locations') ?></button>
+            <div class="ops-availability-panel-title">
+              <span class="ops-availability-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></svg>
+              </span>
+              <div>
+                <h3 id="parking-availability-map-heading"><?= te('Parking map') ?></h3>
+                <p class="ops-availability-note" data-map-location><?= te('All locations') ?></p>
+              </div>
+            </div>
+            <button type="button" class="btn btn-secondary" data-map-overview>
+              <svg class="ops-availability-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M10 8h7m-7 4h7m-7 4h7M7 8h.1M7 12h.1M7 16h.1"/></svg>
+              <?= te('Show all locations') ?>
+            </button>
           </div>
           <?php $mapLocateControls = 'availability-map'; require dirname(__DIR__) . '/includes/parking-map-locate.php'; ?>
           <div class="ops-map-canvas parking-map-canvas" id="availability-map" data-parking-map role="region"
                aria-label="<?= te('Map of parking locations') ?>" aria-describedby="availability-map-hint"></div>
-          <p class="ops-availability-map-hint" id="availability-map-hint"><?= te('Numbers show grouped parking locations. Select a number to zoom in.') ?></p>
+          <p class="validation-sr-only" id="availability-map-hint"><?= te('Numbers show grouped parking locations. Select a number to zoom in.') ?></p>
           <p class="ops-availability-map-hint" data-location-status role="status"></p>
-        </div>
+          <small class="ops-availability-credits">
+            <a href="https://www.geonames.org/">GeoNames</a> ·
+            <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+          </small>
+        </section>
       </div>
       <noscript><p class="ops-caption"><?= te('Enable JavaScript to use the parking availability map.') ?></p></noscript>
     </section>

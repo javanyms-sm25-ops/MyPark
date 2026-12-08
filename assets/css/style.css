@@ -122,6 +122,7 @@
 .parking-search-status:empty { display: none; }
 
 :is(.parking-search-status, .ops-search, .table-search-field)[data-searching]::before,
+.ops-loading-animation::before,
 .table-filter-status[data-filtering]::before {
   display: inline-block;
   width: 18px;
@@ -135,6 +136,7 @@
 }
 
 [data-theme="dark"] :is(.parking-search-status, .ops-search, .table-search-field)[data-searching]::before,
+[data-theme="dark"] .ops-loading-animation::before,
 [data-theme="dark"] .table-filter-status[data-filtering]::before { filter: invert(1); }
 
 .ajax-table > .table-filter-status[data-filtering] {
@@ -169,7 +171,13 @@
 
 @media (prefers-reduced-motion: reduce), print {
   :is(.parking-search-status, .ops-search, .table-search-field)[data-searching]::before,
+  .ops-loading-animation::before,
   .table-filter-status[data-filtering]::before { display: none; }
+}
+
+.ops-loading-animation:not([hidden]) {
+  display: flex;
+  align-items: center;
 }
 
 /* Shared operation feedback. Positioned above content without intercepting the page. */

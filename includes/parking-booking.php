@@ -6,6 +6,7 @@ require_once __DIR__ . '/oku-verification.php';
 require_once __DIR__ . '/wallet-pin.php';
 require_once __DIR__ . '/public-holidays.php';
 require_once __DIR__ . '/parking-pass.php';
+require_once __DIR__ . '/parking-feedback.php';
 
 const PARKING_WALLET_INSUFFICIENT = 'Your wallet balance is too low. Top up your wallet and try again.';
 const PARKING_REVIEW_CHANGED = 'The parking details or price changed. Review them before starting.';
@@ -290,6 +291,7 @@ function start_parking(array $actor, array $details, string $walletPin = ''): in
             'booking_id' => $bookingId, 'location' => $details['lot']['name'],
         ];
         parking_payment_notice($actor['id'], $feeCents, $details['lot']['name']);
+        parking_feedback_offer($actor, $bookingId, $feeCents);
     }
     parking_release_review($details, $actor['id']);
     MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;

@@ -18,11 +18,11 @@
     const previous = section.querySelector('[data-availability-prev]');
     const next = section.querySelector('[data-availability-next]');
     const position = section.querySelector('[data-availability-position]');
-    const checked = section.querySelector('[data-availability-checked]');
     const clock = new Intl.DateTimeFormat(document.documentElement.lang || 'en', {
       hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kuala_Lumpur',
     });
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const stacked = window.matchMedia('(max-width: 760px)');
     const list = section.querySelector('[data-availability-locations]');
     const search = section.querySelector('[data-availability-search]');
     const searchStatus = section.querySelector('[data-availability-search-status]');
@@ -51,28 +51,69 @@
       return node;
     }
 
-    function baySummary(type, label, bay) {
-      const row = element('span', 'ops-availability-summary-row');
-      const description = element('span', 'ops-availability-summary-text');
-      const heading = element('strong', 'ops-availability-bay-label', translate(label));
+    function lineIcon(path) {
+      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      icon.setAttribute('class', 'ops-availability-inline-icon');
+      icon.setAttribute('viewBox', '0 0 24 24');
+      icon.setAttribute('fill', 'none');
+      icon.setAttribute('stroke', 'currentColor');
+      icon.setAttribute('stroke-width', '1.8');
+      icon.setAttribute('stroke-linecap', 'round');
+      icon.setAttribute('stroke-linejoin', 'round');
+      icon.setAttribute('aria-hidden', 'true');
+      const outline = document.createElementNS(icon.namespaceURI, 'path');
+      outline.setAttribute('d', path);
+      icon.append(outline);
+      return icon;
+    }
+
+    function baySummary(type, zoneLabel, bay) {
+      const row = element('span', 'ops-availability-bay');
+      const heading = element('span', 'ops-availability-bay-heading');
+      const iconBox = element('span', 'ops-availability-icon ops-availability-bay-icon');
+      iconBox.setAttribute('aria-hidden', 'true');
       if (type === 'oku') {
         const icon = element('img', 'ops-availability-oku-icon');
         icon.alt = '';
         icon.width = 18;
         icon.height = 18;
         icon.src = 'assets/images/oku-parking.png';
-        heading.prepend(icon);
+        iconBox.append(icon);
+      } else {
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        icon.setAttribute('viewBox', '0 0 24 24');
+        icon.setAttribute('fill', 'none');
+        icon.setAttribute('stroke', 'currentColor');
+        icon.setAttribute('stroke-width', '1.8');
+        icon.setAttribute('stroke-linecap', 'round');
+        icon.setAttribute('stroke-linejoin', 'round');
+        const outline = document.createElementNS(icon.namespaceURI, 'path');
+        outline.setAttribute('d', 'M5 10l1.5-4h11L19 10M5 10h14l2 2v5H3v-5l2-2ZM5 17v2m14-2v2M7 13.5h1m8 0h1');
+        icon.append(outline);
+        iconBox.append(icon);
       }
-      description.append(heading);
-      description.append(element('span', 'ops-availability-note', translate('{occupied} occupied · {capacity} total', {
-        occupied: bay.occupied ?? '—',
-        capacity: bay.capacity ?? '—'
-      })));
+      const title = element('span', 'ops-availability-bay-title');
+      title.append(
+        element('strong', '', translate(type === 'oku' ? 'OKU parking' : 'Regular parking')),
+        element('span', 'ops-availability-note', translate(zoneLabel))
+      );
+      heading.append(iconBox, title);
       const available = element('span', 'ops-availability-open');
       if (bay.available > 0) available.dataset.state = 'available';
       else if (bay.available === 0 && bay.capacity > 0) available.dataset.state = 'full';
       available.append(element('strong', '', bay.available ?? '—'), element('span', '', translate('Available bays')));
-      row.append(description, available);
+      const totals = element('span', 'ops-availability-totals', translate(
+        '{capacity} total bays', { capacity: bay.capacity ?? '—' }
+      ));
+      totals.title = translate('{occupied} occupied · {capacity} total', {
+        occupied: bay.occupied ?? '—', capacity: bay.capacity ?? '—',
+      });
+      if (bay.occupied > 0) {
+        totals.append(element('span', 'ops-availability-note', translate(
+          '{occupied} occupied', { occupied: bay.occupied }
+        )));
+      }
+      row.append(heading, available, totals);
       return row;
     }
 
@@ -80,7 +121,11 @@
       const title = element('span', 'ops-availability-title');
       title.append(element('strong', 'ops-availability-name', location.name));
       const area = [location.city, location.state].filter(Boolean).join(' · ');
-      if (area) title.append(element('span', 'ops-availability-city', area));
+      if (area) {
+        const city = element('span', 'ops-availability-city');
+        city.append(lineIcon('M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z'), document.createTextNode(area));
+        title.append(city);
+      }
       return title;
     }
 
@@ -114,16 +159,29 @@
         content.append(photo);
       }
       content.append(locationTitle(location));
-      content.append(location.staffing
-        ? staffingSummary(location.staffing)
-        : element('span', 'ops-availability-note', translate('Staff attendance is available for assigned locations only.')));
-      for (const [type, label] of [['regular', 'Zone A (uncovered)'], ['zone_b', 'Zone B (covered)'], ['oku', 'OKU parking']]) {
-        if (type !== 'oku' && type !== location.zone) continue;
-        content.append(baySummary(type, label, location.bays[type]));
+      if (location.staffing) {
+        content.append(staffingSummary(location.staffing));
+      } else {
+        const note = element('span', 'ops-availability-note ops-availability-staff-note');
+        note.append(lineIcon('M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2h14ZM12 7a3 3 0 1 0-6 0 3 3 0 0 0 6 0ZM20 21v-2a4 4 0 0 0-3-3.87M16 4.13a3 3 0 0 1 0 5.74'),
+          document.createTextNode(translate('Staff attendance is available for assigned locations only.')));
+        content.append(note);
       }
-      if (!location.position || location.position_approximate) {
-        content.append(element('span', 'ops-availability-note', translate(location.position
-          ? 'Approximate location' : 'Map position unavailable')));
+      const bays = element('span', 'ops-availability-bays');
+      const zone = location.zone === 'zone_b' ? 'zone_b' : 'regular';
+      bays.append(
+        baySummary(zone, zone === 'zone_b' ? 'Zone B (covered)' : 'Zone A (uncovered)', location.bays[zone]),
+        baySummary('oku', 'Accessible parking', location.bays.oku)
+      );
+      content.append(bays);
+      if (!location.position) {
+        content.append(element('span', 'ops-availability-note', translate('Map position unavailable')));
+      }
+      if (location.position) {
+        const action = element('span', 'ops-availability-map-action');
+        action.append(lineIcon('M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z'),
+          document.createTextNode(translate('Show on map')));
+        content.append(action);
       }
       return content;
     }
@@ -194,6 +252,9 @@
           button.addEventListener('click', () => {
             choose(id);
             revealLocation(id);
+            if (!mapPanel.hidden && stacked.matches && locations.get(id)?.position) {
+              mapPanel.scrollIntoView({ block: 'start', behavior: motion.matches ? 'instant' : 'smooth' });
+            }
           });
         }
         button.setAttribute('aria-pressed', String(id === selectedId));
@@ -221,7 +282,7 @@
       if (!buttons.has(leadingId)) leadingId = ids[0] ?? '';
       syncControls();
       const count = ids.length;
-      const status = query ? translate(count === 1 ? '{count} location found' : '{count} locations found', { count }) : '';
+      const status = translate(count === 1 ? '{count} location found' : '{count} locations found', { count });
       if (searchStatus.textContent !== status) searchStatus.textContent = status;
     }
 
@@ -259,15 +320,14 @@
       for (const location of plotted) {
         const id = String(location.id);
         const existingMarker = markers.get(id);
-        const title = location.position_approximate ? `${location.name} · ${translate('Approximate location')}` : location.name;
         if (existingMarker) {
           if (nextPositions !== positionsKey) existingMarker.position = location.position;
-          existingMarker.title = title;
+          existingMarker.title = location.name;
           continue;
         }
         const marker = new maps.marker.AdvancedMarkerElement({
           position: location.position,
-          title,
+          title: location.name,
           gmpClickable: true,
           zIndex: id === selectedId ? 2 : 1
         });
@@ -336,6 +396,9 @@
             isFractionalZoomEnabled: true,
             mapTypeControl: false,
             streetViewControl: false,
+            zoomControl: true,
+            cameraControl: false,
+            fullscreenControl: true,
           }, (nextMap, replacing) => {
             camera.cancel();
             map = nextMap;
@@ -428,7 +491,6 @@
         return;
       }
       refreshError.hidden = true;
-      checked.textContent = translate('Last checked {time} MYT', { time: clock.format(new Date(snapshot.refreshed_at)) });
       const catalogLocations = snapshot.locations.map(location => ({
         ...location, staffing: snapshot.staffing?.[location.id] ?? null,
       }));

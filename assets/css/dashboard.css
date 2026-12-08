@@ -1159,25 +1159,53 @@ button.ops-location-thumb { cursor: zoom-in; }
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
 }
-.ops-availability-heading .ops-caption { margin-top: 12px; padding: 0; }
-.ops-availability-layout { --ops-map-height: clamp(350px, 48vh, 450px); display: grid; align-items: start; gap: 14px; padding: 0 20px 20px; }
-.ops-availability-layout.has-map { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.operations-page #parking-availability { background: transparent; border: 0; box-shadow: none; }
+.ops-availability-layout { --ops-map-height: 520px; display: grid; align-items: stretch; gap: 12px; }
+.ops-availability-layout.has-map { grid-template-columns: minmax(0, .84fr) minmax(0, 1fr); }
 .ops-map-canvas { height: var(--ops-map-height); min-width: 0; border-radius: 12px; overflow: hidden; background: var(--light-blue); }
 .ops-availability-map-hint { margin: 8px 0 0; color: var(--muted-text); font-size: .8rem; }
 .ops-availability-map-hint:empty { margin: 0; }
-.ops-availability-sidebar { display: grid; gap: 8px; min-width: 0; }
-.ops-availability-search { margin: 0; }
-.ops-panel .ops-availability-search input { width: 100%; }
+.ops-availability-sidebar, .ops-availability-map {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--glass-rim);
+  border-radius: 12px;
+  background: var(--glass-panel);
+  box-shadow: none;
+}
+.ops-availability-sidebar { display: grid; align-content: start; gap: 14px; }
+.ops-availability-panel-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ops-availability-panel-title h3 { margin: 0; color: var(--text); font-size: clamp(1.1rem, 2vw, 1.52rem); line-height: 1.25; }
+.ops-availability-panel-title p { margin: .15rem 0 0; overflow-wrap: anywhere; }
+.ops-availability-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: var(--glass-tab-surface);
+  color: var(--navy);
+}
+.ops-availability-icon svg { width: 23px; height: 23px; }
+.ops-availability-inline-icon { flex: none; width: 17px; height: 17px; }
+.ops-availability-heading [data-reservations-link],
+.ops-availability-map-heading [data-map-overview] { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; }
+.ops-availability-search { position: relative; display: block; margin: 0; }
+.ops-availability-search > svg { position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-50%); color: var(--muted-text); pointer-events: none; }
+.ops-panel .ops-availability-search input { width: 100%; min-height: 40px; padding-inline-start: 42px; border-radius: 8px; }
 .ops-availability-list {
-  --card-width: 88%;
+  --card-width: 100%;
   display: flex;
   gap: 12px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  padding: 0 0 8px;
+  padding: 0;
   margin: 0;
   list-style: none;
+  scrollbar-width: none;
 }
+.ops-availability-list::-webkit-scrollbar { display: none; }
 .ops-availability-list::after { content: ''; flex: 0 0 max(0px, calc(100% - var(--card-width) - 12px)); }
 .ops-availability-list > li { flex: 0 0 var(--card-width); min-width: 0; scroll-snap-align: start; }
 .ops-availability-list > li:only-child { flex-basis: 100%; }
@@ -1187,13 +1215,21 @@ button.ops-location-thumb { cursor: zoom-in; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 8px 12px;
 }
 .ops-availability-controls[hidden] { display: none; }
-.ops-availability-controls .btn { min-width: 44px; min-height: 44px; }
+.ops-availability-nav { display: flex; align-items: center; gap: 9px; margin-inline-start: auto; font-size: .83rem; color: var(--muted-text); }
+.ops-availability-controls { flex-wrap: nowrap; }
+.ops-availability-browse-hint { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--text); font-size: .7rem; line-height: 1.4; }
+.ops-availability-nav { flex: none; font-size: .73rem; }
+.ops-availability-controls .btn { min-width: 32px; min-height: 32px; padding: 2px 8px; border-radius: 6px; font-size: 1.1rem; }
 .ops-availability-controls .btn:disabled { opacity: .55; cursor: default; }
-.ops-availability-map { min-width: 0; }
-.ops-availability-map-heading { justify-content: space-between; margin-bottom: 8px; }
+.ops-availability-map { display: flex; flex-direction: column; scroll-margin-top: 6rem; }
+.ops-availability-map .ops-map-canvas { flex: 1 0 var(--ops-map-height); }
+.ops-availability-map-heading { margin-bottom: 14px; }
+.ops-availability-map-heading .btn { font-size: .82rem; white-space: normal; }
+.ops-availability-credits { display: block; margin-top: 6px; font-size: .75rem; color: var(--muted-text); }
 .ops-availability-staffing {
   display: grid;
   gap: 4px;
@@ -1220,39 +1256,62 @@ button.ops-location-thumb { cursor: zoom-in; }
 .ops-panel .ops-availability-location {
   display: block;
   width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--glass-field-border);
-  border-radius: 8px;
+  padding: 14px;
+  border: 1px solid var(--glass-rim);
+  border-radius: 12px;
   background: var(--card);
   color: var(--text);
+  box-shadow: none;
   text-align: start;
   white-space: normal;
 }
-.ops-panel .ops-availability-location:hover { background: var(--light-blue); }
-.ops-panel .ops-availability-location[aria-pressed="true"] { border-color: var(--navy); background: var(--glass-tab-surface); }
+.ops-panel .ops-availability-location:hover,
+.ops-panel .ops-availability-location[aria-pressed="true"] { border-color: var(--glass-field-border); }
 .ops-panel .ops-availability-location:focus-visible { outline-offset: -3px; }
-.ops-availability-details { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
-.ops-availability-title { display: grid; gap: 6px; min-width: 0; }
-.ops-availability-name { font-size: 14px; line-height: 1.45; }
-.ops-availability-city, .ops-availability-note { font-size: 12px; font-weight: 400; color: var(--muted-text); }
-.ops-availability-bay-label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
-.ops-availability-oku-icon { flex: none; border-radius: 3px; object-fit: contain; }
-.ops-availability-summary-row {
+.ops-availability-details { display: grid; gap: 10px; min-width: 0; overflow-wrap: break-word; }
+.ops-availability-title { display: grid; gap: 3px; min-width: 0; }
+.ops-availability-name { font-size: clamp(1.05rem, 1.67vw, 1.35rem); line-height: 1.25; }
+.ops-availability-city, .ops-availability-note, .ops-availability-totals { font-size: .8rem; font-weight: 400; color: var(--muted-text); }
+.ops-availability-city, .ops-availability-staff-note { display: flex; align-items: center; gap: 8px; }
+.ops-availability-city > svg, .ops-availability-staff-note > svg { align-self: start; margin-top: 2px; }
+.ops-availability-staff-note { color: var(--text); font-size: .75rem; line-height: 1.5; }
+.ops-availability-bays { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.ops-availability-bay {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(5rem, 29%);
+  align-content: start;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--glass-rim);
+  border-radius: 12px;
+  background: var(--glass-panel);
+}
+.ops-availability-bay-heading { display: flex; align-items: center; gap: 7px; }
+.ops-availability-bay-icon { width: 32px; height: 32px; border-radius: 8px; }
+.ops-availability-bay-icon svg { width: 19px; height: 19px; }
+.ops-availability-bay-title { display: grid; gap: 2px; font-size: .86rem; line-height: 1.25; }
+.ops-availability-oku-icon { flex: none; border-radius: 3px; object-fit: contain; }
+.ops-availability-totals { display: grid; gap: 3px; padding-top: 8px; border-top: 1px solid var(--glass-rim); text-align: center; color: var(--text); }
+.ops-availability-map-action { display: none; }
+.has-map .ops-availability-map-action {
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  padding-top: 6px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--glass-field-border);
+  border-radius: 8px;
+  background: linear-gradient(135deg, #124b77, #082f54);
+  color: #fff;
+  font-size: .87rem;
+  font-weight: 650;
+  text-align: center;
 }
-.ops-availability-summary-row + .ops-availability-summary-row {
-  border-top: 1px solid var(--glass-rim);
-}
-.ops-availability-summary-text { display: grid; gap: 4px; }
 .ops-availability-open {
   display: grid;
   justify-items: center;
   gap: 2px;
-  padding: 6px 4px;
+  padding: 8px 4px;
   border-radius: 8px;
   background: var(--glass-control);
   color: var(--muted-text);
@@ -1261,7 +1320,8 @@ button.ops-location-thumb { cursor: zoom-in; }
   text-align: center;
 }
 .ops-availability-open strong { font-size: 20px; line-height: 1; font-variant-numeric: tabular-nums; }
-.ops-availability-open[data-state="available"] { color: var(--green); background: var(--glass-success-bg); }
+.ops-availability-open[data-state="available"] { color: #17672e; background: #e3f8e6; }
+[data-theme="dark"] .ops-availability-open[data-state="available"] { color: #99e3b0; background: #173c2b; }
 .ops-availability-open[data-state="full"] { color: var(--red); background: var(--glass-error-bg); }
 .ops-oku-page > .ops-panel { margin: 16px 0; }
 .ops-oku-page .ops-panel-heading { padding: 14px 16px 8px; }
@@ -1362,8 +1422,9 @@ button.ops-location-thumb { cursor: zoom-in; }
 .ops-availability-photo {
   display: block;
   width: 100%;
-  height: clamp(92px, 16vh, 145px);
-  border-radius: 6px;
+  aspect-ratio: 2.8;
+  height: auto;
+  border-radius: 9px;
   object-fit: cover;
 }
 .ops-overview .ops-overview-role {
@@ -1416,20 +1477,7 @@ button.ops-location-thumb { cursor: zoom-in; }
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: .5rem 1rem;
 }
-.ops-overview .ops-availability-heading { padding-bottom: .65rem; }
-.ops-overview .ops-availability-heading .ops-caption { margin-top: .4rem; }
-.ops-overview .ops-availability-update { font-variant-numeric: tabular-nums; margin-block: 0 .8rem; }
-.ops-overview .ops-availability-map {
-  padding: .65rem;
-  border: 1px solid var(--glass-rim);
-  border-radius: .8rem;
-  background: var(--glass-control);
-}
-.ops-overview .ops-availability-map-heading { margin-bottom: .65rem; }
-.ops-overview .ops-availability-map-heading strong { overflow-wrap: anywhere; }
-.ops-overview .ops-availability-list { --card-width: 92%; }
-.ops-overview .ops-availability-location { border-radius: .75rem; }
-.ops-overview .ops-availability-name { font-size: .95rem; }
+.ops-overview .ops-availability-heading { padding: 0 0 .85rem; }
 .ops-oku-rejection .ops-oku-rejection-empty {
   margin: 0 16px 16px;
   padding: .85rem;
@@ -1442,12 +1490,15 @@ button.ops-location-thumb { cursor: zoom-in; }
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ops-overview .ops-payments__filters > button { width: 100%; }
-  .ops-overview .ops-availability-map { padding: .55rem; }
 }
 
 @media (max-width: 760px) {
   .ops-availability-layout { --ops-map-height: clamp(300px, 45vh, 390px); }
-  .ops-availability-layout.has-map { grid-template-columns: 1fr; }
+  .ops-availability-layout.has-map { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 440px) {
+  .ops-availability-list { --card-width: 100%; }
+  .ops-availability-bay-heading { flex-wrap: wrap; }
 }
 @media (max-width: 600px) {
   .ops-panel-heading { padding: 16px; }
@@ -1461,7 +1512,6 @@ button.ops-location-thumb { cursor: zoom-in; }
   .ops-table-footer { padding: 12px 16px; }
   .ops-result-count { width: 100%; }
   .ops-notice { flex-wrap: wrap; margin-left: 16px; margin-right: 16px; }
-  .ops-availability-layout { padding-left: 16px; padding-right: 16px; }
   .ops-availability-heading { grid-template-columns: minmax(0, 1fr); }
   .ops-availability-heading [data-reservations-link] { justify-self: start; min-height: 44px; }
   .ops-toolbar > .ops-button.ops-export-button { margin-inline-start: 0; }
