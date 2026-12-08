@@ -120,6 +120,7 @@ function ops_snapshot(array $actor): array {
             'role' => $user['role'], 'role_label' => OPS_ROLES[$user['role']] ?? $user['role'],
             'status' => $user['blocked'] ? 'blocked' : 'active',
             'last_online_ts' => $canExport ? ($user['last_online_ts'] ?? null) : null,
+            'phone' => $canExport ? ($user['phone'] ?? null) : null,
             'avatar_initial' => function_exists('mb_strtoupper') ? mb_strtoupper($letter, 'UTF-8') : strtoupper($letter),
             'avatar_url' => $canExport && !empty($user['photo'])
                 ? 'api/dashboard.php?account_photo=' . (int)$user['id'] : null,

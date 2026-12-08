@@ -113,34 +113,6 @@
         if (top !== window.scrollY) window.scrollTo({ top, behavior: 'instant' });
       });
     });
-
-    const belowPicker = document.querySelector('select[data-picker-below]');
-    if (belowPicker) {
-      let frame = 0;
-      function placeBelowPicker() {
-        if (frame) return;
-        frame = requestAnimationFrame(() => {
-          frame = 0;
-          if (!belowPicker.matches(':open')) {
-            belowPicker.style.removeProperty('--picker-shift');
-            return;
-          }
-          const picker = getComputedStyle(belowPicker, '::picker(select)');
-          const height = parseFloat(picker.height);
-          if (!Number.isFinite(height)) return;
-          const previousShift = parseFloat(belowPicker.style.getPropertyValue('--picker-shift')) || 0;
-          const unshiftedBottom = belowPicker.getBoundingClientRect().bottom + previousShift;
-          const viewport = window.visualViewport;
-          const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
-          // Move the field and its anchored picker together without reflowing the page.
-          const shift = Math.max(0, Math.ceil(unshiftedBottom + height + parseFloat(picker.marginBlockStart) + 4 - visibleBottom));
-          belowPicker.style.setProperty('--picker-shift', `${shift}px`);
-        });
-      }
-      for (const event of ['click', 'focusin', 'keyup']) belowPicker.addEventListener(event, placeBelowPicker);
-      window.addEventListener('scroll', placeBelowPicker, { passive: true });
-      window.addEventListener('resize', placeBelowPicker);
-    }
   }
 
   const resetTableBusy = new WeakMap();

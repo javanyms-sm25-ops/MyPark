@@ -19,7 +19,7 @@ business_initialize();
 MyParkData::$records['users'] ??= mypark_initial_users();
 foreach (MyParkData::$records['users'] as $key => $member) {
     if ($member['id'] === 4 && $member['email'] === 'user@park.com' && $member['name'] === 'Demo Member') {
-        MyParkData::$records['users'][$key]['name'] = 'Parking Member';
+        MyParkData::$records['users'][$key]['name'] = 'Jensen Huang';
         break;
     }
 }
@@ -63,10 +63,9 @@ if (isset($_SESSION['user'])) {
     if (!$account || $account['id'] !== $user['id'] || $account['role'] !== $user['role'] || $account['blocked']
         || !account_login_matches_password($_SESSION, $account['password'])) {
         clear_account_login();
-    } elseif ($account['id'] === 4 && $account['name'] === 'Parking Member' && $user['name'] === 'Demo Member') {
-        $_SESSION['user']['name'] = $account['name'];
     }
     if (isset($_SESSION['user'])) {
+        $_SESSION['user']['name'] = $account['name'];
         $method = $_SERVER['REQUEST_METHOD'] ?? '';
         if (!defined('MYPARK_DASHBOARD_BACKGROUND') && ($method === 'POST'
             || ($method === 'GET' && ($_SERVER['HTTP_SEC_FETCH_MODE'] ?? 'navigate') === 'navigate'

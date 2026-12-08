@@ -111,15 +111,9 @@
       box-shadow: var(--shadow);
     }
 
-    &[data-picker-below]:open {
-      position: relative;
-      inset-block-start: calc(-1 * var(--picker-shift, 0px));
-      z-index: 2;
-      overflow-anchor: none;
-    }
-
     &[data-picker-below]::picker(select) {
       position-try-fallbacks: flip-inline;
+      block-size: max-content;
       box-sizing: border-box;
       margin-block: 4px 0;
       overscroll-behavior: contain;

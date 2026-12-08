@@ -104,13 +104,15 @@ function parking_notice_title(array $notice): string {
         'cancelled' => 'Parking cancelled',
         'zone' => !empty($notice['arrival']) ? 'Parking arrival reminder' : 'Paid parking nearby',
         'payment' => 'Payment successful',
-        'support_feedback' => $notice['support_kind'] === 'review' ? 'New customer review' : 'New support message',
+        'support_feedback' => ($notice['support_kind'] ?? '') === 'review' ? 'New customer review' : 'New support message',
     });
 }
 
 function parking_notice_message(array $notice): string {
     return match ($notice['type']) {
-        'support_feedback' => t('A member submitted feedback. Open Support inbox to read it.'),
+        'support_feedback' => t(($notice['support_kind'] ?? '') === 'review'
+            ? 'A member submitted a review. Open Review to read it.'
+            : 'A member submitted feedback. Open Support inbox to read it.'),
         'ending' => t('Parking for {plate} at {location} ends at {time} MYT.', [
             'plate' => $notice['plate'], 'location' => $notice['location'], 'time' => date('H:i', $notice['expires_at']),
         ]),
@@ -134,6 +136,7 @@ function parking_notice_message(array $notice): string {
 }
 
 function parking_notice_list(array $items, bool $showLinks = false): string {
+    $portal = (me()['role'] ?? '') === 'superadmin' ? 'superadmin' : 'admin';
     ob_start();
     if (!$items): ?>
       <p class="notification-empty"><?= te('No notifications yet.') ?></p>
@@ -148,7 +151,9 @@ function parking_notice_list(array $items, bool $showLinks = false): string {
             <p><?= e(parking_notice_message($notice)) ?></p>
             <?php if ($showLinks || $notice['type'] === 'support_feedback' || !empty($notice['arrival'])):
                 [$url, $label] = match ($notice['type']) {
-                    'support_feedback' => [(me()['role'] === 'superadmin' ? 'superadmin' : 'admin') . '/support-inbox.php', 'Open Support inbox'],
+                    'support_feedback' => ($notice['support_kind'] ?? '') === 'review'
+                        ? [$portal . '/review.php', 'Open Review']
+                        : [$portal . '/support-inbox.php', 'Open Support inbox'],
                     'ending', 'cancelled' => ['pages/payments/receipts.php?type=parking#parking-sessions', 'View parking sessions'],
                     'zone' => ['pages/parking/parking-details.php?lot_id=' . $notice['lot_id'], 'View parking details'],
                     'payment' => match (true) {

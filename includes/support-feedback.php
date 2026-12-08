@@ -45,7 +45,7 @@ function support_messages(?int $userId = null): array {
     return $query->fetchAll();
 }
 
-function support_inbox_rows(): array {
+function support_inbox_rows(?string $kind = null): array {
     $accounts = array_column(MyParkData::$records['users'], null, 'id');
     $member = static fn(?array $account): array => [
         'member' => $account['name'] ?? t('Former member'),
@@ -53,7 +53,7 @@ function support_inbox_rows(): array {
         'avatar_url' => !empty($account['photo']) ? 'api/dashboard.php?account_photo=' . (int)$account['id'] : null,
     ];
     $rows = [];
-    foreach (support_messages() as $message) {
+    foreach (($kind === 'review' ? [] : support_messages()) as $message) {
         $rows[] = $member($accounts[$message['user_id']] ?? null) + [
             'kind' => 'message',
             'submitted_at' => (int)$message['submitted_at'],
@@ -61,7 +61,7 @@ function support_inbox_rows(): array {
             'text' => $message['message'],
         ];
     }
-    foreach (array_reverse(MyParkData::$records['reviews'] ?? []) as $review) {
+    foreach (($kind === 'message' ? [] : array_reverse(MyParkData::$records['reviews'] ?? [])) as $review) {
         $account = $accounts[$review['user_id']] ?? null;
         if (!($review['from_customer'] ?? (($account['role'] ?? '') === 'user'))) continue;
         $rows[] = $member($account) + [
