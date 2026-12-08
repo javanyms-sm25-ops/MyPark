@@ -113,7 +113,8 @@ head('Find parking', 'find-parking-page');
     <p class="find-parking-note parking-search-status" data-parking-search-status role="status"></p>
     <p class="find-parking-note" data-parking-refresh-status role="status"></p>
     <p class="find-parking-note" data-location-status role="status"></p>
-    <?php if ($role === 'user' && in_array(true, array_column(parking_alert_zones(), 'arrival'), true)): ?>
+    <?php $arrivalZones = $role === 'user' ? array_filter(parking_alert_zones(), static fn(array $zone): bool => $zone['arrival']) : []; ?>
+    <?php if ($arrivalZones): ?>
       <div class="find-parking-arrival">
         <div class="find-parking-panel-title">
           <span class="find-parking-heading-icon" aria-hidden="true">
@@ -125,7 +126,11 @@ head('Find parking', 'find-parking-page');
             <p class="find-parking-note" data-location-alert-status role="status" hidden></p>
           </div>
         </div>
-        <button type="button" class="btn btn-secondary" data-location-alert-toggle hidden><?= te('Enable location alerts') ?></button>
+        <div class="find-parking-arrival-actions">
+          <a class="btn btn-secondary" href="pages/parking/parking-details.php?lot_id=<?= (int)array_key_first($arrivalZones) ?>"><?= te('View campus parking') ?></a>
+          <button type="button" class="btn btn-secondary" data-location-alert-toggle hidden><?= te('Enable location alerts') ?></button>
+          <button type="button" class="btn btn-primary" data-location-alert-check hidden><?= te('Check my location') ?></button>
+        </div>
       </div>
     <?php endif; ?>
   </section>

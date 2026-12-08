@@ -106,6 +106,9 @@
   const geolocation = navigator.geolocation;
   const toggle = document.querySelector('[data-location-alert-toggle]');
   const status = document.querySelector('[data-location-alert-status]');
+  const checkLocation = document.querySelector('[data-location-alert-check]');
+  const arrivalZone = zones.find(zone => zone.arrival);
+  const locatingMessage = 'Checking your location…';
   const arrivalDelay = 20000;
   const watchOptions = { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 };
   let arrivalCandidate = null;
@@ -114,6 +117,7 @@
   let currentZone = null;
   let positionWatch = null;
   let enteringZone = false;
+  let manualCheck = null;
 
   try {
     locationEnabled = sessionStorage.getItem(locationKey) === '1';
@@ -123,8 +127,12 @@
   }
 
   function updateLocationControl(message = '') {
-    if (!toggle) return;
-    toggle.textContent = translate(locationEnabled ? 'Disable location alerts' : 'Enable location alerts');
+    if (toggle) toggle.textContent = translate(locationEnabled ? 'Disable location alerts' : 'Enable location alerts');
+    if (checkLocation) {
+      checkLocation.hidden = !locationEnabled || !arrivalZone;
+      checkLocation.disabled = Boolean(manualCheck || enteringZone);
+    }
+    if (!status) return;
     const translated = message ? translate(message) : '';
     if (status.textContent !== translated) status.textContent = translated;
     status.hidden = !message;
@@ -152,56 +160,88 @@
     arrivalCandidate = null;
   }
 
-  function checkPosition({ coords }, confirmedArrival = null) {
-    if (!locationEnabled || document.hidden || enteringZone) return;
+  function checkPosition({ coords }, confirmedArrival = null, manual = false) {
+    if (!locationEnabled || document.hidden || enteringZone || manualCheck) return;
     const accuracy = coords.accuracy;
     const nearby = zones.map(zone => ({ zone, distance: distanceToZone(coords, zone) }));
-    if (!Number.isFinite(accuracy) || accuracy > Math.max(...zones.map(zone => zone.radius))) {
+    if (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > Math.max(...zones.map(zone => zone.radius))) {
       clearArrivalCandidate();
-      updateLocationControl('Waiting for an accurate location…');
+      updateLocationControl('Your location is too approximate. Try Check my location with precise location enabled.');
       return;
     }
-    updateLocationControl('Location alerts are on.');
     const previous = nearby.find(item => item.zone.id === currentZone);
-    if (previous && previous.distance - accuracy <= previous.zone.radius + 40) return;
-    if (currentZone !== null) rememberZone(null);
+    if (previous && previous.distance - accuracy > previous.zone.radius + 40) rememberZone(null);
 
-    const closest = nearby.filter(item => item.distance + accuracy <= item.zone.radius)
-      .sort((a, b) => a.distance - b.distance)[0];
-    if (!closest || (closest.zone.arrival && coords.speed > 3)) {
+    const closest = nearby.filter(({ zone, distance }) => {
+      if (manual && !zone.arrival) return false;
+      // Allow a moderately accurate fix inside the campus, with a margin at its edge.
+      const margin = zone.arrival && accuracy <= 100 ? Math.min(accuracy, 40) : accuracy;
+      return distance + margin <= zone.radius;
+    }).sort((a, b) => a.distance - b.distance)[0];
+    if (!closest) {
       clearArrivalCandidate();
+      const nearCampus = nearby.some(({ zone, distance }) => zone.arrival && distance - accuracy <= zone.radius);
+      updateLocationControl(nearCampus
+        ? 'Your location is too approximate. Try Check my location with precise location enabled.'
+        : arrivalZone ? 'TAR UMT Sabah is outside your current location range.' : 'Location alerts are on.');
       return;
     }
     const { zone } = closest;
-    if (zone.arrival && zone.id !== confirmedArrival) {
+    if (zone.id === currentZone) {
+      clearArrivalCandidate();
+      updateLocationControl(zone.arrival ? 'Your parking reminder is in Notifications.' : 'Location alerts are on.');
+      return;
+    }
+    if (zone.arrival && coords.speed > 3) {
+      clearArrivalCandidate();
+      updateLocationControl('Check your location again once you have stopped.');
+      return;
+    }
+    if (zone.arrival && !manual && zone.id !== confirmedArrival) {
       if (arrivalCandidate?.id === zone.id) return;
       clearArrivalCandidate();
       const candidate = { id: zone.id };
       arrivalCandidate = candidate;
+      updateLocationControl('Confirming your arrival at TAR UMT Sabah…');
       candidate.timer = window.setTimeout(() => {
         geolocation.getCurrentPosition(position => {
           if (arrivalCandidate !== candidate) return;
           clearArrivalCandidate();
           checkPosition(position, zone.id);
-        }, () => {
+        }, error => {
           if (arrivalCandidate !== candidate) return;
           clearArrivalCandidate();
-          updateLocationControl('Waiting for an accurate location…');
-        }, { ...watchOptions, maximumAge: 0 });
+          handleLocationError(error);
+        }, watchOptions);
       }, arrivalDelay);
       return;
     }
     clearArrivalCandidate();
     enteringZone = true;
-    load({ action: 'zone', lot_id: closest.zone.id }).then(ok => {
+    updateLocationControl(zone.arrival ? 'Saving your parking reminder…' : 'Location alerts are on.');
+    load({ action: 'zone', lot_id: zone.id }).then(ok => {
       enteringZone = false;
-      if (ok && locationEnabled) rememberZone(closest.zone.id);
+      if (locationEnabled) {
+        if (ok) rememberZone(zone.id);
+        updateLocationControl(ok
+          ? (zone.arrival ? 'Your parking reminder is in Notifications.' : 'Location alerts are on.')
+          : 'Could not save the reminder. Try Check my location again.');
+      }
       if (ok) markVisible();
     });
   }
 
+  function handleLocationError(error) {
+    if (error.code === 1) {
+      setLocationEnabled(false, 'Allow location access in your browser to use these alerts.');
+    } else {
+      updateLocationControl('Location is unavailable. Turn on device location and try Check my location.');
+    }
+  }
+
   function stopPositionWatch() {
     clearArrivalCandidate();
+    manualCheck = null;
     if (positionWatch === null) return;
     geolocation.clearWatch(positionWatch);
     positionWatch = null;
@@ -213,21 +253,21 @@
       return;
     }
     if (positionWatch !== null) return;
-    positionWatch = geolocation.watchPosition(checkPosition, error => {
-      if (error.code === 1) {
-        setLocationEnabled(false, 'Allow location access in your browser to use these alerts.');
-      } else {
-        updateLocationControl('Waiting for an accurate location…');
-      }
+    updateLocationControl(locatingMessage);
+    const watch = geolocation.watchPosition(position => {
+      if (positionWatch === watch) checkPosition(position);
+    }, error => {
+      if (positionWatch === watch && !manualCheck && !enteringZone) handleLocationError(error);
     }, watchOptions);
+    positionWatch = watch;
   }
 
   function setLocationEnabled(enabled, message = '') {
     locationEnabled = enabled;
     try { sessionStorage.setItem(locationKey, enabled ? '1' : '0'); } catch (_) {}
     if (!enabled) rememberZone(null);
-    updateLocationControl(message);
     syncPositionWatch();
+    updateLocationControl(message);
   }
 
   if (!window.isSecureContext || !geolocation || !zones.length) {
@@ -236,10 +276,26 @@
   }
   if (toggle) {
     toggle.hidden = false;
-    updateLocationControl(locationEnabled ? 'Waiting for an accurate location…' : '');
+    updateLocationControl(locationEnabled ? locatingMessage : '');
     toggle.addEventListener('click', () => setLocationEnabled(!locationEnabled,
-      locationEnabled ? '' : 'Waiting for an accurate location…'));
+      locationEnabled ? '' : locatingMessage));
   }
+  checkLocation?.addEventListener('click', () => {
+    if (!locationEnabled || document.hidden || enteringZone || manualCheck) return;
+    clearArrivalCandidate();
+    const request = {};
+    manualCheck = request;
+    updateLocationControl(locatingMessage);
+    geolocation.getCurrentPosition(position => {
+      if (manualCheck !== request) return;
+      manualCheck = null;
+      checkPosition(position, null, true);
+    }, error => {
+      if (manualCheck !== request) return;
+      manualCheck = null;
+      handleLocationError(error);
+    }, watchOptions);
+  });
   document.addEventListener('visibilitychange', syncPositionWatch);
   window.addEventListener('pagehide', stopPositionWatch);
   window.addEventListener('pageshow', syncPositionWatch);

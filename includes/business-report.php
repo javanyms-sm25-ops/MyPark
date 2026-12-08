@@ -9,7 +9,7 @@ function business_refund(int $id,array $actor,string $reason): void {
         $cash=$b['paid_amount_cents']; $credit=$b['incentive']['parking_credit'];
         if (!$cash && !$credit) break;
         $w['balance']=((int)round($w['balance']*100)+$cash)/100;
-        $w['parking_credit_cents']=($w['parking_credit_cents'] ?? 0)+$credit;
+        reward_credit_apply($w, $b['incentive'], refund: true);
         $b['refunded_at']=time(); $b['refunded_cents']=$cash;
         $b['refunded_by']=$actor['id']; $b['refund_reason']=trim($reason);
         $w['transactions'][]=['type'=>'parking_refund','status'=>'credited','amount'=>$cash/100,'booking_id'=>$id,
@@ -38,7 +38,7 @@ function business_metrics(int $scope,int $now): array {
         $renewals+=(int)!empty($p['renewal_of']);
     }
     foreach (MyParkData::$records['wallets'] ?? [] as $w) {
-        $r=wallet_reward_status($w); $earned+=$r['earned']; $spent+=$r['redeemed']; $credit+=$w['parking_credit_cents'] ?? 0;
+        $r=wallet_reward_status($w); $earned+=$r['earned']; $spent+=$r['redeemed']; $credit += reward_credit_available($w, $now);
         foreach ($r['pools'] as $pool) $pointsLiability+=intdiv(max(0,$pool['balance'])*$pool['credit']+$pool['threshold']-1,$pool['threshold']);
         $walletBalances+=(int)round($w['balance']*100);
         foreach ($w['transactions'] ?? [] as $tx) if (($tx['type'] ?? '')==='reward') $redemption+=(int)round($tx['amount']*100);

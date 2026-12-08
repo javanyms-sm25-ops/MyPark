@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/business-rules.php';
+require_once __DIR__.'/reward-credit.php';
 
 function business_point_cost(int $points,array $r): int {
     return intdiv($points*$r['credit']+$r['threshold']-1,$r['threshold']);
@@ -10,7 +11,8 @@ function business_incentive(int $user,int $location,int $start,int $fee,int $now
     $r=business_value('rewards');
     if (!business_available()) $r['enabled']=0;
     $time=date('H:i',$start);
-    $balance=max(0,(int)($wallet['parking_credit_cents'] ?? 0));
+    $creditAt = max($now, $start);
+    $balance = reward_credit_available($wallet, $creditAt);
     $legacy=business_legacy_credit($wallet);
     $funds=max(0,business_value('budget')['monthly']-business_usage($now)['monthly']);
     $best=['discount'=>0,'multiple'=>1,'campaign'=>null,'campaign_cost'=>0,'cost'=>0];
@@ -47,6 +49,8 @@ function business_incentive(int $user,int $location,int $start,int $fee,int $now
         if (!$reserved && $best['cost']+$cost<=$funds) { $welcome=$r['welcome']; $best['cost']+=$cost; }
     }
     $promo=min($balance,$fee-$best['discount']);
+    $allocations = reward_credit_allocate($wallet, $promo, $creditAt);
+    if ($allocations) $best['reward_credit_allocations'] = $allocations;
     return $best+['welcome'=>$welcome,'month'=>date('Y-m',$now),'parking_credit'=>$promo,'cash'=>$fee-$best['discount']-$promo,
         'legacy_credit'=>min($legacy,$fee-$best['discount']-$promo),'rule'=>$r,'original'=>$fee];
 }

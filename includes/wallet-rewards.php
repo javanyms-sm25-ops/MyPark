@@ -66,6 +66,18 @@ function wallet_reward_status(array $wallet,bool $withHistory=false): array {
     if ($withHistory) {
         $claims = array_merge(array_values(array_filter($events, static fn(array $event): bool =>
             in_array($event['type'], ['reward', 'redeem'], true))), array_values($wallet['birthday_claims'] ?? []));
+        $now = time();
+        foreach ($claims as &$claim) {
+            if (!isset($claim['reward_credit_id'], $wallet['expiring_reward_credits'][$claim['reward_credit_id']])) continue;
+            $remaining = $wallet['expiring_reward_credits'][$claim['reward_credit_id']]['remaining'];
+            $claim['remaining_cents'] = $remaining;
+            $claim['credit_status'] = match (true) {
+                $remaining === 0 => 'Used',
+                $claim['expires_at'] <= $now => 'Expired',
+                default => 'Available',
+            };
+        }
+        unset($claim);
         usort($claims, static fn($a,$b)=>strcmp($b['created_at'],$a['created_at']));
     }
     return compact('claims','available','earned','redeemed','needed','pools')+['history'=>$events];
@@ -78,11 +90,16 @@ function redeem_wallet_reward(string $expectedRedeemed,string $poolKey='legacy')
     $pool=$status['pools'][$poolKey] ?? null;
     if (!$pool || min($status['available'],$pool['balance'])<$pool['threshold']) throw new RuntimeException('You need more points for this reward.',422);
     $legacy=$poolKey==='legacy';
-    if ($legacy) $wallet['balance']=((int)round($wallet['balance']*100)+$pool['credit'])/100;
-    else $wallet['parking_credit_cents']=($wallet['parking_credit_cents'] ?? 0)+$pool['credit'];
-    $at=date('Y-m-d H:i');
+    $now = time();
+    $credit = [];
+    if ($legacy) {
+        $wallet['balance'] = ((int)round($wallet['balance'] * 100) + $pool['credit']) / 100;
+    } else {
+        $credit = reward_credit_issue($wallet, $pool['credit'], $now, PARKING_REWARD_USE_DAYS);
+    }
+    $at = date('Y-m-d H:i', $now);
     $wallet['transactions'][]=['type'=>'reward','status'=>'credited','amount'=>$pool['credit']/100,'points_spent'=>$pool['threshold'],
         'reward_pool'=>$poolKey,'created_at'=>$at];
     $wallet['point_events'][]=['type'=>'redeem','change'=>-$pool['threshold'],'pool'=>$poolKey,'threshold'=>$pool['threshold'],
-        'credit'=>$pool['credit'],'reward_kind'=>$legacy?'wallet_credit':'parking_credit','amount_cents'=>$pool['credit'],'created_at'=>$at];
+        'credit'=>$pool['credit'],'reward_kind'=>$legacy?'wallet_credit':'parking_credit','amount_cents'=>$pool['credit'],'created_at'=>$at] + $credit;
 }

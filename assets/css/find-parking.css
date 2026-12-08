@@ -161,6 +161,12 @@
 .find-parking-arrival .find-parking-panel-title { flex: 1 1 28rem; }
 .find-parking-arrival .btn { margin-inline-start: auto; }
 
+.find-parking-arrival-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
 .find-parking-tools,
 .find-parking-result-heading,
 .find-parking-map-heading {
