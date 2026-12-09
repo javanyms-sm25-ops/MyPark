@@ -276,7 +276,7 @@ function presentation_seed(): void {
         presentation_book($member,$campus,'B0'.($i+1),$now+1800+$i*1800,2,'scheduled',$now-120);
     }
     $shiftStart = max($today,$now-1800);
-    presentation_shift($campus,$staff['id'],$shiftStart,$shiftStart+8*3600,max($shiftStart,$now-60),null);
+    presentation_shift($campus,$staff['id'],$shiftStart,$shiftStart+8*3600,null,null);
     if (parking_spaces_find($campus,'C04') && empty(parking_spaces_live_holds($campus,$now))) {
         try {
             parking_spaces_hold($records['lots'],$records['bookings'],$campus['id'],$members[9]['id'],'C04',$now);

@@ -181,10 +181,10 @@
     }).sort((a, b) => a.distance - b.distance)[0];
     if (!closest) {
       clearArrivalCandidate();
-      const nearCampus = nearby.some(({ zone, distance }) => zone.arrival && distance - accuracy <= zone.radius);
-      updateLocationControl(nearCampus
+      const nearParking = nearby.some(({ zone, distance }) => zone.arrival && distance - accuracy <= zone.radius);
+      updateLocationControl(nearParking
         ? 'Your location is too approximate. Try Check my location with precise location enabled.'
-        : arrivalZone ? 'TAR UMT Sabah is outside your current location range.' : 'Location alerts are on.');
+        : arrivalZone ? 'No parking location is within your current location range.' : 'Location alerts are on.');
       return;
     }
     const { zone } = closest;
@@ -203,7 +203,7 @@
       clearArrivalCandidate();
       const candidate = { id: zone.id };
       arrivalCandidate = candidate;
-      updateLocationControl('Confirming your arrival at TAR UMT Sabah…');
+      updateLocationControl('Confirming your arrival at a parking location…');
       candidate.timer = window.setTimeout(() => {
         geolocation.getCurrentPosition(position => {
           if (arrivalCandidate !== candidate) return;

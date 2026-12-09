@@ -10,6 +10,11 @@
     const cancel = paymentDialog.querySelector('[data-cancel-payment]');
     let paymentForm;
 
+    function clearPin(input) {
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
     function mountPayments(root) {
       root.querySelectorAll('[data-compound-payment]').forEach(form => {
         form.querySelector('[data-compound-pin]').hidden = true;
@@ -44,14 +49,14 @@
       pin.disabled = false;
       window.MyParkPayment.submit(paymentForm, pay, { region: paymentDialog, controls: [cancel] })
         .catch(error => console.error('Compound payment submission failed.', error));
-      pinInput.value = '';
+      clearPin(pinInput);
     });
     paymentDialog.addEventListener('close', () => {
       if (paymentForm) {
-        paymentForm.elements.wallet_pin.value = '';
+        clearPin(paymentForm.elements.wallet_pin);
         paymentForm.elements.wallet_pin.disabled = true;
       }
-      pinInput.value = '';
+      clearPin(pinInput);
       pay.disabled = cancel.disabled = false;
       paymentForm = null;
     });

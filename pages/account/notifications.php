@@ -14,11 +14,11 @@ head('Notifications');
 
 <div class="notification-page">
   <h1><?= te('Notifications') ?></h1>
-  <p class="muted"><?= te('Keep MyPark open for a reminder when your parking session has five minutes left.') ?></p>
+  <p class="muted"><?= te('Keep MyPark open for parking arrival alerts and a reminder when your parking session has five minutes left.') ?></p>
   <?php if ($account['role'] === 'user'): ?>
     <section class="card notification-settings" aria-labelledby="paid-alert-heading">
-      <h2 id="paid-alert-heading"><?= te('Paid parking alerts') ?></h2>
-      <p><?= te('Enable location alerts for mapped paid parking areas. Alerts run while this MyPark tab is visible.') ?></p>
+      <h2 id="paid-alert-heading"><?= te('Parking arrival reminder') ?></h2>
+      <p><?= te('Enable location alerts to get a reminder when you arrive at any mapped parking location. Remember to pay before leaving your vehicle. Alerts run while this MyPark tab is visible.') ?></p>
       <button type="button" class="ghost" data-location-alert-toggle hidden><?= te('Enable location alerts') ?></button>
       <p class="hint" data-location-alert-status role="status" hidden></p>
     </section>

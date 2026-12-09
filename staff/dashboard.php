@@ -5,7 +5,6 @@ require_once dirname(__DIR__) . '/includes/parking-monitor-data.php';
 $json = defined('MYPARK_JSON_REQUEST') || ($_GET['format'] ?? '') === 'json';
 $page = $_GET['page'] ?? 'dashboard';
 $pages = ['dashboard' => 'Staff dashboard', 'fines' => 'Compound Management', 'vehicles' => 'Vehicle Lookup', 'maintenance' => 'Parking Maintenance'];
-$leaveError = '';
 try {
     $actor = staff_actor();
     if (!is_string($page) || !isset($pages[$page])) throw new RuntimeException('Staff page not found.', 404);
@@ -16,20 +15,15 @@ try {
         staff_json(['check' => $check, 'unpaid' => staff_unpaid_fines($check['plate'])]);
     }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $leaveSubmission = ($_POST['action'] ?? '') === 'leave_submit';
-        try {
-            $message = staff_change($actor, $_POST, $_FILES['photo'] ?? null);
-            if ($json) staff_json(['message' => $message, 'data' => staff_client_data(staff_snapshot($actor), $page)]);
-            flash($message);
-            header('Location: ' . mypark_page_url(($leaveSubmission ? 'staff/dashboard.php#leave-requests' : 'staff/dashboard.php?page=' . $page)), true, $leaveSubmission ? 303 : 302);
+        if (($_POST['action'] ?? '') === 'leave_submit') {
+            header('Location: ' . mypark_page_url('staff/attendance.php#leave-requests'), true, 307);
             exit;
-        } catch (RuntimeException $error) {
-            if ($json || !$leaveSubmission || $page !== 'dashboard' || !in_array($error->getCode(), [409, 422], true)) {
-                throw $error;
-            }
-            $leaveError = $error->getMessage();
-            http_response_code($error->getCode());
         }
+        $message = staff_change($actor, $_POST, $_FILES['photo'] ?? null);
+        if ($json) staff_json(['message' => $message, 'data' => staff_client_data(staff_snapshot($actor), $page)]);
+        flash($message);
+        header('Location: ' . mypark_page_url('staff/dashboard.php?page=' . $page), true, 302);
+        exit;
     }
     $snapshot = staff_snapshot($actor);
     if ($json && isset($_GET['table'])) staff_json(['table' => staff_table_page($snapshot, $page, ajax_table_query())]);
@@ -64,6 +58,15 @@ head($pages[$page]);
     <?php endif; ?>
   </div>
   <?php if ($page === 'dashboard'): ?>
+    <section class="staff-work-summary" aria-labelledby="staff-summary-heading">
+      <h2 id="staff-summary-heading"><?= te('Work summary') ?></h2>
+      <div class="staff-stats">
+        <article><span><?= te('Total compounds') ?></span><strong><?= $snapshot['summary']['total_fines'] ?></strong><small><?= te('All compound records, including voids') ?></small></article>
+        <article><span><?= te('Unpaid compounds') ?></span><strong><?= $snapshot['summary']['unpaid_fines'] ?></strong><small><?= te('Awaiting payment') ?></small></article>
+        <article><span><?= te('Outstanding amount') ?></span><strong><?= staff_money($snapshot['summary']['outstanding_cents']) ?></strong><small><?= te('Unpaid records only') ?></small></article>
+        <article><span><?= te('Open maintenance') ?></span><strong><?= $snapshot['summary']['open_maintenance'] ?></strong><small><?= te('Open or in progress') ?></small></article>
+      </div>
+    </section>
     <?php require dirname(__DIR__) . '/includes/staff-dashboard-shift.php'; ?>
     <?php
       $urgentMaintenance = $snapshot['summary']['urgent_maintenance'];
@@ -116,16 +119,7 @@ head($pages[$page]);
         </div>
       <?php endif; ?>
     </section>
-    <section class="staff-work-summary" aria-labelledby="staff-summary-heading">
-      <h2 id="staff-summary-heading"><?= te('Work summary') ?></h2>
-      <div class="staff-stats">
-        <article><span><?= te('Total compounds') ?></span><strong><?= $snapshot['summary']['total_fines'] ?></strong><small><?= te('All compound records, including voids') ?></small></article>
-        <article><span><?= te('Unpaid compounds') ?></span><strong><?= $snapshot['summary']['unpaid_fines'] ?></strong><small><?= te('Awaiting payment') ?></small></article>
-        <article><span><?= te('Outstanding amount') ?></span><strong><?= staff_money($snapshot['summary']['outstanding_cents']) ?></strong><small><?= te('Unpaid records only') ?></small></article>
-        <article><span><?= te('Open maintenance') ?></span><strong><?= $snapshot['summary']['open_maintenance'] ?></strong><small><?= te('Open or in progress') ?></small></article>
-      </div>
-    </section>
-    <?php require dirname(__DIR__) . '/includes/staff-leave-panel.php'; ?>
+
   <?php elseif ($page === 'fines' || $page === 'maintenance'): ?>
     <section class="staff-card"><div class="staff-section-heading"><div><h2><?= te($page === 'fines' ? 'Compound records' : 'Maintenance records') ?></h2><span id="staff-record-count" class="staff-muted"></span></div>
       <button type="button" class="staff-button" id="staff-new"><?= te($page === 'fines' ? 'New Compound' : 'New maintenance record') ?></button></div>

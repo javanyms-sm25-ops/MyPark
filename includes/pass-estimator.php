@@ -10,13 +10,23 @@ $recentSpend = business_recommendation($userId, $plan, $now);
   </header>
   <?php if ($estimateLocations): ?>
     <div class="pass-estimator__fields" data-pass-estimator data-days="<?= $plan['days'] ?>" data-price="<?= $offer['price_cents'] ?>">
-      <label><?= te('Parking location') ?>
-        <select data-lot>
-          <?php foreach ($estimateLocations as $lot): $rates = business_rates(parking_lot_zone($lot), $lot['id']); ?>
-            <option data-hourly="<?= $rates['hourly'] ?>" data-cap="<?= $rates['daily'] ?>"><?= e($lot['name']) ?></option>
-          <?php endforeach; ?>
-        </select>
-      </label>
+      <div class="pass-estimator__location">
+        <label data-lot-search-label hidden>
+          <span class="validation-sr-only"><?= te('Search parking locations') ?></span>
+          <input type="search" data-lot-search autocomplete="off" maxlength="120"
+            placeholder="<?= te('Search name, city or state') ?>" aria-controls="pass-estimator-lot">
+        </label>
+        <label><?= te('Parking location') ?>
+          <select id="pass-estimator-lot" data-lot>
+            <?php foreach ($estimateLocations as $lot): $rates = business_rates(parking_lot_zone($lot), $lot['id']); ?>
+              <option value="<?= e($lot['id']) ?>" data-hourly="<?= $rates['hourly'] ?>" data-cap="<?= $rates['daily'] ?>"
+                data-area="<?= e(trim(($lot['city'] ?? '') . ' ' . ($lot['state'] ?? ''))) ?>"><?= e($lot['name']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <span class="validation-sr-only" role="status" data-lot-search-status
+          data-no-match="<?= te('No matching parking locations.') ?>"></span>
+      </div>
       <label><?= te('Expected parking days') ?>
         <input type="number" min="1" max="<?= $plan['days'] ?>" value="<?= min(22, $plan['days']) ?>" data-visits>
       </label>

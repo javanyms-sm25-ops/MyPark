@@ -121,13 +121,12 @@ head('Find parking', 'find-parking-page');
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg>
           </span>
           <div>
-            <strong><?= te('TAR UMT Sabah arrival reminder') ?></strong>
-            <p class="find-parking-note"><?= te('Get a reminder when you arrive. Location alerts run while this MyPark tab is visible.') ?></p>
+            <strong><?= te('Parking arrival reminder') ?></strong>
+            <p class="find-parking-note"><?= te('Enable location alerts to get a reminder when you arrive at any mapped parking location. Remember to pay before leaving your vehicle. Alerts run while this MyPark tab is visible.') ?></p>
             <p class="find-parking-note" data-location-alert-status role="status" hidden></p>
           </div>
         </div>
         <div class="find-parking-arrival-actions">
-          <a class="btn btn-secondary" href="pages/parking/parking-details.php?lot_id=<?= (int)array_key_first($arrivalZones) ?>"><?= te('View campus parking') ?></a>
           <button type="button" class="btn btn-secondary" data-location-alert-toggle hidden><?= te('Enable location alerts') ?></button>
           <button type="button" class="btn btn-primary" data-location-alert-check hidden><?= te('Check my location') ?></button>
         </div>

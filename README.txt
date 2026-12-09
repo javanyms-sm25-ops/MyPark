@@ -99,7 +99,7 @@ Super Admin: superadmin@park.com / super123
 Admin: admin@park.com / admin123
 Staff: staff@park.com / staff123
 Member: user@park.com / user123
-Member 2: user2@park.com / user123
+Member 2: user2@gmail.com / user123
 
 Styles: assets/css/
 Scripts: assets/js/

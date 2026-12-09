@@ -78,7 +78,7 @@ head('Monthly parking pass', 'member-parking-pass');
 ?>
 <link rel="stylesheet" href="assets/css/parking-pass.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/parking-pass.css') ?>">
 <div class="parking-pass-page">
-  <header class="parking-pass-hero card">
+  <header class="parking-pass-hero">
     <div class="pass-hero-intro">
       <span class="pass-hero-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false">
@@ -161,7 +161,7 @@ head('Monthly parking pass', 'member-parking-pass');
             <input type="hidden" name="action" value="buy_pass">
             <input type="hidden" name="review_token" value="<?= e($review['token']) ?>">
             <label for="pass-pin"><?= te('6-digit wallet PIN') ?></label>
-            <input id="pass-pin" name="wallet_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6"
+            <input data-wallet-pin id="pass-pin" name="wallet_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6"
               <?= $error !== '' ? 'aria-invalid="true" aria-describedby="pass-error"' : '' ?> required>
             <button type="submit" data-confirm-title="<?= te('Confirm parking pass payment') ?>"
               data-confirm="<?= te('Pay {amount} from your wallet for the parking pass for {plate}?', ['amount' => receipt_money($quote['price_cents']), 'plate' => $quote['plate']]) ?>">

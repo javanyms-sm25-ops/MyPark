@@ -22,7 +22,6 @@ $primaryPages = [
       </summary>
       <div class="nav-overflow-links">
         <a href="pages/parking/parking-pass.php"<?= $driverPage === 'pages/parking/parking-pass.php' ? ' aria-current="page"' : '' ?>><?= te('Parking pass') ?></a>
-        <a href="pages/parking/parking-insights.php"<?= $driverPage === 'pages/parking/parking-insights.php' ? ' aria-current="page"' : '' ?>><?= te('My parking insights') ?></a>
       </div>
     </details>
   </nav>
