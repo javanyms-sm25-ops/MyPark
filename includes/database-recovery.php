@@ -20,7 +20,7 @@ $retryUrl = './' . rawurlencode(basename($script)) . ($query === '' ? '' : '?' .
 <body class="database-recovery">
   <main class="database-recovery-content">
     <p class="database-recovery-meta">
-      <strong>MyPark Sabah</strong>
+      <strong>MyPark</strong>
       <span><?= $label('Connection error') ?></span>
     </p>
     <h1><?= $label('Service temporarily unavailable') ?></h1>

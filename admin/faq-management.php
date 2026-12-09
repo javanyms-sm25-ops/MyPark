@@ -22,6 +22,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $_SESSION['faq_form'] = array_intersect_key($_POST, array_flip([
             'topic', 'question_en', 'answer_en', 'question_zh-Hans', 'answer_zh-Hans', 'question_ms', 'answer_ms',
         ]));
+        $_SESSION['faq_form']['error'] = $error->getMessage();
     }
     $topic = $_POST['topic'] ?? '';
     $query = isset($_SESSION['faq_form']) ? '?' . http_build_query(['edit' => $topic ?: 'new']) : '';
@@ -42,6 +43,20 @@ $editing = $ready && is_string($edit) && ($edit === 'new' || isset($catalog[$edi
 $topic = $editing && $edit !== 'new' ? $edit : '';
 $draft = $_SESSION['faq_form'] ?? [];
 unset($_SESSION['faq_form']);
+$faqPlaceholders = [
+    'en' => [
+        'question' => 'e.g. How much does parking cost?',
+        'answer' => 'e.g. Parking costs RM 1.00 per hour, up to RM 8.00 per day. Eligible OKU users park for free at MyPark locations.',
+    ],
+    'zh-Hans' => [
+        'question' => '例如：停车费是多少？',
+        'answer' => '例如：停车费为每小时 RM 1.00，每日最高 RM 8.00。符合资格的 OKU 用户可免费停车。',
+    ],
+    'ms' => [
+        'question' => 'Contoh: Berapakah kadar parkir?',
+        'answer' => 'Contoh: Kadar parkir ialah RM 1.00 sejam, maksimum RM 8.00 sehari. Pengguna OKU yang layak boleh parkir secara percuma.',
+    ],
+];
 $activeCount = count(array_filter(array_keys($catalog), static fn(string $key): bool => empty($entries[$key]['archived'])));
 $publicUrl = 'pages/support/support.php?view=faq';
 $search = $_GET['q'] ?? '';
@@ -64,7 +79,8 @@ head('FAQ management');
     </div>
     <div class="faq-management__actions">
       <a class="btn btn-secondary" href="<?= e($publicUrl) ?>"><?= te('View public FAQ') ?></a>
-      <?php if ($ready): ?><a class="btn" href="<?= e($path) ?>?edit=new#faq-editor"><?= te('Add FAQ') ?></a><?php endif; ?>
+      <?php if ($ready): ?><a class="btn" href="<?= e($path) ?>?edit=new#faq-editor" data-open-faq-editor
+        aria-haspopup="dialog" aria-controls="faq-editor"><?= te('Add FAQ') ?></a><?php endif; ?>
     </div>
   </header>
 
@@ -72,10 +88,22 @@ head('FAQ management');
     <p class="card" role="status"><?= te('FAQ storage is unavailable. Import the updated database.sql first.') ?></p>
   <?php endif; ?>
 
-  <?php if ($editing): ?>
+  <?php if ($ready): ?>
+    <?php if ($topic === ''): ?>
+    <dialog class="faq-management__dialog" id="faq-editor" aria-labelledby="faq-editor-title" <?= $editing ? 'open' : '' ?>>
+      <div class="faq-management__dialog-heading">
+        <h2 id="faq-editor-title"><?= te('Add FAQ') ?></h2>
+        <a class="faq-management__dialog-close" href="<?= e($path) ?>" data-close-faq-editor
+          aria-label="<?= te('Close') ?>"><span aria-hidden="true">×</span></a>
+      </div>
+    <?php else: ?>
     <section class="card" id="faq-editor" aria-labelledby="faq-editor-title">
-      <h2 id="faq-editor-title"><?= te($topic === '' ? 'Add FAQ' : 'Edit FAQ') ?></h2>
+      <h2 id="faq-editor-title"><?= te('Edit FAQ') ?></h2>
+    <?php endif; ?>
       <p class="muted"><?= te('English is required. Add a Chinese or Malay translation if available.') ?></p>
+      <?php if (!empty($draft['error'])): ?>
+        <p class="error" role="alert" tabindex="-1" data-faq-form-error><?= te($draft['error']) ?></p>
+      <?php endif; ?>
       <form method="post" action="<?= e($path) ?>" class="faq-management__form">
         <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
         <input type="hidden" name="topic" value="<?= e($topic) ?>">
@@ -87,19 +115,19 @@ head('FAQ management');
             $answer = $draft['answer_' . $language] ?? ($content['answer'] ?? ($entries[$topic]['content'] ?? false ? '' : implode("\n\n", $defaultAnswers)));
         ?>
           <fieldset>
-            <legend><?= e($label) ?></legend>
+            <legend><?= te($label) ?></legend>
             <label for="faq-question-<?= e($language) ?>"><?= te('Question') ?></label>
-            <input id="faq-question-<?= e($language) ?>" name="question_<?= e($language) ?>" maxlength="180" value="<?= e($question) ?>" <?= $language === 'en' ? 'required' : '' ?>>
+            <input id="faq-question-<?= e($language) ?>" name="question_<?= e($language) ?>" maxlength="180" placeholder="<?= e($faqPlaceholders[$language]['question']) ?>" value="<?= e($question) ?>" <?= $language === 'en' ? 'required' : '' ?>>
             <label for="faq-answer-<?= e($language) ?>"><?= te('Answer') ?></label>
-            <textarea id="faq-answer-<?= e($language) ?>" name="answer_<?= e($language) ?>" maxlength="3000" rows="4" <?= $language === 'en' ? 'required' : '' ?>><?= e($answer) ?></textarea>
+            <textarea id="faq-answer-<?= e($language) ?>" name="answer_<?= e($language) ?>" maxlength="3000" rows="4" placeholder="<?= e($faqPlaceholders[$language]['answer']) ?>" <?= $language === 'en' ? 'required' : '' ?>><?= e($answer) ?></textarea>
           </fieldset>
         <?php endforeach; ?>
         <div class="faq-management__actions">
           <button class="btn" name="action" value="save"><?= te('Save FAQ') ?></button>
-          <a class="btn btn-secondary" href="<?= e($path) ?>"><?= te('Cancel') ?></a>
+          <a class="btn btn-secondary" href="<?= e($path) ?>" <?= $topic === '' ? 'data-close-faq-editor' : '' ?>><?= te('Cancel') ?></a>
         </div>
       </form>
-    </section>
+    <?php if ($topic === ''): ?></dialog><?php else: ?></section><?php endif; ?>
   <?php endif; ?>
 
   <div class="faq-management__grid">
@@ -161,4 +189,5 @@ head('FAQ management');
     </section>
   </div>
 </div>
+<script src="assets/js/faq-management.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/faq-management.js') ?>" defer></script>
 <?php foot(false); ?>

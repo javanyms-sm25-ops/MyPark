@@ -111,7 +111,9 @@
       box-shadow: var(--shadow);
     }
 
-    &[data-picker-below]::picker(select) {
+    &:is([data-picker-below], :where(form[method="get" i], table, .filters,
+      .ops-toolbar, .staff-table-tools, .parking-space-filters,
+      .table-footer .table-page-size) select)::picker(select) {
       position-try-fallbacks: flip-inline;
       block-size: max-content;
       box-sizing: border-box;

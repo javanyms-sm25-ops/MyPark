@@ -15,6 +15,7 @@
     text: normalize((item.dataset.searchTerm ?? '') + ' ' + item.textContent),
   }));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const accordions = new Map();
 
   for (const { item } of questions) {
     const summary = item.querySelector('summary');
@@ -22,15 +23,13 @@
     let slide = null;
     let opening = false;
 
-    summary.addEventListener('click', event => {
-      if (!item.animate || (reducedMotion.matches && !slide)) return;
-      event.preventDefault();
-
+    function setOpen(nextOpen) {
+      if (nextOpen === (slide ? opening : item.open)) return;
       const start = item.getBoundingClientRect().height;
-      opening = slide ? !opening : !item.open;
+      opening = nextOpen;
       slide?.cancel();
 
-      if (reducedMotion.matches) {
+      if (!item.animate || reducedMotion.matches || item.hidden) {
         slide = null;
         item.open = opening;
         item.classList.remove('is-sliding', 'is-closing');
@@ -54,6 +53,18 @@
         item.classList.remove('is-sliding', 'is-closing');
         slide = null;
       };
+    }
+    accordions.set(item, setOpen);
+
+    summary.addEventListener('click', event => {
+      event.preventDefault();
+      const nextOpen = slide ? !opening : !item.open;
+      if (nextOpen) {
+        for (const [other, close] of accordions) {
+          if (other !== item) close(false);
+        }
+      }
+      setOpen(nextOpen);
     });
   }
 

@@ -496,16 +496,38 @@ button.ghost:hover {
   transform: none;
 }
 
-.registration-verification--success.card { max-width: 26rem; text-align: center; }
+.registration-verification--success.card {
+  --verification-padding: 1.25rem;
+  max-width: 23rem;
+  border-radius: 12px;
+  text-align: center;
+}
+.registration-verification--success h1 { font-size: 1.5rem; }
 .registration-verification--success .registration-verification__icon {
-  width: 3.25rem;
-  height: 3.25rem;
-  margin-bottom: 1rem;
+  width: 2.85rem;
+  height: 2.85rem;
+  margin-bottom: .5rem;
   border-radius: 50%;
   background: var(--glass-success-bg);
   color: var(--green);
 }
-.registration-verification--success .registration-verification__guidance { margin: .65rem 0 1.2rem; }
+.registration-verification--success .registration-verification__guidance {
+  margin: .5rem 0 1.25rem;
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+.registration-verification__signin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 6px;
+}
+.registration-verification__signin svg { width: 1.1em; height: 1.1em; flex: none; }
+.registration-verification__home { margin: 1rem 0 0; font-size: .8125rem; }
+.registration-verification__home a { color: var(--blue); text-decoration: underline; }
 
 [data-theme="dark"] #registration-form {
   background: linear-gradient(155deg, #101b2e, #0e1829 70%);
@@ -641,7 +663,7 @@ button.ghost:hover {
   color: var(--muted-text);
 }
 
-.login-form .login-spinner {
+.login-form .login-spinner, #verify-reset-code .login-spinner {
   border-color: var(--glass-rim);
   border-top-color: currentColor;
 }

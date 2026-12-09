@@ -32,7 +32,7 @@ function staff_head(string $title): void {
     ?>
     <!doctype html><html lang="<?= e(current_language()) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <base href="<?= e(mypark_site_base()) ?>">
-    <title><?= te($title) ?> · MyPark Sabah</title>
+    <title><?= te($title) ?> · MyPark</title>
     <link rel="icon" type="image/png" sizes="1254x1254" href="assets/images/favicon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -47,7 +47,7 @@ function staff_head(string $title): void {
     <aside class="staff-sidebar" id="staff-sidebar" aria-label="<?= te('Staff navigation') ?>">
       <button type="button" class="staff-sidebar-close staff-button staff-secondary"><?= te('Close menu') ?></button>
       <a class="staff-brand" href="staff/dashboard.php">
-        <span class="logo" role="img" aria-label="MyPark Sabah"></span>
+        <span class="logo" role="img" aria-label="MyPark"></span>
       </a>
       <nav aria-label="<?= te('Staff pages') ?>">
         <?php foreach ($links as $key => [$label, $href, $iconPath]): ?>
@@ -57,12 +57,12 @@ function staff_head(string $title): void {
           </a>
         <?php endforeach; ?>
       </nav>
-      <div class="staff-sidebar-bottom"><strong><?= e(me()['name']) ?></strong><span><?= te('Staff') ?> · Sabah</span><?php if (!$profilePreferences) language_switcher(); ?></div>
+      <div class="staff-sidebar-bottom"><strong><?= e(me()['name']) ?></strong><span><?= te('Staff') ?></span><?php if (!$profilePreferences) language_switcher(); ?></div>
     </aside>
     <div class="staff-workspace">
       <header class="staff-topbar">
         <a class="staff-brand staff-topbar__brand" href="staff/dashboard.php">
-          <span class="logo" role="img" aria-label="MyPark Sabah"></span>
+          <span class="logo" role="img" aria-label="MyPark"></span>
         </a>
         <button type="button" class="staff-menu-toggle" aria-label="<?= te('Menu') ?>" aria-controls="staff-sidebar" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>

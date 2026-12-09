@@ -17,7 +17,7 @@ class MyParkAttendancePdf extends tFPDF {
         $this->AddFont('Report', '', 'DejaVuSansCondensed.ttf', true);
         $this->AddFont('Report', 'B', 'DejaVuSansCondensed-Bold.ttf', true);
         $this->SetTitle($reportTitle, true);
-        $this->SetAuthor('MyPark Sabah');
+        $this->SetAuthor('MyPark');
     }
 
     private function setTextFont(string $text, bool $bold, float $size): void {
@@ -59,7 +59,7 @@ class MyParkAttendancePdf extends tFPDF {
         $this->SetDrawColor(213, 226, 238);
         $this->Line(12, $this->GetY(), 285, $this->GetY());
         $this->SetY(-10);
-        $footer = 'MyPark Sabah  |  ' . ($this->footerLabel ?? t('Private attendance report'));
+        $footer = 'MyPark  |  ' . ($this->footerLabel ?? t('Private attendance report'));
         $pageNumber = t('Page') . ' ' . $this->PageNo() . ' / {nb}';
         $this->setTextFont($footer, false, 8);
         $this->SetTextColor(67, 84, 106);

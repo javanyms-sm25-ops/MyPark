@@ -132,6 +132,44 @@
 .faq-management__form label:not(:first-of-type) {
   margin-top: .35rem;
 }
+.faq-management__dialog {
+  width: min(42rem, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px;
+  border: 1px solid var(--glass-field-border);
+  border-radius: 18px;
+  background: var(--glass-panel);
+  color: var(--text);
+  box-shadow: var(--shadow-hover);
+}
+.faq-management__dialog[open]:not(:modal) {
+  position: fixed;
+  inset: 1rem;
+  z-index: 20;
+  margin: auto;
+}
+.faq-management__dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.faq-management__dialog-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  color: var(--navy);
+  font-size: 1.5rem;
+  line-height: 1;
+  text-decoration: none;
+}
+.faq-management__dialog-close:hover { background: var(--glass-control); }
+.faq-management__dialog .faq-management__actions { justify-content: flex-end; }
 #faq-editor, #faq-insights-title { scroll-margin-top: 7rem; }
 
 @media (max-width: 860px) {

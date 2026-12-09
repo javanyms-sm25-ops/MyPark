@@ -1230,7 +1230,7 @@ button.ghost {
 .login-form .login-test-accounts summary::-webkit-details-marker { display: none; }
 .login-form .login-test-accounts summary:focus-visible { outline: 2px solid #123b6d; outline-offset: 3px; }
 .login-form .login-test-accounts .hint { margin: 10px 0 0; font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }
-.login-form .login-spinner { width: 16px; height: 16px; border: 2px solid rgb(255 255 255 / 40%); border-top-color: #fff; border-radius: 50%; animation: login-spin 800ms linear infinite; }
+.login-form .login-spinner, #verify-reset-code .login-spinner { width: 16px; height: 16px; border: 2px solid rgb(255 255 255 / 40%); border-top-color: #fff; border-radius: 50%; animation: login-spin 800ms linear infinite; }
 .login-form [hidden] { display: none; }
 @keyframes login-spin { to { transform: rotate(360deg); } }
 @media (max-width: 480px) {
@@ -1292,6 +1292,15 @@ button.ghost {
 .email-code-submit {
   width: 100%;
   min-height: 44px;
+}
+
+#verify-reset-code { display: flex; align-items: center; justify-content: center; gap: 10px; }
+#verify-reset-code[aria-busy="true"] {
+  background: var(--glass-control);
+  color: var(--muted-text);
+  cursor: wait;
+  opacity: 1;
+  font-weight: 600;
 }
 
 .email-code-back {
@@ -1423,6 +1432,45 @@ button.ghost {
   font-weight: 500;
   line-height: 24px;
 }
+
+.password-reset-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  color: var(--blue);
+  font-size: .95rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.password-reset-back-link svg { width: 1.15em; height: 1.15em; flex: none; }
+.password-reset-back-link:hover { text-decoration: underline; }
+
+.card.password-reset-card--password {
+  margin: clamp(24px, 5vh, 44px) auto;
+  padding: clamp(20px, 4vw, 28px);
+}
+.password-reset-card--password h2 { margin-bottom: 10px; line-height: 1.25; }
+.password-reset-card--password .password-reset-email {
+  display: block;
+  margin-bottom: 24px;
+  color: var(--muted-text);
+  line-height: 1.6;
+}
+.password-reset-card--password form[data-password-validation="reset"] { display: grid; gap: 18px; }
+.password-reset-card--password .email-code-field { margin: 0; }
+.password-reset-card--password .email-code-field label { margin-bottom: 8px; line-height: 20px; }
+.password-reset-card--password .email-code-submit { min-height: 48px; }
+.password-reset-card--password .password-reset-back { margin: 16px 0 0; }
+.password-reset-card--password .password-reset-back-link {
+  min-height: 40px;
+  gap: 6px;
+  padding: 4px 8px;
+  font-size: .875rem;
+  line-height: 20px;
+}
+.password-reset-card--password .password-reset-back-link svg { width: 18px; height: 18px; }
 
 .password-reset-resend {
   display: flex;
@@ -3621,18 +3669,17 @@ body:has(> main > .faq-page) > .site-header { width: 100%; }
 .faq-status:empty { height: 0; margin: 0; }
 
 .faq-list {
-  --faq-card-inset: clamp(16px, 3vw, 28px);
+  --faq-card-inset: clamp(16px, 2vw, 20px);
   overflow: hidden;
   border: 1px solid var(--glass-rim);
-  border-radius: 20px;
+  border-radius: 8px;
   background: var(--card);
-  box-shadow: var(--glass-elevation);
+  box-shadow: 0 2px 8px rgb(18 49 81 / 4%);
 }
 
 .faq-item:not([hidden]) ~ .faq-item:not([hidden]) { border-top: 1px solid var(--border); }
 .faq-item[open]:not(.is-closing) {
-  background: var(--glass-control);
-  box-shadow: inset 3px 0 var(--blue);
+  background: var(--card);
 }
 .faq-item.is-sliding { overflow: clip; }
 
@@ -3641,10 +3688,11 @@ body:has(> main > .faq-page) > .site-header { width: 100%; }
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 64px;
+  min-height: 48px;
   padding: 12px var(--faq-card-inset);
   color: var(--text);
-  font-size: 1rem;
+  font-size: 1.0625rem;
+  line-height: 1.45;
   font-weight: 600;
   cursor: pointer;
   list-style: none;
@@ -3652,18 +3700,16 @@ body:has(> main > .faq-page) > .site-header { width: 100%; }
 
 .faq-item summary::-webkit-details-marker { display: none; }
 .faq-item summary:hover { background: var(--glass-control); color: var(--navy); }
-.faq-item[open]:not(.is-closing) summary { color: var(--navy); }
-.faq-item summary:focus-visible { outline: 2px solid var(--navy); outline-offset: -4px; border-radius: 10px; }
+.faq-item[open]:not(.is-closing) summary { background: var(--card); color: var(--navy); }
+.faq-item summary:focus-visible { outline: 2px solid var(--navy); outline-offset: -4px; border-radius: 4px; }
 .faq-item__chevron {
   display: grid;
-  flex: 0 0 32px;
-  height: 32px;
+  flex: 0 0 24px;
+  height: 24px;
   place-items: center;
-  border-radius: 50%;
-  background: var(--glass-control);
+  background: transparent;
   color: var(--navy);
 }
-.faq-item[open]:not(.is-closing) .faq-item__chevron { background: var(--glass-tab-surface); }
 .faq-item__chevron::before {
   content: "";
   width: 8px;
@@ -3679,14 +3725,15 @@ body:has(> main > .faq-page) > .site-header { width: 100%; }
 }
 
 .faq-answer {
-  margin-inline: var(--faq-card-inset);
-  padding: 12px 0 18px;
-  border-top: 1px solid var(--border);
+  margin: 0;
+  padding: 12px var(--faq-card-inset);
+  border-inline-start: 3px solid var(--blue);
+  background: var(--light-blue);
   color: var(--muted-text);
-  font-size: .9rem;
+  font-size: 1rem;
   line-height: 1.65;
 }
-.faq-answer p { max-width: 68ch; margin: 0; }
+.faq-answer p { margin: 0; }
 .faq-answer p + p { margin-top: 6px; }
 
 /* Member verification keeps the status link clear of the sticky navigation. */
@@ -4381,4 +4428,26 @@ form[data-submit-once][aria-busy="true"] button:not([type]) { cursor: progress; 
 }
 @media (prefers-reduced-motion: reduce) {
   html, :where(main, dialog) * { scroll-behavior: auto !important; }
+}
+
+/* Final payment actions share one pending state without changing button shape. */
+.payment-processing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  cursor: wait;
+}
+.payment-spinner {
+  flex: 0 0 auto;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: payment-spin .8s linear infinite;
+}
+@keyframes payment-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .payment-spinner { animation: none; }
 }

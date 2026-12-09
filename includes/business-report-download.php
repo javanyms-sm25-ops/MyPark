@@ -31,7 +31,7 @@ function business_download_report(string $format, int $scope, string $location, 
     } else {
         require_once __DIR__ . '/business-report-charts-xlsx.php';
         $rows = [
-            [attendance_xlsx_header($title), attendance_xlsx_header('MyPark Sabah')],
+            [attendance_xlsx_header($title), attendance_xlsx_header('MyPark')],
             [attendance_xlsx_text(t('Parking location')), attendance_xlsx_text($location)],
             [attendance_xlsx_text(t('Generated at (MYT)')), attendance_xlsx_datetime($generated)],
             [attendance_xlsx_text(t('Reporting period')), attendance_xlsx_text($period)],
@@ -44,7 +44,7 @@ function business_download_report(string $format, int $scope, string $location, 
             $rows[] = [attendance_xlsx_text(t($label)), is_string($value) && !str_starts_with($value, '<style ') ? attendance_xlsx_text($value) : $value];
         }
         $book = new MyParkFinancialWorkbook();
-        $book->setTitle($title)->setAuthor('MyPark Sabah');
+        $book->setTitle($title)->setAuthor('MyPark');
         $book->addSheet($rows, 'Summary')->freezePanes('A7')->setColWidth('A', 50)->setColWidth('B', 90);
         if ($activity !== null) {
             $data = array_map(static fn(array $bucket): array => [

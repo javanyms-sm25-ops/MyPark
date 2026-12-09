@@ -35,7 +35,7 @@ head('Compound payment record');
     </section>
   <?php else: ?>
     <article class="card receipt-detail" aria-labelledby="payment-title">
-      <p class="receipt-brand">MyPark Sabah</p>
+      <p class="receipt-brand">MyPark</p>
       <h1 id="payment-title"><?= te('Compound payment record') ?></h1>
       <dl class="receipt-details">
         <div><dt><?= te('Compound ID') ?></dt><dd><?= e($payment['code']) ?></dd></div>

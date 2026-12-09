@@ -33,7 +33,7 @@ if (!$guideOpen && !$tourStop && ($onboardingPage !== 'pages/parking/dashboard.p
           <?php endforeach; ?>
         </ol>
         <section data-guide-step="1" hidden>
-          <h2 tabindex="-1" id="guide-title-1"><?= te('Welcome to MyPark Sabah, {name}', ['name' => me()['name']]) ?></h2>
+          <h2 tabindex="-1" id="guide-title-1"><?= te('Welcome to MyPark, {name}', ['name' => me()['name']]) ?></h2>
           <p><?= te('Find a place to park, reserve a space and manage your parking from one account.') ?></p>
         </section>
         <section data-guide-step="2" hidden>

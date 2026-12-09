@@ -79,42 +79,6 @@
     document.querySelectorAll(navigationFilter).forEach(scope => setNavigationLoading(scope, false));
   });
 
-  // Prefer opening below the field without scrolling past the end of the page.
-  if (CSS.supports('appearance', 'base-select') && CSS.supports('selector(::picker(select))')) {
-    let pickerStart;
-    const scrollablePicker = 'select:not([data-picker-below])';
-
-    function rememberPickerPosition(event) {
-      const select = event.target.closest(scrollablePicker);
-      if (select && !select.matches(':open') && getComputedStyle(select).appearance === 'base-select') {
-        pickerStart = { select, top: window.scrollY };
-      }
-    }
-
-    document.addEventListener('pointerdown', rememberPickerPosition);
-    document.addEventListener('keydown', rememberPickerPosition);
-    document.addEventListener('focusin', event => {
-      const select = event.target.closest(scrollablePicker);
-      if (!select?.matches(':open') || getComputedStyle(select).appearance !== 'base-select') return;
-
-      const start = pickerStart?.select === select ? pickerStart.top : window.scrollY;
-      pickerStart = null;
-
-      requestAnimationFrame(() => {
-        if (!select.matches(':open')) return;
-        const pickerHeight = parseFloat(getComputedStyle(select, '::picker(select)').height);
-        const viewport = window.visualViewport;
-        const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
-        const overflow = Math.ceil(select.getBoundingClientRect().bottom + pickerHeight + 8 - visibleBottom);
-        const page = document.scrollingElement;
-        if (!Number.isFinite(overflow) || !page) return;
-        const maxScroll = Math.max(0, page.scrollHeight - page.clientHeight);
-        const top = Math.min(maxScroll, Math.max(start, window.scrollY + overflow));
-        if (top !== window.scrollY) window.scrollTo({ top, behavior: 'instant' });
-      });
-    });
-  }
-
   const resetTableBusy = new WeakMap();
 
   function enhanceTable(table) {

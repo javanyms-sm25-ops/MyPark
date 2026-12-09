@@ -141,8 +141,12 @@ head($title, 'register-page');
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>
     </span>
     <h1 id="verify-email-heading"><?= te($title) ?></h1>
-    <p class="registration-verification__guidance"><?= te('Account created. You can now sign in.') ?></p>
-    <a class="btn" href="pages/login.php"><?= te('Sign in') ?></a>
+    <p class="registration-verification__guidance"><?= te('Your account is ready. Sign in to start parking.') ?></p>
+    <a class="btn registration-verification__signin" href="pages/login.php">
+      <?= te('Sign in') ?>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+    </a>
+    <p class="registration-verification__home"><a href="index.php"><?= te('Back to home') ?></a></p>
   </section>
 <?php elseif ($confirmation !== null || $verifyScreen): ?>
   <?php if ($confirmation === null): ?>

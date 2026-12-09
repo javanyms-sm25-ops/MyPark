@@ -66,8 +66,8 @@ function attendance_xlsx_add_table(\Shuchkin\SimpleXLSXGen $workbook, string $na
 function attendance_build_xlsx(array $data): string {
     $book = new MyParkAttendanceWorkbook();
     $book->detailRows = count($data['detail']);
-    $book->setTitle($data['title'])->setAuthor('MyPark Sabah');
-    $summary = [[attendance_xlsx_header($data['title']), attendance_xlsx_header('MyPark Sabah')]];
+    $book->setTitle($data['title'])->setAuthor('MyPark');
+    $summary = [[attendance_xlsx_header($data['title']), attendance_xlsx_header('MyPark')]];
     foreach ($data['scope'] as $label => $value) $summary[] = [attendance_xlsx_text($label), attendance_xlsx_text($value)];
     $summary[] = ['', ''];
     $summary[] = [attendance_xlsx_header(t('Attendance Overview')), attendance_xlsx_header(t('Total'))];

@@ -156,7 +156,7 @@ head('Monthly parking pass', 'member-parking-pass');
         <?php elseif (!wallet_pin_is_set($wallet)): ?>
           <a class="btn" href="<?= e(wallet_pin_settings_url(['return' => 'pass'])) ?>"><?= te('Set up wallet PIN') ?></a>
         <?php else: ?>
-          <form method="post" action="pages/parking/parking-pass.php?review=1#pass-purchase" class="pass-form" data-submit-once>
+          <form method="post" action="pages/parking/parking-pass.php?review=1#pass-purchase" class="pass-form" data-submit-once data-payment-submit>
             <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
             <input type="hidden" name="action" value="buy_pass">
             <input type="hidden" name="review_token" value="<?= e($review['token']) ?>">
