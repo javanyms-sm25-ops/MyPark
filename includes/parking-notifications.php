@@ -107,7 +107,7 @@ function parking_notice_message(array $notice): string {
     return match ($notice['type']) {
         'support_feedback' => t(($notice['support_kind'] ?? '') === 'review'
             ? 'A member submitted a review. Open Review to read it.'
-            : 'A member submitted feedback. Open Support inbox to read it.'),
+            : 'A member submitted a support message.'),
         'account_restored' => t('Your MyPark account can use parking services normally again.'),
         'ending' => t('Parking for {plate} at {location} ends at {time} MYT.', [
             'plate' => $notice['plate'], 'location' => $notice['location'], 'time' => date('H:i', $notice['expires_at']),
@@ -149,7 +149,7 @@ function parking_notice_list(array $items, bool $showLinks = false): string {
                 [$url, $label] = match ($notice['type']) {
                     'support_feedback' => ($notice['support_kind'] ?? '') === 'review'
                         ? [$portal . '/review.php', 'Open Review']
-                        : [$portal . '/support-inbox.php', 'Open Support inbox'],
+                        : [$portal . '/review.php?view=messages', 'Support messages'],
                     'account_restored' => ['pages/parking/dashboard.php', 'Dashboard'],
                     'ending', 'cancelled' => ['pages/payments/receipts.php?type=parking#parking-sessions', 'View parking sessions'],
                     'zone' => ['pages/parking/parking-details.php?lot_id=' . $notice['lot_id'], 'View parking details'],

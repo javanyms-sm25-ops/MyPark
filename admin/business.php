@@ -125,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             $reason=trim($_POST['reason'] ?? '');
             if (!$reason || strlen($reason)>500) business_reject('Enter a refund reason.');
             $refund=$_SESSION['business_refund']=['id'=>$id,'actor'=>$actor['id'],'reason'=>$reason,'token'=>bin2hex(random_bytes(16))];
-        } elseif ($action==='confirm') {
+        } elseif (in_array($action, ['confirm', 'confirm_global_pricing'], true)) {
             $saved=$_SESSION['business_review'] ?? [];
             if (($saved['actor'] ?? null)!==$actor['id'] || ($saved['revision'] ?? null)!==$revision ||
                 !hash_equals($saved['token'],$_POST['token'] ?? '') || $saved['expires']<time()) business_reject('Settings changed or review expired. Review again.',409);
@@ -133,11 +133,18 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
                 business_reject('Settings changed or review expired. Review again.', 409);
             }
             $change=business_validate($saved['input'],$actor);
-            if ($change['kind'] === 'pricing' && !$change['scope'] && ($_POST['confirm_global_pricing'] ?? '') !== '1') {
+            $updatesDefault = $change['kind'] === 'pricing' && !$change['scope'];
+            if ($updatesDefault !== ($action === 'confirm_global_pricing')) {
                 business_reject('Confirm that you want to update the default for all locations.');
             }
             business_write($change['kind'],$change['subject'],$change['scope'],$change['value'],$actor,$change['effective'],$change['reason']);
-            unset($_SESSION['business_review']);flash(['type' => 'success', 'message' => 'Business settings saved.']);
+            unset($_SESSION['business_review']);
+            $saveMessage = $change['kind'] === 'pass'
+                ? ($change['effective'] > time()
+                    ? t('Pass changes scheduled for {time} MYT.', ['time' => date('d M Y, H:i', $change['effective'])])
+                    : 'Pass changes are now active for new purchases.')
+                : 'Business settings saved.';
+            flash(['type' => 'success', 'message' => $saveMessage]);
             $destination = $change['kind'] === 'access'
                 ? mypark_page_url($accessPath . '?' . http_build_query(['subject' => $change['subject']]))
                 : 'business.php?' . http_build_query(['tab'=>$change['kind'],'subject'=>$change['subject'],'scope'=>$change['scope']]);
@@ -153,6 +160,14 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
 }
 $subject=$tab==='campaign' && $subject==='new'?bin2hex(random_bytes(8)):$subject;
 $rule=isset(BUSINESS_DEFAULTS[$tab])?business_value($tab,$subject,$scope):[];
+$nextPass = null;
+if ($tab === 'pass') {
+    foreach (MyParkData::$records['business_rules'] as $revisionRow) {
+        if ($revisionRow['kind'] !== 'pass' || $revisionRow['subject'] !== 'default' || $revisionRow['scope_id'] !== 0
+            || $revisionRow['effective_at'] <= $reportNow) continue;
+        if ($nextPass === null || $revisionRow['effective_at'] <= $nextPass['effective_at']) $nextPass = $revisionRow;
+    }
+}
 if ($pricing && $subject !== '' && !business_revision('pricing', $subject, $scope)) {
     $rule = ['enabled' => 1] + business_rates($subject, $scope);
 }
@@ -260,7 +275,9 @@ if ($pageFragment) {
         </div>
     </header>
 <?php if ($error): ?><p class="business-warning" role="alert"><?= te($error) ?></p><?php endif; ?>
-<?php if ($pending): ?>
+<?php if ($pending):
+    $updatesDefault = $pending['kind'] === 'pricing' && !$pending['scope'];
+?>
 <div class="business-review business-surface" data-page-focus>
 <h2><span class="business-icon"><?= $priceIcon('summary') ?></span><?= te('Review changes') ?></h2>
 <dl class="business-review-meta">
@@ -270,18 +287,30 @@ if ($pageFragment) {
     <?php endif; ?>
     <?php if ($accessEditor): ?><div><dt><?= te('Administrator') ?></dt><dd><?= e($subjects[$pending['subject']] ?? '') ?></dd></div><?php endif; ?>
     <div><dt><?= te('Reason for change') ?></dt><dd><?= e($pending['reason']) ?></dd></div>
-    <div><dt><?= te('Effective from (MYT)') ?></dt><dd><?= e(date('d M Y, H:i',$pending['effective'])) ?></dd></div>
+    <div><dt><?= te('Effective from (MYT)') ?></dt><dd><?= ($pending['kind'] === 'pass' && ($input['effective'] ?? '') === '') ? te('After confirmation') : e(date('d M Y, H:i',$pending['effective'])) ?></dd></div>
 </dl>
 <?php $reviewFields = array_intersect_key($pending['value'], array_fill_keys(array_merge(...array_values($fieldGroups)), true)); ?>
 <dl class="business-results"><?php foreach ($reviewFields as $key=>$val): ?><div><dt><?= te(BUSINESS_FIELDS[$key][0]) ?></dt><dd><?= e(business_display($key,$val)) ?></dd></div><?php endforeach; ?></dl>
 <?php $v=$pending['value'];if ((isset($v['intro']) && $v['intro']<$v['standard']*.7) || (isset($v['threshold']) && $v['credit']*$v['rate']>$v['threshold']*20) || ($v['multiplier'] ?? 1)>3): ?><p role="status"><?= te('This offers a high benefit. Check the cost before confirming.') ?></p><?php endif; ?>
-<form method="post" data-submit-once><input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="tab" value="<?= e($tab) ?>"><input type="hidden" name="scope" value="<?= $scope ?>"><input type="hidden" name="token" value="<?= e($_SESSION['business_review']['token']) ?>"><div class="business-actions">
-    <a class="btn btn-secondary" href="<?= e(mypark_page_url($businessPage . '?' . http_build_query(['tab'=>$tab,'scope'=>$scope,'subject'=>$subject]))) ?>"><?= te('Cancel') ?></a>
-    <?php if ($pricing && !$scope): ?>
-    <label class="pricing-confirm"><input type="checkbox" name="confirm_global_pricing" value="1" required> <?= te('Confirm that you want to update the default for all locations.') ?></label>
-    <?php endif; ?>
-    <button name="action" value="confirm"><?= te('Confirm changes') ?></button>
-</div></form>
+<?php if ($updatesDefault): ?>
+<p class="pricing-scope-note" id="pricing-scope-note"><?= te('This updates the default rate for the selected zone. Locations with their own rate keep that rate.') ?></p>
+<?php endif; ?>
+<form method="post" data-submit-once>
+    <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+    <input type="hidden" name="tab" value="<?= e($tab) ?>">
+    <input type="hidden" name="scope" value="<?= $scope ?>">
+    <input type="hidden" name="token" value="<?= e($_SESSION['business_review']['token']) ?>">
+    <div class="business-actions">
+        <a class="btn btn-secondary" href="<?= e(mypark_page_url($businessPage . '?' . http_build_query(['tab'=>$tab,'scope'=>$scope,'subject'=>$subject]))) ?>"><?= te('Cancel') ?></a>
+        <button type="submit" name="action" value="<?= $updatesDefault ? 'confirm_global_pricing' : 'confirm' ?>"<?= $updatesDefault ? ' aria-describedby="pricing-scope-note"' : '' ?>>
+            <?= te(match (true) {
+                $updatesDefault => 'Update default rate',
+                $pending['kind'] === 'pass' => $pending['effective'] > time() ? 'Schedule pass changes' : 'Publish pass changes',
+                default => 'Confirm changes',
+            }) ?>
+        </button>
+    </div>
+</form>
 </div>
 <?php elseif (isset($refund)): ?>
 <div class="business-review business-surface" data-page-focus><h2><span class="business-icon"><?= $priceIcon('wallet') ?></span><?= te('Confirm refund') ?></h2><p> #<?= $id ?> · <?= e($refund['reason']) ?> · <?= te('Returned to wallet') ?> <?= e(business_money($refundAmounts['cash'])) ?><?php if ($refundAmounts['reward']): ?> · <?= te('Parking credit restored') ?> <?= e(business_money($refundAmounts['reward'])) ?><?php endif; ?></p>
@@ -324,6 +353,17 @@ if ($pageFragment) {
 <?php elseif ($tab==='audit'): ?>
 <?php require dirname(__DIR__) . '/includes/business-audit-view.php'; ?>
 <?php else: ?>
+<?php if ($nextPass !== null): ?>
+<div class="business-surface business-pass-scheduled" role="status">
+    <strong><?= te('Scheduled pass changes') ?></strong>
+    <p><?= te('On {time} MYT, the standard price becomes {amount} and the pass is valid for {days} days.', [
+        'time' => date('d M Y, H:i', $nextPass['effective_at']),
+        'amount' => business_money($nextPass['new_value']['standard']),
+        'days' => $nextPass['new_value']['days'],
+    ]) ?></p>
+    <p><?= te('The form shows the rates currently in effect.') ?></p>
+</div>
+<?php endif; ?>
 <form method="post" class="business-edit"><input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="action" value="review"><input type="hidden" name="revision" value="<?= $revision ?>"><input type="hidden" name="tab" value="<?= e($tab) ?>"><input type="hidden" name="scope" value="<?= $scope ?>"><input type="hidden" name="subject" value="<?= e($subject) ?>">
 <?php foreach ($fieldGroups as $groupLabel => $keys): ?>
 <section class="business-fields-group business-surface">

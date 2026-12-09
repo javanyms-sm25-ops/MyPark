@@ -121,7 +121,7 @@ function ajax_table_begin(array $view, ?callable $renderFilters = null, array $v
         </label>
         <?php if ($view['filter']): ?>
           <label><span class="ajax-table-label"><?= te($view['filter']['label']) ?></span>
-            <select name="<?= e($prefix) ?>filter" data-table-change>
+            <select name="<?= e($prefix) ?>filter" data-table-change<?= ($view['filter']['select_search'] ?? true) ? '' : ' data-select-search="off"' ?>>
               <?php foreach ($view['filter']['choices'] as $value => $label): ?>
                 <option value="<?= e($value) ?>" <?= (string)$value === $view['selected'] ? 'selected' : '' ?>><?= te($label) ?></option>
               <?php endforeach; ?>

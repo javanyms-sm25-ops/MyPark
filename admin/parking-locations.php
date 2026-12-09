@@ -40,7 +40,7 @@ head('Parking locations');
         'name' => 'Name', 'city' => 'City', 'state' => 'State', 'address' => 'Address', 'capacity' => 'Total spaces',
         'zone' => 'Location zone', 'oku_capacity' => 'OKU bays', 'actions' => 'Actions',
     ], [
-        'filter' => ['label' => 'State', 'field' => 'state', 'choices' => ['' => 'All states'] + array_combine($states, $states)],
+        'filter' => ['label' => 'State', 'field' => 'state', 'choices' => ['' => 'All states'] + array_combine($states, $states), 'select_search' => false],
         'values' => static function (array $lot): array {
             $bays = parking_bay_counts($lot, []);
             return array_replace($lot, [
