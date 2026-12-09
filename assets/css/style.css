@@ -4177,6 +4177,53 @@ tr[hidden] {
 .wallet-pin-field[hidden] { display: none; }
 .wallet-pin-field input { width: min(100%, 14rem); letter-spacing: .32em; font-variant-numeric: tabular-nums; display: block; }
 .wallet-pin-fields .wallet-pin-field input { width: 100%; }
+.wallet-pin-boxes {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(4px, 1vw, 9px);
+  width: min(100%, 23rem);
+  margin-block: .45rem .3rem;
+  direction: ltr;
+}
+.wallet-pin-boxes > input[data-wallet-pin] {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  font-size: 16px;
+}
+.wallet-pin-box {
+  display: grid;
+  place-items: center;
+  height: clamp(42px, 5.5vw, 53px);
+  border: 1px solid var(--glass-field-border, var(--border));
+  border-radius: .65rem;
+  background: var(--card);
+  color: var(--text);
+}
+.wallet-pin-box[data-filled]::after {
+  content: '';
+  width: .55rem;
+  height: .55rem;
+  border-radius: 50%;
+  background: currentColor;
+  forced-color-adjust: none;
+}
+.wallet-pin-boxes:has(input[aria-invalid="true"]) .wallet-pin-box { border-color: var(--red); }
+.wallet-pin-boxes:focus-within .wallet-pin-box[data-active] {
+  outline: 2px solid var(--glass-focus, var(--navy));
+  outline-offset: -1px;
+}
+.wallet-pin-hint { display: block; color: var(--muted-text); font-size: .8rem; font-weight: 400; }
+@media (forced-colors: active) {
+  .wallet-pin-box { color: CanvasText; }
+  .wallet-pin-boxes:focus-within .wallet-pin-box[data-active] { outline-color: Highlight; }
+}
 .wallet-pin-error { color: var(--red); }
 
 .wallet-pin-settings__actions {
@@ -4451,3 +4498,9 @@ form[data-submit-once][aria-busy="true"] button:not([type]) { cursor: progress; 
 @media (prefers-reduced-motion: reduce) {
   .payment-spinner { animation: none; }
 }
+
+/* Search fields for location dropdowns and long option lists. */
+.select-search-field { display: grid; gap: 4px; width: 100%; min-width: 0; margin-block: 6px; }
+.select-search-field input[type="search"] { width: 100%; min-width: 0; margin: 0; }
+.select-search-status { color: var(--muted-text); font-size: 12px; line-height: 1.4; }
+.select-search-status[hidden] { display: none; }

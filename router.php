@@ -28,7 +28,7 @@ $pages = [
     ...array_values(MYPARK_MOVED_PAGES),
     'index.php', 'pages/login.php', 'pages/register.php',
     'admin/index.php', 'admin/dashboard.php', 'admin/oku-verification.php', 'admin/attendance.php', 'api/availability.php',
-    'staff/index.php', 'superadmin/index.php', 'superadmin/dashboard.php', 'superadmin/support-inbox.php', 'superadmin/business.php',
+    'staff/index.php', 'staff/fine-payment.php', 'superadmin/index.php', 'superadmin/dashboard.php', 'superadmin/support-inbox.php', 'superadmin/business.php',
     'superadmin/admin-permissions.php', 'superadmin/payment-summary.php', 'admin/faq-management.php', 'superadmin/faq-management.php', 'api/faq-topic.php',
     'api/export.php', 'api/dashboard.php', 'api/staff.php', 'api/oku-proof.php', 'api/paypal.php', 'api/vehicles.php', 'api/notifications.php',
     'admin/employee-attendance.php', 'admin/parking-locations.php', 'admin/add-parking-location.php',

@@ -118,49 +118,52 @@
 }
 .member-parking-pass .parking-pass-page { width: 100%; gap: .9rem; }
 .member-parking-pass .parking-pass-hero {
-  gap: .9rem 1.3rem;
-  padding: clamp(.85rem, 1.45vw, 1.25rem);
-  border-color: #395674;
-  background: linear-gradient(105deg, #112c4d, #102642);
+  gap: .8rem 1.2rem;
+  padding: 0 .2rem .2rem;
+  color: var(--text);
+  background: none;
 }
 .pass-hero-intro {
   display: flex;
   align-items: center;
   gap: clamp(.7rem, 1.45vw, 1.2rem);
-  flex: 1 1 29rem;
+  flex: 1 1 25rem;
   min-width: 0;
 }
 .pass-hero-icon {
   display: grid;
   flex: none;
   place-items: center;
-  width: clamp(3rem, 5.5vw, 4.5rem);
+  width: clamp(3rem, 6vw, 3.75rem);
   aspect-ratio: 1;
   border-radius: .8rem;
-  background: #1c385b;
+  background: var(--glass-tab-surface);
 }
 .pass-hero-icon svg { width: 79%; }
 .pass-hero-intro > div {
   min-width: 0;
   padding-inline-start: clamp(.65rem, 1.35vw, 1.1rem);
-  border-inline-start: 1px solid #a8bfd7;
+  border-inline-start: 1px solid var(--glass-rim);
 }
 .pass-hero-intro h1 {
-  font-size: clamp(1.5rem, 3.1vw, 2.5rem);
+  font-size: clamp(1.45rem, 3.1vw, 2.15rem);
   letter-spacing: -.035em;
   overflow-wrap: anywhere;
 }
-.member-parking-pass .pass-hero-intro p { margin-top: .3rem; font-size: .95rem; }
+.member-parking-pass .pass-hero-intro p { margin-top: .25rem; color: var(--muted-text); font-size: .9rem; }
 .member-parking-pass .pass-hero-price {
   display: flex;
   align-items: center;
   gap: .65rem 1rem;
   max-width: 100%;
-  padding: .55rem .95rem;
-  border-color: #93adc9;
-  border-radius: .8rem;
-  background: transparent;
+  padding: .6rem clamp(.75rem, 2vw, 1.35rem);
+  border-color: var(--glass-rim);
+  border-radius: .75rem;
+  background: var(--glass-control);
+  color: var(--navy);
+  box-shadow: var(--shadow);
 }
+.member-parking-pass .pass-hero-price span { color: var(--muted-text); }
 .member-parking-pass .pass-hero-price strong {
   flex: none;
   font-size: clamp(1.35rem, 2.6vw, 2rem);
@@ -171,7 +174,7 @@
   min-width: 0;
   gap: .1rem;
   padding-inline-start: .95rem;
-  border-inline-start: 1px solid #93adc9;
+  border-inline-start: 1px solid var(--glass-field-border);
   font-size: .85rem;
   font-weight: 500;
   line-height: 1.32;
@@ -183,16 +186,18 @@
   gap: .6rem;
   padding: clamp(.875rem, 1.6vw, 1.3rem);
   border-color: var(--glass-rim);
+  border-radius: .8rem;
   background: var(--card);
 }
 .member-parking-pass .pass-panel h2 { font-size: clamp(1.2rem, 2.1vw, 1.65rem); }
 .member-parking-pass .pass-panel h3 { margin-top: .25rem; font-size: 1.05rem; }
 .pass-current-status {
   justify-self: start;
-  padding: .42rem .85rem;
-  border-radius: .65rem;
+  padding: .3rem .75rem;
+  border-radius: .5rem;
   background: var(--glass-tab-surface);
   color: var(--navy);
+  font-size: .85rem;
   font-weight: 700;
 }
 .member-parking-pass .pass-benefits { padding-inline-start: 1.05rem; }
@@ -202,6 +207,7 @@
 .member-parking-pass .pass-form label { margin: .25rem 0 0; }
 .member-parking-pass .pass-form :is(input, select) { margin: 0; }
 .member-parking-pass .pass-form button { justify-self: stretch; margin-top: .45rem; }
+.member-parking-pass .pass-form :is(select, button) { border-radius: .5rem; }
 
 .member-parking-pass .pass-review {
   gap: clamp(.8rem, 1.5vw, 1.2rem);
@@ -249,6 +255,7 @@
   min-width: 0;
 }
 .pass-estimator__fields { grid-template-columns: minmax(0, 1.26fr) repeat(2, minmax(0, 1fr)); }
+.pass-estimator__location { display: grid; gap: .45rem; min-width: 0; }
 .pass-estimator__fields label {
   display: grid;
   align-content: end;
@@ -257,7 +264,8 @@
   margin: 0;
   font-weight: 600;
 }
-.pass-estimator__fields :is(input, select) { min-width: 0; margin: 0; font-weight: 500; }
+.pass-estimator__fields :is(input, select) { min-width: 0; margin: 0; border-radius: .5rem; font-weight: 500; }
+.pass-estimator__fields [data-lot-search-label][hidden] { display: none; }
 .pass-estimator__results { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .pass-estimator__results > div {
   min-width: 0;
@@ -298,10 +306,13 @@
 
 @media (max-width: 720px) {
   .pass-estimator__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pass-estimator__fields > label:first-child { grid-column: 1 / -1; }
+  .pass-estimator__location { grid-column: 1 / -1; }
   .pass-estimator__results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 460px) {
   .member-parking-pass .pass-hero-price { flex-wrap: wrap; width: 100%; }
   .pass-review__topup .btn { width: 100%; }
+}
+@media (max-width: 350px) {
+  .pass-estimator__fields, .pass-estimator__results { grid-template-columns: minmax(0, 1fr); }
 }

@@ -10,6 +10,8 @@ require_once dirname(__DIR__) . '/includes/account-password.php';
 require_once dirname(__DIR__) . '/includes/email-change.php';
 require_once dirname(__DIR__) . '/includes/password-reset.php';
 require_once dirname(__DIR__) . '/includes/login-attempts.php';
+require_once dirname(__DIR__) . '/includes/parking-notifications.php';
+require_once dirname(__DIR__) . '/includes/account-restrictions.php';
 require_once dirname(__DIR__) . '/includes/dashboard-data.php';
 
 if (!preg_match('/\Amypark_test_[a-z0-9_]+\z/D', getenv('MYPARK_DB_NAME') ?: '')) {
@@ -143,15 +145,17 @@ verify_user_storage($state['users'][$memberKey]['email'] === 'updated-member@exa
 user_storage_pass('verified email and profile changes persist');
 
 MyParkData::$records = $state;
-ops_mutate($state['users'][0], ['csrf' => 'test-csrf', 'action' => 'toggle_user', 'id' => (string)$member['id'], 'expected_status' => 'active', 'status' => 'blocked', 'block_reason' => 'Parking policy violation', 'block_duration' => '7']);
+ops_mutate($state['users'][0], ['csrf' => 'test-csrf', 'action' => 'toggle_user', 'id' => (string)$member['id'],
+    'expected_status' => 'active', 'status' => 'blocked', 'reason_code' => 'policy',
+    'block_reason' => 'Parking policy violation', 'block_duration' => '7']);
 $save->invoke(null, $db, $state);
 $state = $load->invoke(null, $db, $workspace);
 verify_user_storage($state['users'][$memberKey]['blocked'] === true, 'Admin blocking was lost.');
-verify_user_storage($state['users'][$memberKey]['block_reason'] === 'Parking policy violation', 'Block reason was lost.');
+verify_user_storage($state['users'][$memberKey]['block_reason'] === 'Violation of system policies · Parking policy violation', 'Block reason was lost.');
 $until = $state['users'][$memberKey]['blocked_until'];
 verify_user_storage($until > time() + 6 * 86400, 'Block expiry was not saved.');
 verify_user_storage(mypark_account_is_blocked(true, $until, $until - 1) && !mypark_account_is_blocked(true, $until, $until), 'Block expiry boundary is incorrect.');
-verify_user_storage(blocked_login_error($state['users'][$memberKey])['error_params']['reason'] === 'Parking policy violation', 'The temporary block lost its login explanation.');
+verify_user_storage(blocked_login_error($state['users'][$memberKey])['error_params']['reason'] === 'Violation of system policies · Parking policy violation', 'The temporary block lost its login explanation.');
 $expiredUsers = $state['users'];
 $expiredUsers[$memberKey]['blocked_until'] = time() - 1;
 $db->exec('SAVEPOINT expired_account_block');
@@ -160,7 +164,8 @@ $expiredAccount = mypark_users_load($db, $workspace, (string)$memberKey)[$member
 verify_user_storage(!$expiredAccount['blocked'] && !isset($expiredAccount['block_reason']), 'The stored temporary block did not expire.');
 $db->exec('ROLLBACK TO SAVEPOINT expired_account_block');
 MyParkData::$records = $state;
-ops_mutate($state['users'][0], ['csrf' => 'test-csrf', 'action' => 'toggle_user', 'id' => (string)$member['id'], 'expected_status' => 'blocked', 'status' => 'active']);
+ops_mutate($state['users'][0], ['csrf' => 'test-csrf', 'action' => 'toggle_user', 'id' => (string)$member['id'],
+    'expected_status' => 'blocked', 'status' => 'active', 'block_reason' => 'Appeal reviewed and access restored.']);
 $save->invoke(null, $db, $state);
 $state = $load->invoke(null, $db, $workspace);
 verify_user_storage($state['users'][$memberKey]['blocked'] === false, 'Admin unblocking was lost.');

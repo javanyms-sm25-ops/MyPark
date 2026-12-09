@@ -1,6 +1,7 @@
 <?php
 require dirname(__DIR__) . '/includes/bootstrap.php';
 require_once dirname(__DIR__) . '/includes/attendance-actions.php';
+require_once dirname(__DIR__) . '/includes/staff-data.php';
 
 require_once dirname(__DIR__) . '/includes/attendance-view.php';
 require_once dirname(__DIR__) . '/includes/attendance-report.php';
@@ -14,6 +15,20 @@ if ($actor['role'] !== 'staff') {
 }
 header('Cache-Control: private, no-store');
 header('Permissions-Policy: camera=(self), geolocation=(self), microphone=()');
+$leaveError = '';
+$leaveSubmission = $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'leave_submit';
+if ($leaveSubmission) {
+    try {
+        $message = staff_change($actor, $_POST);
+        flash($message);
+        header('Location: ' . mypark_page_url('staff/attendance.php#leave-requests'), true, 303);
+        exit;
+    } catch (RuntimeException $failure) {
+        if (!in_array($failure->getCode(), [409, 422], true)) throw $failure;
+        $leaveError = $failure->getMessage();
+        http_response_code($failure->getCode());
+    }
+}
 $now = time();
 $today = date('Y-m-d', $now);
 $error = '';
@@ -28,7 +43,7 @@ $workday = '';
 $page = 'staff/attendance.php';
 try {
     $db = attendance_db();
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$leaveSubmission) {
         check_csrf();
         $shiftId = attendance_int($_POST['shift_id'] ?? null);
         $action = $_POST['action'] ?? '';
@@ -264,7 +279,7 @@ head('My Attendance');
   <nav class="attendance-actions staff-attendance-links" aria-label="<?= te('Attendance sections') ?>">
     <a class="btn btn-secondary" href="<?= e(mypark_page_anchor('attendance-history')) ?>"><?= te('Attendance History') ?></a>
     <a class="btn btn-secondary" href="staff/attendance.php?view=calendar#calendar-month"<?= $calendarView ? ' aria-current="page"' : '' ?>><?= te('Monthly Calendar') ?></a>
-    <a class="btn btn-secondary" href="staff/dashboard.php#leave-requests"><?= te('Leave requests') ?></a>
+    <a class="btn btn-secondary" href="<?= e(mypark_page_anchor('leave-requests')) ?>"><?= te('Leave requests') ?></a>
   </nav>
 
   <?php if ($calendarView) require dirname(__DIR__) . '/includes/attendance-monthly-panel.php'; ?>
@@ -303,6 +318,7 @@ head('My Attendance');
       </table></div>
     <?php ajax_table_end($view); ?>
   </section>
+  <?php require dirname(__DIR__) . '/includes/staff-leave-panel.php'; ?>
 </div>
 <script src="assets/js/employee-attendance.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/employee-attendance.js') ?>" defer></script>
 <?php if ($calendarView) require dirname(__DIR__) . '/includes/month-picker-dialog.php'; ?>

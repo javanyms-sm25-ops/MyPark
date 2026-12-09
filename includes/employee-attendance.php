@@ -4,7 +4,7 @@ require_once __DIR__ . '/vehicles.php';
 require_once __DIR__ . '/staff-leave.php';
 require_once __DIR__ . '/public-holidays.php';
 
-const ATTENDANCE_SETTINGS = ['radius_m' => 150, 'accuracy_m' => 100, 'grace_minutes' => 10];
+const ATTENDANCE_SETTINGS = ['radius_m' => 500, 'accuracy_m' => 100, 'grace_minutes' => 10];
 const ATTENDANCE_PHOTO_LIMIT = 2000000;
 const ATTENDANCE_EVIDENCE_DAYS = 90;
 const ATTENDANCE_LABELS = [

@@ -106,7 +106,6 @@ if ($displayShift !== null) {
     <?php endif; ?>
     <div class="staff-shift-actions">
       <a class="staff-button<?= $hasAttendanceAction ? '' : ' staff-secondary' ?>" href="<?= e($attendanceUrl) ?>"><?= te($attendanceAction) ?></a>
-      <a class="staff-shift-leave" href="<?= e(mypark_page_anchor('leave-requests')) ?>"><?= te('Leave requests') ?></a>
     </div>
   </section>
   <section class="staff-card staff-dashboard-actions" aria-labelledby="staff-quick-actions">

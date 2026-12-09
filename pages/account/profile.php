@@ -302,10 +302,10 @@ head($editingProfile ? 'Edit profile' : 'Profile');
               <input name="current_password" type="password" autocomplete="current-password" required>
             </label>
             <label class="wallet-pin-field"><?= te($hasWalletPin ? 'New wallet PIN' : '6-digit wallet PIN') ?>
-              <input name="wallet_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
+              <input data-wallet-pin name="wallet_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
             </label>
             <label class="wallet-pin-field"><?= te('Confirm wallet PIN') ?>
-              <input name="confirm_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
+              <input data-wallet-pin name="confirm_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
             </label>
           </div>
           <div class="wallet-pin-settings__actions">

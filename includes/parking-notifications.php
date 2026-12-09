@@ -1,8 +1,7 @@
 <?php
 
 const PARKING_REMINDER_SECONDS = 300;
-// The three demo locations have known map coordinates. Newly added lots use a placeholder.
-const PARKING_ALERT_RADII = [1 => 150, 2 => 150, 3 => 150];
+const PARKING_ALERT_RADIUS_METERS = 150;
 
 function parking_add_notice(int $userId, array $notice): void {
     $id = bin2hex(random_bytes(12));
@@ -42,13 +41,10 @@ function parking_alert_zones(): array {
     $zones = [];
     foreach (active_parking_locations() as $lot) {
         $id = (int)$lot['id'];
-        $arrival = parking_is_tar_umt($lot);
-        $radius = $arrival ? 150 : (PARKING_ALERT_RADII[$id] ?? null);
         $lat = filter_var($lot['lat'] ?? null, FILTER_VALIDATE_FLOAT);
         $lng = filter_var($lot['lng'] ?? null, FILTER_VALIDATE_FLOAT);
-        if ($radius === null || $lat === false || $lng === false || abs($lat) > 90 || abs($lng) > 180) continue;
-        if ($arrival && $lat == 0 && $lng == 0) continue;
-        $zones[$id] = ['id' => $id, 'lat' => $lat, 'lng' => $lng, 'radius' => $radius, 'arrival' => $arrival];
+        if ($lat === false || $lng === false || abs($lat) > 90 || abs($lng) > 180 || ($lat == 0 && $lng == 0)) continue;
+        $zones[$id] = ['id' => $id, 'lat' => $lat, 'lng' => $lng, 'radius' => PARKING_ALERT_RADIUS_METERS, 'arrival' => true];
     }
     return $zones;
 }
@@ -78,10 +74,8 @@ function parking_zone_notice(int $userId, int $zoneId): void {
     $lots = array_column(MyParkData::$records['lots'], null, 'id');
     $lot = $lots[$zoneId];
     $notice = ['type' => 'zone', 'location' => $lot['name'], 'lot_id' => $zoneId];
-    if (parking_is_tar_umt($lot)) {
-        $notice['arrival'] = true;
-        $notice['covered_plate'] = parking_arrival_coverage($userId, $lot, $now);
-    }
+    $notice['arrival'] = true;
+    $notice['covered_plate'] = parking_arrival_coverage($userId, $lot, $now);
     parking_add_notice($userId, $notice);
     MyParkData::$records['parking_zone_notice_at'][$userId][$zoneId] = $now;
 }
@@ -124,7 +118,7 @@ function parking_notice_message(array $notice): string {
         'zone' => t(match (true) {
             empty($notice['arrival']) => 'You are near {location}. See parking rates and availability.',
             isset($notice['covered_plate']) => 'Did you park at {location}? MyPark found parking coverage for {plate}.',
-            default => 'Did you park at {location}? Remember to start a parking session and pay any applicable fee. Unpaid parking may lead to a compound.',
+            default => 'Did you park at {location}? Remember to start a parking session and pay before leaving your vehicle. Unpaid parking may lead to a compound.',
         }, ['location' => $notice['location'], 'plate' => $notice['covered_plate'] ?? '']),
         'payment' => t(match (true) {
             isset($notice['location']) => 'You paid RM {amount} for parking at {location}.',

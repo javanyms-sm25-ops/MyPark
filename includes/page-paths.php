@@ -11,7 +11,6 @@ const MYPARK_MOVED_PAGES = [
     'dashboard.php' => 'pages/parking/dashboard.php',
     'find_parking.php' => 'pages/parking/find_parking.php',
     'parking-details.php' => 'pages/parking/parking-details.php',
-    'parking-insights.php' => 'pages/parking/parking-insights.php',
     'parking-pass.php' => 'pages/parking/parking-pass.php',
     'parking.php' => 'pages/parking/parking.php',
     'history.php' => 'pages/parking/history.php',

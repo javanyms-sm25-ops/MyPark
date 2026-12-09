@@ -8,7 +8,7 @@ $reasonError = in_array($leaveError, [STAFF_LEAVE_REASON_REQUIRED, STAFF_LEAVE_R
 ?>
 <section class="staff-card" id="leave-requests" aria-labelledby="leave-requests-heading">
   <div class="staff-section-heading"><h2 id="leave-requests-heading"><?= te('My leave requests') ?></h2></div>
-  <form method="post" action="staff/dashboard.php#leave-requests" class="staff-leave-form" data-date-range>
+  <form method="post" action="staff/attendance.php#leave-requests" class="staff-leave-form" data-date-range>
     <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
     <input type="hidden" name="action" value="leave_submit">
     <?php if ($leaveError !== '' && $reasonError === ''): ?><p class="staff-form-error" role="alert"><?= te($leaveError) ?></p><?php endif; ?>

@@ -199,7 +199,7 @@ else head($title);
                 <input type="hidden" name="version" value="<?= $fine['version'] ?>">
                 <div data-compound-pin class="wallet-pin-field">
                   <label><?= te('6-digit wallet PIN') ?>
-                    <input name="wallet_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
+                    <input data-wallet-pin name="wallet_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
                   </label>
                   <p class="hint"><a href="<?= e($walletPinUrl) ?>"><?= te('Forgot wallet PIN?') ?></a></p>
                 </div>
@@ -222,7 +222,7 @@ else head($title);
     <p id="compound-payment-message" class="confirmation-dialog__message"></p>
     <form method="dialog">
       <label class="wallet-pin-field" for="compound-dialog-pin"><?= te('6-digit wallet PIN') ?>
-        <input id="compound-dialog-pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required autofocus>
+        <input data-wallet-pin id="compound-dialog-pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required autofocus>
       </label>
       <p class="hint"><a href="<?= e($walletPinUrl) ?>"><?= te('Forgot wallet PIN?') ?></a></p>
       <div class="confirmation-dialog__actions">

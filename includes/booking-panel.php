@@ -391,7 +391,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     <?php if ($review['save_vehicle']): ?><p class="hint"><?= te('This vehicle will also be saved to your account when you start parking.') ?></p><?php endif; ?>
     <?php if ($canPay && $needsPin && $hasWalletPin): ?>
       <label class="wallet-pin-field"><?= te('6-digit wallet PIN') ?>
-        <input name="wallet_pin" form="startParkingForm" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6"
+        <input data-wallet-pin name="wallet_pin" form="startParkingForm" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6"
           <?= $walletPinError !== '' ? 'aria-invalid="true" aria-describedby="parking-wallet-pin-error"' : '' ?> required>
       </label>
       <?php if ($walletPinError !== ''): ?><p class="wallet-pin-error" id="parking-wallet-pin-error" role="alert"><?= te($walletPinError) ?></p><?php endif; ?>

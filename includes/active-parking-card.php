@@ -80,15 +80,6 @@
                 <a class="btn btn-secondary active-parking__cancel" href="pages/parking/dashboard.php?cancel_session=<?= e($session['id']) ?>#cancel-parking"
                    data-cancel-deadline="<?= e($deadline) ?>" aria-describedby="<?= e($cancelHintId) ?>"><?= te('Cancel session') ?></a>
               <?php endif; ?>
-              <?php if ($end !== null && !$needsApproval && !parking_requires_new_booking($session, $destination)): ?>
-                <form method="post" action="pages/parking/dashboard.php#active-parking-title">
-                  <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
-                  <input type="hidden" name="manage_session" value="1">
-                  <input type="hidden" name="id" value="<?= e($session['id']) ?>">
-                  <input type="hidden" name="bay_type" value="<?= e($destination) ?>">
-                  <button type="submit" name="action" value="change_parking_bay" class="btn btn-secondary"><?= te('Switch to {bay}', ['bay' => t(PARKING_BAY_TYPES[$destination])]) ?></button>
-                </form>
-              <?php endif; ?>
             </div>
             <?php if ($end !== null && $needsApproval): ?>
               <p class="active-parking__deadline"><?= te('Approval is required to book OKU parking.') ?>

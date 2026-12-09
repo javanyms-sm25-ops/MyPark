@@ -10,12 +10,11 @@
     const clusters = createClusters(translate, () => choose(''));
     const locate = section.querySelector('[data-map-locate-template]').content.firstElementChild.cloneNode(true);
     const locationStatus = section.querySelector('[data-location-status]');
-    const mapPanel = canvas.parentElement;
+    const mapPanel = canvas.closest('.ops-availability-map');
     const layout = mapPanel.parentElement;
     const mapLocation = section.querySelector('[data-map-location]');
     const overview = section.querySelector('[data-map-overview]');
     const controls = section.querySelector('[data-availability-controls]');
-    const browseHint = controls.querySelector('.ops-availability-browse-hint');
     const previous = section.querySelector('[data-availability-prev]');
     const next = section.querySelector('[data-availability-next]');
     const position = section.querySelector('[data-availability-position]');
@@ -24,7 +23,7 @@
       hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kuala_Lumpur',
     });
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const stacked = window.matchMedia('(max-width: 760px)');
+    const stacked = window.matchMedia('(max-width: 900px)');
     const list = section.querySelector('[data-availability-locations]');
     const search = section.querySelector('[data-availability-search]');
     const searchStatus = section.querySelector('[data-availability-search-status]');
@@ -156,9 +155,8 @@
         bays.append(baySummary(type, label, location.bays[type]));
       }
       content.append(bays);
-      if (!location.position || location.position_approximate) {
-        content.append(element('span', 'ops-availability-note', translate(location.position
-          ? 'Approximate location' : 'Map position unavailable')));
+      if (!location.position) {
+        content.append(element('span', 'ops-availability-note', translate('Map position unavailable')));
       }
       if (location.position) {
         const action = element('span', 'ops-availability-map-action');
@@ -200,7 +198,6 @@
       const ids = [...visibleLocations.keys()];
       const index = ids.indexOf(leadingId);
       controls.hidden = !ids.length;
-      browseHint.hidden = ids.length < 2;
       previous.disabled = index <= 0;
       next.disabled = index < 0 || index === ids.length - 1;
       const label = ids.length ? translate('{current} of {total}', { current: index + 1, total: ids.length }) : '';
@@ -311,7 +308,7 @@
       for (const location of plotted) {
         const id = String(location.id);
         const existingMarker = markers.get(id);
-        const title = location.position_approximate ? `${location.name} · ${translate('Approximate location')}` : location.name;
+        const title = location.name;
         if (existingMarker) {
           if (nextPositions !== positionsKey) existingMarker.position = location.position;
           existingMarker.title = title;

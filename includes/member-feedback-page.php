@@ -31,7 +31,7 @@ $columns = [
     'submitted_at' => 'Date',
     'member' => 'Member name',
     'email' => 'Email address',
-    ...($reviewPage ? ['rating' => 'Rating'] : []),
+] + ($reviewPage ? ['rating' => 'Rating'] : []) + [
     'text' => 'Character count',
 ];
 $defaultOrder = 'submitted_at:desc';
