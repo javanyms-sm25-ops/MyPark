@@ -84,6 +84,7 @@ function wallet_reward_status(array $wallet,bool $withHistory=false): array {
 }
 
 function redeem_wallet_reward(string $expectedRedeemed,string $poolKey='legacy'): void {
+    require_new_parking_access(me()['id']);
     $wallet=&wallet();
     $status=wallet_reward_status($wallet);
     if ((string)$status['redeemed']!==$expectedRedeemed) throw new RuntimeException('Your points changed. Refresh your rewards.',409);

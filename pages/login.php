@@ -99,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$blocked = in_array($error, [LOGIN_ACCOUNT_BLOCKED, LOGIN_ACCOUNT_BLOCKED_WITH_REASON], true);
+$blocked = in_array($error, [LOGIN_ACCOUNT_BLOCKED, LOGIN_ACCOUNT_BLOCKED_WITH_REASON, 'This account is blocked until {until} MYT. Reason: {reason}'], true);
 $blockReason = trim((string)($errorParams['reason'] ?? ''));
 $blockMessage = $blocked ? match (strtolower(str_replace('’', "'", rtrim($blockReason, '.')))) {
     "didn't pay compound after 1 year" => t('Your account has been blocked because a parking compound remains unpaid for over 1 year.'),

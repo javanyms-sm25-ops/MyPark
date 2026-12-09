@@ -156,5 +156,8 @@ head($heading);
 <script src="assets/js/account-form-validation.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/account-form-validation.js') ?>" defer></script>
 <?php endif; ?>
 <script src="assets/js/dashboard-table.js" defer></script>
+<?php if (!$isReservations): ?>
+<script src="assets/js/account-restrictions.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/account-restrictions.js') ?>" defer></script>
+<?php endif; ?>
 <script src="assets/js/dashboard.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/dashboard.js') ?>" defer></script>
 <?php foot(showChatbot: !oku_can_review($actor)); ?>

@@ -39,6 +39,27 @@ try {
         header('Location: ' . mypark_page_url('admin/reservations.php?' . http_build_query(['location' => $legacyLocation, 'status' => 'active'])), true, 302);
         exit;
     }
+    if ($isJson && isset($_GET['assess_account'])) {
+        if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Super Admin can block or unblock accounts.', 403);
+        $id = filter_var($_GET['assess_account'], FILTER_VALIDATE_INT);
+        $account = array_column(MyParkData::$records['users'], null, 'id')[$id] ?? null;
+        if (!$account || $account['role'] === 'superadmin') throw new RuntimeException('Account not available for restriction.', 404);
+        $restrictions = [];
+        foreach ($account['parking_restrictions'] ?? [] as $key => $restriction) {
+            $restrictions[] = ['id' => $key, 'outstanding' => account_restriction_outstanding($restriction)] + $restriction;
+        }
+        if ($account['blocked']) {
+            array_unshift($restrictions, ($account['login_restriction'] ?? [
+                'reason' => $account['block_reason'] ?? t('Blocked'), 'until' => $account['blocked_until'] ?? null,
+            ]) + ['id' => 'login', 'outstanding' => 0]);
+        }
+        foreach ($restrictions as &$restriction) $restriction['reason'] = t($restriction['reason']);
+        unset($restriction);
+        $compounds = account_financial_assessment($account, time());
+        ops_json(['compounds' => $compounds, 'assessment_version' => account_assessment_version($compounds), 'restrictions' => $restrictions,
+            'history' => array_reverse(array_slice($account['restriction_history'] ?? [], -20)),
+            'reasons' => array_map(static fn($reason) => array_map('t', $reason), ACCOUNT_RESTRICTION_REASONS)]);
+    }
     $snapshot = ops_snapshot($actor);
     if ($isJson && isset($_GET['table'])) {
         $table = $_GET['table'];

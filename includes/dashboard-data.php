@@ -118,7 +118,7 @@ function ops_snapshot(array $actor): array {
         return [
             'id' => (int)$user['id'], 'name' => (string)$user['name'], 'email' => (string)$user['email'],
             'role' => $user['role'], 'role_label' => OPS_ROLES[$user['role']] ?? $user['role'],
-            'status' => $user['blocked'] ? 'blocked' : 'active',
+            'status' => account_access_status($user),
             'last_online_ts' => $canExport ? ($user['last_online_ts'] ?? null) : null,
             'phone' => $canExport ? ($user['phone'] ?? null) : null,
             'avatar_initial' => function_exists('mb_strtoupper') ? mb_strtoupper($letter, 'UTF-8') : strtoupper($letter),
@@ -148,7 +148,7 @@ function ops_snapshot(array $actor): array {
     $snapshot = [
         'accounts' => array_values($accounts), 'reservations' => array_values($reservations),
         'roles' => OPS_ROLES, 'reservation_statuses' => OPS_RESERVATION_STATUSES,
-        'account_statuses' => ['active', 'blocked'], 'csrf' => csrf(), 'actor_id' => $actor['id'],
+        'account_statuses' => ['active', 'restricted', 'blocked'], 'csrf' => csrf(), 'actor_id' => $actor['id'],
         'can_manage_accounts' => $actor['role'] === 'superadmin',
         'can_export' => $canExport,
         'revision' => MyParkData::$records['ops_revision'] ?? 0,
@@ -342,30 +342,7 @@ function ops_mutate(array $actor, array $input, ?array $photoFile = null): strin
         if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Super Admin can block or unblock accounts.', 403);
         foreach (MyParkData::$records['users'] as &$user) {
             if ($user['id'] !== $id) continue;
-            $current = $user['blocked'] ? 'blocked' : 'active';
-            $next = $input['status'] ?? '';
-            if (($input['expected_status'] ?? '') !== $current) throw new RuntimeException('This account has changed. Refresh and try again.', 409);
-            if (!in_array($next, ['active', 'blocked'], true) || $next === $current) throw new RuntimeException('Invalid account status change.', 422);
-            if ($next === 'blocked') {
-                if ($user['id'] === $actor['id']) throw new RuntimeException('You cannot block your own account.', 422);
-                $activeSuperAdmins = count(array_filter(MyParkData::$records['users'], static fn($u) => $u['role'] === 'superadmin' && !$u['blocked']));
-                if ($user['role'] === 'superadmin' && $activeSuperAdmins <= 1) throw new RuntimeException('The last active Super Admin cannot be blocked.', 422);
-                $reason = trim($input['block_reason'] ?? '');
-                if (!mb_check_encoding($reason, 'UTF-8') || !preg_match('/\S/u', $reason) || mb_strlen($reason) > 500) {
-                    throw new RuntimeException('Enter a reason of 1 to 500 characters.', 422);
-                }
-                $duration = $input['block_duration'] ?? '';
-                if (!in_array($duration, ['1', '7', '30', 'manual'], true)) {
-                    throw new RuntimeException('Choose a block duration.', 422);
-                }
-                $user['block_reason'] = $reason;
-                $user['blocked_until'] = $duration === 'manual' ? null : time() + (int)$duration * 86400;
-            } else {
-                unset($user['block_reason'], $user['blocked_until']);
-            }
-            $user['blocked'] = $next === 'blocked';
-            MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
-            return 'Account ' . ($user['blocked'] ? 'blocked.' : 'unblocked.');
+            return account_change_restriction($user, $actor, $input);
         }
         unset($user);
         throw new RuntimeException('Account not found.', 404);

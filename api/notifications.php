@@ -51,7 +51,7 @@ $statuses = array_column(MyParkData::$records['bookings'], 'status', 'id');
 $now = time();
 $live = array_filter($unread, fn($notice) => match ($notice['type']) {
     'ending' => $notice['expires_at'] > $now && ($statuses[$notice['booking_id']] ?? '') === 'active',
-    'zone', 'cancelled' => $now - $notice['created_at'] <= 120,
+    'zone', 'cancelled', 'account_restored' => $now - $notice['created_at'] <= 120,
     // Wallet top-ups display their confirmation on the checkout return page.
     'payment' => isset($notice['location']) && !isset($notice['compound']) && $now - $notice['created_at'] <= 120,
     default => false,
@@ -59,6 +59,7 @@ $live = array_filter($unread, fn($notice) => match ($notice['type']) {
 
 $result = [
     'unread' => count($unread),
+    'parking_restricted' => !empty(MyParkData::$records['users'][$_SESSION['mypark_account_key'] ?? '']['parking_restrictions']),
     'preview' => parking_notice_list(array_slice($items, 0, 3)),
     'live' => array_values(array_map(fn($notice) => [
         'id' => $notice['id'], 'type' => $notice['type'], 'message' => parking_notice_message($notice),

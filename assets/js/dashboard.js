@@ -530,21 +530,29 @@
         svg.append(line);
         return svg;
       };
-      this.accountTabs = categories.map(([role, cardLabel, tabLabel, path], index) => {
-        const card = btn('', () => select(index), 'ops-account-card');
+      const summaries = [
+        ['all', 'Total Accounts', categories[0][3]], ['active', 'Active', categories[1][3]],
+        ['restricted', 'Restricted', categories[3][3]], ['blocked', 'Blocked', 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z'],
+        ['superadmin', 'Super Admins', categories[4][3]],
+      ];
+      this.accountSummary = summaries.map(([key, caption, path]) => {
+        const card = el('div', 'ops-account-card');
+        card.dataset.accountAccent = key;
+        const count = el('strong', 'ops-account-card-count');
+        const badge = el('span', 'ops-account-card-icon');
+        badge.append(getIcon(path));
+        const name = el('span', 'ops-account-card-label', translate(caption));
+        name.append(count);
+        card.append(badge, name);
+        cards.append(card);
+        return {key, count};
+      });
+      this.accountTabs = categories.map(([role, , tabLabel, path], index) => {
         const tab = btn('', () => select(index), 'ops-account-tab');
         tab.dataset.accountCategory = role;
-        card.dataset.accountAccent = role || 'all';
-        const cardCount = el('strong', 'ops-account-card-count');
-        const badge = el('span', 'ops-account-card-icon');
-        const label = el('span', 'ops-account-card-label', translate(cardLabel));
-        badge.append(getIcon(path));
-        label.append(cardCount);
-        card.append(badge, label);
         tab.append(getIcon(path), el('span', '', translate(tabLabel)));
-        cards.append(card);
         tabs.append(tab);
-        return {role, card, tab, cardCount};
+        return {role, tab};
       });
       const select = (index, focus = false) => {
         const next = this.accountTabs[index];
@@ -593,12 +601,15 @@
     }
     syncAccountCategories() {
       const counts = new Map();
-      for (const account of data.accounts) counts.set(account.role, (counts.get(account.role) ?? 0) + 1);
-      this.accountTabs.forEach(({role, card, tab, cardCount}, index) => {
+      for (const account of data.accounts) {
+        counts.set(account.role, (counts.get(account.role) ?? 0) + 1);
+        counts.set(account.status, (counts.get(account.status) ?? 0) + 1);
+      }
+      this.accountSummary.forEach(({key, count}) => {
+        count.textContent = (key === 'all' ? data.accounts.length : (counts.get(key) ?? 0)).toLocaleString();
+      });
+      this.accountTabs.forEach(({role, tab}, index) => {
         const selected = role === this.state.role;
-        const count = role ? (counts.get(role) ?? 0) : data.accounts.length;
-        cardCount.textContent = count.toLocaleString();
-        card.setAttribute('aria-pressed', String(selected));
         tab.setAttribute('aria-pressed', String(selected));
         tab.tabIndex = selected ? 0 : -1;
         if (selected) this.accountCategories.style.setProperty('--account-category', index);
@@ -833,41 +844,39 @@
         ? translate('View details for {name}', { name: record.name })
         : translate('View details for parking session {id}', { id: record.id }));
       group.append(view);
-      if (this.kind === 'accounts' && data.can_manage_accounts) {
-        const block = record.status === 'active', lastSuper = record.role === 'superadmin' && data.accounts.filter(u => u.role === 'superadmin' && u.status === 'active').length <= 1;
-        let trigger;
-        const action = btn(pending.has(key) ? translate('Saving…') : block ? translate('Block') : translate('Unblock'), async () => {
-          trigger?.popoverTargetElement.hidePopover();
-          const restriction = block ? await window.MyParkConfirm?.ask(
-            translate('{name} ({email}) will no longer be able to sign in.', { name: record.name, email: record.email }),
-            { heading: translate('Block account?'), label: translate('Block account'), destructive: true, requireReason: true, origin: trigger ?? action },
-          ) : null;
-          if (block && !restriction) return;
-          mutateAccount(this, record, block ? 'blocked' : 'active', restriction);
-        }); action.dataset.recordAction = record.id;
-        action.disabled = pending.has(key) || (block && (record.id === data.actor_id || lastSuper));
-        if (block && record.id === data.actor_id) action.title = 'You cannot block your own account.';
-        else if (block && lastSuper) action.title = 'The last active Super Admin cannot be blocked.';
-        const popover = el('div', 'ops-account-actions-popover');
-        if (typeof popover.showPopover !== 'function') {
-          group.append(action);
-          return group;
-        }
-        popover.popover = 'auto';
-        trigger = el('button', 'ops-button ops-account-actions-trigger', '⋯');
-        trigger.type = 'button';
-        trigger.setAttribute('aria-label', translate('More actions for {name}', {name: record.name}));
-        trigger.popoverTargetElement = popover;
-        popover.append(action);
-        popover.addEventListener('beforetoggle', event => {
-          if (event.newState !== 'open') return;
-          const rect = trigger.getBoundingClientRect();
-          popover.style.right = Math.max(8, document.documentElement.clientWidth - rect.right) + 'px';
-          popover.style.top = rect.bottom + 52 > innerHeight ? Math.max(8, rect.top - 52) + 'px' : rect.bottom + 4 + 'px';
+      if (this.kind === 'accounts') {
+        const block = record.status === 'active';
+        const reason = record.id === data.actor_id ? 'You cannot block your own account.'
+          : record.role === 'superadmin' ? 'This account is protected by role-based access control.'
+          : !data.can_manage_accounts ? 'Only Super Admin can block or unblock accounts.' : '';
+        const action = btn('', () => {
+          if (!reason && !pending.has(key)) this.restrictAccount(record, !block, action);
         });
-        group.append(trigger, popover);
+        action.classList.add('ops-restriction-action', block ? 'is-block' : 'is-unblock');
+        action.dataset.recordAction = record.id;
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        icon.setAttribute('viewBox', '0 0 24 24');
+        icon.setAttribute('aria-hidden', 'true');
+        const path = document.createElementNS(icon.namespaceURI, 'path');
+        path.setAttribute('d', block ? 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z' : 'M7 10V7a5 5 0 0 1 9-3M5 10h14v11H5z');
+        icon.append(path);
+        action.append(icon, el('span', '', translate(block ? 'Block' : 'Unblock')));
+        if (reason) {
+          action.setAttribute('aria-disabled', 'true');
+          action.title = translate(reason);
+          action.setAttribute('aria-label', translate(block ? 'Block' : 'Unblock') + '. ' + translate(reason));
+        }
+        if (pending.has(key)) action.disabled = true;
+        group.append(action);
       }
       return group;
+    }
+    restrictAccount(record, removing, origin) {
+      window.MyParkAccountRestriction?.(record, removing, origin,
+        async signal => readResponse(await fetch('api/dashboard.php?' + new URLSearchParams({ assess_account: record.id }), {
+          signal, credentials: 'same-origin', cache: 'no-store',
+        })),
+        values => mutateAccount(this, record, removing, values));
     }
     details(record, origin) {
       const isAccount = this.kind === 'accounts';
@@ -919,6 +928,17 @@
           row.append(el('dt', '', translate('Admin permissions')), value);
           dl.append(row);
         }
+      }
+      if (isAccount && data.can_manage_accounts && record.status === 'restricted') {
+        const extra = btn(translate('Add restriction'), () => {
+          dialog.close();
+          this.restrictAccount(record, false, origin);
+        });
+        const row = el('div', 'ops-details__row');
+        const value = el('dd');
+        value.append(extra);
+        row.append(el('dt', '', translate('Parking access restricted')), value);
+        dl.append(row);
       }
       openDetailsDialog(isAccount ? translate('Account details') : translate('Parking session #{id}', { id: record.id }), dl, origin);
     }
@@ -1023,16 +1043,28 @@
   function setRefreshing(table = null) {
     tables.forEach(item => { item.snapshotBusy = item === table; item.updateLoading(); });
   }
-  async function mutateAccount(table, record, status, restriction) {
-    const key = table.kind + ':' + record.id; if (pending.has(key)) return;
-    refreshController?.abort(); refreshController = null; ++refreshSequence; setRefreshing(); pending.add(key); table.notice.hidden = true; table.render();
-    const payload = new FormData(); Object.entries({ action: 'toggle_user', id: record.id, status, block_reason: restriction?.reason ?? '', block_duration: restriction?.duration ?? '', expected_status: record.status, csrf: data.csrf }).forEach(([k, v]) => payload.set(k, String(v)));
+  async function mutateAccount(table, record, removing, restriction) {
+    const key = table.kind + ':' + record.id;
+    if (pending.has(key)) throw new Error(translate('Saving…'));
+    refreshController?.abort();
+    refreshController = null;
+    ++refreshSequence;
+    setRefreshing();
+    pending.add(key);
+    const payload = new FormData();
+    Object.entries({
+      action: 'toggle_user', id: record.id, status: removing ? 'active' : 'blocked',
+      block_reason: restriction.reason ?? '', block_duration: restriction.duration ?? '',
+      reason_code: restriction.reason_code ?? '', block_until: restriction.until ?? '',
+      restriction_id: restriction.restriction_id ?? '', assessment_version: restriction.assessment_version ?? '', expected_status: record.status, csrf: data.csrf,
+    }).forEach(([name, value]) => payload.set(name, String(value)));
     try {
-      const result = await readResponse(await fetch('api/dashboard.php', { method: 'POST', body: payload, credentials: 'same-origin' })); applySnapshot(result.data); toast(result.message, 'success');
-    } catch (error) { table.error('Update failed. ' + error.message + ' Refresh records before retrying the action.', () => refresh(table)); toast(error.message, 'error'); }
-    finally {
-      pending.delete(key); table.render();
-      if (document.activeElement === document.body || !document.activeElement?.isConnected) (table.tbody.querySelector('[data-record-action="' + record.id + '"]')?.closest('.ops-row-actions')?.querySelector('.ops-account-actions-trigger') ?? table.search).focus();
+      const result = await readResponse(await fetch('api/dashboard.php', { method: 'POST', body: payload, credentials: 'same-origin' }));
+      applySnapshot(result.data);
+      toast(translate(result.message), 'success');
+    } finally {
+      pending.delete(key);
+      table.render();
     }
   }
   document.querySelectorAll('[data-table-host]').forEach(host => tables.push(new ManagementTable(host, host.dataset.tableHost)));
@@ -1045,7 +1077,7 @@
     document.addEventListener('visibilitychange', refreshAvailability);
     window.addEventListener('online', refreshAvailability);
   }
-  if (parkingAvailability && (tables.length || reservationBars)) {
+  if ((parkingAvailability && (tables.length || reservationBars)) || tables.some(table => table.kind === 'accounts')) {
     const refreshRecords = () => refresh(tables[0], true);
     window.setInterval(refreshRecords, 60000);
     document.addEventListener('visibilitychange', () => {

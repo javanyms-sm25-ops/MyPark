@@ -34,7 +34,7 @@
     } catch (_) {
       // In-memory tracking still prevents repeated announcements on this page.
     }
-    const success = notice.type === 'payment' || notice.type === 'cancelled';
+    const success = notice.type === 'payment' || notice.type === 'cancelled' || notice.type === 'account_restored';
     const options = { key, details: notice.type === 'ending' };
     if (notice.arrival_lot_id) {
       const link = document.createElement('a');
@@ -63,6 +63,7 @@
         : translate('Parking notifications'));
       renderList(preview, state.preview);
       renderList(inbox, state.inbox);
+      if (state.parking_restricted === false) document.querySelector('[data-account-restriction-notice]')?.remove();
       state.live.forEach(announce);
       return true;
     }).catch(() => false);

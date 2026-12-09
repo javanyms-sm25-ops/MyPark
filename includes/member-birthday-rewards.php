@@ -65,6 +65,7 @@ function birthday_reward_status(array $member, array $wallet, array $bookings, i
 }
 
 function claim_birthday_reward(array &$wallet, array $member, array $bookings, int $now): void {
+    require_new_parking_access($member['id']);
     $offer = birthday_reward_status($member, $wallet, $bookings, $now);
     if ($offer['state'] !== 'ready') throw new RuntimeException('This birthday reward is not available to claim.', 422);
     // Wallet and claim are saved together under the existing workspace transaction lock.

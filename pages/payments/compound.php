@@ -81,6 +81,7 @@ if ($isPaymentRequest) {
             'plate' => $paid['plate'],
         ];
         MyParkData::$records['staff_fines'][$id] = $paid;
+        account_refresh_restrictions(time());
         staff_audit('fine', $id, 'paid', $actor, $fine, $paid, 'MyPark wallet payment');
 
         flash([

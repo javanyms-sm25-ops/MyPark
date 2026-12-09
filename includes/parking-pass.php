@@ -74,6 +74,7 @@ function parking_pass_coverage(int $userId, string $plate, int $now,int $lot=0,s
 
 /** Rebuilt on confirmation under the workspace lock. The customer reviews the plate, price and renewal boundary. */
 function parking_pass_quote(array $actor, string $vehicleId, int $now): array {
+    require_new_parking_access($actor['id']);
     if (!can_use_customer_wallet($actor) || $actor['id'] !== (me()['id'] ?? null)) {
         throw new RuntimeException(CUSTOMER_WALLET_REQUIRED, 403);
     }
@@ -98,6 +99,7 @@ function parking_pass_quote(array $actor, string $vehicleId, int $now): array {
 }
 
 function parking_pass_purchase(array $actor, array $review, string $pin): array {
+    require_new_parking_access($actor['id']);
     $now = time();
     $quote = parking_pass_quote($actor, $review['vehicle_id'], $now);
     if ($quote !== $review['quote']) throw new RuntimeException(PARKING_PASS_REVIEW_CHANGED, 409);

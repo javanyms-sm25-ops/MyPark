@@ -72,6 +72,11 @@ function validate_parking_draft(array $actor, array $draft, ?int $now = null): a
     $now ??= time();
     complete_expired_bookings();
     $errors = [];
+    try {
+        require_new_parking_access($actor['id']);
+    } catch (RuntimeException $restriction) {
+        return ['errors' => ['location' => $restriction->getMessage()], 'details' => null];
+    }
     $lotId = filter_var($draft['lot_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $lots = array_column(active_parking_locations(), null, 'id');
     $lot = $lots[$lotId] ?? null;
@@ -230,6 +235,7 @@ function parking_review_hold_valid(array $review, int $userId, int $now): bool {
 function start_parking(array $actor, array $details, string $walletPin = ''): int {
     if (!can_use_customer_wallet($actor)) throw new RuntimeException(CUSTOMER_WALLET_REQUIRED, 403);
 
+    require_new_parking_access($actor['id']);
     $now = time();
     $scheduled = !empty($details['scheduled']);
     // Check again at the write boundary, including callers that bypass the review page.

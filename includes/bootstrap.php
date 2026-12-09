@@ -14,6 +14,8 @@ MyParkData::start();
 require_once __DIR__ . '/business-rules.php';
 require_once __DIR__ . '/wallet-rewards.php';
 require_once __DIR__ . '/parking-refunds.php';
+require_once __DIR__ . '/account-restrictions.php';
+account_refresh_restrictions(time());
 business_initialize();
 
 // Create the initial accounts and locations once per workspace.
@@ -366,6 +368,7 @@ function head(string $title, string $bodyClass = ''): void {
       <?php endif; ?>
       <main<?= $hasSkipLink ? ' id="main-content" tabindex="-1"' : '' ?>>
       <?php localized_flash($message ?? ''); ?>
+      <?php if (($user['role'] ?? null) === 'user') require __DIR__ . '/account-restriction-notice.php'; ?>
     <?php
 }
 
