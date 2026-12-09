@@ -9,7 +9,7 @@ $primaryPages = [
 ];
 ?>
 <header class="site-header driver-header">
-  <a class="logo" href="pages/parking/dashboard.php" aria-label="MyPark Sabah · <?= te('Home') ?>"></a>
+  <a class="logo" href="pages/parking/dashboard.php" aria-label="MyPark · <?= te('Home') ?>"></a>
   <nav class="driver-nav" aria-label="<?= te('Main menu') ?>">
     <?php foreach ($primaryPages as $href => $label): ?>
       <?php $isFinder = $href === 'pages/parking/find_parking.php'; ?>

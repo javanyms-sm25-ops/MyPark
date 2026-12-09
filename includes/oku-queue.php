@@ -45,7 +45,7 @@ foreach ($view['rows'] as $review) {
       <?php endforeach; ?>
     </details>
   <?php endif; ?>
-  <p class="ops-caption"><?= te('Review proof for MyPark Sabah parking eligibility. Keep document numbers out of rejection reasons.') ?></p>
+  <p class="ops-caption"><?= te('Review proof for MyPark parking eligibility. Keep document numbers out of rejection reasons.') ?></p>
   <?php ajax_table_begin($view); ?>
     <div class="ops-table-scroll" role="region" aria-labelledby="oku-queue-heading" tabindex="0">
       <table class="ops-table ops-oku-table">
@@ -78,7 +78,7 @@ foreach ($view['rows'] as $review) {
                     <input type="hidden" name="oku_status" value="<?= e($okuFilter) ?>">
                     <label class="ops-oku-inline-reason"><?= te('Rejection reason (required to reject)') ?><textarea name="reason" maxlength="500" rows="2"></textarea></label>
                     <div class="row">
-                      <button type="submit" name="decision" value="approved" class="ops-button" data-confirm-title="<?= te('Approve OKU verification') ?>" data-confirm="<?= te('Approve this member for OKU parking in MyPark Sabah?') ?>">
+                      <button type="submit" name="decision" value="approved" class="ops-button" data-confirm-title="<?= te('Approve OKU verification') ?>" data-confirm="<?= te('Approve this member for OKU parking in MyPark?') ?>">
                         <span class="ops-oku-decision-icon" aria-hidden="true">✓</span><?= te('Approve') ?>
                       </button>
                       <button type="submit" name="decision" value="rejected" class="ops-button" aria-controls="oku-rejection-panel"

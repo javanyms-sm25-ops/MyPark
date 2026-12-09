@@ -6,6 +6,7 @@
 
   function guardSubmission(form, message) {
     if (!form) return;
+    if (form.hasAttribute('data-payment-submit')) return;
     const button = form.querySelector('button:not([type="button"])');
     const label = button.querySelector('[data-submit-label]') ?? button;
     const original = label.textContent;

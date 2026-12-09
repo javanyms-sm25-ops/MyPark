@@ -34,6 +34,7 @@ uasort($lots, static fn(array $a, array $b): int => strnatcasecmp($a['name'], $b
 $db = mypark_database();
 $workspace = MyParkData::workspace();
 $actions = ['escalate' => 'Escalate', 'resolve' => 'Mark as resolved', 'reopen' => 'Reopen'];
+$recipientChoices = team_message_recipient_choices($actor);
 
 try {
     if ($method === 'POST') {
@@ -67,14 +68,15 @@ try {
         }
     }
 
-    $list = team_message_list($db, $workspace, $tab, $city, $search, $page);
+    $list = team_message_list($db, $workspace, $tab, $city, $search, $page, $actor);
     $listContext = $filters + ['page' => $list['page']];
-    $thread = $compose ? null : ($selectedId === null ? ($list['rows'][0] ?? null) : team_message_thread($db, $workspace, $selectedId));
+    $thread = $compose ? null : ($selectedId === null ? ($list['rows'][0] ?? null) : team_message_thread($db, $workspace, $selectedId, $actor));
     if ($selectedId !== null && !$compose && $thread === null && $errorMessage === '') {
         http_response_code(404);
         $errorMessage = 'Conversation not found.';
     }
-    $posts = $thread ? team_message_posts($db, $workspace, (int)$thread['id']) : [];
+    $posts = $thread ? team_message_posts($db, $workspace, (int)$thread['id'], $actor) : [];
+    $recipients = $thread ? team_message_targets($db, $workspace, (int)$thread['id'], $actor) : [];
     $cityList = $db->prepare("SELECT DISTINCT city FROM team_message_threads WHERE workspace_id = ? AND city IS NOT NULL AND city <> ''");
     $cityList->execute([$workspace]);
     $cities = array_unique(array_filter([...array_column($lots, 'city'), ...$cityList->fetchAll(PDO::FETCH_COLUMN), $city],
@@ -161,6 +163,30 @@ head('Messages');
             <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
             <input type="hidden" name="action" value="create">
             <input type="hidden" name="submission" value="<?= e(bin2hex(random_bytes(16))) ?>">
+            <div class="team-recipient" data-recipient-picker
+                 data-everyone="<?= te('Everyone') ?>" data-groups="<?= te('Groups') ?>" data-people="<?= te('People') ?>"
+                 data-search="<?= te('Search recipients') ?>" data-empty="<?= te('No matching recipients.') ?>">
+              <label for="team-recipient-select" id="team-recipient-label"><?= te('To') ?></label>
+              <select id="team-recipient-select" name="recipient" required>
+                <option value="" disabled<?= ($draft['recipient'] ?? '') === '' ? ' selected' : '' ?>><?= te('Choose a recipient') ?></option>
+                <option value="team"<?= ($draft['recipient'] ?? '') === 'team' ? ' selected' : '' ?>><?= te('All team members') ?></option>
+                <optgroup label="<?= te('Groups') ?>">
+                  <?php foreach (TEAM_MESSAGE_GROUPS as $role => $label): if (!isset($recipientChoices['role:' . $role])) continue; ?>
+                    <option value="<?= e('role:' . $role) ?>"<?= ($draft['recipient'] ?? '') === 'role:' . $role ? ' selected' : '' ?>><?= te($label) ?></option>
+                  <?php endforeach; ?>
+                </optgroup>
+                <?php foreach (TEAM_MESSAGE_ROLES as $role => $label):
+                    $people = array_filter($recipientChoices, static fn(array $recipient): bool => $recipient['id'] !== null && $recipient['role'] === $role);
+                    if (!$people) continue;
+                ?>
+                  <optgroup label="<?= te($label) ?>">
+                    <?php foreach ($people as $key => $recipient): ?>
+                      <option value="<?= e($key) ?>" data-name="<?= e($recipient['name']) ?>" data-email="<?= e($recipient['email']) ?>" data-role="<?= te($label) ?>"<?= ($draft['recipient'] ?? '') === $key ? ' selected' : '' ?>><?= e($recipient['name'] . ' · ' . $recipient['email']) ?></option>
+                    <?php endforeach; ?>
+                  </optgroup>
+                <?php endforeach; ?>
+              </select>
+            </div>
             <label><?= te('Subject') ?>
               <input name="subject" value="<?= e($draft['subject'] ?? '') ?>" maxlength="140" required>
             </label>
@@ -184,6 +210,9 @@ head('Messages');
           <div class="team-messages__detail-heading">
             <h2 id="team-message-detail-title"><?= e($thread['subject']) ?></h2>
             <p class="muted"><?= $thread['location_name'] ? e($thread['location_name']) : te('General') ?> · <?= te(TEAM_MESSAGE_STATUSES[$thread['status']]) ?></p>
+            <p class="muted"><?= te('To') ?>: <?= $recipients ? e(implode(', ', array_map(static fn(array $recipient): string =>
+                $recipient['recipient_id'] === null ? t($recipient['recipient_name'])
+                    : $recipient['recipient_name'] . ' · ' . t(TEAM_MESSAGE_ROLES[$recipient['recipient_role']]), $recipients))) : te('All team members') ?></p>
           </div>
 
           <ol class="team-messages__posts">
@@ -238,4 +267,5 @@ head('Messages');
     </div>
   <?php endif; ?>
 </section>
+<script src="assets/js/team-recipient-picker.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/team-recipient-picker.js') ?>" defer></script>
 <?php foot(showChatbot: false); ?>

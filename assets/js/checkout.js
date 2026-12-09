@@ -11,10 +11,12 @@
   const translate = window.MyParkLocale?.text ?? (message => message);
   const successUrl = new URL(checkout.dataset.successUrl || 'pages/payments/wallet.php', document.baseURI);
   let busy = false;
+  let confirmation;
 
   function setBusy(value) {
     busy = value;
     methodChoices.disabled = value;
+    checkout.toggleAttribute('aria-busy', value);
   }
 
   function showStatus(message) {
@@ -35,18 +37,28 @@
     return result;
   }
 
-  async function confirmPayment(orderId, redirectOnSuccess = true) {
-    showStatus('Confirming your payment…');
-    try {
-      const result = await request('capture', orderId);
-      if (result.success !== true) throw new Error('PayPal could not confirm the payment.');
-      if (redirectOnSuccess) window.location.assign(successUrl);
-      return true;
-    } catch (error) {
-      showStatus(error.message);
-      setBusy(false);
-      return false;
-    }
+  function confirmPayment(orderId, redirectOnSuccess = true) {
+    if (confirmation) return confirmation;
+    setBusy(true);
+    showStatus('Processing payment…');
+    confirmation = (async () => {
+      try {
+        if (!await window.MyParkPayment.wait()) {
+          setBusy(false);
+          return false;
+        }
+        const result = await request('capture', orderId);
+        if (result.success !== true) throw new Error('PayPal could not confirm the payment.');
+        if (redirectOnSuccess) window.location.assign(successUrl);
+        return true;
+      } catch (error) {
+        showStatus(error.message);
+        setBusy(false);
+        return false;
+      }
+    })();
+    confirmation.then(success => { if (!success) confirmation = null; });
+    return confirmation;
   }
 
   async function createOrderId() {

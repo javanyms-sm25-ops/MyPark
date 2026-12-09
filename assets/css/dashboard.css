@@ -688,9 +688,15 @@
 #account-management .ops-table { min-width: 40rem; }
 #account-management .ops-table :is(th, td:not(.ops-empty)) { padding: 6px 10px; }
 #account-management .ops-table td:not(.ops-empty) { height: 52px; padding-block: 5px; font-size: .875rem; line-height: 1.4; }
-#account-management .ops-table td:is([data-column="name"], [data-column="email"], [data-column="last_online_ts"]) {
+#account-management .ops-table td:is([data-column="name"], [data-column="email"]) {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+#account-management .ops-table [data-column="last_online_ts"] { min-width: 11rem; }
+#account-management .ops-table td[data-column="last_online_ts"] {
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: keep-all;
 }
 #account-management .ops-table td:is([data-column="name"], [data-column="email"]) .ops-cell-text {
   min-width: 0;
@@ -703,6 +709,15 @@
   background: var(--account-table-heading);
   color: var(--text);
   font-size: .8125rem;
+}
+
+@media (min-width: 1024px) {
+  #account-management .ops-table th[data-column="name"] { width: 21%; }
+  #account-management .ops-table th[data-column="email"] { width: 29%; }
+  #account-management .ops-table th[data-column="last_online_ts"] { width: 15%; }
+  #account-management .ops-table th[data-column="actions"] { width: 13%; }
+  #account-management .ops-table [data-column="actions"] { text-align: left; }
+  #account-management .ops-table .ops-row-actions { justify-content: flex-start; }
 }
 
 #account-management .ops-table tbody > tr:nth-child(odd):has([data-column="name"]) {

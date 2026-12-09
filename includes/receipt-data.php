@@ -63,6 +63,15 @@ function receipt_money(int $cents): string {
     return 'RM ' . number_format($cents / 100, 2);
 }
 
+function receipt_detail_value(string $label, string $value): string {
+    if ($label === 'Payment method') $value = match ($value) {
+        'MyPark demo wallet' => 'MyPark wallet',
+        'Demo credit or debit card' => 'Simulated credit or debit card',
+        default => $value,
+    };
+    return in_array($label, ['Payment method', 'Duration', 'Parking bay type'], true) ? t($value) : $value;
+}
+
 function receipt_amount_label(array $receipt): string {
     return match ($receipt['type']) {
         'parking' => isset($receipt['details']['Payment method']) ? 'Amount paid' : 'Parking fee',

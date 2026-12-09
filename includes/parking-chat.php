@@ -15,34 +15,6 @@ $chatPages = [
     'payment' => ['pages/payments/wallet.php', 'Wallet'],
     'pass' => ['pages/parking/parking-pass.php', 'Parking pass'],
 ];
-$chatPass = parking_pass_plan();
-$chatExtraHelp = [
-    'parkingGuide' => ['How do I start a parking session?', [
-        ['Open Find parking. Pick a location, vehicle and duration, then review the price.'],
-    ]],
-    'wallet' => ['How do I use my wallet?', [['Top up in Wallet. Set a 6-digit PIN to pay.']]],
-    'receipts' => ['Where can I find my receipts?', [['Open Receipts and use the date filter to find an older receipt.']]],
-    'oku' => ['How do I use OKU parking?', [['Apply under OKU Parking Verification. Once approved, you can use OKU bays.']]],
-    'topup' => ['How do I top up my wallet?', [
-        ['In Wallet, pick a preset or choose Other amount (RM {min}–{max}), then tap the top-up button.', [
-            'min' => number_format(PAYPAL_TOPUP_MIN_CENTS / 100, 2),
-            'max' => number_format(PAYPAL_TOPUP_MAX_CENTS / 100, 2),
-        ]],
-        ['Complete the test payment at checkout.'],
-    ]],
-    'payment' => ['What payment methods do you accept?', [
-        ['Pay with your MyPark wallet.'],
-        ['Test top-ups: PayPal Sandbox, FPX or DuitNow QR.'],
-    ]],
-    'pass' => ['How does the parking pass work?', [
-        $chatPass['on_sale'] ? ['RM {amount} for {days} days of eligible parking for one vehicle.', [
-            'amount' => number_format($chatPass['price_cents'] / 100, 2), 'days' => PARKING_PASS_DAYS,
-        ]] : ['Pass purchases and renewals are paused.'],
-    ]],
-    'holiday' => ['Is parking free on public holidays?', [['Parking is free during public holiday hours.']]],
-    'hours' => ['What are the opening hours?', [['Check opening hours with the parking location.']]],
-    'help' => ['How can I get help?', [['See the FAQ for more help.']]],
-];
 $chatMessages = [
     'Parking Assistant', 'You', 'Parking Assistant is thinking', 'Reply options', 'Available bays', 'Last checked',
     'Estimate my parking cost', 'What parking spaces are available?', 'Sign in to check live parking availability.',
@@ -62,14 +34,8 @@ if ($chatMember) {
     }
 }
 $chatLanguages = [];
-$archivedTopics = array_filter(faq_entries(), static fn(array $entry): bool => $entry['archived']);
 foreach (array_keys(MYPARK_LANGUAGES) as $chatLanguage) {
     $chatHelp = faq_catalog($chatLanguage);
-    foreach ($chatExtraHelp as $chatIntent => [$chatQuestion, $chatLines]) {
-        if (isset($chatHelp[$chatIntent]) || isset($archivedTopics[$chatIntent])) continue;
-        $chatHelp[$chatIntent] = [t($chatQuestion, language: $chatLanguage), array_map(static fn(array $line): string =>
-            t($line[0], $line[1] ?? [], $chatLanguage), $chatLines)];
-    }
     $chatTopics = [];
     foreach ($chatHelp as $chatIntent => [$chatQuestion, $chatAnswers]) {
         $chatTopics[$chatIntent] = ['question' => $chatQuestion, 'text' => implode("\n", $chatAnswers)];
@@ -78,7 +44,9 @@ foreach (array_keys(MYPARK_LANGUAGES) as $chatLanguage) {
             $chatTopics[$chatIntent]['link'] = ['href' => $chatHref, 'label' => t($chatLabel, language: $chatLanguage)];
         }
     }
-    $chatTopics['help']['link'] = ['href' => 'pages/support/support.php?view=faq', 'label' => t('FAQ', language: $chatLanguage)];
+    if (isset($chatTopics['help'])) {
+        $chatTopics['help']['link'] = ['href' => 'pages/support/support.php?view=faq', 'label' => t('FAQ', language: $chatLanguage)];
+    }
     $chatRates = [];
     foreach (PARKING_BAY_TYPES as $chatBay => $chatName) {
         $chatPrices = [];
@@ -98,7 +66,7 @@ foreach (array_keys(MYPARK_LANGUAGES) as $chatLanguage) {
     ];
 }
 $chatConfig = [
-    'name' => 'MyPark Sabah', 'member' => $chatMember, 'locations' => $chatLocations,
+    'name' => 'MyPark', 'member' => $chatMember, 'locations' => $chatLocations,
     'language' => current_language(), 'languages' => $chatLanguages,
     'chatTopicToken' => $chatMember && faq_storage_ready() ? csrf() : null,
 ];

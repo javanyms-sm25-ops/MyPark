@@ -139,7 +139,7 @@ head('Checkout');
             <p class="checkout-environment"><?= te('Simulated card top-up') ?></p>
             <p class="muted"><?= te('Use sample card details. This top-up adds test credit without charging a card.') ?></p>
             <?php // These sample fields are local only. Single-row text areas avoid payment and password autofill. ?>
-            <form class="checkout-card-fields" id="checkout-card-simulation" method="post" action="pages/payments/checkout.php" autocomplete="off" novalidate>
+            <form class="checkout-card-fields" id="checkout-card-simulation" method="post" action="pages/payments/checkout.php" autocomplete="off" novalidate data-payment-submit>
               <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
               <input type="hidden" name="action" value="demo_card_topup">
               <input type="hidden" name="checkout_nonce" value="<?= e($checkout['nonce']) ?>">
@@ -185,7 +185,13 @@ head('Checkout');
             </figure>
             <button type="button" data-simulate-payment><?= te('Simulate payment') ?></button>
           </div>
-          <p id="checkout-simulation-status" role="status" data-complete="<?= te('Simulation complete. Your wallet balance is unchanged.') ?>"></p>
+          <div class="checkout-simulation-result" hidden>
+            <p id="checkout-simulation-status" role="status" data-complete="<?= te('Simulation complete. Your wallet balance is unchanged.') ?>">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m7.5 12 3 3 6-6" fill="none" stroke="var(--card)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span data-simulation-message></span>
+            </p>
+            <button type="button" class="checkout-methods-back" data-back-payment-methods><?= te('Back to payment methods') ?></button>
+          </div>
           <noscript><?= te('Enable JavaScript to choose a payment method.') ?></noscript>
           <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
           <script src="assets/js/checkout-methods.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/checkout-methods.js') ?>" defer></script>

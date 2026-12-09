@@ -4,6 +4,14 @@ require dirname(__DIR__, 2) . '/includes/password-reset.php';
 require dirname(__DIR__, 2) . '/includes/registration-smtp.php';
 
 header('Cache-Control: private, no-store');
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    check_csrf();
+}
+if (me() !== null) {
+    // Preserve the recovery challenge while leaving the previous account login.
+    clear_account_login();
+    session_regenerate_id(true);
+}
 $pending = $_SESSION['password_reset_pending'] ?? null;
 $showReset = ($_GET['step'] ?? '') === 'reset' && $pending !== null;
 $email = $showReset ? $pending['email'] : '';
@@ -11,7 +19,6 @@ $formError = '';
 $emailError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    check_csrf();
     $action = $_POST['action'] ?? 'request';
     try {
         if ($action === 'request') {
@@ -41,12 +48,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
         if ($action !== 'reset') throw new RuntimeException('Invalid request fields.', 400);
-        $accountId = password_reset_complete(
+        password_reset_complete(
             $_POST['password'] ?? '',
             $_POST['confirm'] ?? ''
         );
-        if ((me()['id'] ?? null) === $accountId) clear_account_login();
-        unset($_SESSION['csrf']);
+        clear_account_login();
         session_regenerate_id(true);
         flash('Password updated. Sign in with your new password.');
         header('Location: ' . mypark_page_url('pages/login.php'), true, 303);
@@ -80,7 +86,7 @@ head('Password recovery');
     </a>
   </div>
 <?php endif; ?>
-<section class="card narrow email-code-card password-reset-card<?= $showReset ? '' : ' password-reset-request' ?>" aria-labelledby="password-reset-heading">
+<section class="card narrow email-code-card password-reset-card<?= $showPassword ? ' password-reset-card--password' : '' ?><?= $showReset ? '' : ' password-reset-request' ?>" aria-labelledby="password-reset-heading">
   <h2 id="password-reset-heading"><?= te($showReset ? 'Reset your password' : 'Password Reset') ?></h2>
   <?php if ($formError !== ''): ?><p class="registration-summary" id="password-reset-error" role="alert"><?= te($formError) ?></p><?php endif; ?>
   <?php if ($showCode): ?>
@@ -94,7 +100,9 @@ head('Password recovery');
   <?php endif; ?>
   <?php if ($showReset): ?>
     <p class="password-reset-email">
-      <span id="password-reset-email-address"><?= e($email) ?></span>
+      <span id="password-reset-email-address"><?= $showPassword
+          ? te('Resetting password for {email}', ['email' => $email])
+          : e($email) ?></span>
     </p>
   <?php endif; ?>
   <?php if ($showCode): ?>
@@ -122,7 +130,11 @@ head('Password recovery');
       <button type="submit"><?= te('Resend code') ?></button>
       <span data-reset-countdown hidden></span>
     </form>
-    <button type="submit" id="verify-reset-code" form="reset-code-form" class="email-code-submit"><?= te('Verify email OTP') ?></button>
+    <button type="submit" id="verify-reset-code" form="reset-code-form" class="email-code-submit">
+      <span class="login-spinner" aria-hidden="true" hidden></span>
+      <span data-verify-code-label><?= te('Verify email OTP') ?></span>
+    </button>
+    <span class="validation-sr-only" id="reset-code-status" role="status" aria-live="polite"></span>
   <?php elseif ($showPassword): ?>
     <form method="post" action="pages/account/forgot.php?step=reset" data-password-validation="reset" data-password-match-only>
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
@@ -143,6 +155,12 @@ head('Password recovery');
       </div>
       <button type="submit" class="email-code-submit"><?= te('Reset password') ?></button>
     </form>
+    <p class="email-code-back password-reset-back">
+      <a class="password-reset-back-link" href="pages/login.php">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        <?= te('Back to sign in') ?>
+      </a>
+    </p>
   <?php else: ?>
     <p class="email-code-intro" id="password-reset-request-intro"><?= te('Provide the email address associated with your account to recover your password.') ?></p>
     <form method="post" action="pages/account/forgot.php">
@@ -166,7 +184,7 @@ head('Password recovery');
       <p class="password-reset-create" data-reset-create-account><a href="pages/register.php"><?= te('Create an account') ?></a></p>
     <?php endif; ?>
   <?php endif; ?>
-  <?php if ($showReset): ?>
+  <?php if ($showCode): ?>
     <p class="email-code-back password-reset-back">
       <a class="btn btn-secondary email-code-submit" href="pages/login.php"><?= te('Back to sign in') ?></a>
     </p>

@@ -57,7 +57,7 @@ head('OKU Parking Verification');
     <?php if ($okuStatus === 'pending'): ?>
       <p><?= te('Your proof was submitted for review.') ?></p>
     <?php elseif ($okuStatus === 'approved'): ?>
-      <p><?= te('You can now choose an available OKU bay in MyPark Sabah.') ?></p>
+      <p><?= te('You can now choose an available OKU bay in MyPark.') ?></p>
     <?php endif; ?>
     <?php if (in_array($okuStatus, ['not_submitted', 'rejected'], true)): ?>
       <form method="post" enctype="multipart/form-data" action="<?= e($verificationPage) ?>">

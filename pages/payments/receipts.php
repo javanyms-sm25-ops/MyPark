@@ -124,6 +124,17 @@ $bookingsByReceipt = $showParkingActions && !$showParking
     : [];
 $pageFragment = $_SERVER['REQUEST_METHOD'] === 'GET' && ajax_table_fragment() === null
     && ($_SERVER['HTTP_X_MYPARK_PAGE'] ?? '') === 'receipts';
+if ($receipt !== null && ($_GET['print'] ?? '') === '1') {
+    require_once dirname(__DIR__, 2) . '/includes/receipt-print.php';
+    $document = receipt_pdf_bytes($receipt, $manageReceipts ? $driverNames[$driverId] : null);
+    $filename = 'mypark-receipt-' . preg_replace('/[^A-Za-z0-9._-]/', '-', $receipt['number']) . '.pdf';
+    header('Content-Type: application/pdf');
+    header('Content-Disposition: inline; filename="' . $filename . '"');
+    header('Content-Length: ' . strlen($document));
+    header('X-Content-Type-Options: nosniff');
+    echo $document;
+    exit;
+}
 if ($pageFragment) header('X-MyPark-Page: receipts');
 else head($pageTitle);
 ?>
@@ -132,6 +143,12 @@ else head($pageTitle);
 <?php require dirname(__DIR__, 2) . '/includes/page-navigation-status.php'; ?>
 <?php endif; ?>
 <div class="receipts-page" data-ajax-page="receipts">
+  <?php if ($showDetails && $receipt): ?>
+    <style media="print">
+      /* Chromium uses the default page margins for its automatic URL footer. */
+      @page { size: A4; margin: 0; }
+    </style>
+  <?php endif; ?>
   <?php if ($showParkingActions && isset($_GET['cancel_session']) && ajax_table_fragment() === null) {
       $cancelReturn = $parkingUrl;
       require dirname(__DIR__, 2) . '/includes/parking-cancellation-review.php';
@@ -214,25 +231,20 @@ else head($pageTitle);
   <?php else: ?>
     <a class="receipts-link receipt-back" href="<?= e($parkingListUrl) ?>"><?= te('Back to receipts') ?></a>
     <article class="card receipt-detail" aria-labelledby="receipt-title">
-      <p class="receipt-brand">MyPark Sabah</p>
+      <p class="receipt-brand">MyPark</p>
       <h1 id="receipt-title"><?= te(receipt_title($receipt)) ?></h1>
       <dl class="receipt-details">
         <?php if ($manageReceipts): ?><div><dt><?= te('Driver') ?></dt><dd><?= e($driverNames[$driverId]) ?></dd></div><?php endif; ?>
         <div><dt><?= te('Receipt number') ?></dt><dd><?= e($receipt['number']) ?></dd></div>
         <div><dt><?= te('Date (Malaysia time)') ?></dt><dd><time datetime="<?= e(date(DATE_ATOM, $receipt['at'])) ?>"><?= e(receipt_time($receipt['at'])) ?></time></dd></div>
         <?php foreach ($receipt['details'] as $label => $value): ?>
-          <?php if ($label === 'Payment method') $value = match ($value) {
-              'MyPark demo wallet' => 'MyPark wallet',
-              'Demo credit or debit card' => 'Simulated credit or debit card',
-              default => $value,
-          }; ?>
-          <div><dt><?= te($label) ?></dt><dd><?= in_array($label, ['Payment method', 'Duration', 'Parking bay type'], true) ? te($value) : e($value) ?></dd></div>
+          <div><dt><?= te($label) ?></dt><dd><?= e(receipt_detail_value($label, $value)) ?></dd></div>
         <?php endforeach; ?>
         <div class="receipt-total"><dt><?= te(receipt_amount_label($receipt)) ?></dt><dd><?= e(receipt_money($receipt['amount_cents'])) ?></dd></div>
       </dl>
       <p><?= te(receipt_payment_note($receipt)) ?></p>
       <div class="receipt-actions">
-        <button type="button" onclick="window.print()"><?= te('Print or save as PDF') ?></button>
+        <button class="btn" type="button" onclick="window.print()"><?= te('Print or save as PDF') ?></button>
       </div>
     </article>
   <?php endif; ?>

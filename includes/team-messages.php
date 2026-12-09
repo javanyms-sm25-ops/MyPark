@@ -2,6 +2,46 @@
 
 const TEAM_MESSAGE_STATUSES = ['open' => 'Open', 'escalated' => 'Escalated to Super Admin', 'resolved' => 'Resolved'];
 
+const TEAM_MESSAGE_ROLES = ['staff' => 'Staff', 'admin' => 'Admin', 'superadmin' => 'Super Admin'];
+const TEAM_MESSAGE_GROUPS = ['staff' => 'All Staff', 'admin' => 'All Admins', 'superadmin' => 'All Super Admins'];
+
+function team_message_require_actor(array $actor): void {
+    if (!isset(TEAM_MESSAGE_ROLES[$actor['role'] ?? ''])) throw new RuntimeException('Forbidden', 403);
+}
+
+function team_message_recipient_choices(array $actor): array {
+    team_message_require_actor($actor);
+    $people = array_filter(MyParkData::$records['users'], static fn(array $account): bool =>
+        isset(TEAM_MESSAGE_ROLES[$account['role']]) && $account['id'] !== $actor['id']
+        && !mypark_account_is_blocked((bool)$account['blocked'], $account['blocked_until'] ?? null, time()));
+    uasort($people, static fn(array $a, array $b): int => strnatcasecmp($a['name'], $b['name']));
+    $choices = [];
+    foreach ($people as $account) {
+        $role = $account['role'];
+        $choices['role:' . $role] = ['id' => null, 'role' => $role, 'name' => TEAM_MESSAGE_GROUPS[$role]];
+        $choices['user:' . $account['id']] = ['id' => $account['id'], 'role' => $role, 'name' => $account['name'], 'email' => $account['email']];
+    }
+    return $choices;
+}
+
+/** Older conversations without recipient rows remain shared with the whole team. */
+function team_message_visibility(array $actor): array {
+    team_message_require_actor($actor);
+    return ["(NOT EXISTS (SELECT 1 FROM team_message_recipients r WHERE r.workspace_id=t.workspace_id AND r.thread_id=t.id)
+        OR EXISTS (SELECT 1 FROM team_message_recipients r WHERE r.workspace_id=t.workspace_id AND r.thread_id=t.id
+            AND (r.recipient_id=? OR (r.recipient_id IS NULL AND r.recipient_role=?)))
+        OR EXISTS (SELECT 1 FROM team_message_posts p WHERE p.workspace_id=t.workspace_id AND p.thread_id=t.id AND p.author_id=?))",
+        [$actor['id'], $actor['role'], $actor['id']]];
+}
+
+function team_message_targets(PDO $db, string $workspace, int $id, array $actor): array {
+    if (!team_message_thread($db, $workspace, $id, $actor)) throw new RuntimeException('Conversation not found.', 404);
+    $query = $db->prepare('SELECT recipient_id, recipient_role, recipient_name FROM team_message_recipients
+        WHERE workspace_id=? AND thread_id=? ORDER BY recipient_key');
+    $query->execute([$workspace, $id]);
+    return $query->fetchAll();
+}
+
 function team_message_id(mixed $value): ?int {
     $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     return $id === false ? null : $id;
@@ -11,9 +51,11 @@ function team_message_filter_text(mixed $value): string {
     return is_string($value) && !str_contains($value, "\0") ? mb_substr(trim($value), 0, 120, 'UTF-8') : '';
 }
 
-function team_message_list(PDO $db, string $workspace, string $tab, string $city, string $search, int $page): array {
+function team_message_list(PDO $db, string $workspace, string $tab, string $city, string $search, int $page, array $actor): array {
+    [$visible, $audience] = team_message_visibility($actor);
     $conditions = ['t.workspace_id = ?', $tab === 'resolved' ? "t.status = 'resolved'" : "t.status IN ('open', 'escalated')"];
-    $params = [$workspace];
+    $conditions[] = $visible;
+    $params = [$workspace, ...$audience];
     if ($city !== '') {
         $conditions[] = 't.city = ?';
         $params[] = $city;
@@ -38,14 +80,16 @@ function team_message_list(PDO $db, string $workspace, string $tab, string $city
     return ['rows' => $list->fetchAll(), 'page' => $page, 'pages' => $pages];
 }
 
-function team_message_thread(PDO $db, string $workspace, ?int $id): ?array {
+function team_message_thread(PDO $db, string $workspace, ?int $id, array $actor): ?array {
+    [$visible, $audience] = team_message_visibility($actor);
     if ($id === null) return null;
-    $query = $db->prepare('SELECT * FROM team_message_threads WHERE workspace_id = ? AND id = ?');
-    $query->execute([$workspace, $id]);
+    $query = $db->prepare("SELECT t.* FROM team_message_threads t WHERE t.workspace_id = ? AND t.id = ? AND $visible");
+    $query->execute([$workspace, $id, ...$audience]);
     return $query->fetch() ?: null;
 }
 
-function team_message_posts(PDO $db, string $workspace, int $id): array {
+function team_message_posts(PDO $db, string $workspace, int $id, array $actor): array {
+    if (!team_message_thread($db, $workspace, $id, $actor)) throw new RuntimeException('Conversation not found.', 404);
     $query = $db->prepare('SELECT author_name, author_role, body, sent_at FROM team_message_posts
         WHERE workspace_id = ? AND thread_id = ? ORDER BY id');
     $query->execute([$workspace, $id]);
@@ -60,8 +104,9 @@ function team_message_action_statuses(string $role): array {
 }
 
 function team_message_send(PDO $db, string $workspace, array $actor, array $input, array $lots): int {
+    team_message_require_actor($actor);
     $submission = $input['submission'] ?? '';
-    if (!preg_match('/\A[0-9a-f]{32}\z/', $submission)) throw new RuntimeException('Invalid request fields.', 400);
+    if (!is_string($submission) || !preg_match('/\A[0-9a-f]{32}\z/', $submission)) throw new RuntimeException('Invalid request fields.', 400);
     $existing = $db->prepare('SELECT thread_id FROM team_message_posts WHERE workspace_id = ? AND author_id = ? AND submission_id = ?');
     $existing->execute([$workspace, $actor['id'], $submission]);
     $previous = $existing->fetchColumn();
@@ -73,6 +118,11 @@ function team_message_send(PDO $db, string $workspace, array $actor, array $inpu
     }
     $now = time();
     if ($input['action'] === 'create') {
+        $recipient = $input['recipient'] ?? '';
+        $choices = team_message_recipient_choices($actor);
+        if (!is_string($recipient) || ($recipient !== 'team' && !isset($choices[$recipient]))) {
+            throw new RuntimeException('Choose an available Staff, Admin or Super Admin recipient.', 422);
+        }
         $subject = trim($input['subject'] ?? '');
         if (!preg_match('/\A.{1,140}\z/u', $subject)) {
             throw new RuntimeException('Enter a subject of up to 140 characters.', 422);
@@ -84,8 +134,14 @@ function team_message_send(PDO $db, string $workspace, array $actor, array $inpu
             VALUES (?, ?, ?, ?, ?)');
         $insert->execute([$workspace, $subject, $lot['name'] ?? null, $lot['city'] ?? null, $now]);
         $id = (int)$db->lastInsertId();
+        if ($recipient !== 'team') {
+            $target = $choices[$recipient];
+            $address = $db->prepare('INSERT INTO team_message_recipients
+                (workspace_id, thread_id, recipient_key, recipient_id, recipient_role, recipient_name) VALUES (?, ?, ?, ?, ?, ?)');
+            $address->execute([$workspace, $id, $recipient, $target['id'], $target['role'], $target['name']]);
+        }
     } else {
-        $thread = team_message_thread($db, $workspace, team_message_id($input['thread_id'] ?? null));
+        $thread = team_message_thread($db, $workspace, team_message_id($input['thread_id'] ?? null), $actor);
         if (!$thread) throw new RuntimeException('Conversation not found.', 404);
         if ($thread['status'] === 'resolved') throw new RuntimeException('Reopen this conversation before replying.', 409);
         $id = (int)$thread['id'];
@@ -101,10 +157,11 @@ function team_message_send(PDO $db, string $workspace, array $actor, array $inpu
 }
 
 function team_message_update_status(PDO $db, string $workspace, array $actor, array $input): int {
+    team_message_require_actor($actor);
     $action = $input['action'];
     $status = team_message_action_statuses($actor['role'])[$action] ?? null;
     if ($status === null) throw new RuntimeException('You do not have permission to change this conversation.', 403);
-    $thread = team_message_thread($db, $workspace, team_message_id($input['thread_id'] ?? null));
+    $thread = team_message_thread($db, $workspace, team_message_id($input['thread_id'] ?? null), $actor);
     if (!$thread) throw new RuntimeException('Conversation not found.', 404);
     $id = (int)$thread['id'];
     if ($thread['status'] === $status) return $id;
@@ -114,5 +171,13 @@ function team_message_update_status(PDO $db, string $workspace, array $actor, ar
     }
     $update = $db->prepare('UPDATE team_message_threads SET status = ?, updated_at = ? WHERE workspace_id = ? AND id = ?');
     $update->execute([$status, time(), $workspace, $id]);
+    if ($action === 'escalate') {
+        $invite = $db->prepare("INSERT INTO team_message_recipients
+            (workspace_id, thread_id, recipient_key, recipient_id, recipient_role, recipient_name)
+            SELECT ?, ?, 'role:superadmin', NULL, 'superadmin', 'All Super Admins'
+            WHERE EXISTS (SELECT 1 FROM team_message_recipients WHERE workspace_id=? AND thread_id=?)
+            ON DUPLICATE KEY UPDATE recipient_key=VALUES(recipient_key)");
+        $invite->execute([$workspace, $id, $workspace, $id]);
+    }
     return $id;
 }

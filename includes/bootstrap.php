@@ -309,7 +309,7 @@ function head(string $title, string $bodyClass = ''): void {
       <meta charset="utf-8">
       <base href="<?= e(mypark_site_base()) ?>">
       <meta name="viewport" content="width=device-width,initial-scale=1">
-      <title><?= $title === 'MyPark' ? 'MyPark' : te($title) . ' - MyPark Sabah' ?></title>
+      <title><?= $title === 'MyPark' ? 'MyPark' : te($title) . ' - MyPark' ?></title>
       <link rel="icon" type="image/png" sizes="1254x1254" href="assets/images/favicon.png">
       <link rel="preconnect" href="https://fonts.googleapis.com">
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -335,7 +335,7 @@ function head(string $title, string $bodyClass = ''): void {
         <?php require __DIR__ . '/driver-navigation.php'; ?>
       <?php else: ?>
         <header class="site-header<?= $isManagement ? ' management-header' : '' ?>">
-          <a class="logo" href="index.php" aria-label="MyPark Sabah"></a>
+          <a class="logo" href="index.php" aria-label="MyPark"></a>
           <nav class="site-nav" id="site-navigation" aria-label="<?= te('Main menu') ?>">
             <?php if ($isManagement): ?>
               <?php require __DIR__ . '/management-navigation.php'; ?>
@@ -392,7 +392,7 @@ function foot(bool $showChatbot = true, array $vehicleState = []): void {
     ?>
       </main>
       <footer>
-        <section><b>MyPark Sabah</b><p><?= te('Simple parking across Sabah.') ?></p></section>
+        <section><b>MyPark</b><p><?= te('Simple parking.') ?></p></section>
         <section>
           <b><?= te('Contact') ?></b>
           <?php $supportEmail = mypark_support_email(); ?>
@@ -411,6 +411,7 @@ function foot(bool $showChatbot = true, array $vehicleState = []): void {
       <div id="toast-alert" class="pe-toast-announcer" role="alert" aria-live="assertive" aria-atomic="true"></div>
       <?php require __DIR__ . '/confirmation-dialog.php'; ?>
       <?php locale_client_scripts(); ?>
+      <script src="assets/js/payment.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/payment.js') ?>"></script>
       <script src="assets/js/ajax-tables.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/ajax-tables.js') ?>"></script>
       <script src="assets/js/toasts.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/toasts.js') ?>"></script>
       <script src="assets/js/app.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/app.js') ?>"></script>

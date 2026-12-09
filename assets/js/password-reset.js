@@ -22,6 +22,10 @@
   const code = codeForm.elements.namedItem('code');
   const slots = [...control.querySelectorAll('.reset-code-slots > span')];
   const verify = document.getElementById('verify-reset-code');
+  const verifyLabel = verify.querySelector('[data-verify-code-label]');
+  const verifySpinner = verify.querySelector('.login-spinner');
+  const verifyStatus = document.getElementById('reset-code-status');
+  const readyLabel = verifyLabel.textContent;
   const resendForm = document.getElementById('reset-resend-form');
   const resend = resendForm.querySelector('button[type="submit"]');
   const countdown = resendForm.querySelector('[data-reset-countdown]');
@@ -29,6 +33,14 @@
   let resendTimer;
 
   const digits = value => value.normalize('NFKC').replace(/[^0-9]/g, '').slice(0, slots.length);
+
+  function setVerifying(value) {
+    verify.setAttribute('aria-busy', String(value));
+    verifySpinner.hidden = !value;
+    verifyLabel.textContent = value ? translate('Verifying…') : readyLabel;
+    verifyStatus.textContent = value ? translate('Verifying…') : '';
+    code.readOnly = value;
+  }
 
   function renderCode() {
     const value = digits(code.value);
@@ -71,11 +83,13 @@
       if (event.defaultPrevented) return;
       form.setAttribute('aria-busy', 'true');
       button.disabled = true;
+      if (form === codeForm) setVerifying(true);
     });
   }
   window.addEventListener('pageshow', event => {
     if (!event.persisted) return;
     for (const [form] of actions) form.removeAttribute('aria-busy');
+    setVerifying(false);
     renderCode();
     renderResend();
   });

@@ -7,6 +7,8 @@
   const panels = document.querySelectorAll('[data-payment-panel]');
   const bank = document.getElementById('checkout-fpx-bank');
   const status = document.getElementById('checkout-simulation-status');
+  const result = document.querySelector('.checkout-simulation-result');
+  const message = status.querySelector('[data-simulation-message]');
   const qr = document.getElementById('checkout-sample-qr');
   const cardForm = document.getElementById('checkout-card-simulation');
   const cardSubmit = document.getElementById('checkout-card-submit');
@@ -54,7 +56,7 @@
   function selectMethod() {
     const selected = methods.querySelector('input:checked').value;
     for (const panel of panels) panel.hidden = panel.dataset.paymentPanel !== selected;
-    status.textContent = '';
+    clearResult();
     if (selected === 'qr' && !qr.hasChildNodes() && window.QRCode) {
       new window.QRCode(qr, {
         text: qr.dataset.qrText,
@@ -68,7 +70,12 @@
 
   function updateBank() {
     fpxButton.disabled = bank.value === '';
-    status.textContent = '';
+    clearResult();
+  }
+
+  function clearResult() {
+    message.textContent = '';
+    result.hidden = true;
   }
 
   methods.addEventListener('change', selectMethod);
@@ -92,15 +99,16 @@
       event.preventDefault();
       return;
     }
-    cardSubmit.disabled = true;
-    cardForm.reset();
+    event.preventDefault();
+    window.MyParkPayment.submit(cardForm, cardSubmit, { controls: [methods] })
+      .catch(error => console.error('Card payment submission failed.', error));
   });
   cardForm?.addEventListener('input', ({ target: field, inputType, isComposing }) => {
     if (isComposing) return;
     if (field.value.includes('\n')) field.value = field.value.replace(/\n/g, ' ');
     if (field === cardNumber || field === cardExpiry) formatCardField(field, inputType);
     field.setCustomValidity('');
-    status.textContent = '';
+    clearResult();
   });
   cardForm?.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.isComposing || !event.target.matches('textarea')) return;
@@ -115,9 +123,17 @@
   }
   for (const button of document.querySelectorAll('[data-simulate-payment]')) {
     button.addEventListener('click', () => {
-      status.textContent = status.dataset.complete;
+      clearResult();
+      window.MyParkPayment.run(button, () => {
+        result.hidden = false;
+        message.textContent = status.dataset.complete;
+      }, { region: button.closest('[data-payment-panel]'), controls: [methods, bank] });
     });
   }
+  document.querySelector('[data-back-payment-methods]').addEventListener('click', () => {
+    clearResult();
+    methods.querySelector('input:checked').focus({ preventScroll: true });
+  });
   updateBank();
   selectMethod();
 })();

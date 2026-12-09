@@ -62,7 +62,7 @@ header('Cache-Control: private, no-store');
 head('Parking e-ticket');
 ?>
 <div class="card ticket">
-  <p class="eyebrow">MyPark SABAH</p>
+  <p class="eyebrow">MyPark</p>
   <h1><?= te('Parking e-ticket') ?> #<?= e($booking['id']) ?></h1>
   <div id="qr" data-text="<?= e('MyPark-SABAH|' . $booking['id'] . '|' . $booking['plate'] . '|' . $booking['lot']) ?>"></div>
   <p><b>Location:</b> <?= e(implode(', ', array_filter([$booking['lot'], $booking['city'] ?? '']))) ?></p>

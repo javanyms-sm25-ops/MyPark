@@ -42,8 +42,8 @@
       const pin = paymentForm.elements.wallet_pin;
       pin.value = pinInput.value;
       pin.disabled = false;
-      pay.disabled = cancel.disabled = true;
-      paymentForm.submit();
+      window.MyParkPayment.submit(paymentForm, pay, { region: paymentDialog, controls: [cancel] })
+        .catch(error => console.error('Compound payment submission failed.', error));
       pinInput.value = '';
     });
     paymentDialog.addEventListener('close', () => {
@@ -57,6 +57,14 @@
     });
     window.addEventListener('pageshow', event => {
       if (event.persisted && paymentDialog.open) paymentDialog.close();
+    });
+  } else {
+    document.addEventListener('submit', event => {
+      const form = event.target;
+      if (event.defaultPrevented || !form.matches('[data-compound-payment]')) return;
+      event.preventDefault();
+      window.MyParkPayment.submit(form, event.submitter ?? form.querySelector('button[type="submit"]'))
+        .catch(error => console.error('Compound payment submission failed.', error));
     });
   }
 

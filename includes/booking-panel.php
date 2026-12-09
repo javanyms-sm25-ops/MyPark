@@ -407,7 +407,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       <?php if ($canPay && $needsPin && !$hasWalletPin): ?>
         <a class="btn" href="<?= e($walletPinUrl) ?>"><?= te('Set up wallet PIN') ?></a>
       <?php elseif ($canPay): ?>
-        <form method="post" action="pages/parking/parking-details.php" id="startParkingForm" data-submit-once>
+        <form method="post" action="pages/parking/parking-details.php" id="startParkingForm" data-submit-once<?= $review['fee'] > 0 ? ' data-payment-submit' : '' ?>>
           <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
           <input type="hidden" name="action" value="start_parking">
           <input type="hidden" name="review_token" value="<?= e($review['token']) ?>">
