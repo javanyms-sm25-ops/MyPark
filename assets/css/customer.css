@@ -456,6 +456,23 @@
   border-radius: 18px;
 }
 
+#parkingReview .parking-review-policy {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-block: 12px;
+  padding: 8px 10px;
+  border: 1px solid #d8e8f8;
+  border-radius: 8px;
+  background: #eef6ff;
+  color: #28528c;
+  font-size: .85rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+#parkingReview .parking-review-policy svg { flex: none; margin-top: 2px; }
+[data-theme="dark"] #parkingReview .parking-review-policy { border-color: #365477; background: #182d49; color: #bfd9ff; }
+
 /* Add-vehicle form used by the parking booking dialog. */
 #bookingVehicleDialog {
   width: min(560px, calc(100% - 28px));

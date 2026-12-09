@@ -348,6 +348,75 @@
   let parkingTable = document.querySelector('[data-ajax-table="parking-sessions"]');
   const hasNotificationCenter = Boolean(document.querySelector('[data-notification-menu]'));
 
+  function showCancellationDialog(root, { trigger = null, inPlace = false } = {}) {
+    const review = root.matches?.('.parking-cancellation-review') ? root : root.querySelector('.parking-cancellation-review');
+    if (!review || review.closest('dialog')) return null;
+    const dialog = document.createElement('dialog');
+    if (typeof dialog.showModal !== 'function') return null;
+    dialog.className = 'parking-cancellation-dialog';
+    dialog.setAttribute('aria-labelledby', 'cancel-parking-title');
+    const returnLink = review.querySelector('[data-keep-parking]') ?? review.querySelector('a.btn-secondary');
+    review.before(dialog);
+    dialog.append(review);
+    dialog.addEventListener('click', event => {
+      if (!returnLink || event.target.closest('a') !== returnLink) return;
+      dialog.close();
+      if (inPlace) event.preventDefault();
+    });
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      if (inPlace || !returnLink) dialog.close();
+      else returnLink.click();
+    });
+    dialog.addEventListener('close', () => {
+      if (!inPlace) return;
+      dialog.remove();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    });
+    review.closest('[data-ajax-page]')?.addEventListener('mypark:page-replacing', () => dialog.close(), { once: true });
+    dialog.showModal();
+    returnLink?.focus({ preventScroll: true });
+    return dialog;
+  }
+
+  let cancellationRequest;
+  document.addEventListener('click', async event => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a[data-cancel-deadline]');
+    if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const url = new URL(link.href, document.baseURI);
+    if (url.origin !== location.origin || !url.searchParams.has('cancel_session') || typeof document.createElement('dialog').showModal !== 'function') return;
+    event.preventDefault();
+    if (cancellationRequest?.link === link) return;
+    cancellationRequest?.controller.abort();
+    const request = { link, controller: new AbortController(), timedOut: false };
+    cancellationRequest = request;
+    link.setAttribute('aria-busy', 'true');
+    const timeout = window.setTimeout(() => { request.timedOut = true; request.controller.abort(); }, 15000);
+    try {
+      const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', signal: request.controller.signal });
+      if (response.status >= 500) throw new Error('Cancellation review unavailable');
+      const responseTime = performance.now();
+      const fragment = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const next = fragment.querySelector('.parking-cancellation-review');
+      if (!next) throw new Error('Missing cancellation review');
+      if (cancellationRequest !== request || !link.isConnected) return;
+      const review = document.importNode(next, true);
+      const host = link.closest('[data-ajax-page]') ?? document.querySelector('main') ?? document.body;
+      host.append(review);
+      const dialog = showCancellationDialog(review, { trigger: link, inPlace: true });
+      if (!dialog) { review.remove(); throw new Error('Cancellation dialog unavailable'); }
+      startCancellationTimer(dialog, responseTime);
+    } catch (error) {
+      if (cancellationRequest === request && (error.name !== 'AbortError' || request.timedOut)) location.assign(url.href);
+    } finally {
+      window.clearTimeout(timeout);
+      if (cancellationRequest === request) cancellationRequest = null;
+      if (cancellationRequest?.link !== link) link.removeAttribute('aria-busy');
+    }
+  });
+  showCancellationDialog(document);
+
   function startCancellationTimer(root, responseTime) {
     const cancelReview = root.querySelector('[data-cancel-review-deadline]');
     if (!cancelReview) return;
@@ -506,6 +575,7 @@
     const { root } = event.detail;
     if (root.dataset.ajaxPage !== 'receipts') return;
     parkingTable = root.querySelector('[data-ajax-table="parking-sessions"]');
+    showCancellationDialog(root);
     startCancellationTimer(root, event.detail.responseTime);
     updateParkingTimers();
   });

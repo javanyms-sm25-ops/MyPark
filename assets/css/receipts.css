@@ -316,6 +316,55 @@
   .receipt-parking-details > div:first-child { grid-column: 1 / -1; }
 }
 
+/* Parking card information and footer; status and timer styles stay unchanged. */
+.receipt-row--parking .receipt-parking-details > div:not(.receipt-parking-status) {
+  min-width: 0;
+  padding-inline-end: 16px;
+  border-inline-end: 1px solid var(--border);
+}
+.receipt-row--parking .receipt-parking-details > div:not(.receipt-parking-status) dd { font-weight: 600; }
+.receipt-row--parking .receipt-parking-footer { align-items: center; gap: 10px; }
+.receipt-row--parking :is(.receipt-parking-actions, .parking-session-actions) { display: contents; }
+.receipt-row--parking .receipt-parking-footer .parking-cancellation-rule:not(.validation-sr-only) {
+  order: -1;
+  flex: 1 1 230px;
+  margin: 0;
+  color: var(--muted-text);
+  font-size: .75rem;
+  line-height: 1.5;
+  text-align: start;
+}
+.receipt-row--parking .parking-cancellation-rule:not(.validation-sr-only)::before {
+  content: "i";
+  display: inline-grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  margin-inline-end: 6px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+}
+.receipt-row--parking .receipt-parking-footer .parking-session-actions > form { margin: 0; }
+.receipt-row--parking .receipt-parking-footer .parking-session-actions > .hint { order: -1; flex: 1 1 100%; text-align: start; }
+.receipts-page .receipt-row--parking .receipt-parking-footer button.ghost { border-color: var(--glass-field-border); background: var(--card); color: var(--text); }
+.receipts-page .receipt-row--parking .receipt-parking-footer button.ghost:hover { background: var(--glass-control-hover); }
+.receipt-row--parking .receipt-parking-footer button[value="change_parking_bay"]::before {
+  content: "";
+  flex: none;
+  width: 17px;
+  height: 17px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='4' r='2' fill='black' stroke='none'/%3E%3Cpath d='M10 7v7h6l4 6 2-1M10 10h5M7 11a6 6 0 1 0 8 8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+@container parking-receipt (max-width: 600px) {
+  .receipt-row--parking .receipt-parking-details > div:not(.receipt-parking-status) { border-inline-end: 0; padding-inline-end: 0; }
+  .receipt-row--parking .receipt-parking-footer .parking-cancellation-rule:not(.validation-sr-only) { flex-basis: 100%; }
+}
+/* End parking card information and footer. */
+
 .receipt-row-amount,
 .receipt-total {
   font-weight: 700;

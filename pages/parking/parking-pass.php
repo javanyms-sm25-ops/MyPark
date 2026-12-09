@@ -188,7 +188,7 @@ head('Monthly parking pass', 'member-parking-pass');
           <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
           <input type="hidden" name="action" value="review_pass">
           <label for="pass-vehicle"><?= te('Vehicle plate') ?></label>
-          <select id="pass-vehicle" name="vehicle_id" required>
+          <select id="pass-vehicle" name="vehicle_id" data-vehicle-select data-select-search="off" required>
             <?php foreach ($options as $id => $vehicle): ?>
               <option value="<?= e($id) ?>" <?= (string)$id === (string)$selection ? 'selected' : '' ?>><?= e($vehicle['plate'] . (!empty($vehicle['name']) ? ' · ' . $vehicle['name'] : '')) ?></option>
             <?php endforeach; ?>
@@ -220,4 +220,5 @@ head('Monthly parking pass', 'member-parking-pass');
     </section>
   <?php endif; ?>
 </div>
+<script src="assets/js/vehicle-select.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/vehicle-select.js') ?>" defer></script>
 <?php foot(); ?>

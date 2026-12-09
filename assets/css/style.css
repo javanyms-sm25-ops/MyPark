@@ -841,6 +841,19 @@ button:hover,
   overflow-wrap: anywhere;
 }
 .parking-cancellation-review h2 { margin-top: 0; }
+.parking-cancellation-dialog {
+  width: min(48rem, calc(100% - 28px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-hover);
+  overflow: auto;
+}
+.parking-cancellation-dialog::backdrop { background: rgb(7 20 38 / 50%); }
+.parking-cancellation-dialog > .parking-cancellation-review { width: 100%; max-width: none; margin: 0; box-shadow: none; }
 .parking-cancellation-review dl {
   display: flex;
   flex-wrap: wrap;

@@ -370,7 +370,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     <?php if (!empty($review['public_holiday']) && $review['fee'] > 0): ?>
       <p><?= te('Parking is free during public holiday hours.') ?></p>
     <?php endif; ?>
-    <p class="hint"><?= te($isScheduled ? PARKING_SCHEDULED_CANCELLATION_POLICY : PARKING_CANCELLATION_POLICY) ?></p>
+    <p class="hint parking-review-policy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><span><?= te($isScheduled ? PARKING_SCHEDULED_CANCELLATION_POLICY : PARKING_CANCELLATION_POLICY) ?></span></p>
     <?php if ($isScheduled && $needsPin): ?>
       <p class="hint"><?= te('The parking fee stays charged. Your wallet balance will stay the same.') ?></p>
     <?php endif; ?>
