@@ -10,20 +10,19 @@ $recentSpend = business_recommendation($userId, $plan, $now);
   </header>
   <?php if ($estimateLocations): ?>
     <div class="pass-estimator__fields" data-pass-estimator data-days="<?= $plan['days'] ?>" data-price="<?= $offer['price_cents'] ?>">
-      <div class="pass-estimator__location">
-        <label data-lot-search-label hidden>
-          <span class="validation-sr-only"><?= te('Search parking locations') ?></span>
-          <input type="search" data-lot-search autocomplete="off" maxlength="120"
-            placeholder="<?= te('Search name, city or state') ?>" aria-controls="pass-estimator-lot">
-        </label>
-        <label><?= te('Parking location') ?>
-          <select id="pass-estimator-lot" data-lot>
+      <div class="pass-estimator__location" data-lot-picker>
+        <label for="pass-estimator-search"><?= te('Parking location') ?></label>
+        <input id="pass-estimator-search" type="search" data-lot-search autocomplete="off" maxlength="120"
+          placeholder="<?= te('Search name, city or state') ?>" role="combobox" aria-autocomplete="list"
+          aria-expanded="false" aria-controls="pass-estimator-options">
+        <ul id="pass-estimator-options" class="pass-estimator__location-options" data-lot-options role="listbox" hidden></ul>
+        <select id="pass-estimator-lot" data-lot hidden aria-hidden="true" tabindex="-1">
+            <option value="" selected><?= te('Choose a location') ?></option>
             <?php foreach ($estimateLocations as $lot): $rates = business_rates(parking_lot_zone($lot), $lot['id']); ?>
               <option value="<?= e($lot['id']) ?>" data-hourly="<?= $rates['hourly'] ?>" data-cap="<?= $rates['daily'] ?>"
                 data-area="<?= e(trim(($lot['city'] ?? '') . ' ' . ($lot['state'] ?? ''))) ?>"><?= e($lot['name']) ?></option>
             <?php endforeach; ?>
           </select>
-        </label>
         <span class="validation-sr-only" role="status" data-lot-search-status
           data-no-match="<?= te('No matching parking locations.') ?>"></span>
       </div>

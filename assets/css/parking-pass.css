@@ -255,7 +255,41 @@
   min-width: 0;
 }
 .pass-estimator__fields { grid-template-columns: minmax(0, 1.26fr) repeat(2, minmax(0, 1fr)); }
-.pass-estimator__location { display: grid; gap: .45rem; min-width: 0; }
+.pass-estimator__location { position: relative; display: grid; gap: .45rem; min-width: 0; }
+.pass-estimator__location-options {
+  position: absolute;
+  z-index: 5;
+  inset: calc(100% + .25rem) 0 auto;
+  display: grid;
+  max-height: min(18rem, 45vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid var(--glass-rim);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--shadow-hover);
+  list-style: none;
+}
+.pass-estimator__location-options[hidden] { display: none; }
+.pass-estimator__location-options button {
+  display: grid;
+  width: 100%;
+  gap: 2px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+}
+.pass-estimator__location-options button:hover,
+.pass-estimator__location-options button:focus-visible,
+.pass-estimator__location-options button[aria-selected="true"] { background: var(--light-blue); }
+.pass-estimator__location-options small,
+.pass-estimator__location-empty { color: var(--muted-text); font-size: .82rem; }
+.pass-estimator__location-empty { padding: 10px; }
 .pass-estimator__fields label {
   display: grid;
   align-content: end;

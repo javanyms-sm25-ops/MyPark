@@ -5,19 +5,61 @@
   const message = note.querySelector('[data-estimate-message]');
   const location = form.querySelector('[data-lot]');
   const search = form.querySelector('[data-lot-search]');
+  const list = form.querySelector('[data-lot-options]');
   const status = form.querySelector('[data-lot-search-status]');
-  const noMatch = new Option(status.dataset.noMatch, '');
   const normalize = text => text.normalize('NFKC').toLocaleLowerCase().trim();
-  const locations = Array.from(location.options, option => ({
+  const locations = Array.from(location.options).filter(option => option.value).map(option => ({
     option,
     text: normalize(option.text + ' ' + option.dataset.area),
+    name: option.text,
+    area: option.dataset.area,
   }));
-  let preferredLocation = location.value;
   const money = cents => 'RM ' + (cents / 100).toFixed(2);
+
+  function renderOptions() {
+    const words = normalize(search.value).split(/\s+/).filter(Boolean);
+    const matches = locations.filter(item => words.every(word => item.text.includes(word)));
+    list.replaceChildren();
+    for (const item of matches) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('role', 'option');
+      button.setAttribute('aria-selected', String(item.option.value === location.value));
+      button.dataset.value = item.option.value;
+      const name = document.createElement('strong');
+      const area = document.createElement('small');
+      name.textContent = item.name;
+      area.textContent = item.area;
+      button.append(name, area);
+      list.append(button);
+    }
+    if (!matches.length) {
+      const empty = document.createElement('li');
+      empty.className = 'pass-estimator__location-empty';
+      empty.textContent = status.dataset.noMatch;
+      list.append(empty);
+    }
+  }
+
+  function closeList() {
+    list.hidden = true;
+    search.setAttribute('aria-expanded', 'false');
+  }
+
+  function choose(value) {
+    const selected = locations.find(item => item.option.value === value);
+    if (!selected) return;
+    location.disabled = false;
+    location.value = selected.option.value;
+    search.value = selected.name;
+    closeList();
+    update();
+  }
+
   function update() {
     const visits = form.querySelector('[data-visits]');
     const hours = form.querySelector('[data-hours]');
-    if (location.disabled) {
+    if (location.disabled || !location.value) {
       for (const result of document.querySelectorAll('.pass-estimator__results [data-result]')) result.textContent = '—';
       delete note.dataset.outcome;
       message.textContent = '';
@@ -37,16 +79,33 @@
     note.dataset.outcome = outcome;
     message.textContent = note.dataset[outcome];
   }
+  search.value = locations.find(item => item.option.value === location.value)?.name ?? '';
+  search.addEventListener('focus', () => { renderOptions(); list.hidden = false; search.setAttribute('aria-expanded', 'true'); });
   search.addEventListener('input', () => {
-    const words = normalize(search.value).split(/\s+/).filter(Boolean);
-    const matches = locations.filter(({text}) => words.every(word => text.includes(word))).map(({option}) => option);
-    location.disabled = matches.length === 0;
-    location.replaceChildren(...(matches.length ? matches : [noMatch]));
-    location.value = matches.find(option => option.value === preferredLocation)?.value ?? matches[0]?.value ?? '';
-    status.textContent = location.disabled ? status.dataset.noMatch : '';
+    location.disabled = true;
+    renderOptions();
+    list.hidden = false;
+    search.setAttribute('aria-expanded', 'true');
+    update();
   });
-  location.addEventListener('change', () => { preferredLocation = location.value; });
+  list.addEventListener('click', event => {
+    const option = event.target.closest('[role="option"]');
+    if (option) choose(option.dataset.value);
+  });
+  search.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeList();
+    if (event.key === 'ArrowDown' && !list.hidden) { event.preventDefault(); list.querySelector('[role="option"]')?.focus(); }
+  });
+  list.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { closeList(); search.focus(); }
+    if (event.key === 'ArrowDown') { event.preventDefault(); event.target.closest('[role="option"]')?.nextElementSibling?.focus(); }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      const previous = event.target.closest('[role="option"]')?.previousElementSibling;
+      if (previous) previous.focus(); else search.focus();
+    }
+  });
+  document.addEventListener('pointerdown', event => { if (!form.querySelector('[data-lot-picker]').contains(event.target)) closeList(); });
   form.addEventListener('input', update);
-  search.closest('label').hidden = false;
   update();
 })();

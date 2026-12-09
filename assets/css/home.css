@@ -1,5 +1,5 @@
 /* Public homepage content and actions. */
-.public-home > .site-header { max-width: min(1120px, calc(100% - 24px)); }
+.public-home > .site-header { max-width: min(1296px, calc(100% - 32px)); }
 .public-home > main { margin-top: clamp(18px, 2.8vw, 30px); }
 
 .public-home .home-hero {

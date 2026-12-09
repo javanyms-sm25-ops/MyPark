@@ -3,6 +3,20 @@
 require_once __DIR__ . '/faq-management.php';
 
 $questions = faq_catalog();
+$faqCategoryFor = static function (string $key, string $question): string {
+    $key = strtolower($key);
+    $parkingKeys = ['parkingguide', 'rates', 'cancel', 'oku', 'availability', 'duration', 'reservation', 'pass', 'holiday', 'hours'];
+    $paymentKeys = ['wallet', 'receipts', 'topup', 'payment', 'walletpin', 'compounds', 'refunds', 'rewards', 'rewardexpiry', 'birthdayrewards'];
+    $accountKeys = ['vehicles', 'profile', 'emailverification', 'passwordreset'];
+    if (in_array($key, $parkingKeys, true)) return 'parking';
+    if (in_array($key, $paymentKeys, true)) return 'payment';
+    if (in_array($key, $accountKeys, true)) return 'account';
+    $text = strtolower($question . ' ' . $key);
+    if (preg_match('/parking|park|bay|vehicle|location|cancel|duration|availability|reserve|pass|hour|oku/', $text)) return 'parking';
+    if (preg_match('/pay|payment|wallet|receipt|top.?up|fee|price|refund|reward|compound|pin/', $text)) return 'payment';
+    if (preg_match('/account|profile|email|password|sign.?in|login|register|vehicle/', $text)) return 'account';
+    return 'other';
+};
 $commonSearches = [
     'rates' => 'Parking rates',
     'cancel' => 'Cancel parking',
@@ -41,13 +55,19 @@ head('FAQ');
     </div>
   </div>
   <div class="faq-content">
+    <div class="faq-categories" role="group" aria-label="<?= te('Filter questions by category') ?>">
+      <?php foreach (['all' => 'All Questions', 'parking' => 'Parking', 'payment' => 'Payment', 'account' => 'Account', 'other' => 'Other'] as $category => $label): ?>
+        <button type="button" class="faq-category" data-faq-category="<?= e($category) ?>" aria-pressed="<?= $category === 'all' ? 'true' : 'false' ?>"><?= te($label) ?></button>
+      <?php endforeach; ?>
+    </div>
     <p class="faq-status" role="status"></p>
     <div class="faq-list" id="faq-questions">
       <?php if (!$questions): ?><p class="muted"><?= te('No FAQs have been published yet.') ?></p><?php endif; ?>
       <?php foreach ($questions as $key => [$question, $answers]):
           $searchLabel = $commonSearches[$key] ?? null;
+          $category = $faqCategoryFor((string)$key, $question);
       ?>
-        <details class="faq-item"<?= $searchLabel ? ' data-search-term="' . te($searchLabel) . '"' : '' ?>>
+        <details class="faq-item" data-faq-category="<?= e($category) ?>"<?= $searchLabel ? ' data-search-term="' . te($searchLabel) . '"' : '' ?>>
           <summary>
             <span><?= e($question) ?></span>
             <span class="faq-item__chevron" aria-hidden="true"></span>

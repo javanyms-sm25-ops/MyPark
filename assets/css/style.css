@@ -652,6 +652,10 @@ main {
     animation: nav-overflow-slide-down 190ms ease-out;
   }
 
+  .notification-menu[open] > .notification-preview {
+    animation: nav-overflow-slide-down 190ms ease-out;
+  }
+
   @keyframes nav-overflow-slide-down {
     from {
       opacity: 0;
@@ -3656,6 +3660,23 @@ body:has(> main > .faq-page) > .site-header { width: 100%; }
   transform: none;
 }
 .faq-page [hidden] { display: none; }
+
+.faq-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.faq-category {
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid var(--glass-rim);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font-weight: 600;
+}
+.faq-category[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); color: #fff; }
 
 @media (max-width: 520px) {
   #faq-common-searches { flex-basis: 100%; }

@@ -7,6 +7,7 @@
   const input = search.querySelector('input');
   const clear = search.querySelector('.faq-search__clear');
   const suggestions = search.querySelectorAll('[data-faq-search]');
+  const categoryButtons = document.querySelectorAll('[data-faq-category]:not(.faq-item)');
   const status = document.querySelector('.faq-status');
   const list = document.getElementById('faq-questions');
   const normalize = text => text.normalize('NFKC').toLocaleLowerCase().trim();
@@ -14,6 +15,7 @@
     item,
     text: normalize((item.dataset.searchTerm ?? '') + ' ' + item.textContent),
   }));
+  let activeCategory = 'all';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const accordions = new Map();
 
@@ -73,7 +75,8 @@
     const terms = query.split(/\s+/);
     let count = 0;
     for (const { item, text } of questions) {
-      const matches = terms.every(term => text.includes(term));
+      const categoryMatches = activeCategory === 'all' || item.dataset.faqCategory === activeCategory;
+      const matches = categoryMatches && terms.every(term => text.includes(term));
       item.hidden = !matches;
       if (matches) count++;
     }
@@ -82,6 +85,7 @@
     for (const suggestion of suggestions) {
       suggestion.setAttribute('aria-pressed', String(query === normalize(suggestion.textContent)));
     }
+    for (const button of categoryButtons) button.setAttribute('aria-pressed', String(button.dataset.faqCategory === activeCategory));
     status.textContent = query === '' ? '' : count
       ? search.dataset.resultCount.replace('{count}', count)
       : search.dataset.noResults;
@@ -89,6 +93,12 @@
 
   search.addEventListener('submit', event => event.preventDefault());
   input.addEventListener('input', filter);
+  for (const button of categoryButtons) {
+    button.addEventListener('click', () => {
+      activeCategory = button.dataset.faqCategory;
+      filter();
+    });
+  }
   for (const suggestion of suggestions) {
     suggestion.addEventListener('click', () => {
       input.value = suggestion.getAttribute('aria-pressed') === 'true' ? '' : suggestion.textContent.trim();
