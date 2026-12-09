@@ -25,7 +25,7 @@
               <p class="muted"><?php foreach (array_values($dates) as $index => $date): ?><?= $index ? ' – ' : '' ?><time data-leave-date datetime="<?= e($date) ?>"><?= e(date('j M Y', strtotime($date))) ?></time><?php endforeach; ?></p>
               <?php if ($leave['reason'] !== ''): ?><p class="attendance-leave-reason"><?= e($leave['reason']) ?></p><?php endif; ?>
             </div>
-            <?php if (!$super) require __DIR__ . '/attendance-leave-actions.php'; ?>
+            <?php require __DIR__ . '/attendance-leave-actions.php'; ?>
           </li>
         <?php endforeach; ?>
       </ul>

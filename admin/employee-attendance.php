@@ -223,6 +223,22 @@ try {
         if ($workday !== '' && (!attendance_date($workday) || !str_starts_with($workday, $month . '-'))) {
             throw new RuntimeException('Choose a date in the selected calendar month.', 422);
         }
+        if ($super && $calendarEmployee === '' && !isset($_GET['calendar_employee_search']) && !isset($_GET['calendar_employee']) && $filters['employee'] === ''
+            && $calendarLocation === '' && $workday === '' && $activeEmployees) {
+            $firstDay = $month . '-01';
+            [$access, $scope] = attendance_visibility($actor);
+            $candidates = attendance_query($db, "SELECT s.staff_id FROM attendance_shifts s
+                LEFT JOIN attendance_records r ON r.shift_id = s.id
+                WHERE $access AND s.shift_date BETWEEN ? AND ?
+                GROUP BY s.staff_id ORDER BY COUNT(r.checked_out) DESC, COUNT(*) DESC, s.staff_id",
+                [...$scope, $firstDay, date('Y-m-t', strtotime($firstDay))])->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($candidates as $employeeId) {
+                if (isset($activeEmployees[$employeeId])) {
+                    $calendarEmployee = (string)$employeeId;
+                    break;
+                }
+            }
+        }
         if ($calendarEmployee !== '') {
             $calendar = attendance_calendar($db, $actor, $locations, $monthlyStaff, $calendarEmployee, $month, $now, $calendarLocation, $workday);
         }
@@ -384,10 +400,9 @@ require dirname(__DIR__) . '/includes/month-picker-dialog.php';
 ?>
 <?php if ($super): ?>
 <script src="assets/js/attendance-shift-planner.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/attendance-shift-planner.js') ?>" defer></script>
-<?php else: ?>
+<?php endif; ?>
 <?php require dirname(__DIR__) . '/includes/attendance-leave-dialog.php'; ?>
 <script src="assets/js/attendance.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/attendance.js') ?>" defer></script>
-<?php endif; ?>
 <script src="assets/js/employee-attendance.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/employee-attendance.js') ?>" defer></script>
 <script src="assets/js/monthly-employee-picker.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/monthly-employee-picker.js') ?>" defer></script>
 <script src="assets/js/attendance-navigation.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/attendance-navigation.js') ?>" defer></script>

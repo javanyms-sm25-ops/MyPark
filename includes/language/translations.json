@@ -1391,7 +1391,7 @@
   "Enter valid leave dates. The end date must be on or after the start date.": {"zh-Hans":"请输入有效的请假日期。结束日期不得早于开始日期。","ms":"Masukkan tarikh cuti yang sah. Tarikh tamat mestilah pada atau selepas tarikh mula."},
   "Enter a leave reason of 500 characters or fewer.": {"zh-Hans":"请假原因不得超过 500 个字符。","ms":"Masukkan sebab cuti yang tidak melebihi 500 aksara."},
   "A leave request already exists for these dates.": {"zh-Hans":"这些日期已有一项请假申请。","ms":"Permohonan cuti bagi tarikh ini sudah wujud."},
-  "Only Admin can review leave requests.": {"zh-Hans":"仅管理员可审批请假申请。","ms":"Hanya Admin boleh menyemak permohonan cuti."},
+  "Only Admin and Super Admin can review leave requests.": {"zh-Hans":"仅管理员和超级管理员可审批请假申请。","ms":"Hanya Admin dan Super Admin boleh menyemak permohonan cuti."},
   "Choose a valid leave decision.": {"zh-Hans":"请选择有效的请假审批结果。","ms":"Pilih keputusan permohonan cuti yang sah."},
   "Leave request not found.": {"zh-Hans":"找不到该请假申请。","ms":"Permohonan cuti tidak dijumpai."},
   "This leave request has already been reviewed.": {"zh-Hans":"这项请假申请已经审批。","ms":"Permohonan cuti ini telah disemak."},

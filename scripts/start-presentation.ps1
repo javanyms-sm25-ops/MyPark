@@ -63,6 +63,14 @@ try {
         }
     }
 
+    # Run the staff seed from the shared import on already-prepared databases too.
+    $schema = [IO.File]::ReadAllText((Join-Path $projectRoot 'sql/database.sql'))
+    $staffSeed = [regex]::Match($schema, '(?s)-- BEGIN presentation staff activity\r?\n(.*?)-- END presentation staff activity')
+    if (!$staffSeed.Success) { throw 'The presentation staff seed could not be found.' }
+    ('SET @mypark_import_presentation_staff = 1;' + [Environment]::NewLine + $staffSeed.Groups[1].Value) |
+        & $Mysql @connection $presentationDatabase
+    if ($LASTEXITCODE) { throw 'Presentation staff activity could not be prepared.' }
+
     if ($PSBoundParameters.ContainsKey('ConnectPreviewPort')) {
         $configPath = Join-Path $projectRoot 'config/presentation.local.php'
         [IO.File]::WriteAllText($configPath, "<?php return ['team_port' => $ConnectPreviewPort];" + [Environment]::NewLine)

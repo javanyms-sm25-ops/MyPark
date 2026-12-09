@@ -9,7 +9,6 @@ try {
     if (!in_array($actor['role'], ['admin', 'superadmin'], true)) {
         throw new RuntimeException('Only Admin and Super Admin can view staff leave requests.', 403);
     }
-    $canReviewLeave = $actor['role'] === 'admin';
 } catch (RuntimeException $error) {
     if ($error->getCode() === 401) {
         header('Location: ../pages/login.php');
@@ -56,12 +55,12 @@ head('Attendance');
 <div class="operations-page attendance-page">
   <a class="btn btn-secondary" href="admin/employee-attendance.php#attendance-leave-preview"><?= te('Back to attendance') ?></a>
   <h1><?= te('Leave requests') ?></h1>
-  <p class="attendance-subtitle"><?= te($canReviewLeave ? 'Review staff leave requests.' : 'View staff leave requests. Admin records approvals and rejections.') ?></p>
+  <p class="attendance-subtitle"><?= te('Review staff leave requests.') ?></p>
   <?php
   require dirname(__DIR__) . '/includes/attendance-management.php';
-  if ($canReviewLeave) require dirname(__DIR__) . '/includes/attendance-leave-dialog.php';
+  require dirname(__DIR__) . '/includes/attendance-leave-dialog.php';
   ?>
 </div>
 <?php require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>
-<?php if ($canReviewLeave): ?><script src="assets/js/attendance.js" defer></script><?php endif; ?>
+<script src="assets/js/attendance.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/attendance.js') ?>" defer></script>
 <?php foot(); ?>

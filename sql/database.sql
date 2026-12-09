@@ -12665,6 +12665,98 @@ DELIMITER ;
 CALL mypark_import_team_records_v1();
 DROP PROCEDURE mypark_import_team_records_v1;
 
+-- BEGIN presentation staff activity
+DELIMITER //
+CREATE OR REPLACE PROCEDURE mypark_import_presentation_staff()
+staff_activity: BEGIN
+    DECLARE locked_workspace VARCHAR(48);
+    DECLARE first_id BIGINT UNSIGNED;
+    DECLARE first_position INT UNSIGNED;
+    DECLARE today DATE;
+    DECLARE saved_timezone VARCHAR(64);
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        SET time_zone = saved_timezone;
+        RESIGNAL;
+    END;
+
+    IF COALESCE(@mypark_import_presentation_staff,
+        EXISTS (SELECT 1 FROM workspace_counters WHERE workspace_id = 'shared' AND counter_name = 'team_snapshot_v1')) = 0 THEN
+        LEAVE staff_activity;
+    END IF;
+
+    SET saved_timezone = @@session.time_zone;
+    SET time_zone = '+08:00';
+    SET today = CURRENT_DATE();
+    START TRANSACTION;
+    SELECT id INTO locked_workspace FROM mypark_workspaces WHERE id = 'shared' FOR UPDATE;
+    IF locked_workspace IS NULL OR EXISTS (
+        SELECT 1 FROM workspace_counters WHERE workspace_id = 'shared' AND counter_name = 'presentation_staff_v1'
+    ) THEN
+        ROLLBACK;
+        SET time_zone = saved_timezone;
+        LEAVE staff_activity;
+    END IF;
+
+    SELECT COALESCE(MAX(user_id), 0), COALESCE(MAX(position), 0) INTO first_id, first_position
+        FROM users WHERE workspace_id = 'shared';
+    INSERT INTO users (user_id, full_name, email, password_hash, role, workspace_id, login_key, position, metadata)
+    SELECT first_id + n, full_name, CONCAT('presentation.staff', n, '@example.test'),
+        '!presentation-account', 'staff', 'shared', CONCAT('presentation-staff-', n), first_position + n, JSON_OBJECT()
+    FROM (
+        SELECT 1 AS n, 'Aina Salleh' AS full_name UNION ALL SELECT 2, 'Daniel Lim'
+        UNION ALL SELECT 3, 'Farah Rahman' UNION ALL SELECT 4, 'Marcus Goh'
+        UNION ALL SELECT 5, 'Nadia James' UNION ALL SELECT 6, 'Ryan Tan'
+    ) AS staff;
+
+    INSERT INTO attendance_shifts (scope, staff_id, lot_id, lot_name, lot_lat, lot_lng, shift_date, starts_at, ends_at)
+    SELECT 'shared', first_id + schedule.n, lot.location_id, lot.name, lot.lat, lot.lng, schedule.shift_date,
+        UNIX_TIMESTAMP(TIMESTAMP(schedule.shift_date, MAKETIME(schedule.start_hour, 0, 0))),
+        UNIX_TIMESTAMP(TIMESTAMP(schedule.shift_date, MAKETIME(schedule.start_hour + 8, 0, 0)))
+    FROM (
+        SELECT staff.n, DATE_ADD(today, INTERVAL days.day_offset DAY) AS shift_date,
+            IF(MOD(staff.n, 2) = 1, 8, 9) AS start_hour
+        FROM (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6) AS staff
+        CROSS JOIN (
+            SELECT -23 AS day_offset UNION ALL SELECT -22 UNION ALL SELECT -17 UNION ALL SELECT -16
+            UNION ALL SELECT -15 UNION ALL SELECT -10 UNION ALL SELECT -9 UNION ALL SELECT -8
+            UNION ALL SELECT -7 UNION ALL SELECT -6 UNION ALL SELECT -3 UNION ALL SELECT -2
+            UNION ALL SELECT -1 UNION ALL SELECT 0 UNION ALL SELECT 1 UNION ALL SELECT 2
+            UNION ALL SELECT 3 UNION ALL SELECT 6 UNION ALL SELECT 7
+        ) AS days
+        WHERE DAYOFWEEK(DATE_ADD(today, INTERVAL days.day_offset DAY)) BETWEEN 2 AND 6
+            AND (days.day_offset BETWEEN -2 AND 2 OR MOD(days.day_offset + staff.n, 4) <> 0)
+    ) AS schedule
+    JOIN parking_locations lot ON lot.workspace_id = 'shared' AND lot.deleted_at IS NULL
+        AND lot.location_id = CASE WHEN schedule.n <= 2 THEN 102 WHEN schedule.n <= 4 THEN 1 ELSE 2 END;
+
+    INSERT INTO attendance_records
+        (shift_id, checked_in, checked_out, in_lat, in_lng, in_accuracy, in_distance, in_capture, in_zone,
+         out_lat, out_lng, out_accuracy, out_distance, out_capture, out_zone,
+         radius_m, accuracy_m, grace_minutes, created_at, updated_at)
+    SELECT shift.id, shift.starts_at + CASE WHEN MOD(DAY(shift.shift_date) + shift.staff_id, 7) = 0 THEN 16 * 60 ELSE 60 END,
+        IF(shift.shift_date < today, shift.ends_at, NULL),
+        shift.lot_lat, shift.lot_lng, 18, 0, 'captured', 'within',
+        IF(shift.shift_date < today, shift.lot_lat, NULL), IF(shift.shift_date < today, shift.lot_lng, NULL),
+        IF(shift.shift_date < today, 22, NULL), IF(shift.shift_date < today, 0, NULL),
+        IF(shift.shift_date < today, 'captured', NULL), IF(shift.shift_date < today, 'within', NULL),
+        150, 100, 10, shift.starts_at, IF(shift.shift_date < today, shift.ends_at, shift.starts_at)
+    FROM attendance_shifts shift
+    WHERE shift.scope = 'shared' AND shift.staff_id BETWEEN first_id + 1 AND first_id + 6
+        AND shift.starts_at + 16 * 60 <= UNIX_TIMESTAMP()
+        AND (shift.shift_date = today OR MOD(DAY(shift.shift_date) + shift.staff_id, 11) <> 0);
+
+    INSERT INTO workspace_counters (workspace_id, counter_name, position, counter_value)
+        VALUES ('shared', 'presentation_staff_v1', 4, 1);
+    COMMIT;
+    SET time_zone = saved_timezone;
+END//
+DELIMITER ;
+CALL mypark_import_presentation_staff();
+DROP PROCEDURE mypark_import_presentation_staff;
+-- END presentation staff activity
+
 CREATE TABLE IF NOT EXISTS support_faq_entries (
     workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     topic_key VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,

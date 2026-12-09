@@ -1,7 +1,7 @@
 <?php
 $view = ajax_table_view('leave-review', $leaveRequests, [
     'staff_name' => 'Staff', 'start_date' => 'Start date', 'end_date' => 'End date', 'reason' => 'Reason',
-    'status' => 'Status', 'actions' => $canReviewLeave ? 'Actions' : 'Review',
+    'status' => 'Status', 'actions' => 'Actions',
 ], [
     'filter' => ['label' => 'Status', 'field' => 'status', 'choices' => ['' => 'All statuses'] + STAFF_LEAVE_STATUSES],
     'empty' => $dateQuery !== '' ? 'No matching leave requests.' : 'No leave requests yet.',
@@ -53,14 +53,10 @@ $view = ajax_table_view('leave-review', $leaveRequests, [
               }) ?>"><?= te(STAFF_LEAVE_STATUSES[$leave['status']]) ?></span></td>
               <td data-column="actions">
                 <?php if ($leave['status'] === 'pending'): ?>
-                  <?php if ($canReviewLeave): ?>
-                    <?php
-                    $leaveAction = 'admin/' . $attendanceTarget;
-                    require __DIR__ . '/attendance-leave-actions.php';
-                    ?>
-                  <?php else: ?>
-                    <span class="attendance-reviewer"><?= te('Awaiting Admin decision') ?></span>
-                  <?php endif; ?>
+                  <?php
+                  $leaveAction = 'admin/' . $attendanceTarget;
+                  require __DIR__ . '/attendance-leave-actions.php';
+                  ?>
                 <?php else: ?>
                   <span class="attendance-reviewer"><?= te('Reviewed by {name}', ['name' => $leave['reviewer_name']]) ?></span>
                   <time class="ops-leave-submitted" datetime="<?= e($leave['reviewed_at']) ?>"><?= e(date('d M Y, H:i', strtotime($leave['reviewed_at']))) ?> MYT</time>

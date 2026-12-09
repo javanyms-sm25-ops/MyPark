@@ -25,6 +25,15 @@
           <?php if ($isRecords): ?><span>MYT</span><?php endif; ?>
         </p><?php endif; ?>
       </div>
+      <?php if ($super && $tab === 'overview'): ?>
+        <div class="attendance-actions">
+          <span class="ops-count"><?= te('Staff') ?> · <?= e(count($activeEmployees)) ?></span>
+          <a class="btn btn-secondary" href="<?= e(attendance_report_links([], $page, [
+              'tab' => 'records', 'from' => date('Y-m-01', $now), 'to' => $today,
+          ])) ?>#attendance-report"><?= te('This month so far') ?></a>
+          <a class="btn btn-secondary" href="<?= e(attendance_report_links([], $page, ['tab' => 'calendar'])) ?>#attendance-calendar"><?= te('Monthly Calendar') ?></a>
+        </div>
+      <?php endif; ?>
     </div>
     <?php if ($report && $tab === 'overview'): ?>
       <?php attendance_report_summary_tiles($report['summary'], true); ?>
