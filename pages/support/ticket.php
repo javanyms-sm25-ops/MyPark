@@ -59,33 +59,55 @@ if ($booking['user_id'] === $user['id'] && $user['role'] !== 'staff') {
 }
 
 header('Cache-Control: private, no-store');
+$ticketIcon = static function (string $name): string {
+    $paths = [
+        'location' => '<path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+        'car' => '<path d="m5 7 2-4h10l2 4M3 8h18v9H3zM5 17v3m14-3v3M3 12h18"/><circle cx="6.5" cy="14.5" r=".5"/><circle cx="17.5" cy="14.5" r=".5"/>',
+        'receipt' => '<path d="M6 3 9 5l3-2 3 2 3-2v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 9h6M9 13h6M9 17h4"/>',
+        'download' => '<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
+        'check' => '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    ];
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $paths[$name] . '</svg>';
+};
 head('Parking e-ticket');
 ?>
-<div class="card ticket">
-  <p class="eyebrow">MyPark</p>
-  <h1><?= te('Parking e-ticket') ?> #<?= e($booking['id']) ?></h1>
-  <div id="qr" data-text="<?= e('MyPark-SABAH|' . $booking['id'] . '|' . $booking['plate'] . '|' . $booking['lot']) ?>"></div>
-  <p><b>Location:</b> <?= e(implode(', ', array_filter([$booking['lot'], $booking['city'] ?? '']))) ?></p>
-  <?php if (isset($booking['space_id'])): ?>
-    <p><b><?= te('Parking bay') ?></b> · <?= e($booking['space_id']) ?></p>
-  <?php endif; ?>
-  <p><b><?= te('Parking bay type') ?></b> <?= te(PARKING_BAY_TYPES[parking_booking_bay_type($booking)]) ?></p>
-  <p><b><?= te('Vehicle plate') ?></b> · <?= e($booking['plate']) ?></p>
-  <p><b>Member:</b> <?= e($booking['user']) ?></p>
-  <p><b><?= te('Duration') ?></b> · <?= e(parking_duration_label($booking['hours'])) ?></p>
-  <p><b><?= te('Scheduled start') ?></b> · <?= isset($booking['starts_at']) ? e(date('d M Y, H:i', $booking['starts_at'])) : e($booking['created_at']) ?> MYT</p>
-  <p><b><?= te('Scheduled end') ?></b> · <?php if ($end !== null): ?><time datetime="<?= e(date(DATE_ATOM, $end)) ?>"><?= e(date('d M Y, H:i', $end)) ?> MYT</time><?php else: ?><?= te('End time unavailable') ?><?php endif; ?></p>
-  <p><b><?= te('Parking fee') ?></b> · RM <?= e(number_format($booking['fee'], 2)) ?></p>
-  <?php if (!empty($booking['parking_pass_id'])): ?><p><b><?= te('Covered by monthly parking pass') ?></b></p><?php endif; ?>
-  <p><b><?= te('Status') ?></b> · <?= te(ucfirst($booking['status'])) ?></p>
+<link rel="stylesheet" href="assets/css/ticket.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/ticket.css') ?>">
+<section class="ticket" aria-labelledby="ticket-title">
+  <div class="card ticket-card">
+    <div class="ticket-top">
+      <p class="eyebrow">MyPark</p>
+      <div class="ticket-heading">
+        <h1 id="ticket-title"><?= te('Parking e-ticket') ?> #<?= e($booking['id']) ?></h1>
+        <span class="ticket-status" data-status="<?= e($booking['status']) ?>" aria-label="<?= te('Status') ?>: <?= te(ucfirst($booking['status'])) ?>"><?php if ($booking['status'] === 'completed'): ?><?= $ticketIcon('check') ?><?php endif; ?><?= te(ucfirst($booking['status'])) ?></span>
+      </div>
+      <p class="ticket-location"><?= $ticketIcon('location') ?><span><span class="validation-sr-only"><?= te('Location') ?>: </span><?= e(implode(', ', array_filter([$booking['lot'], $booking['city'] ?? '']))) ?></span></p>
+      <div class="ticket-qr-area">
+        <div id="qr" data-text="<?= e('MyPark-SABAH|' . $booking['id'] . '|' . $booking['plate'] . '|' . $booking['lot']) ?>"></div>
+        <p class="ticket-scan-hint"><?= te('Scan at entrance/exit reader') ?></p>
+      </div>
+    </div>
+    <div class="ticket-information">
+      <dl class="ticket-details">
+        <div class="ticket-vehicle"><dt><?= te('Vehicle plate') ?></dt><dd><?= $ticketIcon('car') ?><?= e($booking['plate']) ?></dd></div>
+        <div class="ticket-bay"><dt><?= te(isset($booking['space_id']) ? 'Parking bay' : 'Parking bay type') ?></dt><dd><?php if (isset($booking['space_id'])): ?><?= e($booking['space_id']) ?><span class="ticket-bay-description"> · <?= te(PARKING_BAY_TYPES[parking_booking_bay_type($booking)]) ?></span><?php else: ?><?= te(PARKING_BAY_TYPES[parking_booking_bay_type($booking)]) ?><?php endif; ?></dd></div>
+        <?php if (isset($booking['space_id'])): ?><div class="ticket-print-detail ticket-bay-type"><dt><?= te('Parking bay type') ?></dt><dd><?= te(PARKING_BAY_TYPES[parking_booking_bay_type($booking)]) ?></dd></div><?php endif; ?>
+        <div class="ticket-duration"><dt><?= te('Duration') ?></dt><dd><?= e(parking_duration_label($booking['hours'])) ?></dd></div>
+        <div class="ticket-member"><dt><?= te('Member') ?></dt><dd><?= e($booking['user']) ?></dd></div>
+        <div class="ticket-start"><dt><?= te('Scheduled start') ?></dt><dd><?= isset($booking['starts_at']) ? e(date('d M Y, H:i', $booking['starts_at'])) : e($booking['created_at']) ?> MYT</dd></div>
+        <div class="ticket-end"><dt><?= te('Scheduled end') ?></dt><dd><?php if ($end !== null): ?><time datetime="<?= e(date(DATE_ATOM, $end)) ?>"><?= e(date('d M Y, H:i', $end)) ?> MYT</time><?php else: ?><?= te('End time unavailable') ?><?php endif; ?></dd></div>
+        <div class="ticket-print-detail ticket-print-status"><dt><?= te('Status') ?></dt><dd><?= te(ucfirst($booking['status'])) ?></dd></div>
+        <div class="ticket-fee"><dt><?= te('Parking fee') ?></dt><dd>RM <?= e(number_format($booking['fee'], 2)) ?></dd></div>
+      </dl>
+      <?php if (!empty($booking['parking_pass_id'])): ?><p class="ticket-pass-note"><?= te('Covered by monthly parking pass') ?></p><?php endif; ?>
+    </div>
+  </div>
   <div class="ticket-actions">
     <?php if ($receipt): ?>
-      <a class="btn" href="<?= e(receipt_url($receipt)) ?>"><?= te('View receipt') ?></a>
+      <a class="btn" href="<?= e(receipt_url($receipt)) ?>"><?= $ticketIcon('receipt') ?><?= te('View receipt') ?></a>
     <?php endif; ?>
-    <button type="button"<?= $receipt ? ' class="ghost"' : '' ?> onclick="window.print()"><?= te('Print / Save PDF') ?></button>
+    <button type="button" class="ghost" onclick="window.print()"><?= $ticketIcon('download') ?><?= te('Print / Save PDF') ?></button>
   </div>
-  <p class="hint">Prototype QR ticket; entry validation will be connected to backend later.</p>
-</div>
+</section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <?php if ($showFeedback) require dirname(__DIR__, 2) . '/includes/parking-feedback-dialog.php'; ?>
 <?php foot(); ?>

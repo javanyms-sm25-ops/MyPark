@@ -161,10 +161,20 @@ else head($title);
   </section>
 
   <?php if ($canPay): ?>
-    <div class="compound-wallet">
-      <span><?= te('Wallet balance') ?> <strong><?= staff_money($balanceCents) ?></strong></span>
-      <a class="btn btn-secondary" href="pages/payments/wallet.php"><?= te('Top up wallet') ?></a>
-      <a class="btn btn-secondary" href="pages/payments/receipts.php?type=compound"><?= te('View compound receipts') ?></a>
+    <div class="compound-wallet" data-wallet-user="<?= e($actor['id']) ?>" data-wallet-balance="<?= e(staff_money($balanceCents)) ?>">
+      <div class="compound-wallet__summary">
+        <span class="compound-wallet__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a2 2 0 0 1 2-2h12v4M4 7h15a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a1 1 0 0 1 1-1Z"/><circle cx="17" cy="14" r="1"/></svg></span>
+        <div class="compound-wallet__balance">
+          <div class="compound-wallet__label"><?= te('Wallet balance') ?>
+            <button type="button" class="dashboard-wallet__toggle" aria-label="<?= te('Hide wallet balance') ?>" aria-controls="compound-wallet-amount" hidden><svg class="dashboard-wallet__eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="dashboard-wallet__slash" d="M3 3 21 21"/></svg></button>
+          </div>
+          <strong id="compound-wallet-amount" data-wallet-amount aria-live="polite" aria-atomic="true"><?= staff_money($balanceCents) ?></strong>
+        </div>
+      </div>
+      <div class="compound-wallet__actions">
+        <a class="btn compound-wallet__topup" href="pages/payments/wallet.php"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><?= te('Top up wallet') ?></a>
+        <a class="btn btn-secondary compound-wallet__receipts" href="pages/payments/receipts.php?type=compound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 3 3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3Z"/><path d="M9 9h6M9 13h4"/></svg><?= te('View compound receipts') ?></a>
+      </div>
     </div>
   <?php endif; ?>
   <?php if ($error): ?><p class="error" role="alert"><?= te($error) ?></p><?php endif; ?>
@@ -251,6 +261,7 @@ else head($title);
         <span class="compound-camera__corner"></span>
         <div class="compound-camera__sweep"></div>
       </div>
+      <span class="compound-camera__hint"><?= te('Align barcode within the frame') ?></span>
     </div>
   </div>
 </dialog>

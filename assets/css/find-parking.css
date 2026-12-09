@@ -167,6 +167,29 @@
   gap: .5rem;
 }
 
+/* Colour refinements keep the existing controls and layout dimensions. */
+.find-parking-filters .find-parking-control-heading { gap: 8px; padding: 8px 10px; border-radius: 10px; background: #edf4ff; color: #2c58a1; }
+.find-parking-filters .find-parking-heading-icon { width: 20px; height: 20px; background: transparent; color: #2c58a1; }
+.find-parking-arrival { border-color: #d8e5f3; background: #edf5ff; }
+.find-parking-arrival .find-parking-heading-icon { background: #dceaff; color: #5686d5; }
+.find-parking-arrival strong { color: #263f78; }
+.find-parking-arrival .find-parking-note { color: #627187; }
+.find-parking .find-parking-arrival-actions a.btn { border-color: #c7d2df; background: var(--card); color: #28384e; }
+.find-parking .find-parking-arrival-actions a.btn:hover { background: #e4edf7; color: #1c3355; }
+.find-parking .find-parking-arrival-actions .btn[data-location-alert-toggle] { border-color: #254bb7; background: #254bb7; color: #fff; }
+.find-parking .find-parking-arrival-actions .btn[data-location-alert-toggle]:hover { border-color: #1d3f9f; background: #1d3f9f; color: #fff; }
+
+[data-theme="dark"] .find-parking-filters .find-parking-control-heading { background: #223c60; color: #c5daff; }
+[data-theme="dark"] .find-parking-filters .find-parking-heading-icon { background: transparent; color: #aacbff; }
+[data-theme="dark"] .find-parking-arrival { border-color: #355475; background: #162841; }
+[data-theme="dark"] .find-parking-arrival .find-parking-heading-icon { background: #263e60; color: #a5c7ff; }
+[data-theme="dark"] .find-parking-arrival strong { color: #d2e1ff; }
+[data-theme="dark"] .find-parking-arrival .find-parking-note { color: #bdcce0; }
+[data-theme="dark"] .find-parking .find-parking-arrival-actions a.btn { border-color: #597392; background: #203550; color: #e2ecfa; }
+[data-theme="dark"] .find-parking .find-parking-arrival-actions a.btn:hover { background: #2a4363; color: #fff; }
+[data-theme="dark"] .find-parking .find-parking-arrival-actions .btn[data-location-alert-toggle] { border-color: #4c7ee0; background: #386bd5; color: #fff; }
+[data-theme="dark"] .find-parking .find-parking-arrival-actions .btn[data-location-alert-toggle]:hover { background: #2c57b6; color: #fff; }
+
 .find-parking-tools,
 .find-parking-result-heading,
 .find-parking-map-heading {
@@ -253,8 +276,12 @@
   gap: .5rem;
 }
 .find-parking-carousel { margin-inline-start: auto; }
-.find-parking-carousel-nav .btn { min-width: 36px; min-height: 36px; padding: .2rem .55rem; font-size: 1.2rem; }
-.find-parking-carousel-nav [data-carousel-position] { min-width: 3.6rem; white-space: nowrap; text-align: center; }
+.find-parking .find-parking-carousel-nav .btn.btn-secondary { display: inline-grid; place-items: center; width: 36px; min-width: 36px; height: 40px; min-height: 40px; padding: 0; border: 1px solid #d2d9e2; border-radius: 8px; background: #fff; color: #415267; box-shadow: 0 1px 2px rgb(20 38 61 / 6%); font-size: 20px; font-weight: 400; line-height: 1; }
+.find-parking .find-parking-carousel-nav .btn.btn-secondary:hover { background: #f1f5fa; color: #203c62; }
+.find-parking-carousel-nav [data-carousel-position] { min-width: 3.5rem; color: #66758a; font-size: .8125rem; white-space: nowrap; text-align: center; }
+[data-theme="dark"] .find-parking .find-parking-carousel-nav .btn.btn-secondary { border-color: #506785; background: #1b2c44; color: #d7e4f7; }
+[data-theme="dark"] .find-parking .find-parking-carousel-nav .btn.btn-secondary:hover { background: #284160; color: #fff; }
+[data-theme="dark"] .find-parking-carousel-nav [data-carousel-position] { color: #bdcce0; }
 
 .find-parking-location {
   --location-card-padding: clamp(12px, 1.35vw, 18px);
@@ -491,7 +518,8 @@
 }
 .find-parking-actions:not(:has(.btn:not([hidden]))) { display: none; }
 .find-parking-tools .btn,
-.find-parking-result-heading .btn { min-height: 44px; padding-inline: 11px; }
+.find-parking-result-heading .btn,
+.find-parking [data-parking-clear].btn { min-height: 44px; padding-inline: 11px; }
 
 .find-parking-actions .btn {
   display: inline-flex;

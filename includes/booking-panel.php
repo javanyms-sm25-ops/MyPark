@@ -144,7 +144,6 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
             aria-describedby="bookingStartError"<?= isset($errors['start']) ? ' aria-invalid="true"' : '' ?>>
         </label>
       </div>
-      <p class="hint" id="bookingEndTime" aria-live="polite" hidden></p>
       <p class="booking-error" id="bookingStartError" role="alert"<?= isset($errors['start']) ? '' : ' hidden' ?>><?= te($errors['start'] ?? '') ?></p>
     </fieldset>
 
@@ -195,10 +194,21 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
         <?php endforeach; ?>
       </div>
     </fieldset>
-    <div class="duration-custom" id="customDuration">
-      <label for="hours"><?= te('Duration (hours)') ?></label>
-      <input type="number" name="hours" id="hours" min="0.5" max="24" step="any" value="<?= e($draft['hours']) ?>" aria-describedby="durationHint bookingHoursError" <?= isset($errors['hours']) ? 'aria-invalid="true"' : '' ?> required>
-      <small id="durationHint"><?= te(PARKING_DURATION_HINT) ?></small>
+    <div class="booking-duration-grid">
+      <div class="duration-custom" id="customDuration">
+        <label for="hours"><?= te('Duration (hours)') ?></label>
+        <select name="hours" id="hours" aria-describedby="durationHint bookingHoursError" <?= isset($errors['hours']) ? 'aria-invalid="true"' : '' ?> required>
+          <?php foreach ($durations as $value => $label): if ($value === 'custom') continue; ?>
+            <option value="<?= e($value) ?>"<?= (string)$draft['hours'] === (string)$value ? ' selected' : '' ?>><?= te($value === '24' ? '24 hours' : $label) ?></option>
+          <?php endforeach; ?>
+        </select>
+        <small id="durationHint"><?= te(PARKING_DURATION_HINT) ?></small>
+      </div>
+      <p class="booking-end-time" id="bookingEndTime" aria-live="polite" hidden>
+        <span class="booking-end-time__label"><?= te('Booking end time') ?></span>
+        <select class="booking-end-time__value" id="bookingEndTimeSelect" data-booking-end-value aria-label="<?= te('Booking end time') ?>"></select>
+        <small><?= te('Calculated automatically from your parking duration.') ?></small>
+      </p>
     </div>
     <p class="booking-error" id="bookingHoursError" <?= !isset($errors['hours']) ? 'hidden' : '' ?>><?= te($errors['hours'] ?? '') ?></p>
     <?php parking_space_view_render($selectedLot, MyParkData::$records['bookings'], $userId,
@@ -252,16 +262,19 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
             aria-labelledby="chooseVehicleTitle" aria-describedby="chooseVehicleLocation chooseVehicleHelp">
       <div class="booking-vehicle-sheet__heading">
         <h2 id="chooseVehicleTitle"><?= te($vehicles ? 'Confirm your vehicle' : 'Add your vehicle') ?></h2>
-        <button type="button" class="ghost booking-vehicle-sheet__close" data-close-picker aria-label="<?= te('Close') ?>">×</button>
+        <button type="button" class="ghost booking-vehicle-sheet__close" data-close-picker aria-label="<?= te('Close') ?>"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
       </div>
-      <p class="booking-vehicle-sheet__location" id="chooseVehicleLocation" hidden></p>
+      <p class="booking-vehicle-sheet__location" id="chooseVehicleLocation" hidden><span data-picker-location></span></p>
       <p class="booking-vehicle-sheet__help" id="chooseVehicleHelp"><?= te($vehicles
           ? 'Choose the vehicle you’ll use for this parking session.' : 'Save the vehicle you want to park, then confirm its plate.') ?></p>
       <?php if ($vehicles): ?>
         <div class="booking-vehicle-summary">
-          <strong data-candidate-plate></strong>
-          <span data-candidate-default class="booking-vehicle-choice__default" hidden><?= te('Default vehicle') ?></span>
-          <small data-candidate-name hidden></small>
+          <span class="booking-vehicle-summary__icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 2-5h10l2 5M3 9h18v9H3zM5 18v3m14-3v3M3 13h18"/><path d="M6.5 15.5h.01m10.99 0h.01"/></svg></span>
+          <div class="booking-vehicle-summary__identity">
+            <div class="booking-vehicle-summary__plate"><strong data-candidate-plate></strong><span data-candidate-default class="booking-vehicle-choice__default" hidden><?= te('Default vehicle') ?></span></div>
+            <small data-candidate-name hidden></small>
+          </div>
+          <span class="booking-vehicle-summary__selected" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span>
         </div>
         <?php if (count($vehicles) > 1): ?>
         <ul class="booking-vehicle-choices" id="bookingVehicleChoices" aria-label="<?= te('Saved vehicles') ?>" hidden>
@@ -287,14 +300,16 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
           <?php if (count($vehicles) > 1): ?>
             <button type="button" class="ghost" data-change-vehicle aria-expanded="false" aria-controls="bookingVehicleChoices"><?= te('Change vehicle') ?></button>
           <?php endif; ?>
-          <button type="button" class="ghost" data-add-from-picker><?= te('Add vehicle') ?></button>
+          <button type="button" class="ghost" data-add-from-picker><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><?= te('Add vehicle') ?></button>
         </div>
       <?php else: ?>
         <button type="button" class="booking-vehicle-continue" data-add-from-picker><?= te('Add vehicle') ?></button>
       <?php endif; ?>
     </dialog>
     <dialog class="parking-vehicle-dialog" id="bookingVehicleDialog" aria-labelledby="bookingVehicleDialogTitle" <?= $addVehicleError ? 'data-reopen' : '' ?>>
-      <h2 id="bookingVehicleDialogTitle"><?= te('Add vehicle') ?></h2>
+      <header class="booking-add-vehicle__heading">
+        <h2 id="bookingVehicleDialogTitle"><?= te('Add vehicle') ?></h2>
+      </header>
       <form method="post" action="pages/parking/parking-details.php" id="addBookingVehicleForm">
         <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
         <input type="hidden" name="action" value="add_booking_vehicle">
@@ -306,15 +321,23 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
         <input type="hidden" name="parking_date" value="<?= e($bookingContext['parking_date'] ?? '') ?>">
         <input type="hidden" name="parking_time" value="<?= e($bookingContext['parking_time'] ?? '') ?>">
         <?php if ($addVehicleError): ?><p class="booking-error" role="alert"><?= te($addVehicleError) ?></p><?php endif; ?>
-        <label for="booking-new-plate"><?= te('Vehicle plate') ?></label>
-        <input id="booking-new-plate" name="plate" value="<?= e($addVehicleError ? ($_POST['plate'] ?? '') : '') ?>" placeholder="SAB 1234" maxlength="<?= VEHICLE_PLATE_MAX_LENGTH ?>" required>
-        <label for="booking-new-name"><?= te('Vehicle name (optional)') ?></label>
-        <input id="booking-new-name" name="vehicle_name" value="<?= e($addVehicleError ? ($_POST['vehicle_name'] ?? '') : '') ?>" maxlength="40">
-        <div class="parking-actions">
-          <button type="submit"><?= te('Add vehicle') ?></button>
-          <button type="button" class="ghost" data-close-vehicle-dialog><?= te('Cancel') ?></button>
+        <div class="booking-add-vehicle__field">
+          <label for="booking-new-plate"><span><?= te('Vehicle plate') ?></span><span class="booking-add-vehicle__required"><?= te('Required') ?></span></label>
+          <input id="booking-new-plate" name="plate" value="<?= e($addVehicleError ? ($_POST['plate'] ?? '') : '') ?>" placeholder="SAB 1234" maxlength="<?= VEHICLE_PLATE_MAX_LENGTH ?>" required>
         </div>
-        <a class="btn btn-secondary vehicle-secondary-link" id="manageVehiclesInProfile" href="<?= e($manageVehiclesUrl) ?>"><?= te('Manage vehicles in Profile') ?></a>
+        <div class="booking-add-vehicle__field">
+          <label for="booking-new-name"><?= te('Vehicle name (optional)') ?></label>
+          <input id="booking-new-name" name="vehicle_name" value="<?= e($addVehicleError ? ($_POST['vehicle_name'] ?? '') : '') ?>" placeholder="<?= te('e.g., My Myvi, Family SUV') ?>" maxlength="40">
+        </div>
+        <div class="parking-actions">
+          <button type="button" class="ghost" data-close-vehicle-dialog><?= te('Cancel') ?></button>
+          <button type="submit"><?= te('Add vehicle') ?></button>
+        </div>
+        <a class="vehicle-secondary-link" id="manageVehiclesInProfile" href="<?= e($manageVehiclesUrl) ?>">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6.5 19v-1a5.5 5.5 0 0 1 11 0v1"/></svg>
+          <span><?= te('Manage vehicles in Profile') ?></span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+        </a>
       </form>
     </dialog>
     <?php if ($addVehicleError): ?><noscript><p class="booking-error" role="alert"><?= te($addVehicleError) ?></p></noscript><?php endif; ?>

@@ -1,4 +1,12 @@
 {
+  "Official receipt": {"zh-Hans":"正式收据","ms":"Resit rasmi"},
+  "Successful": {"zh-Hans":"交易成功","ms":"Berjaya"},
+  "Copy receipt number": {"zh-Hans":"复制收据编号","ms":"Salin nombor resit"},
+  "Receipt number copied.": {"zh-Hans":"收据编号已复制。","ms":"Nombor resit disalin."},
+  "Could not copy. Select the receipt number to copy it.": {"zh-Hans":"无法复制，请选中收据编号进行复制。","ms":"Tidak dapat menyalin. Pilih nombor resit untuk menyalinnya."},
+  "Align barcode within the frame": {"zh-Hans":"请将条形码对准框内","ms":"Jajarkan kod bar dalam bingkai"},
+  "Scan at entrance/exit reader": {"zh-Hans":"在出入口读码器扫描","ms":"Imbas pada pembaca masuk/keluar"},
+  "Prototype QR ticket; entry validation will be connected to backend later.": {"zh-Hans":"此为二维码票据原型；入场验证将于之后接入后台。","ms":"Tiket QR prototaip; pengesahan masuk akan disambungkan ke sistem kemudian."},
   "Everyone": {"zh-Hans":"所有人","ms":"Semua"},
   "People": {"zh-Hans":"个人","ms":"Individu"},
   "Search recipients": {"zh-Hans":"搜索收件对象","ms":"Cari penerima"},
@@ -2857,5 +2865,9 @@
   "No active rewards with an expiry date": {"ms":"Tiada ganjaran aktif dengan tarikh luput","zh-Hans":"目前没有设有到期日期的可用奖励"},
   "Points do not expire. Expiry dates apply to newly claimed birthday and parking reward credits.": {"ms":"Mata tidak luput. Tarikh luput terpakai pada kredit baharu daripada ganjaran hari lahir dan ganjaran parkir.","zh-Hans":"积分不会过期。到期日期适用于新领取的生日奖励和新兑换的停车奖励。"},
   "Search options": {"zh-Hans":"搜索选项","ms":"Cari pilihan"},
-  "No matching options.": {"zh-Hans":"没有符合的选项。","ms":"Tiada pilihan yang sepadan."}
+  "No matching options.": {"zh-Hans":"没有符合的选项。","ms":"Tiada pilihan yang sepadan."},
+  "Booking end time": {"ms":"Waktu tamat parkir","zh-Hans":"停车结束时间"},
+  "Calculated automatically from your parking duration.": {"ms":"Dikira secara automatik berdasarkan tempoh parkir anda.","zh-Hans":"根据停车时长自动计算。"},
+  "Required": {"zh-Hans":"必填","ms":"Wajib"},
+  "e.g., My Myvi, Family SUV": {"zh-Hans":"例如：我的 Myvi、家庭 SUV","ms":"Contoh: Myvi saya, SUV keluarga"}
 }
