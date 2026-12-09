@@ -38,7 +38,8 @@ $rosterShifts = $rosterHolidays = [];
 $rosterEdit = null;
 $holidayPreview = null;
 $ready = false;
-$detail = $report = $calendar = $week = null;
+$detail = $report = $calendar = $todayReport = $trendReport = null;
+$overviewDateSelected = !empty($_GET['from']) || !empty($_GET['to']);
 $month = date('Y-m', $now);
 $calendarEmployee = $calendarEmployeeSearch = $calendarLocation = $workday = '';
 $monthlyStaff = [];
@@ -259,7 +260,14 @@ try {
                 throw new RuntimeException('The report could not be generated. Try a smaller date range or another format.', 503, $failure);
             }
         }
-        if ($tab === 'overview') $week = attendance_report($db, $actor, $locations, $staff, [], $now, 'weekly', allLocations: true);
+        if ($tab === 'overview') {
+            $scopeFilters = array_intersect_key($filters, array_flip(['employee', 'location', 'search']));
+            $todayReport = $filters['from'] === $today && $filters['to'] === $today && $filters['status'] === ''
+                ? $report
+                : attendance_report($db, $actor, $locations, $staff, $scopeFilters, $now, allLocations: true);
+            $trendReport = $overviewDateSelected ? $report : attendance_report($db, $actor, $locations, $staff,
+                ['from' => date('Y-m-01', $now), 'to' => $today] + $scopeFilters + ['status' => $filters['status']], $now, allLocations: true);
+        }
     }
 } catch (RuntimeException $failure) {
     if ($error === '') $error = attendance_error($failure);
@@ -285,7 +293,7 @@ else head('Attendance');
 <p class="table-filter-status muted" data-attendance-loading role="status" hidden></p>
 <p class="attendance-notice" data-attendance-request-error role="alert" hidden></p>
 <?php endif; ?>
-<div class="operations-page employee-attendance<?= $tab === 'records' ? ' employee-attendance--records' : '' ?>" id="employee-attendance">
+<div class="operations-page employee-attendance<?= match ($tab) { 'records' => ' employee-attendance--records', 'overview' => ' employee-attendance--overview', default => '' } ?>" id="employee-attendance">
   <div class="attendance-workspace-header">
     <div class="attendance-heading attendance-page-header">
       <div class="ops-page-intro">

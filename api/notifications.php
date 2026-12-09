@@ -17,6 +17,23 @@ if ($account['role'] === 'staff') {
 $userId = $account['id'];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
+    if (($_POST['action'] ?? '') === 'check_demo_arrival') {
+        if (!parking_arrival_demo_allowed($account)) {
+            http_response_code(403);
+            exit('{}');
+        }
+        $zoneId = filter_var($_POST['lot_id'] ?? null, FILTER_VALIDATE_INT);
+        if ($zoneId === false || !isset(parking_alert_zones()[$zoneId])) {
+            http_response_code(422);
+            exit('{}');
+        }
+        $lot = array_column(active_parking_locations(), null, 'id')[$zoneId];
+        echo json_encode([
+            'covered' => parking_arrival_coverage($userId, $lot, time()) !== null,
+            'location' => $lot['name'],
+        ], JSON_THROW_ON_ERROR);
+        exit;
+    }
     if (($_POST['action'] ?? '') === 'read') {
         $ids = explode(',', substr($_POST['ids'] ?? '', 0, 1500));
         foreach ($ids as $id) {

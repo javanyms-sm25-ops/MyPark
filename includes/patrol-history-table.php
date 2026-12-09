@@ -25,7 +25,7 @@ $staffView=me()['role']==='staff';
       <td><?= e(patrol_duration($info['seconds'])) ?></td>
       <td><?= e($entry['metres']>0?$info['metres'].' m':'—') ?></td>
       <td><?= e($entry['inspections']) ?></td>
-      <td><a href="<?= e($path.'?'.http_build_query($params).'#patrol-route') ?>">View details</a></td>
+      <td><a<?= $staffView ? '' : ' class="btn btn-secondary patrol-route-link"' ?> href="<?= e($path.'?'.http_build_query($params).'#patrol-route') ?>">View details</a></td>
     </tr>
   <?php endforeach; ?>
   </tbody></table>

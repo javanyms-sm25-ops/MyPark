@@ -137,3 +137,44 @@
   pointer-events: none;
 }
 .patrol-map-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+/* Admin and Super Admin dashboard */
+.patrol-management { display: grid; gap: 1rem; min-width: 0; }
+.patrol-management > .patrol-panel { margin: 0; min-width: 0; }
+.patrol-management-title { display: flex; align-items: center; gap: .85rem; }
+.patrol-management-title h1 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.45rem); }
+.patrol-management-title p { margin: .25rem 0 0; color: var(--muted-text); }
+.patrol-management-title .patrol-setup-icon { flex: none; }
+.patrol-management .patrol-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(8rem, 1fr)) minmax(11rem, 1.35fr) minmax(6rem, .8fr) auto;
+  margin-top: 1rem;
+  padding: .85rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .8rem;
+  background: var(--glass-control);
+}
+.patrol-management .patrol-filters label { font-size: .85rem; font-weight: 550; margin: 0; }
+.patrol-management .patrol-filters :is(input, select, .date-range-trigger) { margin: 0; }
+.patrol-filter-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.patrol-filter-actions .btn, .patrol-management .patrol-route-link {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+}
+.patrol-live > p:last-child { margin-bottom: 0; }
+.patrol-history-panel { scroll-margin-top: 7rem; }
+.patrol-history-panel .patrol-table, .patrol-history-panel .patrol-empty { margin-top: .75rem; }
+.patrol-history-panel .patrol-table tbody th { text-transform: none; font-size: inherit; background: transparent; }
+.patrol-history-panel .patrol-table tbody tr:nth-child(even) { background: var(--glass-control); }
+.patrol-management .patrol-route-link { white-space: nowrap; }
+.patrol-management .patrol-table-hint { display: none; font-size: .85rem; }
+@media (max-width: 1050px) {
+  .patrol-management .patrol-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .patrol-filter-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 800px) {
+  .patrol-management .patrol-table-hint { display: block; }
+}
+@media (max-width: 420px) {
+  .patrol-management .patrol-filters { grid-template-columns: minmax(0, 1fr); }
+}

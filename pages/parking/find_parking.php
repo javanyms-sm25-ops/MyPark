@@ -131,6 +131,30 @@ head('Find parking', 'find-parking-page');
           <button type="button" class="btn btn-secondary" data-location-alert-toggle hidden><?= te('Enable location alerts') ?></button>
           <button type="button" class="btn btn-primary" data-location-alert-check hidden><?= te('Check my location') ?></button>
         </div>
+        <?php if (parking_arrival_demo_allowed(me())): ?>
+          <div class="find-parking-arrival-demo" data-arrival-demo hidden>
+            <label class="find-parking-demo-toggle">
+              <input type="checkbox" role="switch" data-arrival-demo-toggle aria-controls="arrival-demo-controls">
+              <?= te('Demo Mode') ?>
+            </label>
+            <div id="arrival-demo-controls" data-arrival-demo-controls hidden>
+              <p class="find-parking-note"><?= te('Simulate an arrival or departure without changing parking records.') ?></p>
+              <div class="find-parking-demo-actions">
+                <label for="arrival-demo-location"><?= te('Parking location') ?>
+                  <select id="arrival-demo-location" data-arrival-demo-location data-select-search="off">
+                    <option value=""><?= te('Choose a parking location') ?></option>
+                    <?php foreach ($lots as $lot): if (isset($arrivalZones[$lot['id']])): ?>
+                      <option value="<?= e($lot['id']) ?>"><?= e($lot['name']) ?></option>
+                    <?php endif; endforeach; ?>
+                  </select>
+                </label>
+                <button type="button" class="btn" data-arrival-demo-arrive disabled><?= te('Simulate Arrival') ?></button>
+                <button type="button" class="btn btn-secondary" data-arrival-demo-depart disabled><?= te('Simulate Departure') ?></button>
+              </div>
+              <p class="find-parking-note" data-arrival-demo-status role="status" aria-atomic="true"></p>
+            </div>
+          </div>
+        <?php endif; ?>
       </div>
     <?php endif; ?>
   </section>

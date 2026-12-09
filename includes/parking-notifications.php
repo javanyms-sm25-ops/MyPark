@@ -49,6 +49,16 @@ function parking_alert_zones(): array {
     return $zones;
 }
 
+function parking_arrival_demo_allowed(array $account): bool {
+    if ($account['role'] !== 'user' || MyParkData::workspace() !== 'shared') return false;
+
+    $allowed = array_map('trim', explode(',', (string)getenv('MYPARK_ARRIVAL_DEMO_USER_IDS')));
+    if (in_array((string)$account['id'], $allowed, true)) return true;
+
+    return mypark_local_presentation()
+        && in_array($account['id'], [4, 5], true);
+}
+
 function parking_arrival_coverage(int $userId, array $lot, int $now): ?string {
     foreach (MyParkData::$records['bookings'] as $booking) {
         if (($booking['user_id'] ?? null) === $userId && ($booking['lot_id'] ?? null) === $lot['id']

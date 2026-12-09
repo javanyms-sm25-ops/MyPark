@@ -7,7 +7,8 @@ require_admin();
 header('Cache-Control: private, no-store');
 $actor=me(); $db=mypark_database(); $now=time();
 $ready=patrol_ready($db);
-$sites=attendance_locations($db,$actor);
+$authorisedSites=attendance_locations($db,$actor);
+$sites=$authorisedSites;
 $site=filter_var($_GET['site']??0,FILTER_VALIDATE_INT);
 $staff=filter_var($_GET['staff']??0,FILTER_VALIDATE_INT);
 if ($site===false || $staff===false || $site<0 || $staff<0 || ($site && !isset($sites[$site]))) {
@@ -29,24 +30,37 @@ $duty=$ready?array_filter(patrol_duty($db,$now),static fn($s)=>isset($sites[$s['
 head('Work patrols');
 ?>
 <link rel="stylesheet" href="assets/css/work-patrol.css?v=<?= filemtime(dirname(__DIR__).'/assets/css/work-patrol.css') ?>">
-<section class="card patrol-panel">
-  <h1>Work patrols</h1>
-  <p><?= $actor['role']==='superadmin'?'All authorised locations':'Your assigned locations' ?> · Malaysia time</p>
+<div class="patrol-management">
+<section class="card patrol-panel patrol-management-header">
+  <div class="patrol-management-title">
+    <span class="patrol-setup-icon" aria-hidden="true"><svg class="patrol-icon" viewBox="0 0 24 24"><path d="M12 22s7-3 7-9V5l-7-3-7 3v8c0 6 7 9 7 9Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+    <div><h1>Work patrols</h1>
+  <p><?= $actor['role']==='superadmin'?'All authorised locations':'Your assigned locations' ?> · MYT</p></div>
+  </div>
   <?php if (!$ready): ?><p>Apply the Smart Patrol database migration to see duty and patrol records.</p><?php endif; ?>
   <form action="admin/patrol.php" method="get" class="patrol-filters" data-date-range>
     <label>From <input type="date" id="patrol-from" name="from" value="<?= e($from) ?>" data-date-range-start required></label>
     <label>Through <input type="date" id="patrol-to" name="to" value="<?= e($to) ?>" data-date-range-end required></label>
-    <label>Location <select name="site"><option value="0">All authorised locations</option>
-      <?php foreach (attendance_locations($db,$actor) as $loc): ?><option value="<?= e($loc['id']) ?>" <?= $loc['id']===$site?'selected':'' ?>><?= e($loc['name']) ?></option><?php endforeach; ?>
+    <label class="patrol-location-filter">Location <select name="site" data-select-search="off"><option value="0">All authorised locations</option>
+      <?php foreach ($authorisedSites as $loc): ?><option value="<?= e($loc['id']) ?>" <?= $loc['id']===$site?'selected':'' ?>><?= e($loc['name']) ?></option><?php endforeach; ?>
     </select></label>
     <label>Staff ID <input type="number" name="staff" min="0" value="<?= $staff?e($staff):'' ?>" placeholder="All staff"></label>
-    <button class="btn">Apply filters</button>
+    <div class="patrol-filter-actions">
+      <button type="submit" class="btn">Apply filters</button>
+      <?php if (array_intersect_key($_GET, $filters)): ?><a class="btn btn-secondary" href="admin/patrol.php"><?= te('Clear filters') ?></a><?php endif; ?>
+    </div>
   </form>
 </section>
 <?php if ($ready): ?>
-<section class="card patrol-panel"><h2>On duty now <span class="patrol-count"><?= count($duty) ?></span></h2>
-  <p class="muted">Sharing status refreshes with this page. Breaks and check-outs end live sharing.</p>
-  <?php if (!$duty): ?><p>No checked-in staff at these locations.</p><?php endif; ?>
+<section class="card patrol-panel patrol-live" aria-labelledby="patrol-duty-title">
+  <div class="patrol-section-heading">
+    <h2 id="patrol-duty-title">On duty now</h2>
+    <span class="patrol-count"><?= count($duty) ?> <?= te('Staff') ?></span>
+  </div>
+  <?php if (!$duty): ?>
+  <p class="muted">No checked-in staff match these filters.</p>
+  <?php else: ?>
+  <p class="muted">Sharing status updates when you refresh. Breaks and check-outs end sharing.</p>
   <ul class="patrol-duty">
   <?php foreach ($duty as $s):
     $p=patrol_current($db,(int)$s['staff_id']);
@@ -65,9 +79,14 @@ head('Work patrols');
       <span class="patrol-badge" data-tone="<?= $break || $info['state']==='paused'?'warning':($info['sharing']?'success':'neutral') ?>"><?= e($label) ?></span></li>
   <?php endforeach; ?>
   </ul>
+  <?php endif; ?>
 </section>
 <?php if ($row): ?>
-<section class="card patrol-panel" id="patrol-route"><h2>Patrol details</h2>
+<section class="card patrol-panel" id="patrol-route">
+  <div class="patrol-section-heading">
+    <h2>Patrol details</h2>
+    <a class="btn btn-secondary" href="<?= e('admin/patrol.php?' . http_build_query($filters) . '#patrol-history') ?>">Back to patrol history</a>
+  </div>
   <p><?= e($staffNames[$row['staff_id']]??'Staff') ?> · <?= e($sites[$row['lot_id']]['name']) ?> · <?= e(date('j M Y, H:i',$row['started_at'])) ?> MYT</p>
   <?php $summary=patrol_payload($row,array_column(patrol_duty($db,$now,(int)$row['staff_id']),null,'id')[$row['shift_id']]??null,$now); ?>
   <dl class="patrol-summary">
@@ -85,7 +104,12 @@ head('Work patrols');
   </ul>
 </section>
 <?php endif; ?>
-<section class="card patrol-panel"><h2>Patrol history</h2>
+<section class="card patrol-panel patrol-history-panel" id="patrol-history" aria-labelledby="patrol-history-title">
+  <div class="patrol-section-heading">
+    <h2 id="patrol-history-title">Patrol history</h2>
+    <span class="patrol-count"><?= te('{count} records', ['count'=>count($history)]) ?></span>
+  </div>
+  <?php if ($history): ?><p class="muted patrol-table-hint"><?= te('Swipe the table to see more columns.') ?></p><?php endif; ?>
   <?php require dirname(__DIR__).'/includes/patrol-history-table.php'; ?>
 </section>
 <?php foreach (['staff_fines'=>'Verified parking compounds','staff_maintenance'=>'Maintenance reports'] as $collection=>$label): ?>
@@ -107,6 +131,7 @@ head('Work patrols');
 </section>
 <?php endforeach; ?>
 <?php endif; ?>
+</div>
 <?php require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>
 <script src="assets/js/work-patrol.js?v=<?= filemtime(dirname(__DIR__).'/assets/js/work-patrol.js') ?>" defer></script>
 <?php foot(); ?>

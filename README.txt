@@ -120,6 +120,12 @@ return [
     'min_score' => 0.5,
 ];
 
+Parking arrival Demo Mode is available to the built-in member accounts in the
+local presentation databases. For another XAMPP or hosted PHP environment,
+set MYPARK_ARRIVAL_DEMO_USER_IDS to a comma-separated list of authorised member
+IDs. On Vercel, set it in the appropriate deployment environment and redeploy.
+The controls are under Find parking. Simulated reminders appear on that page only.
+
 PHP sessions keep sign-in, CSRF tokens, pending registration and password reset
 requests, and active booking/payment forms. Keep PHP's session.save_path writable
 and outside the web root.

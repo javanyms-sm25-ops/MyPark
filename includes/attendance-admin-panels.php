@@ -1,77 +1,133 @@
-<?php if (in_array($tab, ['overview', 'records', 'exceptions'], true)): ?>
+<?php if ($tab === 'records'): ?>
+  <?php
+  $periods = [
+      'today' => ['Today', '', ''],
+      'week' => ['This week', date('Y-m-d', strtotime('monday this week', $now)), date('Y-m-d', strtotime('sunday this week', $now))],
+      'month' => ['This month', date('Y-m-01', $now), date('Y-m-t', $now)],
+      'last-month' => ['Last month', date('Y-m-d', strtotime('first day of last month', $now)), date('Y-m-d', strtotime('last day of last month', $now))],
+  ];
+  $dateRange = [$tabFilters['from'] ?? '', $tabFilters['to'] ?? ''];
+  $period = 'custom';
+  if (($_GET['records_period'] ?? '') !== 'custom') {
+      foreach ($periods as $key => [, $start, $end]) {
+          if ($dateRange === [$start, $end] || ($key === 'today' && $dateRange === [$today, $today])) {
+              $period = $key;
+              break;
+          }
+      }
+  }
+  $periods['custom'] = ['Custom', $filters['from'], $filters['to']];
+  $statusLabels = array_map('t', array_intersect_key(ATTENDANCE_LABELS, array_fill_keys(ATTENDANCE_REPORT_STATUSES, true)));
+  $legacyTableFilters = array_intersect_key(ajax_table_query(), array_flip(['attendance-shifts_q', 'attendance-shifts_filter']));
+  ?>
+  <section class="ops-panel attendance-panel" id="attendance-report" aria-labelledby="report-heading">
+    <div class="attendance-heading attendance-record-heading">
+      <h2 id="report-heading"><?= te('Attendance Records') ?></h2>
+      <?php if ($report): ?><p class="attendance-record-period muted">
+        <time datetime="<?= e($filters['from']) ?>"><?= e(date('j M Y', strtotime($filters['from']))) ?></time>
+        <?php if ($filters['to'] !== $filters['from']): ?>– <time datetime="<?= e($filters['to']) ?>"><?= e(date('j M Y', strtotime($filters['to']))) ?></time><?php endif; ?>
+        <span>MYT</span>
+      </p><?php endif; ?>
+    </div>
+    <nav class="attendance-record-presets" aria-label="<?= te('Quick date ranges') ?>" data-record-periods>
+      <?php foreach ($periods as $key => [$label, $start, $end]): ?>
+        <a class="btn btn-secondary" data-record-period="<?= e($key) ?>" <?= $period === $key ? 'aria-current="true"' : '' ?>
+           href="<?= e(attendance_report_links($tabFilters, $page, ['tab'=>'records','from'=>$start,'to'=>$end,'records_period'=>$key === 'custom' ? $key : ''] + $legacyTableFilters)) ?>#attendance-report"><?= te($label) ?></a>
+      <?php endforeach; ?>
+    </nav>
+    <form method="get" action="<?= e($page) ?>#attendance-report" class="attendance-controls attendance-record-toolbar" data-record-filters data-table-search-navigation
+      <?= $period === 'custom' ? 'data-date-range data-date-range-require-both data-date-range-max-days="366"' : '' ?>>
+      <input type="hidden" name="tab" value="records">
+      <?php if ($period === 'custom'): ?>
+        <input type="hidden" name="records_period" value="custom">
+        <div class="attendance-record-dates">
+          <label for="records-from"><?= te('Start Date') ?><input type="date" name="from" id="records-from" value="<?= e($filters['from']) ?>" data-date-range-start></label>
+          <label for="records-to"><?= te('End Date') ?><input type="date" name="to" id="records-to" value="<?= e($filters['to']) ?>" data-date-range-end></label>
+        </div>
+      <?php else: ?>
+        <input type="hidden" name="from" value="<?= e($periods[$period][1]) ?>">
+        <input type="hidden" name="to" value="<?= e($periods[$period][2]) ?>">
+      <?php endif; ?>
+      <div class="attendance-record-fields">
+        <label><?= te('Employee') ?>
+          <span class="table-search-field"><input type="search" name="search" maxlength="80" placeholder="<?= te('Search by name or staff ID') ?>" value="<?= e($filters['search']) ?>"></span>
+        </label>
+        <label><?= te('Parking location') ?>
+          <select name="location" data-select-search="off" data-record-auto>
+            <option value=""><?= te('All permitted locations') ?></option>
+            <?php foreach ($locations as $id => $lot): ?>
+              <option value="<?= e($id) ?>" <?= (string)$id === $filters['location'] ? 'selected' : '' ?>><?= e($lot['name']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <label><?= te('Attendance status') ?>
+          <select name="status" data-select-search="off" data-record-auto>
+            <?php foreach (['' => t('All statuses')] + $statusLabels as $value => $label): ?>
+              <option value="<?= e($value) ?>" <?= $value === $filters['status'] ? 'selected' : '' ?>><?= e($label) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <button type="submit" class="btn" data-date-range-submit="visible"><?= te('Apply filters') ?></button>
+      </div>
+      <div class="attendance-record-options">
+        <details <?= $filters['employee'] !== '' || array_filter($legacyTableFilters) ? 'open' : '' ?>>
+          <summary><?= te('More filters') ?></summary>
+          <?php attendance_select('employee', 'Employee', attendance_staff_options($staff), $filters['employee'], 'All permitted employees'); ?>
+          <?php foreach ($legacyTableFilters + ['attendance-shifts_q' => ''] as $name => $value): ?>
+            <label><?= te($name === 'attendance-shifts_q' ? 'Search shift details' : 'Shift table status') ?>
+              <?php if ($name === 'attendance-shifts_q'): ?>
+                <input type="text" name="<?= e($name) ?>" value="<?= e($value) ?>" maxlength="150">
+              <?php else: ?>
+                <select name="<?= e($name) ?>">
+                  <?php foreach (['' => t('All statuses')] + $statusLabels as $status => $statusLabel): ?>
+                    <option value="<?= e($status) ?>" <?= $status === $value ? 'selected' : '' ?>><?= e($statusLabel) ?></option>
+                  <?php endforeach; ?>
+                </select>
+              <?php endif; ?>
+            </label>
+          <?php endforeach; ?>
+        </details>
+        <a href="<?= e($page) ?>?tab=records#attendance-report"><?= te('Clear filters') ?></a>
+      </div>
+    </form>
+  </section>
+<?php endif; ?>
+
+<?php if ($tab === 'exceptions'): ?>
   <?php
     $filterValues = $filters;
     if (($tabFilters['from'] ?? '') === '' && ($tabFilters['to'] ?? '') === '') {
         $filterValues['from'] = $filterValues['to'] = '';
     }
-    $isRecords = $tab === 'records';
-    $recordPeriods = [
-        'Today' => ['', ''],
-        'This month so far' => [date('Y-m-01', $now), $today],
-        'Last month' => [date('Y-m-d', strtotime('first day of last month', $now)),
-            date('Y-m-d', strtotime('last day of last month', $now))],
-    ];
   ?>
-  <section class="ops-panel attendance-panel<?= $tab === 'overview' ? ' attendance-overview' : '' ?>" id="attendance-report" aria-labelledby="report-heading">
+  <section class="ops-panel attendance-panel" id="attendance-report" aria-labelledby="report-heading">
     <div class="attendance-heading">
-      <div<?= $isRecords ? ' class="attendance-record-heading"' : '' ?>><h2 id="report-heading"><?= te(match ($tab) {
-        'records' => 'Attendance Records', 'exceptions' => 'Attendance Exceptions', default => 'Attendance Overview',
-      }) ?></h2>
-        <?php if ($report): ?><p class="muted<?= $isRecords ? ' attendance-record-period' : '' ?>">
+      <div><h2 id="report-heading"><?= te('Attendance Exceptions') ?></h2>
+        <?php if ($report): ?><p class="muted">
           <time datetime="<?= e($filters['from']) ?>"><?= e(date('j M Y', strtotime($filters['from']))) ?></time>
           <?php if ($filters['from'] !== $filters['to']): ?>
             – <time datetime="<?= e($filters['to']) ?>"><?= e(date('j M Y', strtotime($filters['to']))) ?></time>
           <?php endif; ?>
-          <?php if ($isRecords): ?><span>MYT</span><?php endif; ?>
         </p><?php endif; ?>
       </div>
-      <?php if ($super && $tab === 'overview'): ?>
-        <div class="attendance-actions">
-          <span class="ops-count"><?= te('Staff') ?> · <?= e(count($activeEmployees)) ?></span>
-          <a class="btn btn-secondary" href="<?= e(attendance_report_links([], $page, [
-              'tab' => 'records', 'from' => date('Y-m-01', $now), 'to' => $today,
-          ])) ?>#attendance-report"><?= te('This month so far') ?></a>
-          <a class="btn btn-secondary" href="<?= e(attendance_report_links([], $page, ['tab' => 'calendar'])) ?>#attendance-calendar"><?= te('Monthly Calendar') ?></a>
-        </div>
-      <?php endif; ?>
     </div>
-    <?php if ($report && $tab === 'overview'): ?>
-      <?php attendance_report_summary_tiles($report['summary'], true); ?>
-      <?php if (!$report['rows']): ?><p class="attendance-empty"><?= te('No attendance records match these filters.') ?></p><?php endif; ?>
-    <?php endif; ?>
-    <?php if ($tab === 'overview'): ?>
-      <details class="attendance-details" <?= array_filter($tabFilters) || $error !== '' ? 'open' : '' ?>>
-        <summary><?= te('Filter attendance') ?></summary>
-    <?php endif; ?>
     <form method="get" action="<?= e($page) ?>#attendance-report" class="attendance-controls" data-date-range data-date-range-require-both data-table-search-navigation>
-      <input type="hidden" name="tab" value="<?= e($tab) ?>">
-      <?php if ($isRecords): ?>
-        <div class="attendance-record-presets" role="group" aria-label="<?= te('Quick date ranges') ?>">
-          <?php foreach ($recordPeriods as $label => [$periodFrom, $periodTo]): ?>
-            <a class="btn btn-secondary" data-table-filter-link
-               <?= $filterValues['from'] === $periodFrom && $filterValues['to'] === $periodTo ? 'aria-current="true"' : '' ?>
-               href="<?= e(attendance_report_links($filters, $page, ['tab' => $tab, 'from' => $periodFrom, 'to' => $periodTo])) ?>#attendance-report"><?= te($label) ?></a>
-          <?php endforeach; ?>
-        </div>
-      <?php endif; ?>
+      <input type="hidden" name="tab" value="exceptions">
       <div class="attendance-fields">
-        <?php attendance_report_filter_fields($filterValues, $staff, $locations, true, $tab === 'exceptions'); ?>
+        <?php attendance_report_filter_fields($filterValues, $staff, $locations, true, true); ?>
       </div>
       <div class="attendance-actions">
         <button type="submit" class="btn" data-date-range-submit="visible"><?= te('Apply filters') ?></button>
         <a class="btn btn-secondary" data-table-filter-link href="<?= e(attendance_report_links([], $page, ['tab' => $tab])) ?>#attendance-report"><?= te('Clear filters') ?></a>
-        <?php if (!$isRecords): ?>
         <a class="attendance-quick-date" data-table-filter-link href="<?= e(attendance_report_links($filters, $page,
           ['tab' => $tab, 'from' => date('Y-m-01', $now), 'to' => $today])) ?>#attendance-report"><?= te('This month so far') ?></a>
         <a class="attendance-quick-date" data-table-filter-link href="<?= e(attendance_report_links($filters, $page,
           ['tab' => $tab, 'from' => date('Y-m-d', strtotime('first day of last month', $now)),
            'to' => date('Y-m-d', strtotime('last day of last month', $now))])) ?>#attendance-report"><?= te('Last month') ?></a>
-        <?php endif; ?>
       </div>
       <p class="table-filter-status muted" data-table-filter-status role="status" hidden><?= te('Refreshing records…') ?></p>
-      <?php if (!$isRecords): ?><small><?= te('Leave both dates blank to view today’s report.') ?></small><?php endif; ?>
+      <small><?= te('Leave both dates blank to view today’s report.') ?></small>
     </form>
-    <?php if ($tab === 'overview'): ?></details><?php endif; ?>
   </section>
 <?php endif; ?>
 
@@ -190,6 +246,7 @@
 <?php if ($report && in_array($tab, ['records', 'exceptions', 'reports'], true)): ?>
   <?php
     $reportQuery = $filters + ['tab' => $tab];
+    if ($tab === 'records' && ($_GET['records_period'] ?? '') === 'custom') $reportQuery['records_period'] = 'custom';
     if ($tab === 'reports') $reportQuery += ['report_type' => $reportType, 'format' => $format];
     $showExceptions = $tab === 'exceptions' || ($tab === 'reports' && $reportType === 'exceptions');
     $shiftColumns = ['employee' => 'Employee', 'lot_name' => 'Assigned Location', 'starts_at' => 'Scheduled shift',
@@ -207,6 +264,7 @@
             'choices' => ['' => 'All statuses'] + array_intersect_key(ATTENDANCE_LABELS, array_flip(ATTENDANCE_REPORT_STATUSES))],
         'empty' => $showExceptions ? 'No attendance exceptions match these filters.' : 'No attendance records match these filters.',
     ]);
+    if ($tab === 'records') $view['hide_tools'] = true;
   ?>
   <section class="ops-panel attendance-panel" id="report-rows" aria-labelledby="report-rows-heading">
     <div class="attendance-heading"><h2 id="report-rows-heading"><?= te($showExceptions ? 'Exceptions to review' : 'Shift records') ?></h2>
@@ -222,15 +280,31 @@
           <?php ajax_table_head($view); ?>
           <tbody><?php foreach ($view['rows'] as $entry): ?>
             <tr>
-              <th scope="row"><?= e($employees[$entry['staff_id']]['name'] ?? '—') ?><br><small><?= e(attendance_staff_id($entry['staff_id'])) ?></small></th>
+              <?php $employee = $employees[$entry['staff_id']] ?? []; ?>
+              <th scope="row">
+                <?php if ($tab === 'records'): ?>
+                  <div class="attendance-record-person">
+                    <span class="attendance-record-avatar" aria-hidden="true">
+                      <?= e(mb_strtoupper(mb_substr($employee['name'] ?? '—', 0, 1))) ?>
+                      <?php if (!empty($employee['photo'])): ?><img src="api/dashboard.php?account_photo=<?= e($entry['staff_id']) ?>" alt="" width="32" height="32" loading="lazy"><?php endif; ?>
+                    </span>
+                    <span><strong><?= e($employee['name'] ?? '—') ?></strong><small><?= e(attendance_staff_id($entry['staff_id'])) ?></small></span>
+                  </div>
+                <?php else: ?>
+                  <?= e($employee['name'] ?? '—') ?><br><small><?= e(attendance_staff_id($entry['staff_id'])) ?></small>
+                <?php endif; ?>
+              </th>
               <td><?= e($entry['lot_name']) ?></td><td><time datetime="<?= e($entry['shift_date']) ?>"><?= e($tab === 'records' ? date('j M Y', strtotime($entry['shift_date'])) : $entry['shift_date']) ?></time><br><small><?= e(date('H:i', $entry['starts_at'])) ?> – <?= e(date('H:i', $entry['ends_at'])) ?><?= date('Y-m-d', $entry['ends_at']) !== $entry['shift_date'] ? ' · ' . te('Next day') : '' ?></small></td>
               <td><?= e(attendance_clock($entry['in'])) ?></td><td><?= e(attendance_clock($entry['out'])) ?></td>
-              <td><?= attendance_badge($entry['state']) ?><?php if ($entry['checkout_missing']): ?><br><?= attendance_badge('missing_checkout') ?><?php endif; ?></td>
+              <td><div class="attendance-record-indicators"><?= attendance_badge($entry['state']) ?><?php if ($entry['checkout_missing']): ?><?= attendance_badge('missing_checkout') ?><?php endif; ?></div></td>
               <td>
                 <?php if ($entry['in_zone'] === null && $entry['out_zone'] === null): ?>—
                 <?php else: ?>
-                  <?php if ($entry['in_zone'] !== null): ?><small><?= te('Check In') ?></small> <?= attendance_badge($entry['in_zone']) ?><?php endif; ?>
-                  <?php if ($entry['out_zone'] !== null): ?><br><small><?= te('Check Out') ?></small> <?= attendance_badge($entry['out_zone']) ?><?php endif; ?>
+                  <div class="attendance-record-indicators attendance-record-gps">
+                    <?php foreach (['in_zone' => 'Check In', 'out_zone' => 'Check Out'] as $field => $label): ?>
+                      <?php if ($entry[$field] !== null): ?><span><small><?= te($label) ?></small> <?= attendance_badge($entry[$field]) ?></span><?php endif; ?>
+                    <?php endforeach; ?>
+                  </div>
                 <?php endif; ?>
               </td>
               <?php if ($showExceptions): ?>

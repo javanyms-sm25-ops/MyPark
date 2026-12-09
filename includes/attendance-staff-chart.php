@@ -27,7 +27,8 @@ foreach ($employeesByShift as $staffId => $counts) {
 }
 usort($chartEmployees, static fn(array $a, array $b): int => strnatcasecmp($a['name'], $b['name']) ?: $a['id'] <=> $b['id']);
 $chartPage = ajax_table_page($chartEmployees, $_GET['staff_chart_page'] ?? 1, 10);
-$chartQuery = ['tab' => 'records'] + $filters;
+$chartQuery = ['tab' => 'records'] + $filters + $legacyTableFilters;
+if (($_GET['records_period'] ?? '') === 'custom') $chartQuery['records_period'] = 'custom';
 $chartUrl = static fn(array $changes, string $section = 'staff-attendance-chart'): string =>
     attendance_report_links($chartQuery, $page, $changes) . '#' . $section;
 ?>
@@ -59,11 +60,19 @@ $chartUrl = static fn(array $changes, string $section = 'staff-attendance-chart'
           </div>
           <span class="staff-chart-total"><?= te($employee['total'] === 1 ? '{count} shift' : '{count} shifts', ['count' => $employee['total']]) ?></span>
           <div class="staff-chart-plot">
-            <div class="staff-chart-track" aria-hidden="true">
-              <?php foreach ($series as $key => $label): ?>
-                <?php if ($count = $employee['counts'][$key] ?? 0): ?>
-                  <span data-series="<?= e($key) ?>" style="width:<?= e(round($count / $chartScale * 100, 4)) ?>%"></span>
-                <?php endif; ?>
+            <div class="staff-chart-track">
+              <?php $offset = 0; foreach ($series as $key => $label):
+                  $count = $employee['counts'][$key] ?? 0;
+                  if (!$count) continue;
+                  $width = $count / $chartScale * 100;
+                  $midpoint = $offset + $width / 2;
+                  $offset += $width;
+                  $labelText = t($label) . ' · ' . t($count === 1 ? '{count} shift' : '{count} shifts', ['count' => $count]);
+              ?>
+                <div class="staff-chart-segment" style="--segment-width:<?= e(round($width, 4)) ?>%;--segment-midpoint:<?= e(round($midpoint, 4)) ?>%">
+                  <button type="button" data-series="<?= e($key) ?>" aria-label="<?= e($employee['name'] . ' · ' . $labelText) ?>"></button>
+                  <span class="staff-chart-tooltip" aria-hidden="true"><?= e($labelText) ?> · <?= e(number_format(100 * $count / $employee['total'], 1)) ?>%</span>
+                </div>
               <?php endforeach; ?>
             </div>
             <ul class="staff-chart-counts" aria-label="<?= te('Attendance status') ?>">

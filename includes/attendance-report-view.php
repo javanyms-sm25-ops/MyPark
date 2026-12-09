@@ -169,13 +169,14 @@ function attendance_status_bars(array $items, ?int $scale = null): void {
     <?php
 }
 
-function attendance_report_summary_tiles(array $summary, bool $collapseDetails = false): void {
+function attendance_report_summary_tiles(array $summary, bool $collapseDetails = false, ?callable $icon = null): void {
     $primary = $collapseDetails ? ['checked_in', 'late', 'leave', 'attendance_rate']
         : ['scheduled', 'checked_in', 'attendance_rate', 'pending'];
     ?>
     <dl class="attendance-facts attendance-summary">
       <?php foreach ($primary as $key): ?>
         <div class="attendance-key-metric" data-metric="<?= e($key) ?>">
+          <?php if ($icon): ?><span class="attendance-metric-icon"><?php $icon($key); ?></span><?php endif; ?>
           <dt><?= te(ATTENDANCE_REPORT_METRICS[$key]) ?></dt>
           <dd><?= e(attendance_report_display($key, $summary[$key])) ?></dd>
         </div>

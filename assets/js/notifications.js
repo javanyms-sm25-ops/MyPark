@@ -109,6 +109,9 @@
   const status = document.querySelector('[data-location-alert-status]');
   const checkLocation = document.querySelector('[data-location-alert-check]');
   const arrivalZone = zones.find(zone => zone.arrival);
+  const demo = document.querySelector('[data-arrival-demo]');
+  const realGpsAvailable = window.isSecureContext && Boolean(geolocation) && zones.length > 0;
+  let demoEnabled = false;
   const locatingMessage = 'Checking your location…';
   const arrivalDelay = 20000;
   const watchOptions = { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 };
@@ -128,9 +131,12 @@
   }
 
   function updateLocationControl(message = '') {
-    if (toggle) toggle.textContent = translate(locationEnabled ? 'Disable location alerts' : 'Enable location alerts');
+    if (toggle) {
+      toggle.textContent = translate(locationEnabled ? 'Disable location alerts' : 'Enable location alerts');
+      toggle.disabled = demoEnabled;
+    }
     if (checkLocation) {
-      checkLocation.hidden = !locationEnabled || !arrivalZone;
+      checkLocation.hidden = !realGpsAvailable || !locationEnabled || !arrivalZone || demoEnabled;
       checkLocation.disabled = Boolean(manualCheck || enteringZone);
     }
     if (!status) return;
@@ -161,8 +167,20 @@
     arrivalCandidate = null;
   }
 
+  function findArrivalZone(nearby, accuracy, arrivalOnly) {
+    return nearby.filter(({ zone, distance }) => {
+      if (arrivalOnly && !zone.arrival) return false;
+      const margin = zone.arrival && accuracy <= 100 ? Math.min(accuracy, 40) : accuracy;
+      return distance + margin <= zone.radius;
+    }).sort((a, b) => a.distance - b.distance)[0];
+  }
+
+  function hasDeparted(distance, accuracy, zone) {
+    return distance - accuracy > zone.radius + 40;
+  }
+
   function checkPosition({ coords }, confirmedArrival = null, manual = false) {
-    if (!locationEnabled || document.hidden || enteringZone || manualCheck) return;
+    if (demoEnabled || !locationEnabled || document.hidden || enteringZone || manualCheck) return;
     const accuracy = coords.accuracy;
     const nearby = zones.map(zone => ({ zone, distance: distanceToZone(coords, zone) }));
     if (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > Math.max(...zones.map(zone => zone.radius))) {
@@ -171,14 +189,9 @@
       return;
     }
     const previous = nearby.find(item => item.zone.id === currentZone);
-    if (previous && previous.distance - accuracy > previous.zone.radius + 40) rememberZone(null);
+    if (previous && hasDeparted(previous.distance, accuracy, previous.zone)) rememberZone(null);
 
-    const closest = nearby.filter(({ zone, distance }) => {
-      if (manual && !zone.arrival) return false;
-      // Allow a moderately accurate fix inside the campus, with a margin at its edge.
-      const margin = zone.arrival && accuracy <= 100 ? Math.min(accuracy, 40) : accuracy;
-      return distance + margin <= zone.radius;
-    }).sort((a, b) => a.distance - b.distance)[0];
+    const closest = findArrivalZone(nearby, accuracy, manual);
     if (!closest) {
       clearArrivalCandidate();
       const nearParking = nearby.some(({ zone, distance }) => zone.arrival && distance - accuracy <= zone.radius);
@@ -222,8 +235,8 @@
     updateLocationControl(zone.arrival ? 'Saving your parking reminder…' : 'Location alerts are on.');
     load({ action: 'zone', lot_id: zone.id }).then(ok => {
       enteringZone = false;
-      if (locationEnabled) {
-        if (ok) rememberZone(zone.id);
+      if (locationEnabled && ok) rememberZone(zone.id);
+      if (locationEnabled && !demoEnabled) {
         updateLocationControl(ok
           ? (zone.arrival ? 'Your parking reminder is in Notifications.' : 'Location alerts are on.')
           : 'Could not save the reminder. Try Check my location again.');
@@ -249,7 +262,7 @@
   }
 
   function syncPositionWatch() {
-    if (!locationEnabled || document.hidden) {
+    if (!realGpsAvailable || demoEnabled || !locationEnabled || document.hidden) {
       stopPositionWatch();
       return;
     }
@@ -271,7 +284,95 @@
     updateLocationControl(message);
   }
 
-  if (!window.isSecureContext || !geolocation || !zones.length) {
+  if (demo) {
+    const demoToggle = demo.querySelector('[data-arrival-demo-toggle]');
+    const controls = demo.querySelector('[data-arrival-demo-controls]');
+    const selector = demo.querySelector('[data-arrival-demo-location]');
+    const arrive = demo.querySelector('[data-arrival-demo-arrive]');
+    const depart = demo.querySelector('[data-arrival-demo-depart]');
+    const demoStatus = demo.querySelector('[data-arrival-demo-status]');
+    let demoZone = null;
+    let request = null;
+    let sequence = 0;
+
+    function renderDemo(message = '', values = {}) {
+      controls.hidden = !demoEnabled;
+      selector.disabled = Boolean(demoZone || request);
+      arrive.disabled = !selector.value || Boolean(demoZone || request);
+      depart.disabled = !demoZone || Boolean(request);
+      if (message) demoStatus.textContent = translate(message, values);
+    }
+
+    demo.hidden = false;
+    demoToggle.checked = false;
+    renderDemo();
+    demoToggle.addEventListener('change', () => {
+      demoEnabled = demoToggle.checked;
+      request?.abort();
+      request = null;
+      demoZone = null;
+      demoStatus.textContent = '';
+      syncPositionWatch();
+      updateLocationControl(demoEnabled ? 'Real GPS is paused during Demo Mode.'
+        : locationEnabled ? locatingMessage : '');
+      renderDemo();
+    });
+    selector.addEventListener('change', () => {
+      demoStatus.textContent = '';
+      renderDemo();
+    });
+    arrive.addEventListener('click', async () => {
+      if (!demoEnabled || demoZone || request) return;
+      const selected = zones.find(zone => zone.arrival && String(zone.id) === selector.value);
+      if (!selected) return;
+      const coords = { latitude: selected.lat, longitude: selected.lng, accuracy: 5 };
+      const match = findArrivalZone([{ zone: selected, distance: distanceToZone(coords, selected) }], coords.accuracy, true);
+      if (!match) return;
+
+      const check = new AbortController();
+      request = check;
+      renderDemo('Checking simulated arrival…');
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST', cache: 'no-store', signal: check.signal,
+          body: new URLSearchParams({ action: 'check_demo_arrival', csrf: menu.dataset.csrf, lot_id: match.zone.id }),
+        });
+        if (!response.ok) throw new Error('Demo coverage check failed');
+        const { covered, location } = await response.json();
+        if (request !== check) return;
+        demoZone = match.zone;
+        const message = covered
+          ? 'Demo: Parking is already covered at {location}. No reminder was sent.'
+          : 'Demo reminder: You arrived at {location}. Remember to pay for parking.';
+        renderDemo(message, { location });
+        if (!covered) window.MyParkToast?.show(translate(message, { location }), 'warning', {
+          key: announcementPrefix + 'simulated-arrival-' + (++sequence),
+          title: translate('Simulated notification'),
+        });
+      } catch (_) {
+        if (request === check) renderDemo('Could not check the simulated arrival. Try again.');
+      } finally {
+        if (request === check) {
+          request = null;
+          renderDemo();
+        }
+      }
+    });
+    depart.addEventListener('click', () => {
+      if (!demoEnabled || !demoZone || request) return;
+      const coords = {
+        latitude: -demoZone.lat,
+        longitude: demoZone.lng > 0 ? demoZone.lng - 180 : demoZone.lng + 180,
+        accuracy: 5,
+      };
+      if (hasDeparted(distanceToZone(coords, demoZone), coords.accuracy, demoZone)) {
+        demoZone = null;
+        renderDemo('Demo: Departure recorded. You can simulate another arrival.');
+      }
+    });
+  }
+
+  if (!realGpsAvailable) {
     updateLocationControl(!zones.length ? 'No paid parking locations are mapped yet.' : 'Location alerts require HTTPS or localhost and a browser with location access.');
     return;
   }
@@ -282,7 +383,7 @@
       locationEnabled ? '' : locatingMessage));
   }
   checkLocation?.addEventListener('click', () => {
-    if (!locationEnabled || document.hidden || enteringZone || manualCheck) return;
+    if (demoEnabled || !locationEnabled || document.hidden || enteringZone || manualCheck) return;
     clearArrivalCandidate();
     const request = {};
     manualCheck = request;

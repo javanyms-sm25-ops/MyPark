@@ -107,7 +107,7 @@ function ajax_table_begin(array $view, ?callable $renderFilters = null, array $v
       <details class="ajax-table-options" <?= !empty($view['tools_open']) ? 'open' : '' ?>>
         <summary><?= te($view['tools_label']) ?></summary>
       <?php endif; ?>
-      <form method="get" action="<?= e($_SERVER['SCRIPT_NAME'] ?? '') ?>" id="filter-<?= e($id) ?>" class="ajax-table-tools" data-table-form<?= !empty($view['date_range']) ? ' data-date-range' : '' ?>>
+      <form method="get" action="<?= e($_SERVER['SCRIPT_NAME'] ?? '') ?>" id="filter-<?= e($id) ?>" class="ajax-table-tools" data-table-form<?= !empty($view['hide_tools']) ? ' hidden' : '' ?><?= !empty($view['date_range']) ? ' data-date-range' : '' ?>>
         <?php foreach (array_diff_key($view['query'], array_flip($visibleFilters)) as $key => $value): ?>
           <input type="hidden" name="<?= e($key) ?>" value="<?= e($value) ?>">
         <?php endforeach; ?>

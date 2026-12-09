@@ -11,11 +11,11 @@ $managementGroups = [
         'admin/reservations.php' => 'Parking sessions',
     ],
     'Staff & attendance' => [
+        'admin/patrol.php' => 'Work patrols',
         'admin/employee-attendance.php' => 'Attendance Overview',
         'admin/employee-attendance.php?tab=schedule' => 'Shift roster',
         'admin/employee-attendance.php?tab=records' => 'Attendance Records',
         'admin/attendance.php' => 'Leave requests',
-        'admin/patrol.php' => 'Work patrols',
     ],
     'Payments' => [
         'pages/payments/compound.php' => 'Compounds',

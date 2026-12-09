@@ -14,6 +14,28 @@
   let renderedQuery = location.search;
   let current;
 
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function mountRecordPeriods(previousIndex = -1) {
+    const control = root.querySelector('[data-record-periods]');
+    if (!control) return;
+    const index = [...control.children].findIndex(link => link.hasAttribute('aria-current'));
+    if (index < 0) return;
+    const indicator = document.createElement('span');
+    indicator.className = 'attendance-record-indicator';
+    indicator.setAttribute('aria-hidden', 'true');
+    indicator.style.setProperty('--period-index', index);
+    control.append(indicator);
+    control.setAttribute('data-sliding', '');
+    if (previousIndex >= 0 && previousIndex !== index && !reduceMotion.matches) {
+      indicator.animate(
+        [{ transform: 'translateX(' + previousIndex * 100 + '%)' }, { transform: 'translateX(' + index * 100 + '%)' }],
+        { duration: 220, easing: 'cubic-bezier(.2,.75,.3,1)' }
+      );
+    }
+  }
+  mountRecordPeriods();
+
   function setBusy(busy, writing = false) {
     root.setAttribute('aria-busy', String(busy));
     root.inert = busy && writing;
@@ -36,7 +58,7 @@
     (notice ?? section ?? root).scrollIntoView();
   }
 
-  async function load(url, { data = null, historyMode = 'push' } = {}) {
+  async function load(url, { data = null, historyMode = 'push', focusName = '' } = {}) {
     if (current?.writing) return;
     current?.controller.abort();
     const task = { controller: new AbortController(), writing: data !== null };
@@ -67,9 +89,12 @@
       const next = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById('employee-attendance');
       if (current !== task) return;
       if (!next) throw new Error('Missing attendance content.');
+      const periods = root.querySelector('[data-record-periods]');
+      const previousIndex = periods ? [...periods.children].findIndex(link => link.hasAttribute('aria-current')) : -1;
       root.replaceWith(next);
       const previousRoster = root.querySelector('#weekly-roster');
       root = next;
+      mountRecordPeriods(previousIndex);
       const updatedRoster = root.querySelector('#weekly-roster');
       if (updatedRoster && (!previousRoster
         || previousRoster.querySelector('.roster-week-range')?.textContent !== updatedRoster.querySelector('.roster-week-range')?.textContent
@@ -88,7 +113,9 @@
         window.MyParkToast.show(flash.textContent.trim(), flash.dataset.toastType || 'success', { title: flash.dataset.toastTitle });
         flash.hidden = true;
       }
-      focusResult(url);
+      const nextControl = focusName && root.querySelector('[data-record-filters] [name="' + CSS.escape(focusName) + '"]');
+      if (nextControl) nextControl.focus({ preventScroll: true });
+      else focusResult(url);
     } catch (_) {
       if (current !== task) return;
       if (historyMode === 'pop') {
@@ -137,8 +164,60 @@
       if (isDownload(url)) return;
     }
     event.preventDefault();
-    load(url, { data: method === 'post' ? data : null });
+    const focusedControl = form.matches('[data-record-filters]') && document.activeElement?.matches('[data-record-auto]')
+      ? document.activeElement.name : '';
+    load(url, { data: method === 'post' ? data : null, focusName: focusedControl });
   });
+
+  document.addEventListener('change', event => {
+    const control = event.target;
+    if (root.contains(control) && control.matches('[data-record-auto]')) control.form.requestSubmit();
+  });
+
+  document.addEventListener('click', event => {
+    const segment = event.target.closest('.staff-chart-segment button');
+    if (root.contains(segment)) segment.focus({ preventScroll: true });
+  });
+
+  // Keep the toolbar, chart and shift table on the same URL after records AJAX updates.
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (event.defaultPrevented || form.id !== 'filter-attendance-shifts'
+        || !root.classList.contains('employee-attendance--records') || !root.contains(form)) return;
+    const url = new URL(location.href);
+    url.hash = 'report-rows';
+    url.searchParams.delete('attendance-shifts_page');
+    url.searchParams.delete('attendance-shifts_sort');
+    const sort = event.submitter?.dataset.tableSort;
+    if (sort) url.searchParams.set('attendance-shifts_order', event.submitter.value);
+    const size = new FormData(form).get('attendance-shifts_size');
+    if (size) url.searchParams.set('attendance-shifts_size', size);
+    event.preventDefault();
+    event.stopPropagation();
+    load(url);
+  }, true);
+
+  document.addEventListener('change', event => {
+    const size = event.target;
+    if (!root.classList.contains('employee-attendance--records') || !root.contains(size)
+        || !size.matches('[data-table-size]') || size.form?.id !== 'filter-attendance-shifts') return;
+    event.stopPropagation();
+    size.form.requestSubmit();
+  }, true);
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('#report-rows [data-table-page]');
+    if (event.defaultPrevented || !link || !root.contains(link) || !root.classList.contains('employee-attendance--records')
+        || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const next = new URL(location.href);
+    const page = new URL(link.href).searchParams.get('attendance-shifts_page');
+    if (!page) return;
+    next.searchParams.set('attendance-shifts_page', page);
+    next.hash = 'report-rows';
+    event.preventDefault();
+    event.stopPropagation();
+    load(next);
+  }, true);
 
   document.addEventListener('mypark:table-updated', event => {
     if (root.contains(event.target)) renderedQuery = location.search;
