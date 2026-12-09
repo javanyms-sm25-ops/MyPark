@@ -101,6 +101,7 @@ head('Find parking', 'find-parking-page');
                 <?= te('Favourites') ?>
               </label>
             <?php endif; ?>
+            <a class="btn btn-secondary" href="pages/parking/find_parking.php" data-parking-clear <?= $query !== '' || $availableOnly || $okuOnly ? '' : 'hidden' ?>><?= te('Clear filters') ?></a>
           </div>
         </div>
       </div>
@@ -154,7 +155,6 @@ head('Find parking', 'find-parking-page');
           <button type="button" class="btn btn-secondary" data-carousel-next aria-controls="find-parking-list" aria-label="<?= te('Next location') ?>">›</button>
         </div>
       </div>
-      <a class="btn btn-secondary" href="pages/parking/find_parking.php" data-parking-clear <?= $query !== '' || $availableOnly || $okuOnly ? '' : 'hidden' ?>><?= te('Clear filters') ?></a>
     </div>
     <p class="find-parking-note find-parking-map-message" data-map-message role="status"></p>
     <noscript><p class="find-parking-note"><?= te('Enable JavaScript to use the parking map.') ?></p></noscript>

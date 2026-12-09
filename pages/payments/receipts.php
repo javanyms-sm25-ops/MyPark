@@ -170,6 +170,7 @@ else head($pageTitle);
     </div>
 
     <form class="card receipts-filter" method="get" action="pages/payments/receipts.php" aria-labelledby="receipts-filter-title" data-date-range data-table-filter-navigation>
+      <span class="receipts-filter-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg></span>
       <h2 id="receipts-filter-title"><?= te('Filter by date') ?></h2>
       <p id="receipts-date-help"><?= te('Choose dates from {start} to {end} (Malaysia time).', [
           'start' => $firstDay->format('j M Y'), 'end' => $today->format('j M Y'),
@@ -177,6 +178,7 @@ else head($pageTitle);
       <input type="hidden" name="type" value="<?= e($category) ?>">
       <div class="receipts-filter-fields">
         <?php foreach (['start' => 'Start date', 'end' => 'End date'] as $field => $label): ?>
+          <?php if ($field === 'end'): ?><span class="receipts-date-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span><?php endif; ?>
           <div>
             <label for="receipt-<?= e($field) ?>"><?= te($label) ?></label>
             <input type="date" id="receipt-<?= e($field) ?>" name="<?= e($field) ?>" min="<?= e($minDate) ?>" max="<?= e($maxDate) ?>"
@@ -184,7 +186,7 @@ else head($pageTitle);
           </div>
         <?php endforeach; ?>
         <button type="submit" data-date-range-submit><?= te('Apply dates') ?></button>
-        <a class="receipts-link" data-table-filter-link href="pages/payments/receipts.php?type=<?= e($category) ?>"><?= te('Reset dates') ?></a>
+        <a class="receipts-link receipts-reset" data-table-filter-link href="pages/payments/receipts.php?type=<?= e($category) ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 8"/></svg><?= te('Reset dates') ?></a>
       </div>
       <p class="table-filter-status muted" data-table-filter-status role="status" hidden><?= te('Refreshing records…') ?></p>
       <?php if ($filterError): ?><p class="error" role="alert"><?= te($filterError) ?></p><?php endif; ?>
@@ -230,9 +232,16 @@ else head($pageTitle);
     </section>
   <?php else: ?>
     <a class="receipts-link receipt-back" href="<?= e($parkingListUrl) ?>"><?= te('Back to receipts') ?></a>
-    <article class="card receipt-detail" aria-labelledby="receipt-title">
-      <p class="receipt-brand">MyPark</p>
+    <?php $isTopupDetail = $receipt['type'] === 'topup'; ?>
+    <article class="card receipt-detail<?= $isTopupDetail ? ' receipt-detail--topup' : '' ?>" aria-labelledby="receipt-title">
+      <p class="receipt-brand"<?php if ($isTopupDetail): ?> data-print-label="<?= te('Official receipt') ?>"<?php endif; ?>>MyPark</p>
+      <?php if ($isTopupDetail): ?>
+        <div class="receipt-topup-hero">
+          <span class="receipt-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><?= te('Successful') ?></span>
+          <span class="receipt-topup-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15V9a2 2 0 0 1 2-2l14-3v6M8 10h16a3 3 0 0 1 3 3v13H13M27 16h-5a3 3 0 0 0 0 6h5M3 21h11m-4-4 4 4-4 4"/></svg></span>
+      <?php endif; ?>
       <h1 id="receipt-title"><?= te(receipt_title($receipt)) ?></h1>
+      <?php if ($isTopupDetail): ?><span class="receipt-print-status"><?= te('Completed') ?></span><p class="receipt-hero-amount" data-print-label="<?= te('Amount added') ?>"><?= e(receipt_money($receipt['amount_cents'])) ?></p></div><?php endif; ?>
       <dl class="receipt-details">
         <?php if ($manageReceipts): ?><div><dt><?= te('Driver') ?></dt><dd><?= e($driverNames[$driverId]) ?></dd></div><?php endif; ?>
         <div><dt><?= te('Receipt number') ?></dt><dd><?= e($receipt['number']) ?></dd></div>
@@ -242,9 +251,9 @@ else head($pageTitle);
         <?php endforeach; ?>
         <div class="receipt-total"><dt><?= te(receipt_amount_label($receipt)) ?></dt><dd><?= e(receipt_money($receipt['amount_cents'])) ?></dd></div>
       </dl>
-      <p><?= te(receipt_payment_note($receipt)) ?></p>
+      <p class="receipt-payment-note"><?php if ($isTopupDetail): ?><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><?php endif; ?><span><?= te(receipt_payment_note($receipt)) ?></span></p>
       <div class="receipt-actions">
-        <button class="btn" type="button" onclick="window.print()"><?= te('Print or save as PDF') ?></button>
+        <button class="btn" type="button" onclick="window.print()"<?php if ($isTopupDetail): ?> aria-label="<?= te('Print or save as PDF') ?>"<?php endif; ?>><?php if ($isTopupDetail): ?><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><?= te('Download PDF') ?><?php else: ?><?= te('Print or save as PDF') ?><?php endif; ?></button>
       </div>
     </article>
   <?php endif; ?>

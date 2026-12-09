@@ -1,4 +1,4 @@
-<a class="btn" href="pages/support/ticket.php?id=<?= e($booking['id']) ?>"><?= te('Ticket') ?></a>
+<a class="btn receipt-ticket" href="pages/support/ticket.php?id=<?= e($booking['id']) ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4V5Z"/><path d="M15 5v2m0 3v2m0 3v4"/></svg><?= te('Ticket') ?></a>
 <?php if (in_array($status, ['active', 'scheduled'], true) && can_cancel_own_parking()):
     $deadline = booking_cancellation_deadline($booking);
     $canCancel = $deadline !== null && time() < $deadline;

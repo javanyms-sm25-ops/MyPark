@@ -155,20 +155,35 @@
 }
 
 .receipts-filter h2 {
+  margin-top: 12px;
   margin-bottom: 6px;
 }
 
+.receipts-filter-mark { display: inline-flex; color: var(--navy); }
+.receipts-filter-mark svg { width: 28px; height: 28px; }
+.receipts-filter #receipts-date-help { color: var(--muted-text); }
+.receipts-date-arrow { display: grid; place-items: center; height: 48px; color: var(--muted-text); }
+.receipts-date-arrow svg { width: 22px; height: 22px; }
+.receipts-filter .date-range-trigger[type="button"] { flex-direction: row-reverse; justify-content: flex-end; gap: 10px; background: var(--card); color: var(--text); }
+.receipts-filter .date-range-trigger span { flex: 1; }
+.receipts-filter .date-range-trigger svg { color: var(--muted-text); }
+.receipts-filter .receipts-reset { gap: 8px; background: var(--card); color: var(--text); }
+.receipts-reset svg { width: 20px; height: 20px; flex: none; }
+.receipts-filter .receipts-reset:hover { background: var(--glass-control-hover); }
+
 .receipts-filter-fields {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) auto auto;
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) auto auto;
   gap: 12px;
   align-items: end;
 }
 
 .receipts-filter label {
   margin: 0;
-  font-size: 1rem;
+  font-size: .875rem;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .045em;
 }
 
 .receipts-filter input[type="date"] {
@@ -181,7 +196,7 @@
 }
 
 .receipts-filter.has-date-picker .receipts-filter-fields {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) auto;
 }
 
 .receipt-list {
@@ -203,11 +218,26 @@
   overflow-wrap: anywhere;
 }
 
+.receipt-row--topup > div:first-child { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.receipt-topup-icon { display: grid; place-items: center; width: 52px; height: 52px; flex: none; border-radius: 50%; background: #eef5ff; color: #3269d1; }
+.receipt-topup-icon svg { width: 30px; height: 30px; }
+.receipt-topup-copy { min-width: 0; }
+.receipt-topup-copy p { color: var(--muted-text); font-size: .95rem; }
+.receipt-row--topup > .receipt-row-amount { justify-self: end; font-size: 1.6rem; line-height: 1.3; white-space: nowrap; }
+.receipts-page .receipt-row--topup > .btn { gap: 8px; }
+.receipt-row--topup > .btn svg { width: 20px; height: 20px; flex: none; }
+[data-theme="dark"] .receipt-topup-icon { background: #203653; color: #96bbff; }
+
 .receipt-row--parking {
   container: parking-receipt / inline-size;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px 14px;
   padding: clamp(14px, 2vw, 18px);
 }
+
+.receipt-row--parking > .receipt-row-amount { align-self: center; justify-self: end; font-size: 1.6rem; line-height: 1.2; white-space: nowrap; }
+.receipt-plate { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #f1f4f7; color: var(--text); }
+[data-theme="dark"] .receipt-plate { background: #26364b; }
 
 .receipt-row--parking > div:first-child > p {
   color: var(--muted-text);
@@ -232,41 +262,56 @@
 
 .receipt-parking-details {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, .65fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, .8fr) minmax(0, .9fr) minmax(0, 1fr);
   gap: 8px 12px;
   min-width: 0;
+  max-width: none;
   margin: 0;
   font-size: 0.85rem;
 }
 
-.receipt-parking-details dt {
+.receipt-parking-details dt,
+.receipt-parking-status dt {
   color: var(--muted-text);
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: .8rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: .02em;
 }
 
-.receipt-parking-details dd {
+.receipt-parking-details dd,
+.receipt-parking-status dd {
   margin: 3px 0 0;
   overflow-wrap: anywhere;
+  font-size: .95rem;
+  font-weight: 500;
 }
 
 .receipt-parking-details dd > small {
   display: block;
   color: var(--muted-text);
+  font-size: .875rem;
+  font-weight: 400;
 }
 
 .receipt-parking-details .parking-timer { margin-top: 3px; }
+.receipt-parking-status .parking-timer { margin: 3px 0 0 8px; }
+.receipt-parking-footer { display: flex; align-items: flex-end; justify-content: flex-end; flex-wrap: wrap; gap: 14px 20px; padding-top: 14px; border-top: 1px solid var(--border); }
+.receipt-parking-status { margin: 0; font-size: .875rem; }
+.receipt-parking-status .tag { padding: 5px 11px; font-size: .8rem; font-weight: 600; letter-spacing: .015em; text-transform: uppercase; border-color: transparent; }
+.receipt-parking-status .tag.completed::before { content: "✓"; margin-inline-end: 6px; }
+.receipt-parking-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 10px; margin-inline-start: auto; max-width: 100%; }
+.receipts-page .receipt-parking-actions :is(.btn, button) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 14px; font-size: .95rem; line-height: 1.4; }
+.receipt-parking-actions svg { width: 19px; height: 19px; flex: none; }
+.receipts-page .receipt-parking-actions .receipt-ticket { border: 1px solid var(--glass-field-border); background: var(--card); color: var(--text); }
+.receipts-page .receipt-parking-actions .receipt-ticket:hover { background: var(--glass-control-hover); }
 
 @container parking-receipt (min-width: 700px) {
-  .receipt-parking-info:has(.parking-session-actions) {
-    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-    align-items: center;
-  }
   .parking-session-actions { justify-content: flex-end; }
   .parking-session-actions :is(.parking-cancellation-rule, .hint) { text-align: end; }
 }
 
-@container parking-receipt (max-width: 400px) {
+@container parking-receipt (max-width: 600px) {
   .receipt-parking-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .receipt-parking-details > div:first-child { grid-column: 1 / -1; }
 }
@@ -284,6 +329,8 @@
   font-weight: 600;
   color: var(--navy);
 }
+
+.receipt-print-status { display: none; }
 
 .receipt-details {
   margin: 22px 0;
@@ -329,6 +376,41 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+@media screen {
+  .receipts-page:has(.receipt-detail--topup) { max-width: 480px; }
+  .receipt-detail--topup { padding: 24px; background: var(--card); }
+  .receipt-detail--topup .receipt-brand { margin: 0 0 14px; font-size: 11px; text-align: center; color: var(--muted-text); }
+  .receipt-topup-hero { display: grid; justify-items: center; text-align: center; }
+  .receipt-success { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: #e1f8eb; color: #24694d; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+  .receipt-success svg { width: 14px; height: 14px; }
+  .receipt-topup-mark { display: grid; place-items: center; width: 58px; height: 58px; margin: 18px 0; border-radius: 50%; background: #eff5ff; color: #3269b6; }
+  .receipt-topup-mark svg { width: 33px; height: 33px; }
+  .receipt-detail--topup h1 { margin: 0 0 3px; font-size: 20px; line-height: 1.4; }
+  .receipt-detail--topup .receipt-hero-amount { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.3; }
+  .receipt-detail--topup .receipt-details { margin: 24px 0 18px; padding-top: 15px; border-top: 1px dashed var(--border); }
+  .receipt-detail--topup .receipt-details > div { grid-template-columns: minmax(0, .9fr) minmax(0, 1.4fr); gap: 12px; padding: 9px 0; border-bottom: 0; align-items: start; }
+  .receipt-detail--topup .receipt-details dt { color: var(--muted-text); font-size: 13px; font-weight: 400; }
+  .receipt-detail--topup .receipt-details dd { color: var(--text); font-size: 14px; text-align: end; }
+  .receipt-detail--topup .receipt-details > .receipt-total { margin-top: 8px; padding-top: 17px; border-top: 1px solid var(--border); }
+  .receipt-detail--topup .receipt-total :is(dt, dd) { color: var(--text); font-size: 16px; }
+  .receipt-detail--topup .receipt-total dd { font-weight: 700; }
+  .receipt-detail--topup .receipt-payment-note { display: flex; align-items: flex-start; gap: 8px; padding: 12px; margin: 0; border-inline-start: 4px solid #7292bb; border-radius: 8px; background: var(--glass-control); color: var(--text); font-size: 12px; line-height: 1.5; }
+  .receipt-payment-note svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+  .receipt-detail--topup .receipt-actions { margin-top: 22px; }
+  .receipt-detail--topup .receipt-actions button { width: 100%; gap: 8px; min-height: 44px; border: 1px solid var(--glass-field-border); background: var(--card); color: var(--text); font-size: 14px; font-weight: 500; }
+  .receipt-detail--topup .receipt-actions button:hover { background: var(--glass-control-hover); color: var(--text); }
+  .receipt-detail--topup .receipt-actions svg { width: 18px; height: 18px; }
+  [data-theme="dark"] .receipt-topup-mark { background: #203653; color: #a6caff; }
+  [data-theme="dark"] .receipt-success { background: #193d32; color: #a9e9c8; }
+  [data-theme="dark"] .receipts-page .receipt-detail--topup .receipt-actions button { background: var(--card); color: var(--text); }
+}
+
+@media screen and (max-width: 430px) {
+  .receipt-detail--topup { padding: 20px; }
+  .receipt-detail--topup .receipt-details :is(dt, dd) { font-size: 12px; }
+  .receipt-detail--topup .receipt-total :is(dt, dd) { font-size: 15px; }
 }
 
 @media screen {
@@ -386,6 +468,7 @@
 }
 
 @media (max-width: 620px) {
+  .receipts-date-arrow { display: none; }
   .receipts-filter-fields,
   .receipts-filter.has-date-picker .receipts-filter-fields,
   .receipt-row {
@@ -395,6 +478,10 @@
   .receipt-row > div {
     grid-column: 1 / -1;
   }
+
+  .receipt-row--parking > div:first-child { grid-column: 1; }
+  .receipt-row--parking > .receipt-parking-info { grid-column: 1 / -1; }
+  .receipt-parking-actions { width: 100%; }
 
   .receipt-details > div {
     grid-template-columns: minmax(0, 1fr);
@@ -410,6 +497,8 @@
 }
 
 @media print {
+  .receipt-topup-hero > :not(h1):not(.receipt-print-status):not(.receipt-hero-amount),
+  .receipt-payment-note > svg { display: none !important; }
   html:has(.receipt-detail) {
     color-scheme: light;
     background: #fff;
@@ -487,4 +576,21 @@
 
   .receipt-details :is(dt, dd) { min-width: 0; font-size: 14pt; line-height: 1.5; overflow-wrap: anywhere; }
   .receipt-details .receipt-total :is(dt, dd) { font-size: 17pt; font-weight: 700; }
+
+  .receipt-detail--topup .receipt-brand { display: flex; align-items: center; justify-content: space-between; gap: 6mm; margin: 0 0 7mm; padding-bottom: 7mm; border-bottom: 1px solid #dce1e7; }
+  .receipt-detail--topup .receipt-brand::after { content: attr(data-print-label); color: #707b89; font-size: 9pt; font-weight: 400; text-transform: uppercase; }
+  .receipt-detail--topup .receipt-topup-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6mm; }
+  .receipt-detail--topup h1 { grid-area: 1 / 1; margin: 0; font-size: 22pt; line-height: 1.25; }
+  .receipt-detail--topup .receipt-print-status { grid-area: 1 / 2; display: inline-flex; align-items: center; gap: 2mm; padding: 1mm 3mm; border-radius: 999px; background: #e1f7ec; color: #27664e; font-size: 10pt; font-weight: 500; }
+  .receipt-print-status::before { content: "✓"; }
+  .receipt-detail--topup .receipt-hero-amount { grid-column: 1 / -1; margin: 0; padding: 5mm 6mm; border: 1px solid #dce1e7; border-radius: 3mm; background: #f7f9fb; font-size: 27pt; font-weight: 700; line-height: 1.3; }
+  .receipt-detail--topup .receipt-hero-amount::before { display: block; content: attr(data-print-label); margin-bottom: 1.5mm; color: #596575; font-size: 11pt; font-weight: 400; }
+  .receipt-detail--topup .receipt-details { margin: 7mm 0; border: 1px solid #dce1e7; border-radius: 3mm; }
+  .receipt-detail--topup .receipt-details > div { grid-template-columns: minmax(0, .9fr) minmax(0, 1.5fr); gap: 4mm; padding: 3mm 5mm; border-bottom: 1px solid #dce1e7; }
+  .receipt-detail--topup .receipt-details > div:last-child { border-bottom: 0; }
+  .receipt-detail--topup .receipt-details :is(dt, dd) { font-size: 13pt; }
+  .receipt-detail--topup .receipt-details dt { font-weight: 500; }
+  .receipt-detail--topup .receipt-details .receipt-total { border-radius: 0 0 3mm 3mm; background: #f7f9fb; }
+  .receipt-detail--topup .receipt-details .receipt-total :is(dt, dd) { font-size: 15pt; font-weight: 700; }
+  .receipt-detail--topup .receipt-payment-note { margin: 0; padding: 4mm 5mm; border: 1px solid #dce1e7; border-radius: 3mm; background: #f7f9fb; color: #465161; font-size: 12pt; line-height: 1.5; }
 }

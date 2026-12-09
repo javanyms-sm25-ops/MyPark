@@ -2637,6 +2637,9 @@ main > table {
 }
 
 .booking-vehicle-sheet:modal {
+  width: min(520px, calc(100% - 28px));
+  padding: 24px;
+  border-radius: 20px;
   overscroll-behavior: contain;
 }
 
@@ -2649,40 +2652,61 @@ main > table {
 
 .booking-vehicle-sheet .booking-vehicle-sheet__heading h2 {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: 1.6rem;
+  line-height: 1.3;
 }
 
 button.ghost.booking-vehicle-sheet__close {
   flex: 0 0 44px;
   min-height: 44px;
+  height: 44px;
+  width: 44px;
+  padding: 0;
   border: 0;
-  font-size: 1.25rem;
+  border-radius: 50%;
+  background: #f0f5f9;
+  color: #334155;
+  display: grid;
+  place-items: center;
 }
 
 .booking-vehicle-sheet__location {
-  margin: 4px 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0 8px;
+  color: var(--text);
   font-weight: 600;
 }
+.booking-vehicle-sheet__location[hidden] { display: none; }
+.booking-vehicle-sheet__location svg { flex: none; margin-top: 1px; }
 
 .booking-vehicle-sheet__help {
-  margin: 4px 0 16px;
+  margin: 4px 0 20px;
   color: var(--muted-text);
-  font-size: 0.87rem;
+  font-size: .95rem;
+  line-height: 1.5;
 }
 
 .booking-vehicle-summary {
-  display: flex;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 26px;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--glass-rim);
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #c6dbf0;
   border-radius: 12px;
-  background: var(--glass-control);
+  background: #eef6ff;
+  box-shadow: 0 2px 4px rgb(20 38 61 / 5%);
   overflow-wrap: anywhere;
 }
-.booking-vehicle-summary > strong { font-size: 1.35rem; }
-.booking-vehicle-summary > small { flex-basis: 100%; color: var(--muted-text); }
+.booking-vehicle-summary__icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #deebff; color: #3158bf; }
+.booking-vehicle-summary__identity { min-width: 0; }
+.booking-vehicle-summary__plate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.booking-vehicle-summary__plate strong { font-size: 1.35rem; line-height: 1.3; }
+.booking-vehicle-summary__identity > small { display: block; margin-top: 5px; color: var(--muted-text); font-size: .95rem; }
+.booking-vehicle-summary__selected { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #2d54c4; color: #fff; }
+.booking-vehicle-summary .booking-vehicle-choice__default { background: #deebff; color: #2b52b4; }
 
 .booking-vehicle-choices {
   display: grid;
@@ -2753,14 +2777,20 @@ button.ghost.booking-vehicle-choice[aria-pressed="true"] {
 }
 
 .booking-vehicle-choices[hidden],
-.booking-vehicle-summary > [hidden] {
+.booking-vehicle-summary [hidden] {
   display: none;
 }
 
 .booking-vehicle-continue {
   width: 100%;
-  min-height: 44px;
-  margin-top: 14px;
+  min-height: 48px;
+  margin-top: 20px;
+  background: #12335b;
+  color: #fff;
+  border-color: #12335b;
+  border-radius: 11px;
+  font-size: 1rem;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -2773,16 +2803,30 @@ button.ghost.booking-vehicle-choice[aria-pressed="true"] {
 
 .booking-vehicle-actions button {
   flex: 1 1 auto;
-  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border-radius: 11px;
 }
+.booking-vehicle-sheet .booking-vehicle-actions button.ghost { border-color: var(--glass-field-border); background: var(--card); color: var(--text); font-weight: 600; }
+[data-theme="dark"] .booking-vehicle-summary { border-color: #4c6c98; background: #1b304b; }
+[data-theme="dark"] .booking-vehicle-summary__icon { background: #29456b; color: #accaff; }
+[data-theme="dark"] .booking-vehicle-summary .booking-vehicle-choice__default { background: #2c4672; color: #cfddff; }
+[data-theme="dark"] button.ghost.booking-vehicle-sheet__close { background: #24374e; color: #dce8f8; }
+[data-theme="dark"] .booking-vehicle-continue { background: #315fbb; border-color: #315fbb; color: #fff; }
 
 @media (max-width: 600px) {
   .booking-vehicle-sheet:modal {
-    width: 100%;
-    margin: auto auto 0;
-    padding: 16px 16px max(16px, env(safe-area-inset-bottom));
-    border-radius: 16px 16px 0 0;
+    width: calc(100% - 28px);
+    margin: auto;
+    padding: 20px;
+    border-radius: 20px;
   }
+  .booking-vehicle-sheet .booking-vehicle-sheet__heading h2 { font-size: 1.4rem; }
+  .booking-vehicle-summary { grid-template-columns: 42px minmax(0, 1fr) 24px; gap: 10px; padding: 14px; }
+  .booking-vehicle-summary__icon { width: 42px; height: 42px; }
 }
 
 .vehicle-list {

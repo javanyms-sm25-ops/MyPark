@@ -69,11 +69,23 @@ $topupReceiptUrl = receipt_checkout_url(me()['id'], $checkout);
 $config = paypal_config();
 $configured = !empty($config['client_id']) && !empty($config['client_secret']);
 $credited = !empty($checkout['credited']);
+$checkoutIcon = static function (string $name): void {
+    $paths = [
+        'back' => '<path d="M20 12H4m6-6-6 6 6 6"/>',
+        'wallet' => '<path d="M20 8V5a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h14v11H6a3 3 0 0 1-3-3V6"/><path d="M20 12h-5v5h5M17 14.5h.01"/>',
+        'paypal' => '<path fill="#003087" stroke="none" d="M7 3H14c4 0 6 2 5.4 5.5-.6 3.8-3.2 5.5-7.4 5.5H10l-1.2 7H4L7 3Zm4 4-.5 3H13c1.5 0 2.3-.5 2.5-1.5C15.7 7.5 15 7 13.5 7H11Z"/><path fill="#009cde" stroke="none" d="M10.5 8H16c3.7 0 5.2 1.8 4.7 5-.6 3.3-2.8 5-6.2 5H13l-.8 4H8l2.5-14Zm3.4 3.5-.5 3H15c1.2 0 1.8-.5 2-1.5.2-1-.3-1.5-1.5-1.5h-1.6Z"/>',
+        'card' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>',
+        'fpx' => '<path fill="#55a9c4" stroke="none" d="m10 2 4 5-4 5 4 5-4 5-8-10 8-10Z"/><path fill="#174d77" stroke="none" d="m15 2 7 10-7 10-4-5 4-5-4-5 4-5Z"/>',
+        'qr' => '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><rect x="7" y="7" width="3" height="3"/><rect x="14" y="7" width="3" height="3"/><rect x="7" y="14" width="3" height="3"/><path d="M14 14h3v3h-3v-3Z"/>',
+        'info' => '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',
+    ];
+    echo '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $paths[$name] . '</svg>';
+};
 head('Checkout');
 ?>
 <link rel="stylesheet" href="assets/css/checkout.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/checkout.css') ?>">
 <div class="checkout-page">
-  <a class="checkout-back" href="<?= e($walletUrl) ?>"><span aria-hidden="true">←</span> <?= te($parking ? 'Change top-up amount' : 'Back to wallet') ?></a>
+  <a class="checkout-back" href="<?= e($walletUrl) ?>"><?php $checkoutIcon('back'); ?> <?= te($parking ? 'Change top-up amount' : 'Back to wallet') ?></a>
   <div class="checkout-heading">
     <p class="eyebrow"><?= te('Checkout') ?></p>
     <h1><?= te('Top up wallet') ?></h1>
@@ -82,7 +94,7 @@ head('Checkout');
     <div class="checkout-layout">
       <section class="checkout-card checkout-summary" aria-labelledby="checkout-summary-title">
         <h2 id="checkout-summary-title"><?= te('Order summary') ?></h2>
-        <p class="checkout-item"><?= te('Wallet top-up') ?></p>
+        <p class="checkout-item"><span class="checkout-item-icon"><?php $checkoutIcon('wallet'); ?></span><span><?= te('Wallet top-up') ?></span></p>
         <dl class="checkout-total">
           <dt><?= te($credited ? 'Amount added' : 'Amount to pay') ?></dt>
           <dd><?= e(receipt_money($checkout['cents'])) ?></dd>
@@ -109,11 +121,15 @@ head('Checkout');
             <?php $paymentMethods = ['paypal' => 'PayPal Sandbox'] + ($showDemoCard ? ['card' => 'Simulated credit or debit card'] : [])
                 + ['fpx' => 'FPX simulation', 'qr' => 'DuitNow QR simulation']; ?>
             <?php foreach ($paymentMethods as $method => $label): ?>
-              <label><input type="radio" name="checkout-method" value="<?= e($method) ?>" <?= $method === 'paypal' ? 'checked' : '' ?>> <?= te($label) ?></label>
+              <label>
+                <input type="radio" name="checkout-method" value="<?= e($method) ?>" <?= $method === 'paypal' ? 'checked' : '' ?>>
+                <span class="checkout-method-label"><?= te($label) ?></span>
+                <span class="checkout-method-icon"><?php $checkoutIcon($method); ?></span>
+              </label>
             <?php endforeach; ?>
           </fieldset>
-          <div data-payment-panel="paypal">
-            <p class="checkout-environment"><?= te('PayPal Sandbox · Test payment') ?></p>
+          <div class="checkout-method-panel" data-payment-panel="paypal">
+            <p class="checkout-environment"><?php $checkoutIcon('info'); ?><span><?= te('PayPal Sandbox · Test payment') ?></span></p>
             <p class="muted"><?= te('Use a PayPal sandbox account. This top-up adds test credit only.') ?></p>
             <?php if (!$configured): ?>
               <p class="checkout-error" role="alert"><?= te('PayPal Sandbox has not been set up on this server.') ?></p>
@@ -135,8 +151,8 @@ head('Checkout');
             <?php endif; ?>
           </div>
           <?php if ($showDemoCard): ?>
-          <div data-payment-panel="card" hidden>
-            <p class="checkout-environment"><?= te('Simulated card top-up') ?></p>
+          <div class="checkout-method-panel" data-payment-panel="card" hidden>
+            <p class="checkout-environment"><?php $checkoutIcon('info'); ?><span><?= te('Simulated card top-up') ?></span></p>
             <p class="muted"><?= te('Use sample card details. This top-up adds test credit without charging a card.') ?></p>
             <?php // These sample fields are local only. Single-row text areas avoid payment and password autofill. ?>
             <form class="checkout-card-fields" id="checkout-card-simulation" method="post" action="pages/payments/checkout.php" autocomplete="off" novalidate data-payment-submit>
@@ -163,7 +179,7 @@ head('Checkout');
             </form>
           </div>
           <?php endif; ?>
-          <div data-payment-panel="fpx" hidden>
+          <div class="checkout-method-panel" data-payment-panel="fpx" hidden>
             <p class="muted"><?= te('Simulation only. No money is charged or added to your wallet.') ?></p>
             <label for="checkout-fpx-bank"><?= te('Select a test bank') ?></label>
             <select id="checkout-fpx-bank">
@@ -172,7 +188,7 @@ head('Checkout');
             </select>
             <button type="button" data-simulate-payment disabled><?= te('Simulate payment') ?></button>
           </div>
-          <div class="checkout-qr-panel" data-payment-panel="qr" hidden>
+          <div class="checkout-method-panel checkout-qr-panel" data-payment-panel="qr" hidden>
             <p class="muted"><?= te('Simulation only. No money is charged or added to your wallet.') ?></p>
             <figure class="checkout-qr-card">
               <div class="checkout-qr-face">

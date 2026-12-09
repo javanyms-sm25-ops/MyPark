@@ -99,6 +99,7 @@
   const dateControl = () => document.getElementById('parking_date-trigger') ?? dateField;
   const timeField = document.getElementById('parking_time');
   const endLabel = document.getElementById('bookingEndTime');
+  const endValue = endLabel?.querySelector('[data-booking-end-value]');
   const durationPicker = document.getElementById('durationPicker');
   const customDuration = document.getElementById('customDuration');
   const fee = document.getElementById('fee');
@@ -140,8 +141,10 @@
     start: document.getElementById('bookingStartError'),
   };
 
+  const hoursValue = () => Number(hours.value);
+
   function validHours() {
-    const value = hours.valueAsNumber;
+    const value = hoursValue();
     return value === 0.5 || (Number.isInteger(value) && value >= 1 && value <= 24);
   }
 
@@ -166,9 +169,20 @@
     dateField.disabled = timeField.disabled = !scheduleChoice.checked;
     dateControl().disabled = dateField.disabled;
     const start = parkingStart();
-    const valid = scheduleChoice.checked && Number.isFinite(start) && validHours();
+    const valid = usingCustom && Boolean(location.value) && Number.isFinite(start) && validHours();
     endLabel.hidden = !valid;
-    if (valid) endLabel.textContent = translate('Parking ends {time} MYT', { time: timeFormat.format((start + hours.valueAsNumber * 3600) * 1000) });
+    if (valid && endValue) {
+      const currentHours = hoursValue();
+      const choices = [.5, ...Array.from({ length: 24 }, (_, index) => index + 1)];
+      if (!choices.includes(currentHours)) choices.push(currentHours);
+      endValue.replaceChildren(...choices.map(duration => {
+        const option = document.createElement('option');
+        option.value = String(duration);
+        option.textContent = `${timeFormat.format((start + duration * 3600) * 1000)} MYT`;
+        option.selected = duration === currentHours;
+        return option;
+      }));
+    }
   }
 
   function updateSummaryExpiry() {
@@ -179,7 +193,7 @@
     summaryExpiry.hidden = !location.value || !validHours() || !validStart;
     if (summaryExpiry.hidden) return;
 
-    const end = (start + hours.valueAsNumber * 3600) * 1000;
+    const end = (start + hoursValue() * 3600) * 1000;
     const today = malaysiaDate.format(end) === malaysiaDate.format(now * 1000);
     const label = translate(today ? 'Expires today, {time}' : 'Expires {time}', {
       time: (today ? shortTime : timeFormat).format(end),
@@ -208,7 +222,7 @@
     if (bayAvailability.textContent !== status) bayAvailability.textContent = status;
     const hourlyCents = useOku ? 0 : Number(selected?.hourlyCents);
     const dailyCents = useOku ? 0 : Number(selected?.dailyCents);
-    const duration = hours.valueAsNumber;
+    const duration = hoursValue();
     const validDuration = validHours();
     summaryLocation.textContent = location.value ? location.selectedOptions[0].textContent.trim() : '—';
     const photo = selected?.photo || '';
@@ -322,6 +336,27 @@
       applyDuration(choice);
       form.dispatchEvent(new CustomEvent('parking:period-changed'));
     });
+  });
+  hours.addEventListener('change', () => {
+    const customChoice = durationPicker.querySelector('input[value="custom"]');
+    if (customChoice) customChoice.checked = true;
+    usingCustom = true;
+    customHours = hours.value;
+    customDuration.hidden = false;
+    setError('hours', hours);
+    updateParkingContext();
+  });
+  endValue?.addEventListener('change', () => {
+    const customChoice = durationPicker.querySelector('input[value="custom"]');
+    if (!customChoice) return;
+    customChoice.checked = true;
+    usingCustom = true;
+    hours.value = endValue.value;
+    customHours = endValue.value;
+    customDuration.hidden = false;
+    setError('hours', hours);
+    updateParkingContext();
+    form.dispatchEvent(new CustomEvent('parking:period-changed'));
   });
   durationPicker.hidden = false;
   applyDuration(durationPicker.querySelector('input:checked'));
@@ -438,7 +473,7 @@
     function openPicker() {
       if (reviewDialog || dialog.open || picker.open) return;
       locationText.hidden = !location.value;
-      locationText.textContent = location.value
+      locationText.querySelector('[data-picker-location]').textContent = location.value
         ? translate('Parking at {location}', { location: location.selectedOptions[0].textContent.trim() }) : '';
       showChoices(false);
       if (confirmChoice) {

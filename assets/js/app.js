@@ -43,44 +43,52 @@
   });
 }());
 
-// Remember the member's display preference for both wallet cards.
+// Remember the member's display preference across wallet cards and AJAX updates.
 (function () {
   'use strict';
   const translate = window.MyParkLocale?.text ?? (message => message);
 
 
-  const wallet = document.querySelector('[data-wallet-balance]');
-  if (!wallet) return;
+  const initializedWallets = new WeakSet();
+  function initializeWalletBalances() {
+    document.querySelectorAll('[data-wallet-balance]').forEach(function (wallet) {
+      if (initializedWallets.has(wallet)) return;
 
-  const amount = wallet.querySelector('[data-wallet-amount]');
-  const toggle = wallet.querySelector('.dashboard-wallet__toggle');
-  const storageKey = 'MyPark:wallet-visibility:user:' + wallet.dataset.walletUser;
-  let hidden = false;
+      const amount = wallet.querySelector('[data-wallet-amount]');
+      const toggle = wallet.querySelector('.dashboard-wallet__toggle');
+      if (!amount || !toggle) return;
+      initializedWallets.add(wallet);
+      const storageKey = 'MyPark:wallet-visibility:user:' + wallet.dataset.walletUser;
+      let hidden = false;
 
-  try {
-    hidden = localStorage.getItem(storageKey) === 'hidden';
-  } catch (_) {
-    // The toggle still works when browser storage is unavailable.
+      try {
+        hidden = localStorage.getItem(storageKey) === 'hidden';
+      } catch (_) {
+        // The toggle still works when browser storage is unavailable.
+      }
+
+      function renderBalance() {
+        amount.textContent = hidden ? 'RM ••••' : wallet.dataset.walletBalance;
+        toggle.setAttribute('aria-label', hidden ? translate('Show wallet balance') : translate('Hide wallet balance'));
+        toggle.title = hidden ? translate('Show wallet balance') : translate('Hide wallet balance');
+        wallet.classList.toggle('is-balance-visible', !hidden);
+      }
+
+      renderBalance();
+      toggle.hidden = false;
+      toggle.addEventListener('click', function () {
+        hidden = !hidden;
+        renderBalance();
+        try {
+          localStorage.setItem(storageKey, hidden ? 'hidden' : 'visible');
+        } catch (_) {
+          // Keep the current page preference even if persistence is blocked.
+        }
+      });
+    });
   }
-
-  function renderBalance() {
-    amount.textContent = hidden ? 'RM ••••' : wallet.dataset.walletBalance;
-    toggle.setAttribute('aria-label', hidden ? translate('Show wallet balance') : translate('Hide wallet balance'));
-    toggle.title = hidden ? translate('Show wallet balance') : translate('Hide wallet balance');
-    wallet.classList.toggle('is-balance-visible', !hidden);
-  }
-
-  renderBalance();
-  toggle.hidden = false;
-  toggle.addEventListener('click', function () {
-    hidden = !hidden;
-    renderBalance();
-    try {
-      localStorage.setItem(storageKey, hidden ? 'hidden' : 'visible');
-    } catch (_) {
-      // Keep the current page preference even if persistence is blocked.
-    }
-  });
+  initializeWalletBalances();
+  document.addEventListener('mypark:page-updated', initializeWalletBalances);
 }());
 
 (function () {
