@@ -163,7 +163,10 @@ head('Monthly parking pass', 'member-parking-pass');
             <label for="pass-pin"><?= te('6-digit wallet PIN') ?></label>
             <input id="pass-pin" name="wallet_pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6"
               <?= $error !== '' ? 'aria-invalid="true" aria-describedby="pass-error"' : '' ?> required>
-            <button><?= te('Pay {amount} from wallet', ['amount' => receipt_money($quote['price_cents'])]) ?></button>
+            <button type="submit" data-confirm-title="<?= te('Confirm parking pass payment') ?>"
+              data-confirm="<?= te('Pay {amount} from your wallet for the parking pass for {plate}?', ['amount' => receipt_money($quote['price_cents']), 'plate' => $quote['plate']]) ?>">
+              <?= te('Pay {amount} from wallet', ['amount' => receipt_money($quote['price_cents'])]) ?>
+            </button>
           </form>
         <?php endif; ?>
         <a class="pass-back" href="pages/parking/parking-pass.php#pass-purchase">

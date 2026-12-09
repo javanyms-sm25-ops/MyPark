@@ -41,7 +41,10 @@ if (!business_available()) $rules['enabled']=0; ?>
     <p><?= te(BIRTHDAY_CREDIT_TERMS) ?></p>
   </details>
 </article>
-<?php foreach ($reward['pools'] as $key=>$pool): $legacy=$key==='legacy'; ?>
+<?php foreach ($reward['pools'] as $key => $pool):
+    $legacy = $key === 'legacy';
+    if (!$legacy && $pool['credit'] === 500 && $pool['balance'] <= 0) continue;
+?>
 <article class="reward-offer">
 <h3><?= te($legacy?'Original wallet rewards':'Parking rewards') ?> · <?= e(business_money($pool['credit'])) ?></h3>
 <p><?= e($pool['balance'].' / '.$pool['threshold']) ?> <?= te('points') ?> · <?= te($legacy?'Wallet credit':'Parking credit') ?></p>

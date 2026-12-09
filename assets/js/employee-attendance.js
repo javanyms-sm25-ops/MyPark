@@ -144,8 +144,7 @@
       if (request.signal.aborted) return;
       locationRequest = null;
       applyLocation(form, location);
-      const captured = location.status === 'captured';
-      if (captured && location.coords.accuracy <= requiredAccuracy) {
+      if (location.status === 'captured') {
         save();
         return;
       }
@@ -153,7 +152,7 @@
       setBusy(false);
       submit.textContent = messages.retryLocation;
       review.hidden = false;
-      setStatus(form, captured ? accuracyStatus(messages.locationApproximate, location.coords.accuracy) : messages[location.message]);
+      setStatus(form, messages[location.message]);
       submit.focus();
     });
 

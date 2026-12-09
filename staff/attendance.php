@@ -93,7 +93,6 @@ head('My Attendance');
   <section class="staff-card" id="shift-attendance" aria-labelledby="shift-attendance-heading" data-attendance-location-messages
     data-location-working="<?= te('Getting your current location. Allow access if your browser asks.') ?>"
     data-location-refining="<?= te('Location found with ±{accuracy} m accuracy. Looking for a more precise reading…') ?>"
-    data-location-approximate="<?= te('Location accuracy is too low. Best reading ±{accuracy} m, required ±{limit} m. Retry outdoors or submit for review.') ?>"
     data-location-denied="<?= te('Location access is blocked. Allow it in your browser and device settings, then try again, or submit for review.') ?>"
     data-location-failed="<?= te('Your device could not get a location. Move to a spot with a better signal and try again, or submit for review.') ?>"
     data-location-unavailable="<?= te('Location is unavailable in this browser or connection. Open MyPark over HTTPS or on localhost, or submit for review.') ?>"
@@ -166,7 +165,7 @@ head('My Attendance');
       <?php if ($canCheckIn || $canCheckOut): ?>
         <div class="attendance-workflow">
           <h3><?= te($canCheckIn ? 'Check in for this shift' : 'Check out of this shift') ?></h3>
-          <p class="attendance-location-note"><?= te($nextStep) ?></p>
+          <p class="attendance-location-note"><?= te($nextStep) ?> <?= te('If MyPark captures a location it cannot verify, your attendance time is saved for review.') ?></p>
       <?php endif; ?>
       <?php if ($canCheckIn): ?>
         <form id="attendance-action" tabindex="-1" method="post" class="attendance-controls" data-attendance-camera data-attendance-location data-location-accuracy="<?= e($locationAccuracy) ?>"
@@ -305,6 +304,6 @@ head('My Attendance');
     <?php ajax_table_end($view); ?>
   </section>
 </div>
-<script src="assets/js/employee-attendance.js" defer></script>
+<script src="assets/js/employee-attendance.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/employee-attendance.js') ?>" defer></script>
 <?php if ($calendarView) require dirname(__DIR__) . '/includes/month-picker-dialog.php'; ?>
 <?php foot(false); ?>

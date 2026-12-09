@@ -72,7 +72,9 @@ if ($export !== null && $_SERVER['REQUEST_METHOD'] === 'GET') {
 $pricing = $tab === 'pricing';
 $pricingZones = $pricing ? array_map('parking_lot_zone', $locations) : [];
 $subjects=match($tab) {
-    'pricing'=>array_intersect_key(business_choices('zones', $actor, $scope), array_flip($scope ? [$pricingZones[$scope]] : $pricingZones)),
+    'pricing' => $scope
+        ? array_intersect_key(business_choices('zones', $actor, $scope), array_flip([$pricingZones[$scope]]))
+        : business_choices('zones', $actor, $scope),
     'access'=>array_column(array_filter(MyParkData::$records['users'],static fn($a)=>$a['role']==='admin'),'name','id'),
     default=>['default'=>''],
 };

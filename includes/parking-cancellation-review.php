@@ -49,9 +49,11 @@ if ($cancelError !== '') http_response_code($cancelBooking === null ? 404 : 409)
           <?php foreach (PARKING_CANCEL_REASONS as $reason): ?><option value="<?= e($reason) ?>"><?= te($reason) ?></option><?php endforeach; ?>
         </select>
       </label>
-      <a class="btn btn-secondary" href="<?= e($cancelReturn) ?>" data-keep-parking><?= te('Keep parking') ?></a>
-      <button type="submit" name="action" value="cancel" class="danger" data-cancel-review-deadline="<?= e($cancelDeadline) ?>"
-        data-server-time="<?= time() ?>"><?= te('Confirm cancellation') ?></button>
+      <div class="parking-cancellation-buttons">
+        <a class="btn btn-secondary" href="<?= e($cancelReturn) ?>" data-keep-parking><?= te('Keep parking') ?></a>
+        <button type="submit" name="action" value="cancel" class="btn danger" data-cancel-review-deadline="<?= e($cancelDeadline) ?>"
+          data-server-time="<?= time() ?>"><?= te('Confirm cancellation') ?></button>
+      </div>
     </form>
   <?php endif; ?>
 </section>

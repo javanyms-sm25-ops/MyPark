@@ -847,8 +847,28 @@ button:hover,
 }
 .parking-cancellation-review dt { color: var(--muted-text); }
 .parking-cancellation-review dd { margin: 0; font-weight: 600; }
-.parking-cancellation-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+.parking-cancellation-actions { display: grid; gap: 1rem; margin-top: 1rem; }
+.parking-cancellation-actions > label { display: grid; gap: .4rem; min-width: 0; }
+.parking-cancellation-actions select { width: 100%; min-width: 0; margin: 0; }
+.parking-cancellation-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .65rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.parking-cancellation-buttons > .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  text-align: center;
+}
 .parking-cancellation-actions .danger:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+@media (max-width: 480px) {
+  .parking-cancellation-buttons > .btn { flex: 1 1 100%; }
+}
 
 body.database-recovery {
   --glass-page-glow: rgb(137 201 231 / 14%);
