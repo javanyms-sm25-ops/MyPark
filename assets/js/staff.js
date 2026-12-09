@@ -1075,6 +1075,93 @@
     const error = document.getElementById('lookup-error');
     const status = document.getElementById('lookup-status');
     const host = document.getElementById('staff-lookup-results');
+    const locationSearch = form.querySelector('[data-location-search]');
+    const locationPicker = form.querySelector('[data-staff-location-picker]');
+    const locationList = form.querySelector('[data-location-options]');
+    const locationChoices = Array.from(lot.options).filter(option => option.value).map(option => ({
+      option,
+      text: (option.textContent + ' ' + (option.dataset.area || '')).normalize('NFD')
+        .replace(/\p{M}/gu, '').toLocaleLowerCase(),
+    }));
+    const normalizeLocationQuery = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().trim();
+
+    function renderLocationChoices() {
+      const terms = normalizeLocationQuery(locationSearch.value).split(/\s+/).filter(Boolean);
+      const matches = locationChoices.filter(item => terms.every(term => item.text.includes(term)));
+      locationList.replaceChildren();
+      for (const item of matches) {
+        const row = el('li', 'staff-location-picker__item');
+        const choice = el('button', 'staff-location-picker__choice');
+        choice.type = 'button';
+        choice.setAttribute('role', 'option');
+        choice.setAttribute('aria-selected', String(item.option.value === lot.value));
+        choice.dataset.value = item.option.value;
+        choice.append(el('strong', '', item.option.textContent));
+        if (item.option.dataset.area) choice.append(el('small', '', item.option.dataset.area));
+        row.append(choice);
+        locationList.append(row);
+      }
+      if (!matches.length) locationList.append(el('li', 'staff-location-picker__empty', translate('No matching parking locations.')));
+    }
+    function openLocationChoices() {
+      renderLocationChoices();
+      locationList.hidden = false;
+      locationSearch.setAttribute('aria-expanded', 'true');
+    }
+    function closeLocationChoices() {
+      locationList.hidden = true;
+      locationSearch.setAttribute('aria-expanded', 'false');
+    }
+    function chooseLocation(value) {
+      const selected = locationChoices.find(item => item.option.value === value);
+      if (!selected) return;
+      lot.value = selected.option.value;
+      locationSearch.value = selected.option.textContent;
+      locationSearch.setCustomValidity('');
+      locationSearch.removeAttribute('aria-invalid');
+      closeLocationChoices();
+      lot.dispatchEvent(new Event('input', { bubbles: true }));
+      lot.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    locationSearch.addEventListener('focus', openLocationChoices);
+    locationSearch.addEventListener('input', () => {
+      lot.value = '';
+      locationSearch.setCustomValidity(translate('Choose a location'));
+      openLocationChoices();
+    });
+    locationSearch.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeLocationChoices();
+      if (event.key === 'ArrowDown' && !locationList.hidden) {
+        event.preventDefault();
+        locationList.querySelector('[role="option"]')?.focus();
+      }
+      if (event.key === 'Enter' && !locationList.hidden) {
+        const first = locationList.querySelector('[role="option"]');
+        if (first) { event.preventDefault(); first.click(); }
+      }
+    });
+    locationList.addEventListener('click', event => {
+      const choice = event.target.closest('[role="option"]');
+      if (choice) chooseLocation(choice.dataset.value);
+    });
+    locationList.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { closeLocationChoices(); locationSearch.focus(); }
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        event.target.closest('[role="option"]')?.parentElement.nextElementSibling?.querySelector('[role="option"]')?.focus();
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        const previous = event.target.closest('[role="option"]')?.parentElement.previousElementSibling;
+        if (previous) previous.querySelector('[role="option"]')?.focus();
+        else locationSearch.focus();
+      }
+    });
+    document.addEventListener('pointerdown', event => {
+      if (!locationPicker.contains(event.target)) closeLocationChoices();
+    });
+    if (lot.value) locationSearch.setCustomValidity('');
+    else locationSearch.setCustomValidity(translate('Choose a location'));
     const submit = form.querySelector('button[type="submit"], button');
     let request;
     function clearLookup() {
@@ -1085,6 +1172,7 @@
       error.hidden = true;
       plate.removeAttribute('aria-invalid');
       lot.removeAttribute('aria-invalid');
+      locationSearch.removeAttribute('aria-invalid');
       tables.splice(0).forEach(table => table.cancel());
       host.replaceChildren();
     }
@@ -1104,12 +1192,12 @@
       } catch (failure) {
         if (current.signal.aborted) return;
         status.textContent = '';
-        const invalid = failure.fields?.plate ? plate : failure.fields?.lot_id ? lot : null;
+        const invalid = failure.fields?.plate ? plate : failure.fields?.lot_id ? locationSearch : null;
         if (invalid) {
           invalid.setAttribute('aria-invalid', 'true');
           invalid.focus();
         }
-        error.textContent = translate(failure.fields?.[invalid?.name] || 'Parking status could not be verified. Try again.');
+        error.textContent = translate(failure.fields?.[invalid?.name] || failure.fields?.lot_id || 'Parking status could not be verified. Try again.');
         error.hidden = false;
       } finally {
         if (!current.signal.aborted) {
