@@ -335,7 +335,17 @@ function head(string $title, string $bodyClass = ''): void {
         <?php require __DIR__ . '/driver-navigation.php'; ?>
       <?php else: ?>
         <header class="site-header<?= $isManagement ? ' management-header' : '' ?>">
+          <?php if ($isManagement): ?>
+          <a class="logo management-brand" href="index.php">
+            <span class="management-brand__mark" aria-hidden="true"></span>
+            <span class="management-brand__text">
+              <strong>MyPark</strong>
+              <small><?= te($user['role'] === 'superadmin' ? 'Super Admin Portal' : 'Admin Portal') ?></small>
+            </span>
+          </a>
+          <?php else: ?>
           <a class="logo" href="index.php" aria-label="MyPark"></a>
+          <?php endif; ?>
           <nav class="site-nav" id="site-navigation" aria-label="<?= te('Main menu') ?>">
             <?php if ($isManagement): ?>
               <?php require __DIR__ . '/management-navigation.php'; ?>

@@ -181,7 +181,7 @@ $checkedAt = new DateTimeImmutable();
     <p class="ops-payments__note muted"><?= te('{count} older payment records have no usable payment date. They are saved in the database and excluded from period totals.', ['count' => $undated]) ?></p>
   <?php endif; ?>
 
-  <div id="payment-history" class="ops-payments__history" data-payment-page="<?= $page ?>">
+  <div id="payment-history" class="ops-payments__history" data-payment-page="<?= $page ?>" hidden>
     <div class="ops-payments__header">
       <div>
         <h3><?= te('Payment history') ?></h3>

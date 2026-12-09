@@ -43,12 +43,13 @@ if ($cancelError !== '') http_response_code($cancelBooking === null ? 404 : 409)
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
       <input type="hidden" name="id" value="<?= e($cancelId) ?>">
       <?php if (!empty($cancelFromDashboard)): ?><input type="hidden" name="manage_session" value="1"><?php endif; ?>
-      <label><?= te('Reason for cancellation') ?>
-        <select name="cancel_reason">
+      <div class="parking-cancellation-reason">
+        <label for="cancel-reason"><?= te('Reason for cancellation') ?></label>
+        <select id="cancel-reason" name="cancel_reason" data-cancel-reason-select data-select-search="off">
           <option value=""><?= te('Select a reason (optional)') ?></option>
           <?php foreach (PARKING_CANCEL_REASONS as $reason): ?><option value="<?= e($reason) ?>"><?= te($reason) ?></option><?php endforeach; ?>
         </select>
-      </label>
+      </div>
       <div class="parking-cancellation-buttons">
         <a class="btn btn-secondary" href="<?= e($cancelReturn) ?>" data-keep-parking><?= te('Keep parking') ?></a>
         <button type="submit" name="action" value="cancel" class="btn danger" data-cancel-review-deadline="<?= e($cancelDeadline) ?>"

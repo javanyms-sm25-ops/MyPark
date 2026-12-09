@@ -49,7 +49,8 @@ function staff_head(string $title): void {
     <aside class="staff-sidebar" id="staff-sidebar" aria-label="<?= te('Staff navigation') ?>">
       <button type="button" class="staff-sidebar-close staff-button staff-secondary"><?= te('Close menu') ?></button>
       <a class="staff-brand" href="staff/dashboard.php">
-        <span class="logo" role="img" aria-label="MyPark"></span>
+        <span class="staff-brand__mark" aria-hidden="true"></span>
+        <span class="staff-brand__wordmark"><strong>MyPark</strong><small><?= te('Staff Portal') ?></small></span>
       </a>
       <nav aria-label="<?= te('Staff pages') ?>">
         <?php foreach (array_diff_key($links, ['profile' => true]) as $key => [$label, $href, $iconPath]): ?>
@@ -81,7 +82,8 @@ function staff_head(string $title): void {
     <div class="staff-workspace">
       <header class="staff-topbar">
         <a class="staff-brand staff-topbar__brand" href="staff/dashboard.php">
-          <span class="logo" role="img" aria-label="MyPark"></span>
+          <span class="staff-brand__mark" aria-hidden="true"></span>
+          <span class="staff-brand__wordmark"><strong>MyPark</strong><small><?= te('Staff Portal') ?></small></span>
         </a>
         <button type="button" class="staff-menu-toggle" aria-label="<?= te('Menu') ?>" aria-controls="staff-sidebar" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>

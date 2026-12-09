@@ -178,7 +178,7 @@
       endValue.replaceChildren(...choices.map(duration => {
         const option = document.createElement('option');
         option.value = String(duration);
-        option.textContent = `${timeFormat.format((start + duration * 3600) * 1000)} MYT`;
+        option.textContent = timeFormat.format((start + duration * 3600) * 1000);
         option.selected = duration === currentHours;
         return option;
       }));
@@ -528,3 +528,141 @@
     window.addEventListener('pageshow', () => heading.focus({ preventScroll: true }), { once: true });
   }
 }());
+
+/* Booking-only list UI; native selects retain values, validation and submission. */
+(() => {
+  'use strict';
+  let closeOpenPicker = () => {};
+  for (const select of document.querySelectorAll('[data-booking-scroll-select]')) {
+    const root = document.createElement('div');
+    root.className = 'booking-scroll-select';
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.id = `${select.id}-trigger`;
+    trigger.className = 'booking-scroll-select__trigger';
+    trigger.setAttribute('role', 'combobox');
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-required', String(select.required));
+    if (select.hasAttribute('aria-describedby')) trigger.setAttribute('aria-describedby', select.getAttribute('aria-describedby'));
+    const label = document.querySelector(`label[for="${select.id}"]`);
+    const name = select.getAttribute('aria-label') || label?.textContent.trim() || '';
+    trigger.setAttribute('aria-label', name);
+    if (label) label.htmlFor = trigger.id;
+    const value = document.createElement('span');
+    const chevron = document.createElement('span');
+    chevron.className = 'booking-scroll-select__chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+    trigger.append(value, chevron);
+    const menu = document.createElement('div');
+    menu.id = `${select.id}-options`;
+    menu.className = 'booking-scroll-select__menu';
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-label', name);
+    menu.hidden = true;
+    trigger.setAttribute('aria-controls', menu.id);
+    select.before(root);
+    root.append(select, trigger, menu);
+    select.classList.add('booking-scroll-select__native');
+    select.tabIndex = -1;
+    select.setAttribute('aria-hidden', 'true');
+    let options = [];
+    let active = -1;
+
+    function highlight(index) {
+      options[active]?.node.removeAttribute('data-active');
+      active = index;
+      const row = options[active]?.node;
+      if (!row || menu.hidden) return;
+      row.setAttribute('data-active', '');
+      trigger.setAttribute('aria-activedescendant', row.id);
+      if (row.offsetTop < menu.scrollTop) menu.scrollTop = row.offsetTop;
+      else if (row.offsetTop + row.offsetHeight > menu.scrollTop + menu.clientHeight) {
+        menu.scrollTop = row.offsetTop + row.offsetHeight - menu.clientHeight;
+      }
+    }
+    function close() {
+      menu.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.removeAttribute('aria-activedescendant');
+    }
+    function sync() {
+      value.textContent = select.selectedOptions[0]?.textContent || '';
+      trigger.disabled = select.disabled;
+      if (select.hasAttribute('aria-invalid')) trigger.setAttribute('aria-invalid', select.getAttribute('aria-invalid'));
+      else trigger.removeAttribute('aria-invalid');
+      options = [...select.options].filter(option => !option.hidden).map((option, index) => {
+        const node = document.createElement('div');
+        node.id = `${menu.id}-${index}`;
+        node.className = 'booking-scroll-select__option';
+        node.setAttribute('role', 'option');
+        node.setAttribute('aria-selected', String(option.selected));
+        node.setAttribute('aria-disabled', String(option.disabled));
+        node.textContent = option.textContent;
+        node.addEventListener('click', () => {
+          if (option.disabled) return;
+          close();
+          select.value = option.value;
+          select.dispatchEvent(new Event('input', { bubbles: true }));
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          trigger.focus({ preventScroll: true });
+        });
+        return { option, node };
+      });
+      menu.replaceChildren(...options.map(row => row.node));
+      active = -1;
+      if (!menu.hidden) highlight(options.findIndex(row => row.option.selected));
+      if (select.disabled) close();
+    }
+    function open() {
+      if (select.disabled) return;
+      closeOpenPicker();
+      sync();
+      menu.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      closeOpenPicker = close;
+      highlight(options.findIndex(row => row.option.selected));
+    }
+    trigger.addEventListener('click', () => menu.hidden ? open() : close());
+    trigger.addEventListener('keydown', event => {
+      if (event.isComposing) return;
+      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        event.preventDefault();
+        const wasClosed = menu.hidden;
+        if (wasClosed) open();
+        const enabled = options.map((row, index) => row.option.disabled ? -1 : index).filter(index => index !== -1);
+        if (!enabled.length) return;
+        if (event.key === 'Home') highlight(enabled[0]);
+        else if (event.key === 'End') highlight(enabled[enabled.length - 1]);
+        else if (!wasClosed) {
+          const direction = event.key === 'ArrowDown' ? 1 : -1;
+          highlight(enabled[Math.max(0, Math.min(enabled.length - 1, enabled.indexOf(active) + direction))]);
+        }
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        if (menu.hidden) open();
+        else options[active]?.node.click();
+      } else if (event.key === 'Escape' && !menu.hidden) {
+        event.preventDefault();
+        close();
+      } else if (event.key === 'Tab') close();
+    });
+    menu.addEventListener('mousedown', event => event.preventDefault());
+    root.addEventListener('focusout', event => { if (!root.contains(event.relatedTarget)) close(); });
+    document.addEventListener('pointerdown', event => { if (!root.contains(event.target)) close(); });
+    select.addEventListener('focus', () => trigger.focus({ preventScroll: true }));
+    select.addEventListener('invalid', event => {
+      event.preventDefault();
+      trigger.setAttribute('aria-invalid', 'true');
+      trigger.focus();
+    });
+    select.form?.addEventListener('input', sync);
+    select.form?.addEventListener('change', sync);
+    select.form?.addEventListener('submit', close);
+    select.form?.addEventListener('reset', () => queueMicrotask(() => { close(); sync(); }));
+    new MutationObserver(sync).observe(select, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-invalid'],
+    });
+    sync();
+  }
+})();

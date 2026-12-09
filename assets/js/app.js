@@ -348,6 +348,185 @@
   let parkingTable = document.querySelector('[data-ajax-table="parking-sessions"]');
   const hasNotificationCenter = Boolean(document.querySelector('[data-notification-menu]'));
 
+  let openCancellationReason = null;
+  document.addEventListener('pointerdown', event => {
+    if (openCancellationReason && !openCancellationReason.root.contains(event.target)) openCancellationReason.close();
+  });
+
+  function enhanceCancellationReason(review) {
+    const select = review.querySelector('[data-cancel-reason-select]');
+    if (!select || select.classList.contains('cancel-reason-picker__native')) return;
+    const root = document.createElement('div');
+    root.className = 'cancel-reason-picker';
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.id = `${select.id}-trigger`;
+    trigger.className = 'cancel-reason-picker__trigger';
+    trigger.setAttribute('role', 'combobox');
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    const label = review.querySelector(`label[for="${select.id}"]`);
+    label.id = `${select.id}-label`;
+    label.htmlFor = trigger.id;
+    const value = document.createElement('span');
+    value.id = `${select.id}-value`;
+    trigger.setAttribute('aria-labelledby', `${label.id} ${value.id}`);
+    trigger.append(value);
+    const menu = document.createElement('div');
+    menu.id = `${select.id}-options`;
+    menu.className = 'cancel-reason-picker__options';
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-labelledby', label.id);
+    menu.hidden = true;
+    trigger.setAttribute('aria-controls', menu.id);
+    select.before(root);
+    root.append(select, trigger, menu);
+    select.classList.add('cancel-reason-picker__native');
+    select.tabIndex = -1;
+    select.setAttribute('aria-hidden', 'true');
+    let active = -1;
+    const options = [...select.options];
+    const rows = options.map((option, index) => {
+      const row = document.createElement('div');
+      row.id = `${menu.id}-${index}`;
+      row.className = 'cancel-reason-picker__option';
+      row.setAttribute('role', 'option');
+      row.textContent = option.textContent;
+      row.addEventListener('click', () => choose(index));
+      return row;
+    });
+    menu.append(...rows);
+    function sync() {
+      value.textContent = select.selectedOptions[0]?.textContent || '';
+      trigger.disabled = select.disabled;
+      rows.forEach((row, index) => row.setAttribute('aria-selected', String(index === select.selectedIndex)));
+    }
+    function close() {
+      menu.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.removeAttribute('aria-activedescendant');
+      rows[active]?.removeAttribute('data-active');
+      if (openCancellationReason?.root === root) openCancellationReason = null;
+    }
+    function highlight(index) {
+      rows[active]?.removeAttribute('data-active');
+      active = index;
+      rows[active].setAttribute('data-active', '');
+      trigger.setAttribute('aria-activedescendant', rows[active].id);
+      rows[active].scrollIntoView({ block: 'nearest' });
+    }
+    function open() {
+      openCancellationReason?.close();
+      sync();
+      menu.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      openCancellationReason = { root, close };
+      highlight(select.selectedIndex);
+    }
+    function choose(index) {
+      select.selectedIndex = index;
+      select.dispatchEvent(new Event('input', { bubbles: true }));
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      close();
+      trigger.focus({ preventScroll: true });
+    }
+    trigger.addEventListener('click', () => menu.hidden ? open() : close());
+    trigger.addEventListener('keydown', event => {
+      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        event.preventDefault();
+        const wasClosed = menu.hidden;
+        if (wasClosed) open();
+        if (event.key === 'Home') highlight(0);
+        else if (event.key === 'End') highlight(rows.length - 1);
+        else if (!wasClosed) highlight(Math.max(0, Math.min(rows.length - 1, active + (event.key === 'ArrowDown' ? 1 : -1))));
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        if (menu.hidden) open(); else choose(active);
+      } else if (event.key === 'Escape' && !menu.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      } else if (event.key === 'Tab') close();
+    });
+    menu.addEventListener('mousedown', event => event.preventDefault());
+    root.addEventListener('focusout', event => { if (!root.contains(event.relatedTarget)) close(); });
+    select.addEventListener('change', sync);
+    select.form.addEventListener('reset', () => queueMicrotask(() => { close(); sync(); }));
+    select.form.addEventListener('submit', close);
+    review.closest('dialog')?.addEventListener('close', close);
+    sync();
+  }
+
+  function showCancellationDialog(root, { trigger = null, inPlace = false } = {}) {
+    const review = root.matches?.('.parking-cancellation-review') ? root : root.querySelector('.parking-cancellation-review');
+    if (!review || review.closest('dialog')) return null;
+    const dialog = document.createElement('dialog');
+    if (typeof dialog.showModal !== 'function') return null;
+    dialog.className = 'parking-cancellation-dialog';
+    dialog.setAttribute('aria-labelledby', 'cancel-parking-title');
+    const returnLink = review.querySelector('[data-keep-parking]') ?? review.querySelector('a.btn-secondary');
+    review.before(dialog);
+    dialog.append(review);
+    enhanceCancellationReason(review);
+    dialog.addEventListener('click', event => {
+      if (!returnLink || event.target.closest('a') !== returnLink) return;
+      dialog.close();
+      if (inPlace) event.preventDefault();
+    });
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      if (inPlace || !returnLink) dialog.close();
+      else returnLink.click();
+    });
+    dialog.addEventListener('close', () => {
+      if (!inPlace) return;
+      dialog.remove();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    });
+    review.closest('[data-ajax-page]')?.addEventListener('mypark:page-replacing', () => dialog.close(), { once: true });
+    dialog.showModal();
+    returnLink?.focus({ preventScroll: true });
+    return dialog;
+  }
+
+  let cancellationRequest;
+  document.addEventListener('click', async event => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a[data-cancel-deadline]');
+    if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const url = new URL(link.href, document.baseURI);
+    if (url.origin !== location.origin || !url.searchParams.has('cancel_session') || typeof document.createElement('dialog').showModal !== 'function') return;
+    event.preventDefault();
+    if (cancellationRequest?.link === link) return;
+    cancellationRequest?.controller.abort();
+    const request = { link, controller: new AbortController(), timedOut: false };
+    cancellationRequest = request;
+    link.setAttribute('aria-busy', 'true');
+    const timeout = window.setTimeout(() => { request.timedOut = true; request.controller.abort(); }, 15000);
+    try {
+      const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', signal: request.controller.signal });
+      if (response.status >= 500) throw new Error('Cancellation review unavailable');
+      const responseTime = performance.now();
+      const fragment = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const next = fragment.querySelector('.parking-cancellation-review');
+      if (!next) throw new Error('Missing cancellation review');
+      if (cancellationRequest !== request || !link.isConnected) return;
+      const review = document.importNode(next, true);
+      const host = link.closest('[data-ajax-page]') ?? document.querySelector('main') ?? document.body;
+      host.append(review);
+      const dialog = showCancellationDialog(review, { trigger: link, inPlace: true });
+      if (!dialog) { review.remove(); throw new Error('Cancellation dialog unavailable'); }
+      startCancellationTimer(dialog, responseTime);
+    } catch (error) {
+      if (cancellationRequest === request && (error.name !== 'AbortError' || request.timedOut)) location.assign(url.href);
+    } finally {
+      window.clearTimeout(timeout);
+      if (cancellationRequest === request) cancellationRequest = null;
+      if (cancellationRequest?.link !== link) link.removeAttribute('aria-busy');
+    }
+  });
+  showCancellationDialog(document);
+
   function startCancellationTimer(root, responseTime) {
     const cancelReview = root.querySelector('[data-cancel-review-deadline]');
     if (!cancelReview) return;
@@ -506,6 +685,7 @@
     const { root } = event.detail;
     if (root.dataset.ajaxPage !== 'receipts') return;
     parkingTable = root.querySelector('[data-ajax-table="parking-sessions"]');
+    showCancellationDialog(root);
     startCancellationTimer(root, event.detail.responseTime);
     updateParkingTimers();
   });

@@ -231,29 +231,35 @@ else head($pageTitle);
       <a class="btn" href="<?= e($parkingListUrl) ?>"><?= te('Back to receipts') ?></a>
     </section>
   <?php else: ?>
-    <a class="receipts-link receipt-back" href="<?= e($parkingListUrl) ?>"><?= te('Back to receipts') ?></a>
-    <?php $isTopupDetail = $receipt['type'] === 'topup'; ?>
-    <article class="card receipt-detail<?= $isTopupDetail ? ' receipt-detail--topup' : '' ?>" aria-labelledby="receipt-title">
+    <?php $isTopupDetail = $receipt['type'] === 'topup'; $isParkingDetail = $receipt['type'] === 'parking'; ?>
+    <a class="receipts-link receipt-back<?= $isParkingDetail ? ' receipt-back--parking' : '' ?>" href="<?= e($parkingListUrl) ?>"><?php if ($isParkingDetail): ?><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg><?php endif; ?><?= te('Back to receipts') ?></a>
+    <article class="card receipt-detail<?= $isTopupDetail ? ' receipt-detail--topup' : '' ?><?= $isParkingDetail ? ' receipt-detail--parking' . (!isset($receipt['details']['Payment method']) ? ' receipt-detail--no-method' : '') : '' ?>" aria-labelledby="receipt-title">
       <p class="receipt-brand"<?php if ($isTopupDetail): ?> data-print-label="<?= te('Official receipt') ?>"<?php endif; ?>>MyPark</p>
+      <?php if ($isParkingDetail && isset($receipt['details']['Payment method'])): ?><span class="receipt-parking-paid"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><?= te('Paid') ?></span><?php endif; ?>
       <?php if ($isTopupDetail): ?>
         <div class="receipt-topup-hero">
           <span class="receipt-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><?= te('Successful') ?></span>
           <span class="receipt-topup-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15V9a2 2 0 0 1 2-2l14-3v6M8 10h16a3 3 0 0 1 3 3v13H13M27 16h-5a3 3 0 0 0 0 6h5M3 21h11m-4-4 4 4-4 4"/></svg></span>
       <?php endif; ?>
       <h1 id="receipt-title"><?= te(receipt_title($receipt)) ?></h1>
+      <?php if ($isParkingDetail): ?><p class="receipt-parking-reference"><?=
+        isset($receipt['details']['Booking number'])
+          ? te('Booking #{booking} · Receipt #{receipt}', ['booking' => ltrim((string)$receipt['details']['Booking number'], '#'), 'receipt' => $receipt['number']])
+          : te('Receipt #{receipt}', ['receipt' => $receipt['number']])
+      ?></p><?php endif; ?>
       <?php if ($isTopupDetail): ?><span class="receipt-print-status"><?= te('Completed') ?></span><p class="receipt-hero-amount" data-print-label="<?= te('Amount added') ?>"><?= e(receipt_money($receipt['amount_cents'])) ?></p></div><?php endif; ?>
       <dl class="receipt-details">
-        <?php if ($manageReceipts): ?><div><dt><?= te('Driver') ?></dt><dd><?= e($driverNames[$driverId]) ?></dd></div><?php endif; ?>
-        <div><dt><?= te('Receipt number') ?></dt><dd><?= e($receipt['number']) ?></dd></div>
-        <div><dt><?= te('Date (Malaysia time)') ?></dt><dd><time datetime="<?= e(date(DATE_ATOM, $receipt['at'])) ?>"><?= e(receipt_time($receipt['at'])) ?></time></dd></div>
+        <?php if ($manageReceipts): ?><div class="receipt-driver-row"><dt><?= te('Driver') ?></dt><dd><?= e($driverNames[$driverId]) ?></dd></div><?php endif; ?>
+        <div class="receipt-number-row"><dt><?= te('Receipt number') ?></dt><dd><?= e($receipt['number']) ?></dd></div>
+        <div class="receipt-date-row"><dt><?= te('Date (Malaysia time)') ?></dt><dd><time datetime="<?= e(date(DATE_ATOM, $receipt['at'])) ?>"><?= e(receipt_time($receipt['at'])) ?></time></dd></div>
         <?php foreach ($receipt['details'] as $label => $value): ?>
-          <div><dt><?= te($label) ?></dt><dd><?= e(receipt_detail_value($label, $value)) ?></dd></div>
+          <div data-receipt-field="<?= e($label) ?>"><dt><?= te($label) ?></dt><dd><?= e(receipt_detail_value($label, $isParkingDetail && $label === 'Duration' && $value === '1 hours' ? '1 hour' : $value)) ?></dd></div>
         <?php endforeach; ?>
         <div class="receipt-total"><dt><?= te(receipt_amount_label($receipt)) ?></dt><dd><?= e(receipt_money($receipt['amount_cents'])) ?></dd></div>
       </dl>
       <p class="receipt-payment-note"><?php if ($isTopupDetail): ?><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><?php endif; ?><span><?= te(receipt_payment_note($receipt)) ?></span></p>
       <div class="receipt-actions">
-        <button class="btn" type="button" onclick="window.print()"<?php if ($isTopupDetail): ?> aria-label="<?= te('Print or save as PDF') ?>"<?php endif; ?>><?php if ($isTopupDetail): ?><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><?= te('Download PDF') ?><?php else: ?><?= te('Print or save as PDF') ?><?php endif; ?></button>
+        <button class="btn" type="button" onclick="window.print()"<?php if ($isTopupDetail): ?> aria-label="<?= te('Print or save as PDF') ?>"<?php endif; ?>><?php if ($isTopupDetail): ?><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><?= te('Download PDF') ?><?php else: ?><?php if ($isParkingDetail): ?><svg class="receipt-parking-print-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8V3h12v5M6 17H4V9h16v8h-2M6 14h12v7H6Z"/><path d="M17 11h.01"/></svg><?php endif; ?><?= te('Print or save as PDF') ?><?php endif; ?></button>
       </div>
     </article>
   <?php endif; ?>

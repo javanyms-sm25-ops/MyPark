@@ -345,10 +345,10 @@ head($editingProfile ? 'Edit profile' : 'Profile');
         <label for="profile-vehicle-plate"><?= te('Vehicle plate') ?></label>
         <input id="profile-vehicle-plate" name="plate" value="<?= e($initialVehicle['plate']) ?>" placeholder="SAB 1234" maxlength="<?= VEHICLE_PLATE_MAX_LENGTH ?>" autocapitalize="characters" required>
         <label for="profile-vehicle-name"><?= te('Vehicle name (optional)') ?></label>
-        <input id="profile-vehicle-name" name="vehicle_name" value="<?= e($initialVehicle['name']) ?>" maxlength="40">
-        <div class="parking-actions">
+        <input id="profile-vehicle-name" name="vehicle_name" value="<?= e($initialVehicle['name']) ?>" placeholder="<?= te('e.g., My Myvi, Family SUV') ?>" maxlength="40">
+        <div class="parking-actions vehicle-editor__actions">
+          <a class="btn btn-secondary vehicle-editor__cancel" href="<?= e($profilePage . '#my-vehicles') ?>"><?= te('Cancel') ?></a>
           <button><?= te('Save') ?></button>
-          <a class="vehicle-secondary-link" href="<?= e($profilePage . '#my-vehicles') ?>"><?= te('Cancel') ?></a>
         </div>
       </form>
     <?php endif; ?>
@@ -358,13 +358,13 @@ head($editingProfile ? 'Edit profile' : 'Profile');
         <?php foreach ($vehicles as $vehicleId => $vehicle): ?>
           <?php $isDefault = (string)$vehicleId === $defaultVehicle; ?>
           <li class="vehicle-list-item">
-            <div>
+            <div class="profile-vehicle-identity">
               <strong><?= e($vehicle['plate']) ?></strong>
               <?php if ($isDefault): ?><span class="tag active"><?= te('Default') ?></span><?php endif; ?>
               <?php if ($vehicle['name'] !== ''): ?><div class="muted"><?= e($vehicle['name']) ?></div><?php endif; ?>
             </div>
-            <div class="parking-actions">
-              <a class="vehicle-secondary-link" href="<?= e('pages/account/profile.php?' . http_build_query($bookingContext + ['vehicle_edit' => $vehicleId]) . '#vehicle-editor') ?>" aria-label="<?= te('Edit {plate}', ['plate' => $vehicle['plate']]) ?>"><?= te('Edit') ?></a>
+            <div class="parking-actions profile-vehicle-actions">
+              <a class="btn btn-secondary vehicle-secondary-link profile-vehicle-edit" href="<?= e('pages/account/profile.php?' . http_build_query($bookingContext + ['vehicle_edit' => $vehicleId]) . '#vehicle-editor') ?>" aria-label="<?= te('Edit {plate}', ['plate' => $vehicle['plate']]) ?>"><?= te('Edit') ?></a>
               <form method="post" action="<?= e($profilePage . '#my-vehicles') ?>" class="parking-actions">
                 <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
                 <input type="hidden" name="vehicle_id" value="<?= e($vehicleId) ?>">

@@ -35,7 +35,6 @@ if (!$accessPage && $_SERVER['REQUEST_METHOD'] === 'GET' && in_array($_GET['tab'
     header('Location: ' . mypark_page_url($destination), true, 302);
     exit;
 }
-if (isset($tabs['reports'])) $tabs['refunds'] = 'Parking refunds';
 if ($super) $tabs['access']='Admin permissions';
 $tab = $accessPage ? 'access' : ($_POST['tab'] ?? $_GET['tab'] ?? array_key_first($tabs));
 if (!is_string($tab) || !isset($tabs[$tab])) { http_response_code(403); exit(te('Permission required')); }
@@ -192,8 +191,8 @@ $fieldGroups = match ($tab) {
 };
 $navigationGroups = [
     'Pricing & availability' => ['pricing', 'pass'],
-    'Rewards & promotions' => ['rewards', 'campaign'],
-    'Reports' => ['reports', 'refunds', 'audit'],
+    'Rewards & promotions' => ['rewards'],
+    'Reports' => ['reports', 'audit'],
 ];
 foreach ($navigationGroups as $group => $keys) {
     $navigationGroups[$group] = array_intersect_key(array_replace(array_fill_keys($keys, ''), $tabs), array_intersect_key($tabs, array_flip($keys)));

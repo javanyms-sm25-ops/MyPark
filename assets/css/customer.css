@@ -223,6 +223,9 @@
 }
 
 .active-parking__cancel:hover { background: var(--card); }
+.active-parking .btn.btn-secondary.active-parking__cancel { border-color: #e8aeb5; background: #fee4e5; color: #b52632; }
+.active-parking .btn.btn-secondary.active-parking__cancel:hover { background: #ffd7db; color: #a51c29; }
+[data-theme="dark"] .active-parking .btn.btn-secondary.active-parking__cancel { border-color: #8e5965; background: #412431; color: #ffb0bc; }
 
 .active-parking__actions > .btn span { margin-inline-start: 7px; }
 
@@ -456,6 +459,23 @@
   border-radius: 18px;
 }
 
+#parkingReview .parking-review-policy {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-block: 12px;
+  padding: 8px 10px;
+  border: 1px solid #d8e8f8;
+  border-radius: 8px;
+  background: #eef6ff;
+  color: #28528c;
+  font-size: .85rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+#parkingReview .parking-review-policy svg { flex: none; margin-top: 2px; }
+[data-theme="dark"] #parkingReview .parking-review-policy { border-color: #365477; background: #182d49; color: #bfd9ff; }
+
 /* Add-vehicle form used by the parking booking dialog. */
 #bookingVehicleDialog {
   width: min(560px, calc(100% - 28px));
@@ -539,6 +559,27 @@
 #bookingVehicleDialog .vehicle-secondary-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 #bookingVehicleDialog .vehicle-secondary-link svg { flex: none; }
 
+/* Booking add-vehicle colours only. */
+#bookingVehicleDialog label { color: var(--text); }
+#bookingVehicleDialog .booking-add-vehicle__required { background: var(--light-blue); color: var(--navy); }
+#bookingVehicleDialog input:not([type="hidden"]) { color: var(--text); }
+#bookingVehicleDialog input::placeholder { color: var(--muted-text); opacity: 1; }
+#bookingVehicleDialog .parking-actions button[type="submit"] { background: #2458b8; color: #fff; }
+#bookingVehicleDialog .parking-actions button[type="submit"]:hover { background: #1d4898; color: #fff; }
+#bookingVehicleDialog .vehicle-secondary-link { color: #3269b4; }
+[data-theme="dark"] #bookingVehicleDialog { background: #0f172a; border-color: #2c3b54; }
+[data-theme="dark"] #bookingVehicleDialog label { color: #cbd5e1; }
+[data-theme="dark"] #bookingVehicleDialog label[for="booking-new-name"] { color: #b0bdd0; }
+[data-theme="dark"] #bookingVehicleDialog .booking-add-vehicle__required { background: #1d2b44; color: #87b5ff; }
+[data-theme="dark"] #bookingVehicleDialog input:not([type="hidden"]) { background: #101c31; color: #f1f5f9; }
+[data-theme="dark"] #bookingVehicleDialog input::placeholder { color: #91a0b8; }
+[data-theme="dark"] #bookingVehicleDialog .parking-actions .ghost { border-color: #334155; background: #101a2c; color: #e2e8f0; }
+[data-theme="dark"] #bookingVehicleDialog .parking-actions .ghost:hover { background: #1b2b43; }
+[data-theme="dark"] #bookingVehicleDialog .parking-actions button[type="submit"] { background: #2563eb; color: #fff; }
+[data-theme="dark"] #bookingVehicleDialog .parking-actions button[type="submit"]:hover { background: #1d4ed8; color: #fff; }
+[data-theme="dark"] #bookingVehicleDialog .vehicle-secondary-link { border-color: #243247; color: #82b6ff; }
+/* End booking add-vehicle colours. */
+
 @media (max-width: 480px) {
   .wallet-balance { border-radius: 18px; }
 }
@@ -552,7 +593,7 @@
 .site-header.driver-header {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) max-content;
-  max-width: min(1296px, calc(100% - 32px));
+  max-width: calc(100% - 32px);
   min-height: 68px;
   gap: 8px 12px;
   padding: 8px clamp(10px, 2vw, 22px);
@@ -747,7 +788,7 @@
 }
 
 @media (max-width: 600px) {
-  .site-header.driver-header { gap: 4px; max-width: min(1296px, calc(100% - 32px)); padding: 6px 8px; }
+  .site-header.driver-header { gap: 4px; max-width: calc(100% - 32px); padding: 6px 8px; }
   .driver-header__controls { display: contents; }
   .driver-header__utilities { grid-area: 1 / 2; padding-inline-start: 0; border: 0; }
   .driver-header__preferences { grid-area: 3 / 1 / auto / -1; justify-content: center; flex-wrap: wrap; }
@@ -1250,6 +1291,99 @@
   color: var(--muted-text);
 }
 .booking-end-time[hidden] { display: none; }
+
+.booking-scroll-select { position: relative; min-width: 0; }
+.booking-duration-grid :is(#hours, #bookingEndTimeSelect).booking-scroll-select__native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+.booking-duration-grid .booking-scroll-select__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--glass-field-border);
+  border-radius: .65rem;
+  background: var(--card);
+  box-shadow: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: start;
+  transform: none;
+}
+.booking-duration-grid .booking-scroll-select__trigger:hover { border-color: var(--navy); transform: none; }
+.booking-end-time .booking-scroll-select__trigger { background: var(--glass-control); }
+.booking-scroll-select__trigger > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.booking-scroll-select__chevron {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-inline: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+.booking-scroll-select__trigger[aria-expanded="true"] {
+  border-color: #518bb8;
+  outline: 3px solid var(--glass-focus);
+  outline-offset: 1px;
+}
+.booking-scroll-select__trigger[aria-expanded="true"] .booking-scroll-select__chevron { transform: translateY(2px) rotate(225deg); }
+.booking-scroll-select__menu {
+  position: absolute;
+  z-index: 40;
+  inset: calc(100% + 6px) 0 auto;
+  max-height: 210px;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: auto;
+  scrollbar-color: #7b8b9c var(--card);
+  border: 1px solid var(--glass-rim);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 6px 16px rgb(15 34 55 / 18%);
+}
+.booking-scroll-select__menu[hidden] { display: none; }
+.booking-scroll-select__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.booking-scroll-select__option:is(:hover, [data-active], [aria-selected="true"]) { background: var(--light-blue); }
+.booking-scroll-select__option[aria-selected="true"]::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 13px;
+  margin-inline: 5px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+.booking-scroll-select__option[aria-disabled="true"] { opacity: .5; cursor: default; }
 
 .booking-details-summary {
   display: flex;
