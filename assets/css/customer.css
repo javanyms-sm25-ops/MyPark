@@ -223,6 +223,9 @@
 }
 
 .active-parking__cancel:hover { background: var(--card); }
+.active-parking .btn.btn-secondary.active-parking__cancel { border-color: #e8aeb5; background: #fee4e5; color: #b52632; }
+.active-parking .btn.btn-secondary.active-parking__cancel:hover { background: #ffd7db; color: #a51c29; }
+[data-theme="dark"] .active-parking .btn.btn-secondary.active-parking__cancel { border-color: #8e5965; background: #412431; color: #ffb0bc; }
 
 .active-parking__actions > .btn span { margin-inline-start: 7px; }
 

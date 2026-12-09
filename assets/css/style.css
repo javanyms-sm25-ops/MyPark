@@ -867,6 +867,79 @@ button:hover,
 .parking-cancellation-actions { display: grid; gap: 1rem; margin-top: 1rem; }
 .parking-cancellation-actions > label { display: grid; gap: .4rem; min-width: 0; }
 .parking-cancellation-actions select { width: 100%; min-width: 0; margin: 0; }
+.parking-cancellation-reason { display: grid; gap: .4rem; min-width: 0; }
+.parking-cancellation-reason > label { margin: 0; font-weight: 700; }
+.cancel-reason-picker { position: relative; min-width: 0; }
+.cancel-reason-picker .cancel-reason-picker__native { display: none; }
+.cancel-reason-picker__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 52px;
+  padding: .75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cancel-reason-picker__trigger::after {
+  content: '';
+  flex: none;
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--muted-text);
+}
+.cancel-reason-picker__trigger[aria-expanded="true"]::after { transform: rotate(180deg); }
+.cancel-reason-picker__trigger:focus-visible,
+.cancel-reason-picker__trigger[aria-expanded="true"] {
+  outline: none;
+  border-color: #548cc4;
+  box-shadow: 0 0 0 4px rgb(98 164 224 / 20%);
+}
+.cancel-reason-picker__options {
+  position: absolute;
+  z-index: 5;
+  inset: calc(100% + 4px) 0 auto;
+  max-height: min(260px, 45dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 8px 20px rgb(21 40 65 / 15%);
+}
+.cancel-reason-picker__options[hidden] { display: none; }
+.cancel-reason-picker__option {
+  position: relative;
+  min-height: 44px;
+  padding: .6rem 2.6rem .6rem .85rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cancel-reason-picker__option:hover,
+.cancel-reason-picker__option[data-active] { background: var(--light-blue); }
+.cancel-reason-picker__option[aria-selected="true"] { background: #eef5ff; color: #2b50ad; font-weight: 600; }
+.cancel-reason-picker__option[aria-selected="true"]::after {
+  content: '';
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  width: 7px;
+  height: 13px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-65%) rotate(45deg);
+}
+[data-theme="dark"] .cancel-reason-picker__option[aria-selected="true"] { background: #213654; color: #a6c8ff; }
 .parking-cancellation-buttons {
   display: flex;
   flex-wrap: wrap;
