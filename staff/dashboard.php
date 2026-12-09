@@ -147,14 +147,23 @@ head($pages[$page]);
           </div>
         </div>
         <div>
-          <label for="lookup-lot"><?= te('Parking location') ?></label>
-          <select id="lookup-lot" name="lot_id" aria-describedby="lookup-error" required>
-            <option value=""><?= te('Select a location') ?></option>
-            <?php foreach ($snapshot['locations'] as $location): ?>
-              <?php if ($location['archived']) continue; ?>
-              <option value="<?= e($location['id']) ?>" <?= $lookupLot === (string)$location['id'] ? 'selected' : '' ?>><?= e($location['name']) ?></option>
-            <?php endforeach; ?>
-          </select>
+          <label for="lookup-lot-search"><?= te('Parking location') ?></label>
+          <div class="staff-location-picker" data-staff-location-picker>
+            <input id="lookup-lot-search" type="search" data-location-search autocomplete="off"
+              placeholder="<?= te('Search name, city, state or address') ?>" role="combobox" aria-autocomplete="list"
+              aria-expanded="false" aria-controls="lookup-lot-options" aria-describedby="lookup-error"
+              value="<?php foreach ($snapshot['locations'] as $location) { if (!$location['archived'] && $lookupLot === (string)$location['id']) { echo e($location['name']); break; } } ?>"
+              required>
+            <ul id="lookup-lot-options" class="staff-location-picker__options" data-location-options role="listbox" hidden></ul>
+            <select id="lookup-lot" name="lot_id" data-select-search="off" aria-hidden="true" tabindex="-1" hidden>
+              <option value=""><?= te('Select a location') ?></option>
+              <?php foreach ($snapshot['locations'] as $location): ?>
+                <?php if ($location['archived']) continue; ?>
+                <option value="<?= e($location['id']) ?>" data-area="<?= e(trim(($location['city'] ?? '') . ' ' . ($location['state'] ?? ''))) ?>"
+                  <?= $lookupLot === (string)$location['id'] ? 'selected' : '' ?>><?= e($location['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
         </div>
         <button class="staff-button"><?= te('Check parking') ?></button>
       </div>

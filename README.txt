@@ -26,10 +26,10 @@ for Admin, Super Admin, Staff and both demo members. Reimporting keeps existing
 profile photos.
 Parking locations, bookings, wallets, wallet transactions, receipts, reviews,
 notifications, OKU submissions and staff records each use dedicated tables.
-For the Support inbox on an existing installation, run the support_messages
+For support messages on an existing installation, run the support_messages
 CREATE TABLE statement from sql/database.sql in the existing MyPark database.
-Member messages and reviews are available under More > Support inbox for Admin
-and Super Admin.
+Member messages and reviews are available under More > Reviews & support for
+Admin and Super Admin.
 Internal messages are available from the Staff menu and under More > Messages
 for Admin and Super Admin. For an existing installation, run
 sql/migrations/team-messages.sql with the MyPark database selected.

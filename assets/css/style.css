@@ -3432,6 +3432,19 @@ header:has(.notification-menu[open]) {
   background: var(--inbox-search-hover);
 }
 .support-inbox [data-table-search-button] svg { flex: none; }
+.support-inbox__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding-block-end: .8rem;
+  border-block-end: 1px solid var(--glass-rim);
+}
+.support-inbox__views .btn { border-radius: 999px; }
+.support-inbox__views .btn[aria-current="page"] {
+  background: var(--glass-tab-surface);
+  border-color: var(--navy);
+  font-weight: 600;
+}
 .support-inbox__overview h2 { margin: 0 0 .9rem; font-size: 1.25rem; }
 .support-inbox__summary {
   display: grid;

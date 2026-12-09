@@ -11,22 +11,29 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
     exit;
 }
 
-$reviewPage = $feedbackKind === 'review';
-if (!$reviewPage && ajax_table_fragment() === null && ($_GET['support-inbox_filter'] ?? '') === 'review') {
+$portal = me()['role'] === 'superadmin' ? 'superadmin' : 'admin';
+$reviewUrl = mypark_page_url($portal . '/review.php');
+if ($feedbackKind === 'message') {
+    $legacyReviews = ($_GET['support-inbox_filter'] ?? '') === 'review';
     $query = ajax_table_query();
     unset($query['support-inbox_filter']);
     foreach (['q', 'order', 'sort', 'page', 'size'] as $option) {
         $previous = 'support-inbox_' . $option;
         if (!isset($query[$previous])) continue;
-        $query['review_' . $option] = $query[$previous];
-        unset($query[$previous]);
+        if ($legacyReviews) {
+            $query['review_' . $option] = $query[$previous];
+            unset($query[$previous]);
+        }
     }
-    $portal = me()['role'] === 'superadmin' ? 'superadmin' : 'admin';
-    header('Location: ' . mypark_page_url($portal . '/review.php') . ($query ? '?' . http_build_query($query) : ''), true, 302);
+    unset($query['view']);
+    if (!$legacyReviews) $query['view'] = 'messages';
+    header('Location: ' . $reviewUrl . ($query ? '?' . http_build_query($query) : ''), true, 302);
     exit;
 }
 
-$title = $reviewPage ? 'Review' : 'Support inbox';
+$reviewPage = ($_GET['view'] ?? '') !== 'messages';
+$feedbackKind = $reviewPage ? 'review' : 'message';
+$title = 'Reviews & support';
 $columns = [
     'submitted_at' => 'Date',
     'member' => 'Member name',
@@ -74,8 +81,14 @@ $todayStart = $now->setTime(0, 0)->getTimestamp();
 $newReviewSince = $now->modify('-1 week')->getTimestamp();
 head($title);
 ?>
+<section class="card support-inbox" aria-labelledby="support-inbox-title">
+  <h1 id="support-inbox-title"><?= te($title) ?></h1>
+  <nav class="support-inbox__views" aria-label="<?= te($title) ?>">
+    <a class="btn btn-secondary" href="<?= e($reviewUrl) ?>"<?= $reviewPage ? ' aria-current="page"' : '' ?>><?= te('Reviews') ?></a>
+    <a class="btn btn-secondary" href="<?= e($reviewUrl . '?view=messages') ?>"<?= !$reviewPage ? ' aria-current="page"' : '' ?>><?= te('Support messages') ?></a>
+  </nav>
 <?php if ($showReviewSummary): ?>
-  <section class="card support-inbox__overview" aria-labelledby="support-inbox-overview-title">
+  <section class="support-inbox__overview" aria-labelledby="support-inbox-overview-title">
     <h2 id="support-inbox-overview-title"><?= te('Review summary') ?></h2>
     <dl class="support-inbox__summary">
       <div>
@@ -104,8 +117,6 @@ head($title);
     </dl>
   </section>
 <?php endif; ?>
-<section class="card support-inbox" aria-labelledby="support-inbox-title">
-  <h1 id="support-inbox-title"><?= te($title) ?></h1>
   <?php if ($reviewPage && !$showReviewSummary): ?>
     <p class="muted" role="status"><?= te('Parking reviews are temporarily unavailable.') ?></p>
   <?php endif; ?>
