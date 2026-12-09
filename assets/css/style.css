@@ -1049,27 +1049,27 @@ button.ghost {
 /* Login form: explicit sizing overrides generic input/button inheritance. */
 .login-form.card {
   width: 100%;
-  max-width: 380px;
+  max-width: 480px;
   margin: 28px auto;
-  padding: 22px;
+  padding: 32px;
   background: #fff;
   color: #172b4d;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
 }
-.login-form h2 { margin: 0 0 8px; color: #172b4d; font-size: 24px; line-height: 32px; font-weight: 600; }
-.login-form > .muted { margin: 0 0 16px; color: #657184; font-size: 14px; line-height: 21px; }
+.login-form h2 { margin: 0 0 8px; color: #172b4d; font-size: 30px; line-height: 40px; font-weight: 600; }
+.login-form > .muted { margin: 0 0 24px; color: #657184; font-size: 16px; line-height: 24px; }
 .login-form .login-field,
-.login-form .password-field { margin: 0 0 14px; }
-.login-form label { display: block; margin: 0 0 5px; font-size: 14px; line-height: 20px; font-weight: 500; }
+.login-form .password-field { margin: 0 0 18px; }
+.login-form label { display: block; margin: 0 0 8px; font-size: 16px; line-height: 24px; font-weight: 500; }
 .login-form input:not([type="hidden"], [type="checkbox"]) {
   display: block;
   width: 100%;
   min-width: 0;
-  height: 44px;
-  min-height: 44px;
+  height: 52px;
+  min-height: 52px;
   margin: 0;
-  padding: 8px 12px;
+  padding: 12px 14px;
   border: 1px solid #d2d8e0;
   border-radius: 8px;
   background: #fff;
@@ -1103,11 +1103,11 @@ button.ghost {
   font-size: 13px;
   line-height: 18px;
 }
-.login-form .field-feedback { color: #b34853; }
+.login-form .field-feedback { color: #b34853; font-size: 14px; line-height: 20px; }
 .login-form .password-field__toggle {
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
+  width: 48px;
+  height: 52px;
+  min-height: 52px;
   color: #737d8c;
   background: transparent;
   transform: none;
@@ -1121,7 +1121,7 @@ button.ghost {
   align-items: center;
   flex-wrap: wrap;
   gap: 0 14px;
-  margin: -4px 0 8px;
+  margin: -2px 0 12px;
 }
 
 .login-form .login-remember,
@@ -1151,14 +1151,14 @@ button.ghost {
   display: flex;
   align-items: flex-start;
   gap: 7px;
-  margin: 0 0 16px;
-  padding: 12px;
+  margin: 0 0 20px;
+  padding: 12px 14px;
   border: 1px solid #eccdd1;
   border-radius: 8px;
   background: #fff4f5;
   color: #a23844;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 14px;
+  line-height: 21px;
   overflow-wrap: anywhere;
 }
 .login-form .login-error:focus { outline: 2px solid #b34853; outline-offset: 3px; }
@@ -1168,7 +1168,7 @@ button.ghost {
   align-items: center;
   gap: 9px;
   width: 100%;
-  height: 44px;
+  height: 52px;
   padding: 0 16px;
   border-radius: 8px;
   background: #123b6d;
@@ -1182,14 +1182,14 @@ button.ghost {
 }
 .login-form .login-submit:hover { background: #194979; transform: none; }
 .login-form .login-submit:disabled { cursor: wait; background: #294d78; }
-.login-form .login-signup { margin: 14px 0 0; text-align: center; font-size: 14px; line-height: 21px; }
+.login-form .login-signup { margin: 18px 0 0; text-align: center; font-size: 15px; line-height: 24px; }
 .login-form .login-divider {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 12px 0 10px;
+  margin: 16px 0 12px;
   color: var(--muted-text);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 .login-form .login-divider::before,
@@ -1204,13 +1204,13 @@ button.ghost {
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
+  min-height: 50px;
+  padding: 12px 14px;
   border: 1px solid #747775;
   border-radius: 8px;
   background: #fff;
   color: #1f1f1f;
-  font: 500 14px/20px "Google Sans", Arial, sans-serif;
+  font: 500 16px/24px "Google Sans", Arial, sans-serif;
   text-align: center;
 }
 .login-form .login-google img { width: 20px; height: 20px; object-fit: contain; }
@@ -1229,16 +1229,63 @@ button.ghost {
   font-weight: 600;
   text-decoration: underline;
 }
+.login-form .login-forgot,
+.login-form .login-signup a { font-size: 15px; }
 .login-form .login-test-accounts { margin-top: 16px; padding-top: 12px; border-top: 1px solid #e5e9ee; color: #657184; font-size: 12px; }
-.login-form .login-test-accounts summary { cursor: pointer; list-style: none; font-weight: 500; }
+.login-form .login-test-accounts summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+.login-form .login-test-accounts summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-inline: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+.login-form .login-test-accounts[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .login-form .login-test-accounts summary::-webkit-details-marker { display: none; }
 .login-form .login-test-accounts summary:focus-visible { outline: 2px solid #123b6d; outline-offset: 3px; }
-.login-form .login-test-accounts .hint { margin: 10px 0 0; font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }
+.login-form .login-test-account-list {
+  margin: 12px 0 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--glass-control);
+  overflow: hidden;
+}
+.login-form .login-test-account {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  line-height: 22px;
+}
+.login-form .login-test-account:last-child { border-bottom: 0; }
+.login-form .login-test-account dt { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.login-form .login-test-account dd { min-width: 0; margin: 0; }
+.login-form .login-test-account__email { display: block; color: var(--text); overflow-wrap: anywhere; }
+.login-form .login-test-account__password { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; color: var(--muted-text); }
+.login-form .login-test-account__password code { padding: 1px 6px; border: 1px solid var(--border); border-radius: 5px; background: var(--card); color: var(--text); font-size: 14px; line-height: 20px; }
 .login-form .login-spinner, #verify-reset-code .login-spinner { width: 16px; height: 16px; border: 2px solid rgb(255 255 255 / 40%); border-top-color: #fff; border-radius: 50%; animation: login-spin 800ms linear infinite; }
 .login-form [hidden] { display: none; }
 @keyframes login-spin { to { transform: rotate(360deg); } }
 @media (max-width: 480px) {
-  .login-form.card { margin: 18px auto; padding: 18px; }
+  .login-form.card { margin: 18px auto; padding: 22px; }
+  .login-form h2 { font-size: 28px; line-height: 36px; }
+  .login-form .login-test-account { grid-template-columns: 76px minmax(0, 1fr); gap: 10px; }
 }
 
 /* Registration feedback remains beside the field; colour is reinforced by text. */

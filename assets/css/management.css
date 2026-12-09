@@ -12,6 +12,35 @@
   flex-wrap: nowrap;
 }
 
+.management-header > .logo.management-brand {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+  width: auto;
+  min-width: 0;
+  min-height: 44px;
+  aspect-ratio: auto;
+  background: none;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.management-brand__mark {
+  flex: none;
+  width: 28px;
+  height: 34px;
+  background: url("../images/mypark-logo-light.png") -45px -25px / 250px auto no-repeat;
+}
+
+[data-theme="dark"] .management-brand__mark {
+  background-image: url("../images/mypark-logo-dark.png");
+}
+
+.management-brand__text { display: grid; gap: 1px; white-space: nowrap; }
+.management-brand__text strong { font-size: 20px; font-weight: 600; letter-spacing: -.4px; line-height: 1.2; }
+.management-brand__text small { color: var(--muted-text); font-size: 9px; font-weight: 400; letter-spacing: 1px; line-height: 1.4; text-transform: uppercase; }
+
 .management-nav {
   display: flex;
   align-items: center;

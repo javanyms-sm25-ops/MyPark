@@ -43,7 +43,7 @@
           <?php endif; ?>
           <p class="active-parking__end">
             <span><?= te('Ends at') ?></span>
-            <time datetime="<?= e(date(DATE_ATOM, $end)) ?>"><?= e(date('g:i A', $end)) ?> MYT<?= $endDate !== '' ? ' · ' . e($endDate) : '' ?></time>
+            <time datetime="<?= e(date(DATE_ATOM, $end)) ?>"><?= e(date('g:i A', $end)) ?><?= $endDate !== '' ? ' · ' . e($endDate) : '' ?></time>
           </p>
         <?php else: ?>
           <p class="active-parking__label"><?= te('End time unavailable') ?></p>

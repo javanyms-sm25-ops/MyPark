@@ -2869,5 +2869,9 @@
   "Booking end time": {"ms":"Waktu tamat parkir","zh-Hans":"停车结束时间"},
   "Calculated automatically from your parking duration.": {"ms":"Dikira secara automatik berdasarkan tempoh parkir anda.","zh-Hans":"根据停车时长自动计算。"},
   "Required": {"zh-Hans":"必填","ms":"Wajib"},
-  "e.g., My Myvi, Family SUV": {"zh-Hans":"例如：我的 Myvi、家庭 SUV","ms":"Contoh: Myvi saya, SUV keluarga"}
+  "e.g., My Myvi, Family SUV": {"zh-Hans":"例如：我的 Myvi、家庭 SUV","ms":"Contoh: Myvi saya, SUV keluarga"},
+  "Admin Portal": {"zh-Hans":"管理员门户","ms":"Portal pentadbir"},
+  "Super Admin Portal": {"zh-Hans":"超级管理员门户","ms":"Portal pentadbir utama"},
+  "Staff Portal": {"zh-Hans":"员工门户","ms":"Portal kakitangan"},
+  "Verify eligibility to book designated OKU bays": {"zh-Hans":"验证资格，以预订指定的 OKU 停车位","ms":"Sahkan kelayakan untuk menempah petak OKU yang ditetapkan"}
 }

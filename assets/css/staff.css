@@ -14,7 +14,17 @@
   color: var(--text);
 }
 
-.staff-brand { display: grid; justify-items: start; margin-bottom: 20px; padding: 5px 8px; border-radius: 10px; }
+.staff-brand { display: flex; align-items: center; gap: 9px; margin-bottom: 20px; padding: 5px 8px; border-radius: 10px; color: var(--text); text-decoration: none; }
+.staff-brand__mark {
+  flex: none;
+  width: 28px;
+  height: 34px;
+  background: url("../images/mypark-logo-light.png") -45px -25px / 250px auto no-repeat;
+}
+[data-theme="dark"] .staff-brand__mark { background-image: url("../images/mypark-logo-dark.png"); }
+.staff-brand__wordmark { display: grid; gap: 1px; white-space: nowrap; }
+.staff-brand__wordmark strong { font-size: 20px; font-weight: 600; letter-spacing: -.4px; line-height: 1.2; }
+.staff-brand__wordmark small { color: var(--muted-text); font-size: 9px; font-weight: 400; letter-spacing: 1px; line-height: 1.4; text-transform: uppercase; }
 .staff-sidebar > .staff-brand { margin-bottom: 10px; flex-shrink: 0; }
 .staff-sidebar nav { display: grid; gap: 2px; flex-shrink: 0; }
 .staff-sidebar nav .staff-nav-divider {
@@ -465,8 +475,7 @@
 .staff-menu-ready .staff-workspace { transition: margin-inline-start var(--staff-menu-duration) ease; }
 .staff-menu-ready:not(.staff-menu-open) .staff-workspace { margin-inline-start: 0; }
 .staff-topbar .staff-topbar__brand { position: relative; display: none; flex: 0 0 auto; margin: 0; padding: 0; }
-.staff-menu-ready:not(.staff-menu-open) .staff-topbar__brand { display: grid; }
-.staff-topbar__brand .logo { width: clamp(78px, 19vw, 128px); }
+.staff-menu-ready:not(.staff-menu-open) .staff-topbar__brand { display: flex; }
 .staff-topbar__brand::after {
   content: "";
   position: absolute;

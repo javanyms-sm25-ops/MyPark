@@ -78,7 +78,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     <input type="hidden" name="action" value="review_parking">
     <div class="booking-details-fields">
     <label class="booking-field-heading" for="lot_id"><?= te('Location') ?></label>
-    <select name="lot_id" id="lot_id" aria-describedby="bookingLocationError" <?= isset($errors['location']) ? 'aria-invalid="true"' : '' ?> required>
+    <select name="lot_id" id="lot_id" data-select-search="off" aria-describedby="bookingLocationError" <?= isset($errors['location']) ? 'aria-invalid="true"' : '' ?> required>
       <option value=""><?= te('Select a location') ?></option>
       <?php foreach ($lots as $lot):
           $zone = parking_lot_zone($lot);
@@ -197,18 +197,18 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     <div class="booking-duration-grid">
       <div class="duration-custom" id="customDuration">
         <label for="hours"><?= te('Duration (hours)') ?></label>
-        <select name="hours" id="hours" aria-describedby="durationHint bookingHoursError" <?= isset($errors['hours']) ? 'aria-invalid="true"' : '' ?> required>
-          <?php foreach ($durations as $value => $label): if ($value === 'custom') continue; ?>
-            <option value="<?= e($value) ?>"<?= (string)$draft['hours'] === (string)$value ? ' selected' : '' ?>><?= te($value === '24' ? '24 hours' : $label) ?></option>
+        <select name="hours" id="hours" data-booking-scroll-select data-select-search="off" aria-describedby="durationHint bookingHoursError" <?= isset($errors['hours']) ? 'aria-invalid="true"' : '' ?> required>
+          <?php foreach ([0.5, ...range(1, 24)] as $value): ?>
+            <option value="<?= e($value) ?>"<?= (string)$draft['hours'] === (string)$value ? ' selected' : '' ?>><?= $value === 0.5 ? te('30 minutes') : te($value === 1 ? '{count} hour' : '{count} hours', ['count' => $value]) ?></option>
           <?php endforeach; ?>
         </select>
         <small id="durationHint"><?= te(PARKING_DURATION_HINT) ?></small>
       </div>
-      <p class="booking-end-time" id="bookingEndTime" aria-live="polite" hidden>
+      <div class="booking-end-time" id="bookingEndTime" aria-live="polite" hidden>
         <span class="booking-end-time__label"><?= te('Booking end time') ?></span>
-        <select class="booking-end-time__value" id="bookingEndTimeSelect" data-booking-end-value aria-label="<?= te('Booking end time') ?>"></select>
+        <select class="booking-end-time__value" id="bookingEndTimeSelect" data-booking-end-value data-booking-scroll-select data-select-search="off" aria-label="<?= te('Booking end time') ?>"></select>
         <small><?= te('Calculated automatically from your parking duration.') ?></small>
-      </p>
+      </div>
     </div>
     <p class="booking-error" id="bookingHoursError" <?= !isset($errors['hours']) ? 'hidden' : '' ?>><?= te($errors['hours'] ?? '') ?></p>
     <?php parking_space_view_render($selectedLot, MyParkData::$records['bookings'], $userId,

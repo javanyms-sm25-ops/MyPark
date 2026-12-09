@@ -14,7 +14,7 @@
       return;
     }
     if (select.multiple || select.size > 1 || select.hidden
-        || select.matches('#monitor-location-select, #price-scope, #pass-estimator-lot, [data-select-search="off"]')
+        || select.matches('#monitor-location-select, #price-scope, #pass-estimator-lot, #bookingEndTimeSelect, [data-select-search="off"]')
         || select.closest('[data-recipient-picker], [data-monthly-employee-picker]')) return;
 
     const locationField = /(?:location|lot|city|site|scope)/i.test(select.name + ' ' + select.id);
