@@ -32,8 +32,35 @@ function staff_leave_evidence_upload(?array $file): ?array {
 
 function staff_leave_evidence_link(array $request): string {
     if (empty($request['evidence'])) return '';
-    return '<a href="' . e('api/leave-evidence.php?id=' . (int)$request['id']) . '" download>'
-        . te('Download evidence') . '</a>';
+    $url = 'api/leave-evidence.php?id=' . (int)$request['id'] . '&view=1';
+    $label = empty($request['evidence_sample']) ? 'View attachment' : 'View sample attachment';
+    return '<a href="' . e($url) . '" target="_blank" rel="noopener noreferrer">' . te($label) . '</a>';
+}
+
+function staff_leave_store_evidence(int $id, array $evidence): void {
+    // The request transaction commits the leave record and its attachment together.
+    $insert = mypark_database()->prepare('INSERT INTO staff_leave_evidence_parts
+        (workspace_id, leave_request_id, part_number, mime, bytes) VALUES (?, ?, ?, ?, ?)');
+    foreach (str_split($evidence['bytes'], MYPARK_DATABASE_PART_BYTES) as $part => $bytes) {
+        $insert->execute([MyParkData::workspace(), $id, $part, $evidence['mime'], $bytes]);
+    }
+}
+
+function staff_leave_attach_evidence(array $staff, array $input, ?array $evidenceFile): string {
+    $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $request = $id === false ? null : (MyParkData::$records['staff_leave_requests'][$id] ?? null);
+    if (!$request || $request['staff_id'] !== $staff['id']) {
+        throw new RuntimeException('Leave request not found.', 404);
+    }
+    if ($request['status'] !== 'pending' || !empty($request['evidence'])) {
+        throw new RuntimeException('Evidence can only be added to a pending request without an attachment.', 409);
+    }
+    $evidence = staff_leave_evidence_upload($evidenceFile);
+    if ($evidence === null) throw new RuntimeException('Choose a file to attach.', 422);
+
+    staff_leave_store_evidence($id, $evidence);
+    MyParkData::$records['staff_leave_requests'][$id]['evidence'] = true;
+    return 'Leave evidence attached.';
 }
 
 function staff_leave_date_is_valid(string $value): bool {
@@ -66,14 +93,7 @@ function staff_leave_submit(array $staff, array $input, ?array $evidenceFile = n
 
     $id = max(array_keys($requests) ?: [0]) + 1;
     $evidence = staff_leave_evidence_upload($evidenceFile);
-    if ($evidence !== null) {
-        // The request transaction commits the leave record and its attachment together.
-        $insert = mypark_database()->prepare('INSERT INTO staff_leave_evidence_parts
-            (workspace_id, leave_request_id, part_number, mime, bytes) VALUES (?, ?, ?, ?, ?)');
-        foreach (str_split($evidence['bytes'], MYPARK_DATABASE_PART_BYTES) as $part => $bytes) {
-            $insert->execute([MyParkData::workspace(), $id, $part, $evidence['mime'], $bytes]);
-        }
-    }
+    if ($evidence !== null) staff_leave_store_evidence($id, $evidence);
     MyParkData::$records['staff_leave_requests'][$id] = [
         'id' => $id,
         'staff_id' => $staff['id'],

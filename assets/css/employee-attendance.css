@@ -248,7 +248,8 @@
   border: 1px solid var(--glass-rim);
   border-radius: .85rem;
 }
-.roster-filters label { flex: 1 1 12rem; min-width: 0; }
+.roster-filters > :is(label, .roster-location-picker) { flex: 1 1 12rem; min-width: 0; }
+.roster-location-picker > select { width: 100%; min-height: 44px; margin: 0; }
 .roster-week-nav { margin-block: .85rem .55rem; }
 .roster-week-nav [aria-current] { background: var(--glass-tab-surface); }
 .roster-day-grid {
@@ -399,7 +400,7 @@
 @media (max-width: 560px) {
   .roster-day-grid { grid-template-columns: minmax(0, 1fr); }
   .roster-filters { align-items: stretch; flex-direction: column; }
-  .roster-filters label { flex: auto; }
+  .roster-filters > :is(label, .roster-location-picker) { flex: auto; align-self: stretch; }
 }
 
 .employee-attendance .shift-invalid { outline: 2px solid var(--red); outline-offset: 2px; }
@@ -568,6 +569,48 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
 .attendance-table--compact .ajax-table-sort { gap: 4px; padding: 2px; }
 .attendance-table--compact .ajax-table-sort svg { width: 12px; height: 12px; flex-basis: 12px; }
 .attendance-table--compact td .btn { padding: .35rem .55rem; font-size: .78rem; }
+
+.attendance-performance-table table { min-width: 57rem; table-layout: auto; }
+.attendance-performance-table :is(th, td) {
+  padding: .65rem .35rem;
+  vertical-align: middle;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.attendance-performance-table thead th { font-size: .76rem; }
+.attendance-performance-table thead .ajax-table-sort { gap: .25rem; padding-inline: 0; white-space: normal; }
+.attendance-performance-table thead .ajax-table-sort svg { flex: 0 0 .75rem; }
+.attendance-performance-table thead [data-column="name"] { min-width: 9.5rem; }
+.attendance-performance-table thead [data-column="full"] { min-width: 8rem; }
+.attendance-performance-table tbody th {
+  font-size: .86rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  background: transparent;
+}
+.attendance-performance-table tbody th small { display: block; margin-top: .15rem; color: var(--muted-text); }
+.attendance-performance-table tbody td { font-size: .86rem; }
+.attendance-performance-table tbody tr:nth-child(even) { background: var(--glass-control); }
+.attendance-performance-table tbody tr:hover { background: var(--glass-control-hover); }
+.attendance-performance-status { font-size: .76rem; }
+.attendance-performance-status[data-status="full"] { background: var(--glass-success-bg); color: var(--green); }
+.attendance-performance-status[data-status="review"] { background: var(--glass-warning-bg); color: var(--glass-warning-text); }
+.attendance-performance-scroll { display: none; }
+
+[data-ajax-table="attendance-performance"] .ajax-table-tools {
+  gap: .6rem;
+  margin-bottom: .7rem;
+  padding: .65rem .75rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .75rem;
+  background: var(--glass-control);
+}
+[data-ajax-table="attendance-performance"] .ajax-table-search { max-width: 26rem; }
+
+@media (max-width: 1100px) {
+  .employee-attendance p.attendance-performance-scroll { display: block; margin-bottom: .45rem; font-size: .8rem; }
+}
 
 .employee-attendance select[name="attendance-shifts_filter"] { inline-size: 12rem; }
 @supports (appearance: base-select) and selector(::picker(select)) {

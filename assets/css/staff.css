@@ -201,6 +201,11 @@
 }
 .staff-leave-form { max-width: 38rem; padding: 0 20px 18px; }
 .staff-leave-form .staff-field-error:empty { margin: 0; }
+.staff-leave-evidence { min-width: 12rem; }
+.staff-leave-evidence summary { cursor: pointer; font-weight: 600; }
+.staff-leave-evidence form { display: grid; gap: .5rem; margin-top: .5rem; white-space: normal; }
+.staff-leave-evidence input[type="file"] { max-width: 100%; }
+.staff-leave-evidence .staff-button { justify-self: start; }
 .staff-leave-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0 12px; }
 .staff-leave-empty { margin: 0; padding: 0 20px 18px; }
 .staff-portal .staff-table.staff-leave-table { min-width: 280px; }

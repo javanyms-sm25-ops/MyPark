@@ -30,7 +30,7 @@ $reasonError = in_array($leaveError, [STAFF_LEAVE_REASON_REQUIRED, STAFF_LEAVE_R
       <p class="staff-field-error" id="leave-reason-error" aria-live="polite"><?= te($reasonError) ?></p>
     </div>
     <div class="staff-field">
-      <label for="leave-evidence"><?= te('Evidence (optional)') ?></label>
+      <label for="leave-evidence"><?= te('MC or supporting evidence (optional)') ?></label>
       <input id="leave-evidence" type="file" name="leave_evidence" accept=".pdf,.jpg,.jpeg,.png,.webp"
         aria-describedby="leave-evidence-help">
       <p class="muted" id="leave-evidence-help"><?= te('Attach one PDF, JPG, PNG or WebP file up to 5 MB.') ?></p>
@@ -49,7 +49,27 @@ $reasonError = in_array($leaveError, [STAFF_LEAVE_REASON_REQUIRED, STAFF_LEAVE_R
               <td><span class="staff-badge staff-badge--<?= e(match ($leave['status']) {
                   'approved' => 'paid', 'rejected' => 'void', default => 'unpaid',
               }) ?>"><?= te(STAFF_LEAVE_STATUSES[$leave['status']]) ?></span></td>
-              <td><?= staff_leave_evidence_link($leave) ?: '—' ?></td>
+              <td>
+                <?php if (!empty($leave['evidence'])): ?>
+                  <?= staff_leave_evidence_link($leave) ?>
+                <?php elseif ($leave['status'] === 'pending'): ?>
+                  <details class="staff-leave-evidence">
+                    <summary><?= te('Attach evidence') ?></summary>
+                    <form method="post" action="staff/attendance.php#leave-requests" enctype="multipart/form-data">
+                      <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+                      <input type="hidden" name="action" value="leave_attach">
+                      <input type="hidden" name="id" value="<?= e($leave['id']) ?>">
+                      <label class="staff-field">
+                        <?= te('Medical certificate or supporting evidence') ?>
+                        <input type="file" name="leave_evidence" accept=".pdf,.jpg,.jpeg,.png,.webp" aria-describedby="leave-evidence-help" required>
+                      </label>
+                      <button type="submit" class="staff-button"><?= te('Save attachment') ?></button>
+                    </form>
+                  </details>
+                <?php else: ?>
+                  —
+                <?php endif; ?>
+              </td>
             </tr>
           <?php endforeach; ?>
           <?php ajax_table_empty($view); ?>

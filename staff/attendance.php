@@ -16,7 +16,8 @@ if ($actor['role'] !== 'staff') {
 header('Cache-Control: private, no-store');
 header('Permissions-Policy: camera=(self), geolocation=(self), microphone=()');
 $leaveError = '';
-$leaveSubmission = $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'leave_submit';
+$leaveSubmission = $_SERVER['REQUEST_METHOD'] === 'POST'
+    && in_array($_POST['action'] ?? '', ['leave_submit', 'leave_attach'], true);
 if ($leaveSubmission) {
     try {
         $message = staff_change($actor, $_POST, $_FILES['leave_evidence'] ?? null);
@@ -24,7 +25,7 @@ if ($leaveSubmission) {
         header('Location: ' . mypark_page_url('staff/attendance.php#leave-requests'), true, 303);
         exit;
     } catch (RuntimeException $failure) {
-        if (!in_array($failure->getCode(), [409, 422], true)) throw $failure;
+        if (!in_array($failure->getCode(), [404, 409, 422], true)) throw $failure;
         $leaveError = $failure->getMessage();
         http_response_code($failure->getCode());
     }

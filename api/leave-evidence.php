@@ -5,7 +5,7 @@ require_once dirname(__DIR__) . '/includes/staff-leave.php';
 header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
 header('Cross-Origin-Resource-Policy: same-origin');
-header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; sandbox");
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 header('Referrer-Policy: no-referrer');
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -42,5 +42,6 @@ if ($extension === null) {
 $bytes = implode('', array_column($parts, 'bytes'));
 header('Content-Type: ' . $mime);
 header('Content-Length: ' . strlen($bytes));
-header('Content-Disposition: attachment; filename="leave-evidence-' . $id . '.' . $extension . '"');
+$disposition = ($_GET['view'] ?? '') === '1' ? 'inline' : 'attachment';
+header('Content-Disposition: ' . $disposition . '; filename="leave-evidence-' . $id . '.' . $extension . '"');
 if ($method === 'GET') echo $bytes;

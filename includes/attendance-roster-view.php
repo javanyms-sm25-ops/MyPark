@@ -74,13 +74,24 @@ for ($day = $rangeStart; $day <= $rangeEnd; $day = date('Y-m-d', strtotime($day 
   </div>
   <form method="get" action="<?= e($page) ?>#weekly-roster" class="attendance-controls roster-filters">
     <input type="hidden" name="tab" value="schedule">
-    <label><?= te('Parking location') ?>
-      <select name="roster_lot">
+    <div class="roster-location-picker monthly-employee-picker" data-roster-location-picker>
+      <label for="roster-location"><?= te('Parking location') ?></label>
+      <select name="roster_lot" id="roster-location" data-select-search="off">
         <?php foreach ($activeLocations as $lot): ?>
-          <option value="<?= e($lot['id']) ?>" <?= (int)$lot['id'] === $rosterLot ? 'selected' : '' ?>><?= e($lot['name']) ?></option>
+          <option value="<?= e($lot['id']) ?>" data-city="<?= e($lot['city'] ?? '') ?>" data-state="<?= e($lot['state'] ?? '') ?>"
+            <?= (int)$lot['id'] === $rosterLot ? 'selected' : '' ?>><?= e($lot['name']) ?></option>
         <?php endforeach; ?>
       </select>
-    </label>
+      <div class="monthly-employee-field table-search-field" hidden>
+        <input type="search" id="roster-location-search" data-monthly-search autocomplete="off"
+          placeholder="<?= te('Search name, city or state') ?>">
+        <button type="button" class="monthly-employee-toggle" aria-label="<?= te('Show parking locations') ?>" tabindex="-1" hidden></button>
+      </div>
+      <div class="monthly-employee-popup" hidden>
+        <ul id="roster-location-options" role="listbox" aria-label="<?= te('Parking location') ?>"></ul>
+        <p class="monthly-employee-empty" role="status" hidden><?= te('No matching parking locations.') ?></p>
+      </div>
+    </div>
     <?php if ($rosterMonthly): ?>
       <input type="hidden" name="roster_view" value="month">
       <label for="roster-month"><?= te('Month') ?>

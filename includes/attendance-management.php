@@ -1,8 +1,10 @@
 <?php
 $view = ajax_table_view('leave-review', $leaveRequests, [
     'staff_name' => 'Staff', 'start_date' => 'Start date', 'end_date' => 'End date', 'reason' => 'Reason',
-    'status' => 'Status', 'actions' => 'Actions',
+    'evidence' => 'MC / evidence', 'status' => 'Status', 'actions' => 'Actions',
 ], [
+    'unsortable' => ['evidence'],
+    'values' => static fn(array $leave): array => array_replace($leave, ['evidence' => '']),
     'filter' => ['label' => 'Status', 'field' => 'status', 'choices' => ['' => 'All statuses'] + STAFF_LEAVE_STATUSES],
     'empty' => $dateQuery !== '' ? 'No matching leave requests.' : 'No leave requests yet.',
 ]);
@@ -35,6 +37,7 @@ $view = ajax_table_view('leave-review', $leaveRequests, [
           <col class="attendance-col-staff">
           <col class="attendance-col-date" span="2">
           <col>
+          <col class="attendance-col-evidence">
           <col class="attendance-col-status">
           <col class="attendance-col-actions">
         </colgroup>
@@ -47,9 +50,9 @@ $view = ajax_table_view('leave-review', $leaveRequests, [
               </td>
               <td><time data-leave-date datetime="<?= e($leave['start_date']) ?>"><?= e(date('d M Y', strtotime($leave['start_date']))) ?></time></td>
               <td><time data-leave-date datetime="<?= e($leave['end_date']) ?>"><?= e(date('d M Y', strtotime($leave['end_date']))) ?></time></td>
-              <td class="ops-leave-reason">
-                <?= $leave['reason'] !== '' ? e($leave['reason']) : '—' ?>
-                <?php if (!empty($leave['evidence'])): ?><div><?= staff_leave_evidence_link($leave) ?></div><?php endif; ?>
+              <td class="ops-leave-reason"><?= $leave['reason'] !== '' ? e($leave['reason']) : '—' ?></td>
+              <td class="attendance-evidence-cell">
+                <?= staff_leave_evidence_link($leave) ?: '<span class="muted">' . te('No attachment') . '</span>' ?>
               </td>
               <td><span class="ops-badge ops-badge--<?= e(match ($leave['status']) {
                   'approved' => 'active', 'rejected' => 'blocked', default => 'pending',

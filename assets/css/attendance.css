@@ -74,9 +74,12 @@
   background: var(--card);
 }
 
-.attendance-col-staff { width: 21%; }
-.attendance-col-date { width: 13%; }
-.attendance-col-status { width: 12%; }
+.attendance-col-staff { width: 17%; }
+.attendance-col-date { width: 12%; }
+.attendance-col-evidence { width: 13%; }
+.attendance-col-status { width: 11%; }
+.attendance-page .ops-leave-table .attendance-evidence-cell { white-space: normal; }
+.attendance-evidence-cell a { font-weight: 600; }
 .attendance-col-actions { width: 170px; }
 
 .attendance-page .ops-leave-table th {

@@ -204,28 +204,46 @@
         <h3><?= e($staff[$filters['employee']]['name']) ?> · <?= e(attendance_staff_id((int)$filters['employee'])) ?></h3>
         <?php attendance_performance_tiles($report['people'][(int)$filters['employee']]); ?>
       <?php elseif ($filters['employee'] === ''): ?>
-        <h3><?= te('Employee performance') ?></h3>
+        <h3 id="attendance-performance-heading"><?= te('Employee performance') ?></h3>
         <?php
         $people = [];
         foreach ($report['people'] as $id => $performance) {
             $people[] = $performance + ['name' => $staff[$id]['name'] ?? attendance_staff_id($id), 'id' => $id];
         }
         $metrics = array_diff(array_keys(ATTENDANCE_PERFORMANCE_FIELDS), ['full']);
-        $view = ajax_table_view('attendance-performance', $people, ['name' => 'Employee'] + ATTENDANCE_PERFORMANCE_FIELDS, [
-            'values' => static fn(array $person) => array_replace($person, ['full' => attendance_report_display('full', $person['full'])]),
+        $columns = array_replace(ATTENDANCE_PERFORMANCE_FIELDS, [
+            'scheduled_days' => 'Scheduled days', 'present_days' => 'Present Days', 'on_time_days' => 'On time',
+            'late_days' => 'Late Days', 'absent_days' => 'Absent Days', 'leave_days' => 'Approved leave',
+            'hours' => 'Recorded hours', 'full' => 'Full attendance',
+        ]);
+        $view = ajax_table_view('attendance-performance', $people, ['name' => 'Employee'] + $columns, [
+            'values' => static fn(array $person) => array_replace($person, [
+                'full' => attendance_report_display('full', $person['full']),
+            ]),
+            'search_label' => 'Search employees',
             'empty' => 'No attendance records match these filters.', 'numeric' => $metrics,
         ]);
         ajax_table_begin($view);
         ?>
-        <div class="attendance-table attendance-table--compact" tabindex="0" role="region" aria-label="<?= te('Employee performance') ?>">
+        <?php if ($view['rows']): ?>
+          <p class="attendance-performance-scroll muted" id="attendance-performance-scroll"><?= te('Scroll the table to see all columns.') ?></p>
+        <?php endif; ?>
+        <div class="attendance-table attendance-table--compact attendance-performance-table" tabindex="0" role="region"
+          aria-labelledby="attendance-performance-heading"<?= $view['rows'] ? ' aria-describedby="attendance-performance-scroll"' : '' ?>>
           <table>
             <?php ajax_table_head($view); ?>
             <tbody>
               <?php foreach ($view['rows'] as $performance): ?>
-                <tr><th scope="row"><?= e($performance['name']) ?><br><small><?= e(attendance_staff_id($performance['id'])) ?></small></th>
-                  <?php foreach (ATTENDANCE_PERFORMANCE_FIELDS as $key => $label): ?>
-                    <td<?= in_array($key, $metrics, true) ? ' class="ajax-table-number"' : '' ?>><?= e(attendance_report_display($key, $performance[$key])) ?></td>
+                <tr>
+                  <th scope="row"><strong><?= e($performance['name']) ?></strong><small><?= e(attendance_staff_id($performance['id'])) ?></small></th>
+                  <?php foreach ($metrics as $key): ?>
+                    <td class="ajax-table-number"><?= e(attendance_report_display($key, $performance[$key])) ?></td>
                   <?php endforeach; ?>
+                  <td>
+                    <span class="attendance-badge attendance-performance-status" data-status="<?= e($performance['full']) ?>">
+                      <?= e(attendance_report_display('full', $performance['full'])) ?>
+                    </span>
+                  </td>
                 </tr>
               <?php endforeach; ?>
               <?php ajax_table_empty($view); ?>
