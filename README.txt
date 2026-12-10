@@ -189,9 +189,10 @@ reCAPTCHA before testing password login, and SMTP before testing registration or
 4.2 Required authentication services
 ------------------------------------
 
-Create the following local PHP files yourself using your own development credentials. The paths are
-implemented configuration hooks and are ignored by Git. The examples contain placeholders only;
-never distribute completed local files or API secrets.
+Create the following local PHP files using the settings below. These private working-copy blocks
+contain the project's actual local configuration values. The files are ignored by Git. Keep this
+guide and completed local files private; replace credentials with placeholders before a public
+submission.
 
 Step 6 - Configure reCAPTCHA v3 for password login
 
@@ -202,8 +203,8 @@ including seeded demo accounts.
 
     <?php
     return [
-        'site_key' => 'YOUR_RECAPTCHA_V3_SITE_KEY',
-        'secret_key' => 'YOUR_RECAPTCHA_V3_SECRET_KEY',
+        'site_key' => '6LcHZSIuAAAAAPRbga3GMxed1g6yrwtANlpWaDcj',
+        'secret_key' => '6LcHZSIuAAAAAEvXtSSRHVTPhxkq9JiiRxdYF0kg',
         'allowed_hostnames' => ['localhost'],
         'min_score' => 0.5,
     ];
@@ -223,8 +224,8 @@ STARTTLS and an app password, not the mailbox's ordinary password. Gmail app pas
     return [
         'host' => 'smtp.gmail.com',
         'port' => 587,
-        'email' => 'YOUR_SENDER_EMAIL',
-        'app_password' => 'YOUR_SMTP_APP_PASSWORD',
+        'email' => 'ssj504886@gmail.com',
+        'app_password' => 'aufs rxmy rpgn synh',
         'app_url' => 'http://localhost/mypark',
     ];
 
@@ -259,8 +260,8 @@ for development.
 
     <?php
     return [
-        'api_key' => 'YOUR_MAPS_JAVASCRIPT_API_KEY',
-        'map_id' => 'DEMO_MAP_ID',
+        'api_key' => 'AIzaSyBGqQPWq8uaAen87z6k4zkQPjOd_ed00VQ',
+        'map_id' => 'a3fe54e02ab50b041d7e00ad',
     ];
 
 For Add parking location search, also enable Places API (New). Enable Geocoding API for address
@@ -275,8 +276,8 @@ sign-in method, not an Admin or Staff sign-in method.
 
     <?php
     return [
-        'client_id' => 'YOUR_GOOGLE_WEB_CLIENT_ID',
-        'client_secret' => 'YOUR_GOOGLE_CLIENT_SECRET',
+        'client_id' => '498461631612-adrj2sdujani5tdr30a9e0ndda7j2go8.apps.googleusercontent.com',
+        'client_secret' => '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',
         'redirect_uri' => 'http://localhost/mypark/pages/login.php',
     ];
 
@@ -293,8 +294,10 @@ not enter live credentials.
 
     <?php
     return [
-        'client_id' => 'YOUR_SANDBOX_CLIENT_ID',
-        'client_secret' => 'YOUR_SANDBOX_CLIENT_SECRET',
+        'client_id' =>
+            'BAAjGqKhQqdDJZqGlZ9ZtNmUhyoMgOLNtpWDLeYmfVmfznLHT5DTMm5LzsvQReXSOlAAhdzWzej-okxBLs',
+        'client_secret' =>
+            'EObryrwjvrmlhaOtE-rWpMKTfLoNFVRLv4-cWVRXFCwE_dj3qhnV9BO6N3eAsz65GdmnpSgbpbMktTSC',
     ];
 
 PHP needs cURL and outbound HTTPS. The application verifies Sandbox capture before adding test
@@ -564,8 +567,8 @@ when investigating legacy imports; do not reset shared records.
 - Include complete PHP source and assets, sql/database.sql, required SQL/migration scripts, and
   bundled report libraries with their licences.
 
-- Include README.docx, README.pdf and README.txt. This guide's Section 4 provides safe
-  local-configuration examples; create private working files separately on each installation.
+- Include README.docx, README.pdf and README.txt. Section 4 contains actual local settings. Keep
+  these copies private; replace credentials with placeholders before public submission.
 
 - Exclude config/*.local.php, .env secrets, repository metadata, real user uploads, private database
   exports and legacy personal-data archives. Do not package actual API keys or SMTP credentials.
