@@ -65,6 +65,8 @@ $view = ajax_table_view($reviewPage ? 'review' : 'support-inbox', $feedback, $co
 ]);
 $view['order'] = $view['order'] ?: $defaultOrder;
 $view['order_picker_below'] = true;
+$view['order_search_inline'] = true;
+$view['search_placeholder'] = 'Enter member name, email or feedback...';
 $view['search_button_icon'] = true;
 $view['order_options'] = [];
 foreach (array_diff_key($columns, array_flip($view['unsortable'])) as $field => $label) {

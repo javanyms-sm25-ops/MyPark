@@ -356,6 +356,8 @@
   function enhanceCancellationReason(review) {
     const select = review.querySelector('[data-cancel-reason-select]');
     if (!select || select.classList.contains('cancel-reason-picker__native')) return;
+    const otherField = review.querySelector('[data-cancel-other]');
+    const otherInput = otherField?.querySelector('textarea');
     const root = document.createElement('div');
     root.className = 'cancel-reason-picker';
     const trigger = document.createElement('button');
@@ -378,6 +380,8 @@
     menu.setAttribute('role', 'listbox');
     menu.setAttribute('aria-labelledby', label.id);
     menu.hidden = true;
+    const usePopover = typeof menu.showPopover === 'function';
+    if (usePopover) menu.setAttribute('popover', 'manual');
     trigger.setAttribute('aria-controls', menu.id);
     select.before(root);
     root.append(select, trigger, menu);
@@ -400,13 +404,28 @@
       value.textContent = select.selectedOptions[0]?.textContent || '';
       trigger.disabled = select.disabled;
       rows.forEach((row, index) => row.setAttribute('aria-selected', String(index === select.selectedIndex)));
+      if (otherField && otherInput) {
+        otherField.hidden = select.value !== 'Other';
+        otherInput.disabled = otherField.hidden;
+      }
     }
     function close() {
+      if (usePopover && menu.matches(':popover-open')) menu.hidePopover();
       menu.hidden = true;
       trigger.setAttribute('aria-expanded', 'false');
       trigger.removeAttribute('aria-activedescendant');
       rows[active]?.removeAttribute('data-active');
       if (openCancellationReason?.root === root) openCancellationReason = null;
+    }
+    function positionMenu() {
+      if (!usePopover || menu.hidden) return;
+      const rect = trigger.getBoundingClientRect();
+      const below = Math.max(0, window.innerHeight - rect.bottom - 12);
+      const height = Math.min(260, window.innerHeight * .45, below);
+      menu.style.width = `${rect.width}px`;
+      menu.style.maxHeight = `${height}px`;
+      menu.style.left = `${rect.left}px`;
+      menu.style.top = `${rect.bottom + 4}px`;
     }
     function highlight(index) {
       rows[active]?.removeAttribute('data-active');
@@ -419,6 +438,7 @@
       openCancellationReason?.close();
       sync();
       menu.hidden = false;
+      if (usePopover) { menu.showPopover(); positionMenu(); }
       trigger.setAttribute('aria-expanded', 'true');
       openCancellationReason = { root, close };
       highlight(select.selectedIndex);
@@ -428,7 +448,8 @@
       select.dispatchEvent(new Event('input', { bubbles: true }));
       select.dispatchEvent(new Event('change', { bubbles: true }));
       close();
-      trigger.focus({ preventScroll: true });
+      if (select.value === 'Other' && otherInput) otherInput.focus();
+      else trigger.focus({ preventScroll: true });
     }
     trigger.addEventListener('click', () => menu.hidden ? open() : close());
     trigger.addEventListener('keydown', event => {
@@ -453,7 +474,13 @@
     select.addEventListener('change', sync);
     select.form.addEventListener('reset', () => queueMicrotask(() => { close(); sync(); }));
     select.form.addEventListener('submit', close);
-    review.closest('dialog')?.addEventListener('close', close);
+    window.addEventListener('resize', positionMenu);
+    document.addEventListener('scroll', positionMenu, true);
+    review.closest('dialog')?.addEventListener('close', () => {
+      close();
+      window.removeEventListener('resize', positionMenu);
+      document.removeEventListener('scroll', positionMenu, true);
+    }, { once: true });
     sync();
   }
 

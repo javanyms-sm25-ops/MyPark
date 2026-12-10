@@ -394,7 +394,7 @@
 
 .compound-results {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -420,6 +420,26 @@
 .compound-result dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+/* Compound details card; status badges retain their existing styles. */
+.compound-result { padding: clamp(20px, 3vw, 28px); }
+.compound-result-heading { padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+.compound-result__identity { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.compound-result__identity > svg { width: 24px; height: 28px; flex: none; color: var(--muted-text); }
+.compound-result__identity h3 { font-size: 1.25rem; line-height: 1.35; overflow-wrap: anywhere; }
+.compound-result__identity p { margin: 3px 0 0; color: var(--muted-text); font-size: 1rem; line-height: 1.4; }
+.compound-result .compound-result__details { gap: 13px; margin: 20px 0 24px; }
+.compound-result .compound-result__details > div { grid-template-columns: 100px minmax(0, 1fr); gap: 16px; align-items: baseline; }
+.compound-result .compound-result__details dt { color: var(--muted-text); font-weight: 400; }
+.compound-result .compound-result__details dd { font-size: 1.05rem; line-height: 1.45; }
+.compound-result__vehicle dd { font-weight: 650; }
+.compound-result .compound-result__amount dd { font-size: 1.35rem; font-weight: 700; }
+.compound-page .compound-result button.compound-result__pay { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 12px 18px; border-radius: 11px; font-size: 1rem; font-weight: 600; line-height: 1.4; text-align: center; }
+.compound-result__pay svg { width: 22px; height: 22px; flex: none; }
+@media (max-width: 480px) {
+  .compound-result .compound-result__details > div { grid-template-columns: 80px minmax(0, 1fr); gap: 12px; }
+  .compound-page .compound-result button.compound-result__pay { width: 100%; }
 }
 
 .compound-camera {

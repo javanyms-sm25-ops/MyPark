@@ -1,7 +1,9 @@
 <?php
 require_once __DIR__ . '/includes/bootstrap.php';
 
-if (me()) {
+$viewWebsite = ($_GET['view'] ?? '') === 'website'
+    && in_array(me()['role'] ?? '', ['admin', 'superadmin'], true);
+if (me() && !$viewWebsite) {
     header('Location: ' . mypark_page_url(mypark_portal_home(me()['role'])));
     exit;
 }
@@ -20,7 +22,7 @@ $rates = [
 ];
 
 header('Cache-Control: private, no-store');
-head('Home', 'public-home');
+head('Home', 'public-home', publicView: $viewWebsite);
 ?>
 
 <link rel="stylesheet" href="assets/css/home.css?v=<?= filemtime(__DIR__ . '/assets/css/home.css') ?>">
