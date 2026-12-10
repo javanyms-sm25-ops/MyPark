@@ -1,376 +1,615 @@
-MyPark Sabah — XAMPP development setup
+README
+======
 
-1. Start Apache and MySQL in the XAMPP Control Panel.
-2. For a new installation, import sql/database.sql at http://localhost/phpmyadmin/.
-   It creates mypark_sabah and the required tables. It can be imported again
-   without replacing records.
-3. Put the website files in xampp/htdocs/mypark and open http://localhost/mypark/.
-   On this machine the entries in htdocs/mypark already load the original project.
+MyPark - Smart Parking Management System
 
-Requires PHP 8.1+ with pdo_mysql. config/database.php defaults to the local
-XAMPP server (127.0.0.1:3306, mypark_sabah, root with a blank password).
-MYPARK_DB_HOST, MYPARK_DB_PORT, MYPARK_DB_NAME, MYPARK_DB_USER and
-MYPARK_DB_PASSWORD can override those settings in the PHP environment.
-Reimport sql/database.sql when updating an existing MyPark database. This also
-renames member_vehicles and member_vehicle_preferences to users_vehicles and
-users_vehicle_preferences, preserving the saved vehicles and preferences. This file
-includes the attendance tables, optional shift lunch-break columns and public
-holiday settings. Super Admin can set dates under Attendance > Public holidays.
-Existing report-only holiday entries keep their original reporting behavior.
-Uploads work with XAMPP's default packet size.
-Accounts are stored in the users table (one row per account), including names,
-email addresses, password hashes, roles, blocked status and contact details.
-Profile photos use user_photo_parts to support the default XAMPP packet size.
-On a fresh import, sql/database.sql also adds the default profile photos
-for Admin, Super Admin, Staff and both demo members. Reimporting keeps existing
-profile photos.
-Parking locations, bookings, wallets, wallet transactions, receipts, reviews,
-notifications, OKU submissions and staff records each use dedicated tables.
-For support messages on an existing installation, run the support_messages
-CREATE TABLE statement from sql/database.sql in the existing MyPark database.
-Member messages and reviews are available under More > Reviews & support for
-Admin and Super Admin.
-Internal messages are available from the Staff menu and under More > Messages
-for Admin and Super Admin. To upgrade only Team Messages on an existing database,
-run sql/migrations/team-messages.sql followed by
-sql/migrations/team-message-recipients.sql with the MyPark database selected.
-For an existing installation, back up the database, then run:
-    C:\xampp\php\php.exe scripts/migrate-records.php
-The script upgrades older dedicated tables to the current column names, then
-migrates any remaining records from mypark_records across all workspaces.
-It also installs the protected payment history and copies existing recorded
-parking, compound and pass payments into it. Run this migration before using
-Payment summary on an existing installation.
-Location, booking, receipt, user and staff IDs stay the same. Money columns
-store decimal amounts, and account login keys and photo chunks are retained.
-Conflicting rows stop migration. The script can be run again. Existing legacy
-tables remain empty after migration. A fresh schema does not create them.
-Importing database.sql installs the dedicated tables and seeds the demo accounts
-when the shared workspace has no normalized or legacy accounts.
-A fresh import starts with the supplied 100 Malaysian parking locations plus
-Tawau Tanjung Market and TAR UMT Sabah.
-To check the import, run this query in phpMyAdmin's SQL tab:
+AMCS2194 Mini Project submission. Windows / localhost installation guide. Documentation revision
+1.0, checked on 10 December 2026.
+
+MyPark manages drivers, vehicles, parking sessions/passes, wallet payments, compounds, employee
+operations and support. This guide covers installation on another computer.
+
+1. Project information
+======================
+
+Item                     Project information
+----------------------   ---------------------------------------------------------------------------
+Project / course         MyPark - Smart Parking Management System; AMCS2194 Mini Project.
+
+Technologies             PHP, HTML, CSS, JavaScript, MariaDB and XAMPP/phpMyAdmin.
+
+Application release      Not specified. Documentation revision: 1.0.
+
+Developer / student ID   Derrell Soong Kuang Xu - 25SMD07407
+
+Developer / student ID   Ivan Fauzi Ramadhani Lee Ai Wan - 25SMD05017
+
+Developer / student ID   Javan Yii Ming Sheng - 25SMD08982
+
+Repository               https://github.com/javanyms-sm25-ops/MyPark
+
+Live website             No live URL was supplied. Use the localhost installation below.
+
+2. System requirements
+======================
+
+Software / component     Requirement
+----------------------   ---------------------------------------------------------------------------
+Operating system         Windows 10 or 11 for the installation procedure below.
+
+XAMPP / Apache           A PHP-capable XAMPP installation. This computer's Apache is 2.4.65 (Win64).
+
+PHP runtime              PHP 8.1 or later is required by the source syntax. Apache PHP and CLI PHP
+                         were both verified as 8.5.12; use that tested runtime where practical.
+
+Database                 MariaDB is required for the supplied SQL dialect. Installed MariaDB binary:
+                         10.11.16. Do not assume the SQL is directly portable to Oracle MySQL.
+
+Database interface       XAMPP phpMyAdmin, or the MariaDB command-line client.
+
+Web browser              A current Chrome, Edge or Firefox with JavaScript enabled; desktop and
+                         mobile layouts are implemented.
+
+Internet access          Required for reCAPTCHA login and configured external services; also used by
+                         fonts, QR rendering and camera OCR downloads.
+
+Download XAMPP from https://www.apachefriends.org/. The exact XAMPP installer release was not
+identified; select a package/runtime meeting the requirements above.
+
+2.1 PHP extensions and local dependencies
+-----------------------------------------
+
+Extension / component         Purpose
+---------------------------   ----------------------------------------------------------------------
+PDO and pdo_mysql             Connection to the application's MariaDB database.
+
+cURL and OpenSSL              reCAPTCHA, Google sign-in, PayPal Sandbox and SMTP. cURL must support
+                              SMTP/SMTPS and a trusted CA certificate bundle.
+
+Fileinfo and file uploads     Validate uploaded profile, OKU and operational evidence images. Allow
+                              at least 2 MB uploads and a larger POST body limit.
+
+mbstring and zlib             Bundled attendance PDF and Excel export libraries.
+
+pdo_sqlite (legacy only)      Read older SQLite archives during migration, if such archives are
+                              present.
+
+Sessions and writable paths   PHP session.save_path and upload temporary directory must be writable.
+                              Keep session storage outside the web root. Custom parking-layout image
+                              storage must also be writable when used.
+
+The listed extensions were present in the inspected Apache PHP configuration at
+C:\xampp\php\php.ini. Restart Apache after changing php.ini. Terminal PHP and Apache can use
+different settings: check Apache through XAMPP Dashboard > PHPInfo rather than relying on php -v
+alone.
+
+No Composer or npm installation step is required by the current package. Report dependencies are
+bundled under includes/report-libraries/ (tFPDF 1.34 and SimpleXLSXGen 1.5.17). Keep their licence
+files.
+
+3. Files included in the submission
+===================================
+
+    mypark/                         Recommended extracted folder name
+      index.php                     Public home
+      router.php                    PHP development-server router
+      README.txt                    Installation guide (plain text)
+      README.docx                   Editable installation guide
+      README.pdf                    Printable installation guide
+      pages/
+        login.php / register.php     Authentication entry points
+        account/                    Profile, security and OKU verification
+        parking/                    Finder, booking, sessions and passes
+        payments/                   Wallet, checkout, receipts, compounds
+        support/                    FAQ, feedback and e-tickets
+      admin/  superadmin/  staff/    Role-based portals
+      api/                          Authenticated data endpoints
+      assets/
+        css/  js/                   Styles and browser interactions
+        images/brand/               Existing MyPark logos and favicon
+        images/help/  images/ui/     Help imagery and loading animation
+        images/parkingmaps/          Parking location images
+      config/                       Database settings and local integrations
+      includes/                     Shared PHP services and report libraries
+      sql/database.sql              Schema, catalogue and fictional demo data
+      sql/migrations/               Feature-specific upgrade SQL
+      scripts/                      Migration and maintenance commands
+      storage/                      Runtime/legacy storage; keep private
+      tests/                        Supplied PHP checks and SQL fixtures
+
+The source folder on the development machine is named Carparking (Mini project). For a portable
+installation, copy its contents into the new mypark folder. Preserve all source directories; do not
+submit real local secrets, user uploads or private database backups.
+
+4. Installation and configuration
+=================================
+
+4.1 Install the application and database
+----------------------------------------
+
+Step 1 - Start XAMPP
+
+Install XAMPP at C:\xampp, adjusting paths if needed. In XAMPP Control Panel, start Apache and MySQL
+(the service label used for MariaDB). Check the service logs for startup failures.
+
+Step 2 - Copy the full project
+
+Extract the full project into C:\xampp\htdocs\mypark, with index.php beside pages/, includes/ and
+sql/. Copy the actual project, not the development machine's htdocs/mypark forwarding files, which
+depend on its original source path.
+
+    C:\xampp\htdocs\mypark\index.php
+    C:\xampp\htdocs\mypark\sql\database.sql
+
+Step 3 - Import a fresh database
+
+Open http://localhost/phpmyadmin/. From the server-level Import tab, select sql/database.sql from
+this project and click Import/Go. The script creates and selects mypark_sabah using
+utf8mb4_unicode_ci. Wait for completion, then select mypark_sabah and confirm its tables are
+visible. No additional seed command is needed for a fresh installation. The import account needs
+permission to create the database/tables, triggers and stored procedures; the default local XAMPP
+root account normally has these permissions.
+
+A fresh default import includes the parking catalogue, dedicated account/booking/wallet tables,
+attendance and messaging tables, and fictional shared demonstration records. The current catalogue
+contains 102 supplied locations; existing databases may contain additional custom locations.
+
     SELECT COUNT(*) FROM mypark_sabah.parking_locations
     WHERE workspace_id = 'shared' AND deleted_at IS NULL;
-If the result is 4 after importing an older project copy, import the current
-sql/database.sql over the existing database to add the missing locations.
-An existing database can have more than 102 locations because the import keeps
-custom locations. Compare the query result with the record count at the top of
-Admin > Parking locations. If only the table shows fewer rows, clear the search
-and choose All states. If the header count differs, check the PHP database
-settings above and try a private browser window to open the shared workspace.
-The import archives older sample locations by their original signatures when
-they have no active session or pending bay hold. Matching and custom locations
-keep their IDs and settings. The 98 catalog locations without capacity figures
-start with sample capacities of 28 regular bays and 2 OKU bays. Availability
-reflects MyPark sessions and bay holds.
-The catalog and all 102 map positions are seeded by sql/database.sql.
-The parking_locations table stores approximate_lat and approximate_lng separately
-from lat and lng. Map views label reference pins as approximate and give priority
-to saved lat/lng coordinates.
-Reference geodata includes GeoNames (CC BY 4.0, https://www.geonames.org/export/),
-OpenStreetMap contributors (https://www.openstreetmap.org/copyright), and
-Malaysia's MyGeoName gazetteer (https://mygeoname.mygeoportal.gov.my/).
-The first website request can migrate its workspace after the tables exist.
-When sharing the project, keep each machine's config/*.local.php files,
-repository metadata, and the legacy SQLite archive outside the shared website.
 
-Alternatively run php -S localhost:8000 router.php from this folder, with
-the same MariaDB database running, and open http://localhost:8000.
+Step 4 - Check the database connection
 
-The PHP development server uses router.php for the site's pages, API routes and
-static assets. It forwards older page URLs to the reorganized PHP files.
+config/database.php reads the PHP environment and config/database-name.php selects the database. The
+documented local defaults below are development defaults, not a production account. Do not copy
+another person's private configuration.
 
-Project folders:
-    pages/account/   Profile, password reset, email/password changes and OKU
-    pages/parking/   Member home, parking finder, booking and parking passes
-    pages/payments/  Wallet, checkout, receipts and compounds
-    pages/support/   Parking support, feedback and tickets
-    staff/           Staff dashboard, attendance and fine payments
-    admin/           Operations and shared management controllers
-    superadmin/      Super Admin dashboard, pricing and support inbox entry points
-    scripts/         Maintenance and migration commands
+PHP environment variable          Local default / use
+-------------------------------   ------------------------------------------------------------------
+MYPARK_DB_HOST / MYPARK_DB_PORT   127.0.0.1 / 3306
 
-The login and registration endpoints remain at pages/login.php and
-pages/register.php for existing Google OAuth and account verification URLs.
-The XAMPP forwarding installation on this machine also retains older URLs.
+MYPARK_DB_NAME                    mypark_sabah
 
-Test accounts:
-Super Admin: superadmin@park.com / super123
-Admin: admin@park.com / admin123
-Staff: staff@park.com / staff123
-Member: user@park.com / user123
-Member 2: user2@gmail.com / user123
+MYPARK_DB_USER                    root (default local XAMPP account only)
 
-Styles: assets/css/
-Scripts: assets/js/
-Images: assets/images/
-Admin dashboard: admin/dashboard.php. Super Admin: superadmin/dashboard.php.
-Staff dashboard: staff/dashboard.php. Browser data endpoints: api/.
-Legacy SQLite archive: storage/parking.db. Keep it as a separate archive.
-If config/recaptcha.local.php is missing, create it with the following content.
-Replace both placeholders with your development reCAPTCHA v3 keys. Use the
-hostname you open in the browser and register it for the key in Google.
-The local config is ignored by Git. Enable PHP cURL for login verification.
+MYPARK_DB_PASSWORD                Empty only if your local database account has no password.
 
-<?php
-return [
-    'site_key' => 'YOUR_V3_SITE_KEY',
-    'secret_key' => 'YOUR_V3_SECRET_KEY',
-    'allowed_hostnames' => ['localhost'],
-    'min_score' => 0.5,
-];
+If your account/port differs, supply these variables to Apache's PHP environment and restart Apache.
+For example, SetEnv MYPARK_DB_PORT 3307 in Apache configuration sets the PHP port. A variable set
+only in a terminal does not configure the running Apache process.
 
-Members can enable automatic arrival reminders under Find parking. After the
-browser grants location permission, MyPark checks the member's position when
-they open the site and while a MyPark tab is visible. Reminders use the mapped
-parking areas and appear in MyPark Notifications when payment is needed.
+Step 5 - Open the correct URL
 
-PHP sessions keep sign-in, CSRF tokens, pending registration and password reset
-requests, and active booking/payment forms. Keep PHP's session.save_path writable
-and outside the web root.
+    http://localhost/mypark/
+    http://localhost/mypark/pages/login.php
 
-Registration sends a one-time verification link over SMTP. Open it within
-10 minutes in the browser where you started registration. Password recovery
-sends a six-digit OTP.
-In config/smtp.local.php, set email to the SMTP sender address and app_password
-to its app password. Git ignores this local config file. Localhost links use
-the current port and project path automatically. For other hosts set app_url
-to the site's base URL, including any project subfolder.
-Gmail uses smtp.gmail.com on port 587
-with STARTTLS. PHP cURL with SMTP support and a trusted CA bundle is required.
+Keep Apache and MariaDB running. Do not double-click PHP files or use a file:// address. Configure
+reCAPTCHA before testing password login, and SMTP before testing registration or password recovery
+(Section 4.2).
 
-MySQL stores accounts, parking locations, bookings, wallets, receipts, saved
-vehicles, OKU verifications, notifications, fines, maintenance, leave and
-attendance. Sign-out leaves those records intact. New sessions use a shared
-workspace, so Staff, Admin and members can use separate browsers.
+4.2 Required authentication services
+------------------------------------
 
-An existing browser with pre-MySQL session records imports them on its first
-successful request. The app keeps that workspace separate because old accounts
-used browser-specific IDs. Keep the original browser session to open its
-workspace. The old vehicles.sqlite3 and attendance.sqlite3 files are read
-during migration when present, which requires pdo_sqlite for that first request.
-Do not use this prototype for real payments or official enforcement.
+Create the following local PHP files yourself using your own development credentials. The paths are
+implemented configuration hooks and are ignored by Git. The examples contain placeholders only;
+never distribute completed local files or API secrets.
 
-Shared parking availability
+Step 6 - Configure reCAPTCHA v3 for password login
 
-Open the same MyPark site on both devices. Each device's localhost points to
-its own computer, so separate XAMPP installations have their own counts.
-Find parking and the Admin/Super Admin dashboard refresh their bay counts while
-visible. Start or cancel a stay on one device and check the other screen.
-Availability uses committed MariaDB bookings. Active, unexpired stays occupy
-one bay of the selected type. All booking confirmations recheck capacity before
-saving a stay or charging a wallet. No new database tables are needed.
+Create reCAPTCHA v3 site/secret keys in Google's reCAPTCHA Admin Console. Register the hostname used
+in the browser (for the recommended setup, localhost). Save config/recaptcha.local.php with the keys
+from the same registration. This integration is required for ordinary email/password login,
+including seeded demo accounts.
 
-To try compound payments, create a fine in Staff → Fine Management, sign out,
-then sign in as a member in the same workspace. Open Compounds and search for the
-fine number or plate. Only members can use wallet credit, pay parking fees or
-top up with PayPal Sandbox. Admin and Super Admin can look up compounds and view
-the records available through Dashboard.
+    <?php
+    return [
+        'site_key' => 'YOUR_RECAPTCHA_V3_SITE_KEY',
+        'secret_key' => 'YOUR_RECAPTCHA_V3_SECRET_KEY',
+        'allowed_hostnames' => ['localhost'],
+        'min_score' => 0.5,
+    ];
 
-Open Receipts to find parking bookings, compound payments and wallet top-ups.
-Parking cards and the Parking tab show session details and let you open tickets,
-check the countdown or switch to an eligible bay type. Drivers can cancel a session
-within the first three minutes and receive a notification once it is cancelled.
-The receipt date picker covers at least one year through today in Malaysia time.
-It also includes any older receipts available to the current account. View or
-print receipts from the original account. Receipt numbers contain the
-transaction date and time in Malaysia, followed by the vehicle plate or receipt
-type. Matching numbers get a short sequence suffix.
+Allow the Google reCAPTCHA script and server verification request through your network. If you use
+127.0.0.1 or a different hostname, make both the provider registration and allowed_hostnames
+consistent with that address. Do not bypass verification to make a demo login work.
 
-PayPal Sandbox top-ups add simulated credit. Confirming payment deducts the parking
-fee from the wallet and starts parking immediately. Future reservations are
-not supported. Successful parking payments and top-ups appear in Notifications.
-SMS and live support are not connected.
-Photo rotation is a preview; saving keeps the original image.
-Third-party fonts and the ticket QR library require Internet access.
+Step 7 - Configure SMTP for account emails
 
-PayPal Sandbox setup
-In the PayPal Developer Dashboard, open Apps & Credentials, select Sandbox,
-and copy the client ID and secret from the same app. Use Malaysian sandbox
-accounts to test payments in MYR. Enable PHP cURL and create the Git-ignored
-file config/paypal.local.php with the following contents. Replace both
-placeholders with your sandbox app credentials.
+Registration sends a one-time email verification link; recovery sends a six-digit code. Save
+config/smtp.local.php using a sender mailbox authorised for SMTP. The following example uses Gmail
+STARTTLS and an app password, not the mailbox's ordinary password. Gmail app passwords require
+2-Step Verification and an account that permits app passwords.
 
-<?php
-return [
-    'client_id' => 'YOUR_SANDBOX_CLIENT_ID',
-    'client_secret' => 'YOUR_SANDBOX_CLIENT_SECRET',
-];
+    <?php
+    return [
+        'host' => 'smtp.gmail.com',
+        'port' => 587,
+        'email' => 'YOUR_SENDER_EMAIL',
+        'app_password' => 'YOUR_SMTP_APP_PASSWORD',
+        'app_url' => 'http://localhost/mypark',
+    ];
 
-Dashboard https://developer.paypal.com/dashboard/applications/sandbox
+For a different provider, use its supported host, port and credentials. PHP cURL must support SMTP
+and TLS certificate validation. For another URL/port, change app_url to the complete site base,
+including the project subfolder. Loopback installations can omit app_url and let MyPark derive it.
 
-Super Admin parking availability
-Open admin/dashboard.php as Super Admin. The panel above Reservation Management
-uses the same snapshot as the table. Each active stay counts as one occupied bay
-at its location. Available bays = max(0, capacity minus occupied bays) for each
-bay type. Completed and cancelled stays do not occupy bays. Missing capacity is shown as
-"Capacity unavailable". Counts come from the database workspace.
-Select a marker or a location in the list to set the table's Location filter.
-Completing a stay or using Refresh availability updates the counts and time.
+Step 8 - Check the authentication flow
 
-To turn on the Google map, enable Maps JavaScript API and billing in your Google
-Cloud project. Restrict the browser API key to the APIs it uses and the sites
-that serve MyPark, for example http://localhost:8000/* for the PHP dev server.
-Create the ignored file config/maps.local.php with:
+- Open Register and enter a fictional name, an accessible test email, and a password meeting all
+  four displayed rules. Confirm the password and request the verification link.
 
-<?php
-return [
-    'api_key' => 'YOUR_MAPS_JAVASCRIPT_API_KEY',
-    'map_id' => 'DEMO_MAP_ID', // Optional: use your own JavaScript map ID.
-];
+- Open the link within 10 minutes, preferably in the browser where registration started, and follow
+  the confirmation screen. MyPark may ask for the chosen password on another browser.
 
-Google setup: https://developers.google.com/maps/documentation/javascript/get-api-key
-The location list works without the key. Map markers use the saved coordinates
-or the approximate area coordinates included in the SQL catalog.
+- Sign in after confirmation. Test Forgot password with the same test mailbox, and confirm that
+  invalid or expired codes/links are rejected.
 
-Parking rates, zones and availability come from MyPark. The footer optionally
-reads the support email from the MYPARK_SUPPORT_EMAIL environment variable.
+Provider instructions: https://developers.google.com/recaptcha/docs/v3 and
+https://support.google.com/accounts/answer/185833. No email was sent as part of preparing this
+guide.
 
-Admin and Super Admin can open Add parking location from Parking locations in
-Dashboard. Enable Places API (New) and allow it on the browser key to search by
-place name. Suggestions cover Malaysia and prioritize Sabah. Selecting a
-suggestion places the pin and fills in the city, address and Google Place ID. Enable and allow
-Geocoding API to look up the city and address from a dropped pin. Review the details before
-saving. Choose the pin on the map or select a search result to set the position.
-Saved locations appear in Find parking for members in the same workspace.
+4.3 Optional Maps, Google sign-in and PayPal Sandbox
+----------------------------------------------------
 
-OKU Parking Verification
-For testing, use fictional proof and test accounts in the same workspace. A member
-opens OKU Parking Verification from the Profile menu or the Profile status card.
-The dedicated oku-verification.php page handles proof uploads and resubmissions.
-The supplied accessibility logo appears above its heading. A Super Admin can review
-in Accounts & access > OKU Verification, or grant review access to an Admin there.
-The same review queue is also available on the operations dashboard.
-An Admin without a grant and Staff cannot review or open proof. Keep document
-numbers out of rejection reasons. A rejected member can submit a new proof.
+Step 9 - Google Maps and location tools
 
-There is no project policy for which supporting documents to accept in Sabah.
-Confirm this policy before accepting real proof. The app uses the existing
-profile upload formats (JPG, PNG and WebP) with a 2 MB server-side limit.
-Approval applies only to parking inside MyPark Sabah.
+In a Google Cloud project, enable billing and Maps JavaScript API. Create a browser API key,
+restrict it to the actual site URL (for example http://localhost/mypark/*) and the APIs used, then
+save config/maps.local.php. Use your JavaScript map ID, or the application's DEMO_MAP_ID fallback
+for development.
 
-In phpMyAdmin, pending proof photos are stored in oku_proof_photos. Each
-submission may have multiple rows for its photo. Submission status and reviewer
-details are in the oku_submissions table. The app removes
-the photo when a decision is recorded and retains the review record.
-Reimport sql/database.sql on older installations to create the photo table.
-The app moves existing photo data into the new table when its workspace opens.
-Enable PHP uploads and Fileinfo, and set upload/post limits to accommodate the
-2 MB proof.
-Keep request-body logging disabled for uploads and verification requests.
+    <?php
+    return [
+        'api_key' => 'YOUR_MAPS_JAVASCRIPT_API_KEY',
+        'map_id' => 'DEMO_MAP_ID',
+    ];
 
-Use Dashboard > Set OKU bay allocation to reserve bays within a location's
-existing total. New database workspaces start with one OKU bay at Kota Kinabalu
-Waterfront. Locations missing an allocation default to zero. Existing stays
-without a bay type count as regular. Verified members can choose the OKU type
-at booking or switch an active stay from History. A switch is for remaining
-time at the same location and retains the current fee. Booking review,
-confirmation, history changes and the map use the same per-type counts.
+For Add parking location search, also enable Places API (New). Enable Geocoding API for address
+lookup from a dropped pin. Confirm all required APIs are allowed on the key. Location lists still
+work without a map key; reference coordinates are approximate until corrected and saved.
 
-Saved vehicle selector
-On the member Parking page, the Selected vehicle card sits between the statistics
-and location search. Add vehicle opens My vehicles in Profile and returns to
-Parking with the new vehicle selected. Manage vehicles opens the existing list.
-Choose another vehicle in the dropdown to save it immediately. The Use vehicle
-button provides the same action when JavaScript is disabled.
+Step 10 - Google customer sign-in
 
-The first vehicle becomes the default. The last valid selection is restored on
-future visits, with the default as fallback. Changing the default keeps a valid
-current selection. Removing a selected vehicle falls back to a remaining default.
-Plates use the existing member booking format (one to three letters, one to four
-digits, optional final letter). Case and whitespace are normalized consistently.
-A database unique constraint prevents duplicate plates within one member account.
+Create a Google OAuth web client and configure its consent screen/test users. Add the exact redirect
+URI below to that client, then save config/google-oauth.local.php. This is an optional customer
+sign-in method, not an Admin or Staff sign-in method.
 
-MySQL stores vehicles in users_vehicles and selections in
-users_vehicle_preferences. Ownership uses the workspace and member ID. Legacy
-session vehicles retain their IDs and default. Normalized duplicate legacy plates
-merge into the first saved record. Booking-time plate snapshots stay intact.
+    <?php
+    return [
+        'client_id' => 'YOUR_GOOGLE_WEB_CLIENT_ID',
+        'client_secret' => 'YOUR_GOOGLE_CLIENT_SECRET',
+        'redirect_uri' => 'http://localhost/mypark/pages/login.php',
+    ];
 
-The booking page starts with the selected saved vehicle. Add vehicle is also
-available there. Edit details in the review lets a member change the vehicle and
-review again. Both review and confirmation load the member's vehicle from MySQL,
-check the plate's active stays, capacity and the member's current OKU approval.
-Members must save a valid vehicle before review. Admin manual parking follows its
-existing access rules. The app supports immediate stays of 1-24 hours.
+The redirect must match scheme, hostname, port and path exactly. The built-in localhost:8000
+development-server redirect is http://localhost:8000/pages/login.php. Environment overrides are
+MYPARK_GOOGLE_CLIENT_ID, MYPARK_GOOGLE_CLIENT_SECRET and MYPARK_GOOGLE_REDIRECT_URI. Google sign-in
+accepts verified Gmail/Google Workspace customer identities.
 
-Starting parking copies the saved vehicle ID and current plate into the booking.
-Parking sessions, e-tickets and receipts read that booking-time plate. Changing the
-dashboard selection affects later bookings. While a vehicle has an active stay,
-its plate cannot be edited and it cannot be removed. Its nickname can be edited.
-End the stay before changing its plate or removing it. Legacy active stays without
-vehicle IDs are matched by their normalized plate. Bookings keep the prototype's
-existing confirmation and payment behavior, including its fee review and e-ticket.
+Step 11 - PayPal Sandbox wallet top-ups
 
-Walkthrough files
-includes/vehicles.php handles vehicle preferences and ownership. Legacy imports
-are in includes/database-migration.php.
-includes/vehicle-selector.php and assets/js/vehicles.js render and save selection.
-dashboard.php places the card. profile.php manages saved vehicle details.
-includes/parking-booking.php validates bookings and stores the plate snapshot.
-parking-details.php and includes/booking-panel.php handle review and confirmation.
-api/vehicles.php handles authenticated member vehicle requests with CSRF checks.
+In PayPal Developer Dashboard, choose a Sandbox app and use its client ID and secret as a matching
+pair. Save config/paypal.local.php. Use Sandbox buyer/seller accounts suitable for MYR testing; do
+not enter live credentials.
 
-Employee Attendance
-Open Employee Attendance as Super Admin. Use Admin Location Access
-to assign an Admin to their workplaces, then schedule a shift for a Staff account.
-An end time earlier than the start time means the shift ends the following day.
-The Admin's existing Leave requests page is linked from Employee Attendance.
-Staff open My Attendance from their dashboard to check in, check out, see the
-last 31 calendar days of shifts, and request a review or time correction.
+    <?php
+    return [
+        'client_id' => 'YOUR_SANDBOX_CLIENT_ID',
+        'client_secret' => 'YOUR_SANDBOX_CLIENT_SECRET',
+    ];
 
-Attendance uses the attendance_* tables in MariaDB. PHP needs Fileinfo for
-photo validation. Use localhost or HTTPS for camera and location permissions.
-Staff and Admin can open the shared workspace from separate browsers.
+PHP needs cURL and outbound HTTPS. The application verifies Sandbox capture before adding test
+wallet credit; it is not a live payment deployment. A separate simulated card top-up is available
+only on localhost. Missing PayPal setup does not prevent unrelated pages from loading.
 
-The default workplace radius is 150 m, maximum GPS error 100 m, and late grace
-period 10 minutes. Super Admin can change these for new records. Staff can check
-in up to 30 minutes before work begins and before the shift ends. Missing
-check-ins are flagged after that shift ends. Any approved full-day leave that
-overlaps a shift excludes it from missing-attendance counts, including overnight
-shifts. Staff can request corrections when outside the normal recording window.
-Photos and raw reported coordinates are available to the employee, scoped Admins,
-and Super Admin for up to 90 days, then purged on the next attendance request.
-Keep the database and its backups private. General reports omit photos, raw GPS
-coordinates, and private review notes. They retain GPS statuses and timestamps.
-Browser GPS and camera capture are reported evidence. They cannot establish true
-physical presence or image authenticity. Failed verification triggers human review.
+Provider setup references: https://developers.google.com/maps/documentation/javascript/get-api-key,
+https://developers.google.com/identity/protocols/oauth2/web-server and
+https://developer.paypal.com/sandbox-testing/overview.
 
-Attendance analytics and reports
-Employee Attendance has Overview, Attendance Records, Monthly Calendar, Attendance
-Exceptions, and Reports & Export. Use the report preview to confirm the same rows
-that will be exported. Daily, weekly and monthly reports use the start date.
-Weeks start on Monday. The other report types use both dates. Limit each report
-to 366 calendar days and 10,000 shifts. Use filters to split larger reports.
-Employees can open Monthly Calendar and their summary from My Attendance.
+4.4 Other integrations and implementation limits
+------------------------------------------------
 
-Shifts are attributed to their start date in MYT, including overnight shifts.
-The scheduled employee count includes each employee with a shift once.
-The attendance rate is present employee-days divided by present plus absent
-employee-days. A present day needs a verified check-in for each required shift.
-Absence means a completed required shift with no check-in and no open review.
-Approved leave, excused holidays, unfinished shifts and unresolved verification
-are excluded from settled attendance rates. Punctuality is on-time days divided
-by present days. Working hours use paired effective timestamps, including
-approved corrections. A blank rate means no eligible days were observed.
+Feature                  Actual implementation / setup
+----------------------   ---------------------------------------------------------------------------
+Parking assistant        Local PHP/JavaScript assistant with FAQ answers, cost estimates and MyPark
+                         availability endpoints. Botpress is not connected; do not create a Botpress
+                         key expecting the current code to use it.
 
-Full attendance is assessed after the reporting period and its shifts end. It
-requires at least one required day, verified check-ins, no unresolved reviews,
-and by default a check-out on every required shift. It considers the whole
-employee and location scope for the period, even when a status filter hides
-some records. Super Admin can change the check-out rule and enter the holidays
-observed by the company under Reports & Export > Reporting settings. There is
-one scheduled shift per employee per start date in the existing scheduler.
+Parking reminders        In-app notifications while MyPark is open. Visible pages poll approximately
+                         every 15 seconds; ending reminders are generated when five minutes or less
+                         remain. No SMS, closed-tab alarm or OS push service is implemented.
 
-Admins can request clarification once per pending attendance review. The
-employee can reply from the shift details. The request stays pending until an
-authorized reviewer decides it. Clarification and review decisions are audited.
+Arrival alerts           Enable in Find parking, allow browser location on HTTPS/localhost, and keep
+                         the tab visible. Position watching stops when hidden; detection uses
+                         accuracy/radius checks and an arrival confirmation interval.
 
-Reimport sql/database.sql to install the reporting policy, holidays, clarification
-fields, and report indexes in an existing XAMPP database. The upgrade preserves
-existing shifts, leave and evidence. Legacy SQLite migration also imports any
-saved reporting policies, holidays and clarification history. Reports use bundled
-tFPDF 1.34 and SimpleXLSXGen 1.5.17 (with licenses in includes/report-libraries).
-Exports need PHP mbstring and zlib, which are enabled in the current XAMPP.
-Excel reports have typed dates and numbers, filtered and frozen headers, and
-conditional status colours.
+Camera plate scanner     Staff scanner downloads Tesseract.js/core/English OCR data from jsDelivr.
+                         Requires Internet, camera permission and HTTPS/localhost. Manual plate
+                         entry is always available.
+
+QR and fonts             Ticket/QR flows load QRCode.js from cdnjs; interface fonts load Google
+                         Fonts. Compound barcode fallback includes a local ZXing bundle.
+
+PWA / offline support    No web app manifest, service-worker registration, offline cache or
+                         application install prompt was found. Responsive layouts are implemented;
+                         dedicated installable/offline PWA support is not.
+
+Optional MyKad details   Saving MyKad details needs a stable private MYPARK_IDENTITY_KEY of at least
+                         32 characters, or config/identity.local.php returning that string. Do not
+                         put real identity numbers in demonstrations. Keep the key private and
+                         backed up.
+
+Support footer address   MYPARK_SUPPORT_EMAIL optionally changes the displayed support email. Member
+                         support submissions do not provide a connected live-agent chat service.
+
+4.5 Alternative server and upgrades
+-----------------------------------
+
+As an alternative to Apache, open PowerShell in the project root, keep MariaDB running and start
+PHP's development server with the supplied router. This is a local development option, not a
+production server.
+
+    & 'C:\xampp\php\php.exe' -S localhost:8000 router.php
+    # Open http://localhost:8000/
+
+For an existing installation: first export a private database backup in phpMyAdmin, then run the
+migration below from the project root before reimporting the current sql/database.sql. Do not reset
+an existing database merely to follow the fresh-install instructions.
+
+    & 'C:\xampp\php\php.exe' scripts/migrate-records.php
+
+The migration preserves IDs and moves older records into dedicated tables; conflicts stop it.
+Feature-only messaging upgrades are available in sql/migrations/team-messages.sql followed by
+team-message-recipients.sql. A fresh current import already includes these tables.
+scripts/seed-presentation.php is restricted to the isolated presentation database and is not part of
+normal installation.
+
+5. Login and system testing
+===========================
+
+Use separate browsers or browser profiles for different roles so they share the same
+installation/database without replacing each other's PHP sign-in session. In the current interface,
+Driver is labelled Member, Admin is Operations Admin, and Superadmin is Management.
+
+Role                       Disposable seed email   Seed password
+------------------------   ---------------------   -------------
+Driver / Member            user@park.com           user123
+
+Staff                      staff@park.com          staff123
+
+Admin / Operations Admin   admin@park.com          admin123
+
+Superadmin / Management    superadmin@park.com     super123
+
+These are explicitly supplied fictional local fixtures. Their passwords were checked offline against
+the corresponding SQL seed hashes. They were not used to log in to the current database. The import
+seeds accounts only when the shared account workspace is empty; existing accounts/passwords may
+differ. Do not publish/reuse these passwords for real accounts.
+
+5.1 Driver demonstration
+------------------------
+
+- Sign in as Member. Open Profile, confirm account details, and add a fictional vehicle under My
+  vehicles. Select it and verify its default/current selection; do not reuse a real person's plate.
+
+- Open Find parking. Search/filter locations and inspect availability. At a numbered-bay location,
+  choose an available bay; otherwise use the offered parking type. Select 30 minutes or a whole
+  number from 1 to 24 hours.
+
+- Review parking details and the quoted fee. Set a wallet PIN when prompted. Use available test
+  wallet balance or the localhost simulated card top-up; confirm the reviewed session. Open
+  Receipts/Parking sessions and Ticket, and check the remaining-time display.
+
+- At a numbered-bay location, test Schedule for later using a start within the next 30 days. Confirm
+  the reviewed reservation. A driver can cancel before a scheduled start and within the first three
+  minutes after start; immediate sessions use the three-minute cancellation window.
+
+- With two browsers on the same server/database, start or cancel a fictional session and check the
+  updated bay counts in the other browser. Separate computers' localhost databases do not share
+  availability.
+
+5.2 Pass and OKU coverage checks
+--------------------------------
+
+For a parking pass, choose a saved vehicle, review the price/coverage and confirm with test wallet
+credit and PIN. Start a session with that plate at a participating location/bay type, entirely
+within the pass validity period. The review should show RM 0.00 and pass coverage. The pass does not
+reserve a bay, and renewals are manual. A session extending past expiry keeps the quoted fee and
+shows an expiry warning.
+
+For OKU verification, submit only fictional JPG/PNG/WebP proof up to 2 MB. Management, or an Admin
+explicitly granted reviewer access, can approve/reject it. Test a rejected resubmission and an
+approved eligible OKU booking. Staff cannot review proof. The decision retains its review record and
+removes the stored proof photo.
+
+5.3 Assigned modules and role demonstrations
+--------------------------------------------
+
+Assigned module              Suggested demonstration and expected result
+--------------------------   -----------------------------------------------------------------------
+Driver Management            Register/verify a test Member, sign in, edit their own profile and test
+                             password recovery. In Management, verify role restrictions and account
+                             access controls without restricting a teammate's real account.
+
+Staff and Admin Management   Management opens Accounts & access and creates a fictional Staff/Admin
+                             account. Assign Admin location access and a Staff shift. Staff opens
+                             Attendance for check-in/out and review requests; Admin/Management
+                             reviews permitted records and leave. Camera/GPS require explicit
+                             browser permission.
+
+Compound Management          Staff opens Compounds and records a fictional plate/violation with
+                             required evidence. Member finds the compound by number/plate, reviews
+                             it and pays with test wallet credit. Staff then checks its payment
+                             record. Staff cannot manually mark it paid; Admin/Management cannot use
+                             a customer wallet to pay it.
+
+Vehicle Management           Member adds, edits and selects saved vehicles, changes the default and
+                             removes an unused vehicle. Plates allow up to 20
+                             letters/digits/spaces/hyphens. An active-session vehicle's plate cannot
+                             be edited or removed; its nickname can still be edited.
+
+Parking Fee Management       Inspect the booking review for Zone A/Zone B rates, daily cap,
+                             applicable holiday treatment and eligible pass/OKU coverage. Baseline
+                             rates are RM1/hour with RM8 daily cap for Zone A, RM1.50/hour with RM12
+                             cap for Zone B; saved management rules can override these. Test
+                             receipts and Print/Save PDF.
+
+Parking Support              Member opens support/FAQ, submits fictional feedback or a star review,
+                             and uses the local parking assistant. Admin/Management opens More >
+                             Reviews & support to inspect submitted messages/reviews and FAQ
+                             management. This inbox does not implement a live-agent reply service.
+
+5.4 Additional operational and access checks
+--------------------------------------------
+
+- Staff Vehicle Lookup: enter a full fictional plate or use Scan plate, select the actual location
+  and check the parking result. A valid pass still requires a started session for the employee
+  lookup to recognise it.
+
+- Internal Messages: Staff/Admin/Management compose to permitted people/role groups, reply,
+  resolve/reopen and check seen indicators. Driver accounts cannot access internal conversations.
+
+- Attendance reports: use fictional shift records, compare report preview with PDF/Excel export, and
+  check authorised location scope. Live parking/Smart Patrol access depends on the Staff member's
+  current scheduled workplace and applicable leave/holiday rules.
+
+- Log out and revisit protected URLs; expect login/access controls. Test invalid email/password,
+  mismatched confirmation and unauthorised role access without changing the validation code.
+
+Promotions and Parking refunds management pages are retired in the current source; they are not
+demonstration steps. This project is for simulated payments and private parking records, not real
+payment processing or official enforcement.
+
+6. Common problems and solutions
+================================
+
+Problem                           Solution
+-------------------------------   ------------------------------------------------------------------
+Apache will not start             Inspect XAMPP Apache logs and port 80/443 conflicts. If you
+                                  intentionally use 8080, use http://localhost:8080/mypark/ and
+                                  update integration URLs/restrictions to match.
+
+MariaDB will not start            Inspect the XAMPP MySQL log and port 3306 conflicts. Do not delete
+                                  database files to force startup; preserve a backup and resolve the
+                                  service/port issue.
+
+404 or PHP file downloads         Check C:\xampp\htdocs\mypark\index.php and the exact browser path.
+                                  Use Apache or the supplied PHP router; do not open files directly.
+                                  Check the PHP Apache module if PHP is served as text.
+
+Database connection failed        Start MariaDB; check host, port, mypark_sabah and the PHP
+                                  environment credentials. Restart Apache after changing its
+                                  environment. CLI settings may differ from Apache.
+
+Missing table / SQL import        Import current sql/database.sql completely using MariaDB. For
+error                             upgrades, back up and migrate records before reimporting. Oracle
+                                  MySQL does not support every MariaDB statement in this file.
+
+PHP error / blank page            Inspect Apache/PHP error logs and the PHP version actually loaded
+                                  by Apache. Enable required extensions and use PHP 8.1+. Reveal
+                                  detailed errors only in local development.
+
+Demo login fails                  Complete reCAPTCHA v3 configuration and check
+                                  connectivity/hostname/score. Confirm the selected shared database
+                                  contains the fixture account. Importing over existing accounts
+                                  does not reset their passwords.
+
+Verification/reset email          Check config/smtp.local.php, sender authorisation/app password,
+missing                           SMTP port, cURL SMTP support, CA certificates and spam folder.
+                                  Confirm app_url. Links/codes expire; request a new one when
+                                  necessary.
+
+Google sign-in redirect error     Use the same scheme/hostname/port/path in the OAuth client and
+                                  configured redirect_uri. Add the test user if the provider's app
+                                  is in testing. This flow is for verified customer identities.
+
+Map is blank / Places             Check billing, the relevant enabled APIs, browser key restrictions
+unavailable                       and map ID. Add Places API (New)/Geocoding API if using those
+                                  tools. Use the location list while resolving map setup.
+
+PayPal top-up fails               Use the matching Sandbox client ID/secret and Sandbox test
+                                  accounts, allow cURL/HTTPS, and confirm currency support. Do not
+                                  switch to live credentials. Local simulated card checkout is a
+                                  separate test method.
+
+Camera / location / OCR fails     Use HTTPS or localhost, allow the requested browser permission and
+                                  check device availability. OCR also needs its CDN downloads.
+                                  Manual plate input remains usable.
+
+Pass bought but parking is        Check the bound plate, participating location/zone, active dates
+charged                           and entire session end time. Start a parking session; ownership of
+                                  a pass alone does not create one.
+
+No reminder after closing the     Expected: reminders are in-app, and arrival watching pauses while
+tab                               the tab is hidden. PWA/offline/background push and SMS are not
+                                  implemented.
+
+Different browser records: check the server, database and workspace. Preserve the original session
+when investigating legacy imports; do not reset shared records.
+
+7. Closing the application
+==========================
+
+- Log out of each role and close the MyPark browser tabs. Logging out preserves stored accounts,
+  vehicles, bookings, payments and other records.
+
+- If using PHP's development server, press Ctrl+C in its terminal. If using Apache, stop Apache in
+  XAMPP when it is no longer needed.
+
+- Stop XAMPP MySQL/MariaDB after application requests have finished. To restart, start the required
+  services and open the same site URL.
+
+8. Student submission checklist
+===============================
+
+- Include complete PHP source and assets, sql/database.sql, required SQL/migration scripts, and
+  bundled report libraries with their licences.
+
+- Include README.docx, README.pdf and README.txt. This guide's Section 4 provides safe
+  local-configuration examples; create private working files separately on each installation.
+
+- Exclude config/*.local.php, .env secrets, repository metadata, real user uploads, private database
+  exports and legacy personal-data archives. Do not package actual API keys or SMTP credentials.
+
+- Use fictional sample data and disposable demonstration accounts. Record any changes to fixture
+  access instructions without exposing real account passwords.
+
+- Confirm the supplied developer names/student IDs and repository address, then declare the
+  application release version and any live URL. A release version and live URL were not supplied for
+  this guide.
+
+- Perform a fresh installation on another computer using only the submission package. Record that
+  machine's Apache PHP version, database version, test date and the role-based results. This
+  cross-machine test remains to be completed by the project team.
+
+8.1 Verification record for this guide
+--------------------------------------
+
+Check                       Result / boundary
+-------------------------   ------------------------------------------------------------------------
+Source and schema review    Reviewed current PHP routes, database/configuration loaders, SQL, role
+                            permissions, booking/pass logic and integration hooks.
+
+Apache PHP runtime          Read-only XAMPP PHPInfo check: PHP 8.5.12, Apache 2 Handler,
+                            C:\xampp\php\php.ini. Apache 2.4.65 independently checked.
+
+Database and dependencies   Installed MariaDB binary 10.11.16; enabled PHP extensions and cURL
+                            SMTP/SMTPS support checked. Running DB version and a fresh SQL import
+                            were not tested.
+
+Fixture accounts            Four roles' documented demo passwords verified offline against SQL seed
+                            hashes; current database sign-in was not performed.
+
+Operational limits          No application source/database was changed for this guide. No account
+                            was created, email sent, provider payment performed or real proof
+                            uploaded. External provider end-to-end tests remain for the team.
+
+8.2 Notes for the lecturer and team
+-----------------------------------
+
+This guide supersedes the earlier development notes' outdated claims about scheduled parking,
+vehicle formats and supported test top-ups. The repository URL was supplied by the team; public
+accessibility was not verified.
+
+GitHub Pages cannot run this PHP/MariaDB application. A live deployment needs an appropriate PHP
+host, private database, HTTPS and independently configured service credentials. Botpress integration
+and dedicated PWA installation/offline support are not present in the current submission.

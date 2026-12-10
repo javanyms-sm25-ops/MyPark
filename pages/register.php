@@ -219,7 +219,6 @@ head($title, 'register-page' . ($splitRegistration ? ' register-page--split' : '
       <p><?= te('To keep connected with us, please sign in with your personal info.') ?></p>
       <a class="btn registration-split__signin" href="pages/login.php"><?= te('Sign in') ?></a>
     </div>
-    <p class="registration-split__caption"><?= te('MyPark Resident & Member Portal') ?></p>
   </aside>
   <section class="registration-split__form-panel" aria-labelledby="registration-form-title">
     <span id="registration-form-title" class="validation-sr-only"><?= te('Create member account') ?></span>

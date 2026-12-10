@@ -8,9 +8,9 @@ body.register-page--split { background: var(--card); }
 .registration-split__intro { margin-block: auto; padding-block: 36px; }
 .registration-split__intro h1 { margin: 0 0 16px; color: #fff; font-size: clamp(1.8rem, 3vw, 2.6rem); line-height: 1.25; }
 .registration-split__intro p { max-width: 330px; margin: 0 auto 28px; color: #e5edf6; font-size: 1rem; line-height: 1.7; }
-.registration-split__signin { min-width: 140px; min-height: 46px; padding: 11px 24px; border: 1px solid #cbd9e7; border-radius: 8px; background: transparent; color: #fff; font-weight: 600; }
-.registration-split__signin:hover { background: rgb(255 255 255 / 13%); color: #fff; transform: none; }
-.registration-split__caption { margin: 0; color: #d8e5f3; font-size: .8rem; }
+.registration-split__signin { min-width: 140px; min-height: 46px; padding: 11px 24px; border: 1px solid #fff; border-radius: 8px; background: #fff; color: #143960; font-weight: 600; }
+.registration-split__signin:hover { background: #eaf3ff; border-color: #eaf3ff; color: #0c2c4a; transform: none; }
+.registration-split__signin:focus-visible { outline-color: #b9dbff; }
 .registration-split__form-panel { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 110px clamp(26px, 4vw, 64px) 48px; background: var(--card); }
 .register-page--split #registration-form { width: 100%; max-width: 560px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
 .registration-split #registration-form h2 { margin: 0 0 26px; color: var(--text); font-size: clamp(1.45rem, 2.3vw, 1.85rem); line-height: 1.3; }
@@ -43,6 +43,5 @@ body.register-page--split { background: var(--card); }
   .registration-split__intro { padding: 0; }
   .registration-split__intro h1 { font-size: 1.65rem; margin-bottom: 10px; }
   .registration-split__intro p { margin-bottom: 18px; font-size: .9rem; }
-  .registration-split__caption { font-size: .75rem; }
   .registration-split__form-panel { padding: 32px 22px 40px; }
 }
