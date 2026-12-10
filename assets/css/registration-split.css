@@ -1,0 +1,48 @@
+/* Initial registration layout only; verification and account validation retain their behavior. */
+body.register-page--split { background: var(--card); }
+.register-page--split > main { width: 100%; max-width: none; margin: 0; padding: 0; }
+.registration-split { display: grid; grid-template-columns: minmax(300px, 41%) minmax(0, 1fr); min-height: 100svh; }
+.registration-split__welcome { display: flex; flex-direction: column; justify-content: space-between; gap: 30px; min-width: 0; padding: 26px clamp(24px, 3.5vw, 54px) 32px; background: linear-gradient(180deg, rgb(17 48 82 / 77%), rgb(13 39 69 / 88%)), url('../images/register-background.webp') center / cover no-repeat; color: #fff; text-align: center; }
+.registration-split__brand { align-self: flex-start; display: block; width: 230px; max-width: 100%; }
+.registration-split__brand img { display: block; width: 100%; height: auto; }
+.registration-split__intro { margin-block: auto; padding-block: 36px; }
+.registration-split__intro h1 { margin: 0 0 16px; color: #fff; font-size: clamp(1.8rem, 3vw, 2.6rem); line-height: 1.25; }
+.registration-split__intro p { max-width: 330px; margin: 0 auto 28px; color: #e5edf6; font-size: 1rem; line-height: 1.7; }
+.registration-split__signin { min-width: 140px; min-height: 46px; padding: 11px 24px; border: 1px solid #cbd9e7; border-radius: 8px; background: transparent; color: #fff; font-weight: 600; }
+.registration-split__signin:hover { background: rgb(255 255 255 / 13%); color: #fff; transform: none; }
+.registration-split__caption { margin: 0; color: #d8e5f3; font-size: .8rem; }
+.registration-split__form-panel { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 110px clamp(26px, 4vw, 64px) 48px; background: var(--card); }
+.register-page--split #registration-form { width: 100%; max-width: 560px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
+.registration-split #registration-form h2 { margin: 0 0 26px; color: var(--text); font-size: clamp(1.45rem, 2.3vw, 1.85rem); line-height: 1.3; }
+.registration-split .registration-field { margin-block: 0 16px; }
+.registration-split #registration-form label { display: block; margin: 0 0 7px; color: var(--text); font-size: .875rem; font-weight: 500; }
+.registration-split #registration-form input:not([type='hidden']) { width: 100%; min-height: 48px; margin: 0; border-radius: 8px; background: var(--card); color: var(--text); font-size: 1rem; }
+.registration-split #registration-form > .registration-field > input { padding: 11px 14px; }
+.registration-split .password-field { margin-block: 16px; }
+.registration-split .password-requirements { margin-block: 10px 0; }
+.registration-split #registration-form > button[type='submit'] { min-height: 48px; margin-top: 6px; font-size: 1rem; }
+.register-page--split > .site-header { position: absolute; inset: 0 0 auto auto; z-index: 40; width: 59%; max-width: none; margin: 0; padding: 18px clamp(20px, 3vw, 48px); border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
+.register-page--split > .site-header > .logo { display: none; }
+.register-page--split > .site-header .site-nav { width: 100%; justify-content: flex-end; }
+.register-page--split > footer { margin: 0; }
+/* Keep hidden live regions accessible without extending the scroll area below the footer. */
+.register-page--split > .pe-toast-announcer { position: fixed; inset: 0 auto auto 0; }
+@media (max-width: 980px) {
+  .registration-split { grid-template-columns: minmax(260px, 38%) minmax(0, 1fr); }
+  .registration-split__welcome { padding-inline: 24px; }
+  .registration-split__form-panel { padding-inline: 28px; padding-top: 150px; }
+  .register-page--split > .site-header { width: 62%; }
+}
+@media (max-width: 720px) {
+  .register-page--split > .site-header { position: relative; inset: auto; width: 100%; padding: 12px 18px; background: var(--card); }
+  .register-page--split > .site-header > .logo { display: block; }
+  .register-page--split > .site-header .site-nav { width: auto; }
+  .registration-split { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .registration-split__welcome { gap: 18px; padding: 28px 24px; }
+  .registration-split__brand { display: none; }
+  .registration-split__intro { padding: 0; }
+  .registration-split__intro h1 { font-size: 1.65rem; margin-bottom: 10px; }
+  .registration-split__intro p { margin-bottom: 18px; font-size: .9rem; }
+  .registration-split__caption { font-size: .75rem; }
+  .registration-split__form-panel { padding: 32px 22px 40px; }
+}

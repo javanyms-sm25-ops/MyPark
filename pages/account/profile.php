@@ -199,12 +199,12 @@ head($editingProfile ? 'Edit profile' : 'Profile');
     <div class="profile-fields">
       <?php if (!$isStaff): ?>
         <div class="profile-field">
-          <label for="profile-name"><?= te('Name') ?></label>
+          <label for="profile-name"><?= te('Full name') ?></label>
           <input id="profile-name" name="name" value="<?= e($name) ?>" autocomplete="name" minlength="2" maxlength="100" required>
         </div>
       <?php endif; ?>
       <div class="profile-field">
-        <label for="profile-phone"><?= te('Phone') ?></label>
+        <label for="profile-phone"><?= te('Mobile number') ?></label>
         <input id="profile-phone" type="tel" name="phone" value="<?= e($phone) ?>" autocomplete="tel" maxlength="50">
       </div>
     </div>

@@ -42,6 +42,11 @@ head($pages[$page]);
 ?>
 <div id="staff-app" data-page="<?= e($page) ?>" data-photo-max-bytes="<?= STAFF_RECORD_PHOTO_LIMIT ?>"
      data-fine-min-cents="<?= STAFF_FINE_MIN_CENTS ?>" data-fine-max-cents="<?= STAFF_FINE_MAX_CENTS ?>" data-plate-max-length="<?= VEHICLE_PLATE_MAX_LENGTH ?>">
+  <?php if ($page === 'vehicles'): ?>
+    <nav class="staff-lookup-breadcrumb" aria-label="<?= te('Vehicle Lookup') ?>">
+      <a href="staff/dashboard.php"><?= te('Home') ?></a><span aria-hidden="true">/</span><span aria-current="page"><?= te('Vehicle Lookup') ?></span>
+    </nav>
+  <?php endif; ?>
   <div class="staff-page-heading">
     <div>
       <h1 id="staff-page-title" tabindex="-1"><?= te($pages[$page]) ?></h1>

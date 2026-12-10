@@ -115,7 +115,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     <input type="hidden" name="action" value="review_parking">
     <div class="booking-details-fields">
     <label class="booking-field-heading" for="lot_id"><?= te('Location') ?></label>
-    <select name="lot_id" id="lot_id" data-select-search="off" aria-describedby="bookingLocationError" <?= isset($errors['location']) ? 'aria-invalid="true"' : '' ?> required>
+    <select name="lot_id" id="lot_id" data-location-select data-select-search="off" aria-describedby="bookingLocationError" <?= isset($errors['location']) ? 'aria-invalid="true"' : '' ?> required>
       <option value=""><?= te('Select a location') ?></option>
       <?php foreach ($lots as $lot):
           $zone = parking_lot_zone($lot);

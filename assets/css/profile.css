@@ -6,7 +6,7 @@
 
 .profile-page .profile-page-title {
   margin: 0 0 16px;
-  font-size: clamp(1.45rem, 3cqi, 1.85rem);
+  font-size: 1.65rem;
 }
 
 .profile-hero {
@@ -130,13 +130,14 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  max-inline-size: 26rem;
-  gap: 16px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--background);
+  gap: 20px;
+  padding: 4px 0 24px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
 }
+.profile-photo-content { min-width: 0; }
+.profile-page #profile-photo-title { font-size: 1.1rem; font-weight: 600; }
 
 .profile-photo-editor.is-dragover {
   border-color: var(--navy);
@@ -185,6 +186,8 @@
 
 .profile-photo-editor .profile-avatar-frame {
   position: relative;
+  width: 72px;
+  height: 72px;
 }
 
 .profile-avatar-frame .profile-crop-trigger,
@@ -351,8 +354,9 @@
 .profile-photo-controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 9px;
+  gap: 12px;
+  align-items: center;
+  margin-top: 10px;
 }
 
 .profile-photo-controls .validation-sr-only {
@@ -370,8 +374,10 @@
   justify-content: center;
   min-height: 44px;
   margin: 0;
-  padding: 8px 13px;
-  font-size: 0.875rem;
+  padding: 9px 16px;
+  border-radius: 7px;
+  background: var(--card);
+  font-size: 1rem;
   cursor: pointer;
 }
 
@@ -381,7 +387,7 @@
 
 .profile-photo-controls .profile-photo-remove,
 .profile-photo-controls .profile-photo-remove:hover {
-  background: var(--glass-error-bg);
+  background: transparent;
   border-color: transparent;
   color: var(--red);
 }
@@ -402,6 +408,7 @@
 .profile-photo-filename {
   margin: 9px 0 0;
 }
+.profile-photo-editor .profile-photo-hint { margin-top: 9px; font-size: .9rem; line-height: 1.5; }
 
 .profile-drop-hint {
   display: none;
@@ -436,15 +443,15 @@
 .profile-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 13px;
+  gap: 18px;
   margin-top: 18px;
 }
 
 .profile-page .profile-field label {
   display: block;
   margin: 0 0 6px;
-  font-size: 0.87rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 400;
 }
 
 .profile-page .profile-field input {
@@ -452,6 +459,11 @@
   min-width: 0;
   min-height: 44px;
   margin: 0;
+  padding: 10px 18px;
+  border: 1px solid color-mix(in srgb, var(--text) 18%, var(--card));
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--text);
   font-size: 1rem;
 }
 
@@ -498,6 +510,11 @@
 .profile-page :is(.profile-save, .parking-actions) button {
   min-height: 44px;
 }
+
+.profile-editor .profile-save > .btn-secondary { background: #fff; border-color: #d5dae3; color: #334155; }
+.profile-editor .profile-save > .btn-secondary:hover { background: #f8fafc; border-color: #bcc5d1; color: #1e293b; }
+[data-theme="dark"] .profile-editor .profile-save > .btn-secondary { background: #243247; border-color: #4b5b72; color: #e5edf6; }
+[data-theme="dark"] .profile-editor .profile-save > .btn-secondary:hover { background: #31415a; border-color: #70839e; color: #fff; }
 
 .profile-page #my-vehicles > .vehicle-toolbar {
   align-items: center;
@@ -687,13 +704,12 @@
   }
 
   .profile-photo-editor {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: start;
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
   .profile-photo-editor .profile-avatar-frame {
-    width: 62px;
-    height: 62px;
+    width: 64px;
+    height: 64px;
   }
 
   .profile-avatar-initial {

@@ -1,11 +1,12 @@
-/* Enhance explicitly marked vehicle selects; native form values remain authoritative. */
+/* Enhance explicitly marked vehicle and location selects; native form values remain authoritative. */
 (() => {
   'use strict';
   let closeCurrent = () => {};
-  for (const select of document.querySelectorAll('select[data-vehicle-select]')) {
+  for (const select of document.querySelectorAll('select[data-vehicle-select], select[data-location-select]')) {
     if (select.closest('.pass-vehicle-picker')) continue;
     const root = document.createElement('div');
     root.className = 'pass-vehicle-picker';
+    if (select.hasAttribute('data-location-select')) root.classList.add('booking-location-picker');
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.id = `${select.id}-trigger`;
@@ -84,6 +85,7 @@
         const disabled = option.disabled || Boolean(option.closest('optgroup')?.disabled);
         node.id = `${menu.id}-${index}`;
         node.className = 'pass-vehicle-picker__option';
+        if (select.hasAttribute('data-location-select') && option.value === '') node.setAttribute('data-placeholder', '');
         node.setAttribute('role', 'option');
         node.setAttribute('aria-selected', String(option.selected));
         node.setAttribute('aria-disabled', String(disabled));

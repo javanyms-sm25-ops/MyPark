@@ -7,6 +7,7 @@
 }
 .member-parking-pass .pass-form .pass-vehicle-picker__trigger,
 .selected-vehicle__picker .pass-vehicle-picker__trigger,
+.booking-location-picker .pass-vehicle-picker__trigger,
 .booking-vehicle-field .pass-vehicle-picker__trigger {
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
   width: 100%; min-height: 50px; margin: 0; padding: 11px 15px;
@@ -15,6 +16,9 @@
   font-weight: 600; text-align: start; transform: none;
 }
 .pass-vehicle-picker__trigger > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.booking-location-picker .pass-vehicle-picker__trigger { font-weight: 500; }
+.booking-location-picker .pass-vehicle-picker__options { max-height: min(440px, 60vh); scrollbar-width: thin; }
+.booking-location-picker .pass-vehicle-picker__option[data-placeholder] { color: var(--muted-text); font-weight: 400; }
 .pass-vehicle-picker__trigger:is(:focus-visible, [aria-expanded="true"]) {
   border-color: #518cc9; outline: 3px solid color-mix(in srgb, #85b9ee 35%, transparent); outline-offset: 1px;
 }

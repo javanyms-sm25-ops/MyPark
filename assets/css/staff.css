@@ -387,9 +387,14 @@
 .staff-audit > li { margin-bottom: 18px; padding: 0 0 12px 5px; border-bottom: 1px solid var(--border); }
 .staff-audit p { margin: 5px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .staff-audit ul { padding-left: 18px; overflow-wrap: anywhere; }
+#staff-app[data-page="vehicles"] { container-type: inline-size; }
+.staff-lookup-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 20px; color: var(--muted-text); font-size: .75rem; }
+.staff-lookup-breadcrumb a { color: inherit; text-decoration: none; }
+.staff-lookup-breadcrumb a:hover { text-decoration: underline; }
 #staff-app[data-page="vehicles"] .staff-page-heading {
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 }
+#staff-app[data-page="vehicles"] .staff-page-heading h1 { margin-bottom: 6px; font-size: 1.75rem; line-height: 1.25; }
 #staff-app[data-page="vehicles"] .staff-page-heading .staff-muted {
   font-size: .875rem;
   line-height: 1.5;
@@ -399,40 +404,41 @@
   overflow: visible;
   border-radius: 18px;
 }
+#staff-app[data-page="vehicles"] > .staff-lookup-card { border-radius: 14px; background: var(--card); }
 .staff-lookup-heading {
   display: flex;
   align-items: center;
   gap: 14px;
   margin: 0;
-  padding: 18px 24px;
+  padding: 16px 22px;
   border-bottom: 1px solid var(--border);
-  border-radius: 18px 18px 0 0;
+  border-radius: 14px 14px 0 0;
   background: linear-gradient(180deg, color-mix(in srgb, var(--glass-control) 55%, var(--card)), transparent);
 }
 .staff-lookup-heading h2 {
   margin: 0;
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 .staff-lookup-icon {
   display: grid;
   place-items: center;
-  flex: 0 0 2.75rem;
-  height: 2.75rem;
+  flex: 0 0 2.5rem;
+  height: 2.5rem;
   border: 1px solid var(--glass-rim);
-  border-radius: 12px;
+  border-radius: 9px;
   background: var(--glass-tab-surface);
   box-shadow: inset 0 1px var(--glass-highlight);
   color: var(--navy);
 }
 #staff-lookup {
-  padding: 22px 24px 24px;
+  padding: 20px 22px;
 }
 .staff-lookup-controls {
   display: grid;
-  grid-template-columns: minmax(250px, 1.25fr) minmax(240px, 1fr) auto;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto;
   align-items: end;
-  gap: 16px;
+  gap: 14px;
 }
 .staff-lookup-controls > div { min-width: 0; }
 .staff-lookup-controls label {
@@ -443,8 +449,8 @@
   font-weight: 600;
 }
 .staff-lookup-controls :is(input, select, button) {
-  min-height: 46px;
-  border-radius: 10px;
+  min-height: 44px;
+  border-radius: 8px;
 }
 .staff-lookup-controls input {
   padding-inline: 14px;
@@ -484,7 +490,7 @@
   flex: none;
 }
 .staff-lookup-submit {
-  padding-inline: 20px;
+  padding-inline: 16px;
   font-weight: 600;
   white-space: nowrap;
   box-shadow: 0 4px 12px rgb(18 51 91 / 16%);
@@ -608,7 +614,7 @@
   font-weight: 500;
 }
 
-@media (max-width: 980px) {
+@container (max-width: 680px) {
   .staff-lookup-controls { grid-template-columns: minmax(0, 1fr); }
   .staff-lookup-controls > button { justify-self: stretch; }
 }

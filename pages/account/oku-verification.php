@@ -38,7 +38,7 @@ $okuApproved = $okuStatus === 'approved';
 head('OKU Parking Verification');
 ?>
 <div class="oku-verification-page">
-  <p><a class="vehicle-secondary-link" href="<?= e($profileUrl) ?>"><?= te('Back to profile') ?></a></p>
+  <p><a class="vehicle-secondary-link oku-back-link" href="<?= e($profileUrl) ?>"><span aria-hidden="true">←</span> <?= te('Back to profile') ?></a></p>
   <section class="card oku-verification-card" id="oku-parking-verification" aria-labelledby="oku-verification-heading">
     <img class="oku-verification-logo" src="assets/images/oku-parking.png" width="80" height="80" alt="<?= te('OKU parking symbol') ?>">
     <h1 id="oku-verification-heading"><?= te('OKU Parking Verification') ?></h1>
@@ -51,7 +51,7 @@ head('OKU Parking Verification');
         </dl>
       </div>
     <?php else: ?>
-      <p class="oku-verification-status"><?= te('Status') ?> <strong><?= te(OKU_STATUS_LABELS[$okuStatus]) ?></strong></p>
+      <p class="oku-verification-status"><?= te('Status') ?>: <strong><?= te(OKU_STATUS_LABELS[$okuStatus]) ?></strong></p>
     <?php endif; ?>
     <?php if ($okuError): ?><p class="booking-error" role="alert"><?= te($okuError) ?></p><?php endif; ?>
     <?php if ($okuStatus === 'pending'): ?>
@@ -70,7 +70,10 @@ head('OKU Parking Verification');
           data-too-large="<?= te('OKU parking proof must be 2 MB or smaller.') ?>"
           data-invalid-type="<?= te('Upload a valid JPG, PNG or WebP image for your proof.') ?>"
           data-drop-failed="<?= te('Proof upload failed. Choose the file again.') ?>">
-          <label for="oku-proof"><?= te('OKU parking proof') ?></label>
+          <label for="oku-proof">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"/><path d="M14 3v6h6m-8 9v-7m-3 3 3-3 3 3"/></svg>
+            <span><?= te('OKU parking proof') ?></span>
+          </label>
           <p class="hint" id="oku-proof-drag" hidden><?= te('Drag and drop a proof image here.') ?></p>
           <input type="file" id="oku-proof" name="oku_proof" accept="<?= e(implode(',', array_keys(OKU_PROOF_TYPES))) ?>" aria-describedby="oku-proof-help oku-proof-error" required>
           <p class="hint" id="oku-proof-help"><?= te('For testing, upload a sample JPG, PNG or WebP image up to 2 MB.') ?></p>
@@ -80,9 +83,7 @@ head('OKU Parking Verification');
       </form>
       <script src="assets/js/oku-proof-upload.js" defer></script>
     <?php endif; ?>
-    <?php if ($bookingContext || $okuStatus === 'approved'): ?>
-      <p><a class="vehicle-secondary-link" href="<?= e($parkingUrl) ?>"><?= te('Back to parking') ?></a></p>
-    <?php endif; ?>
+    <p class="oku-parking-back"><a class="vehicle-secondary-link oku-back-link" href="<?= e($parkingUrl) ?>"><span aria-hidden="true">←</span> <?= te('Back to parking') ?></a></p>
   </section>
 </div>
 <?php foot(showChatbot: false); ?>

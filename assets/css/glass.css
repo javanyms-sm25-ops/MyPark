@@ -116,6 +116,12 @@ body {
 
 .site-header .site-nav { gap: 7px; }
 
+/* Authentication navigation scrolls with the page; split registration has its own non-sticky placement. */
+body:is(.login-page, .register-page):not(.register-page--split) > .site-header {
+  position: relative;
+  top: auto;
+}
+
 .site-nav a {
   border-radius: 12px;
   font-weight: 600;
@@ -425,6 +431,13 @@ button.ghost:hover {
 
 /* Keep sign-in, registration and password recovery in the same palette. */
 #registration-form { max-width: 520px; }
+#registration-form .registration-confirm-field { margin: 14px 0 18px; }
+#registration-form .registration-confirm-field > label { margin: 0 0 6px; font-size: .875rem; font-weight: 500; }
+#registration-form .registration-confirm-field input { min-height: 44px; padding: 10px 48px 10px 14px; border-radius: 8px; font-size: .9rem; box-shadow: none; }
+#registration-form .registration-confirm-field .password-field__toggle { width: 44px; height: 44px; min-height: 44px; color: var(--muted-text); }
+#registration-form .registration-confirm-field .password-field__toggle svg { width: 18px; height: 18px; }
+#registration-form > button[type="submit"] { display: block; width: 100%; min-height: 44px; margin: 0; padding: 10px 16px; border-radius: 7px; background: #173b67; color: #fff; font-size: .95rem; font-weight: 600; }
+#registration-form > button[type="submit"]:hover { background: #123153; }
 
 .registration-verification-nav,
 .registration-verification.card {

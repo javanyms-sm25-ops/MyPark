@@ -1200,12 +1200,15 @@
 .booking-location-meta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: .25rem .75rem;
   margin-top: .3rem;
   color: var(--muted-text);
   font-size: .9rem;
 }
 .booking-location-meta:not(:has(span:not([hidden]))) { display: none; }
+#bookingLocationZone { padding: .15rem .5rem; border-radius: .45rem; background: #f2f4f7; color: #505a6b; font-weight: 600; line-height: 1.4; }
+[data-theme="dark"] #bookingLocationZone { background: #283548; color: #cbd5e1; }
 #bookingLocationZone:not([hidden]) + #bookingBayAvailability { padding-inline-start: .75rem; border-inline-start: 1px solid var(--glass-rim); }
 #bookingBayAvailability[data-bays-available] { color: var(--green); font-weight: 600; }
 .booking-oku-help {

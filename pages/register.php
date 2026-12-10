@@ -132,8 +132,12 @@ $title = match (true) {
     $verifyScreen => 'Check your inbox',
     default => 'Register',
 };
-head($title, 'register-page');
+$splitRegistration = !$verifiedScreen && $confirmation === null && !$verifyScreen;
+head($title, 'register-page' . ($splitRegistration ? ' register-page--split' : ''));
 ?>
+<?php if ($splitRegistration): ?>
+  <link rel="stylesheet" href="assets/css/registration-split.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/registration-split.css') ?>">
+<?php endif; ?>
 
 <?php if ($verifiedScreen): ?>
   <section class="card narrow registration-verification registration-verification--success" aria-labelledby="verify-email-heading">
@@ -205,6 +209,20 @@ head($title, 'register-page');
     <?php endif; ?>
   </section>
 <?php else: ?>
+<div class="registration-split">
+  <aside class="registration-split__welcome" aria-labelledby="registration-welcome-title">
+    <a class="registration-split__brand" href="index.php" aria-label="MyPark">
+      <img src="assets/images/brand/mypark-logo-dark.png" alt="MyPark" width="2240" height="736" decoding="async">
+    </a>
+    <div class="registration-split__intro">
+      <h1 id="registration-welcome-title"><?= te('Welcome back') ?>!</h1>
+      <p><?= te('To keep connected with us, please sign in with your personal info.') ?></p>
+      <a class="btn registration-split__signin" href="pages/login.php"><?= te('Sign in') ?></a>
+    </div>
+    <p class="registration-split__caption"><?= te('MyPark Resident & Member Portal') ?></p>
+  </aside>
+  <section class="registration-split__form-panel" aria-labelledby="registration-form-title">
+    <span id="registration-form-title" class="validation-sr-only"><?= te('Create member account') ?></span>
 <form method="post" action="pages/register.php" class="card narrow registration-form" id="registration-form" data-password-validation="register" novalidate>
   <h2><?= te('Create member account') ?></h2>
   <?php if ($formError !== ''): ?><p class="registration-summary" role="alert"><?= te($formError) ?></p><?php endif; ?>
@@ -228,16 +246,18 @@ head($title, 'register-page');
     <?php render_password_requirements('register-password-requirements'); ?>
     <p class="field-feedback" id="register-password-error" <?= !isset($errors['password']) ? 'hidden' : '' ?>><span data-error-text><?= te($errors['password'] ?? '') ?></span></p>
   </div>
-  <div class="password-field">
+  <div class="password-field registration-confirm-field">
     <label for="register-confirm-password"><?= te('Confirm password') ?></label>
     <div class="password-field__control">
-      <input id="register-confirm-password" type="password" name="confirm" placeholder="<?= te('Enter password') ?>" autocomplete="new-password" aria-describedby="register-confirm-error register-password-match" aria-invalid="<?= isset($errors['confirm']) ? 'true' : 'false' ?>" required>
+      <input id="register-confirm-password" type="password" name="confirm" placeholder="<?= te('Re-enter your password') ?>" autocomplete="new-password" aria-describedby="register-confirm-error register-password-match" aria-invalid="<?= isset($errors['confirm']) ? 'true' : 'false' ?>" required>
     </div>
     <p class="field-feedback" id="register-confirm-error" aria-live="polite" <?= !isset($errors['confirm']) ? 'hidden' : '' ?>><span data-error-text><?= te($errors['confirm'] ?? '') ?></span></p>
     <p class="password-match" id="register-password-match" role="status"></p>
   </div>
   <button type="submit"><?= te('Send verification link') ?></button>
 </form>
+  </section>
+</div>
 
 <?php endif; ?>
 <script src="assets/js/account-form-validation.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/account-form-validation.js') ?>" defer></script>
