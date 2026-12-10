@@ -188,7 +188,8 @@ for ($day = $rangeStart; $day <= $rangeEnd; $day = date('Y-m-d', strtotime($day 
                 <?php elseif ($canSchedule && attendance_roster_editable($shift, $now) && isset($activeEmployees[$shift['staff_id']])): ?>
                   <a href="<?= e(attendance_roster_url($page, $rosterWeek, $rosterLot, ['edit_shift' => $shift['id']])) ?>#roster-edit"><?= te('Edit shift') ?></a>
                 <?php else: ?>
-                  <a href="<?= e($page) ?>?tab=records&amp;shift=<?= e($shift['id']) ?>#record"><?= te('View shift') ?></a>
+                  <a href="<?= e(attendance_roster_url($page, $rosterWeek, $rosterLot, ['shift' => $shift['id']])) ?>#record"
+                     aria-haspopup="dialog" data-roster-view-shift><?= te('View shift') ?></a>
                 <?php endif; ?>
               </li>
             <?php endforeach; ?>

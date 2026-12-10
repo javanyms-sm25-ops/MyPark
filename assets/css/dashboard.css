@@ -1125,7 +1125,7 @@
 .ops-location-list .ops-panel-heading .ops-row-actions { flex-wrap: wrap; gap: 8px; }
 .ops-location-list .ajax-table-tools {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(10rem, 14rem) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 13rem) minmax(8rem, 11rem) auto;
   gap: .75rem;
   margin: 0 20px 14px;
   padding: .8rem 1rem;
@@ -1134,14 +1134,18 @@
   background: var(--glass-control);
 }
 .ops-location-list .ajax-table-search { max-width: none; }
-.ops-location-list select[name="parking-locations_filter"] { width: 100%; }
+.ops-location-list .ajax-table-tools select { width: 100%; }
+.ops-location-label { display: grid; justify-items: start; gap: .25rem; }
+.ops-location-list td .ops-row-actions { flex-wrap: wrap; }
+.ops-location-list td .ops-row-actions form { margin: 0; }
 .ops-location-list .ajax-table-tools > button { padding-inline: 1.15rem; }
 @media (max-width: 600px) {
   .ops-location-list .ajax-table-tools {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-inline: 16px;
   }
   .ops-location-list .ajax-table-search { grid-column: 1 / -1; }
+  .ops-location-list .ajax-table-tools > button { grid-column: 2; justify-self: end; }
 }
 
 @supports (appearance: base-select) and selector(::picker(select)) {
@@ -1992,6 +1996,20 @@ button.ops-location-thumb { cursor: zoom-in; }
 .restriction-table { overflow: auto; }
 .restriction-table table { width: 100%; min-width: 0; font-size: .78rem; }
 .restriction-table :is(td, th) { padding: .35rem; text-align: start; }
+.restriction-dialog .restriction-duration-field {
+  display: grid;
+  gap: .35rem;
+  margin-block: .65rem;
+  min-width: 0;
+  font-weight: 600;
+}
+.restriction-duration-field :is(select, input) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  font-weight: 400;
+}
 .restriction-dialog [hidden] { display: none; }
 .restriction-footer { position: sticky; bottom: 0; display: flex; justify-content: end; gap: .5rem; padding-block: .75rem; background: var(--card); }
 .restriction-dialog textarea { width: 100%; }

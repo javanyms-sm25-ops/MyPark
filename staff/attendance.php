@@ -19,7 +19,7 @@ $leaveError = '';
 $leaveSubmission = $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'leave_submit';
 if ($leaveSubmission) {
     try {
-        $message = staff_change($actor, $_POST);
+        $message = staff_change($actor, $_POST, $_FILES['leave_evidence'] ?? null);
         flash($message);
         header('Location: ' . mypark_page_url('staff/attendance.php#leave-requests'), true, 303);
         exit;

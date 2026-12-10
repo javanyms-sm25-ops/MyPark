@@ -28,7 +28,7 @@ $chatMessages = [
 ];
 $chatLocations = [];
 if ($chatMember) {
-    foreach (active_parking_locations() as $chatLot) {
+    foreach (bookable_parking_locations() as $chatLot) {
         $chatLocations[] = ['id' => (int)$chatLot['id'], 'name' => $chatLot['name'], 'city' => $chatLot['city'] ?? '',
             'zone' => parking_lot_zone($chatLot)];
     }

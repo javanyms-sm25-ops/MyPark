@@ -11,6 +11,19 @@
   const error = document.querySelector('[data-attendance-request-error]');
   const fragmentHeader = 'X-MyPark-Attendance';
   const redirectHeader = 'X-MyPark-Attendance-Redirect';
+  const shiftDialog = document.getElementById('roster-shift-dialog');
+  const shiftContent = shiftDialog?.querySelector('[data-roster-shift-content]');
+  const shiftClose = shiftDialog?.querySelector('button');
+  let shiftOpener;
+  shiftDialog?.addEventListener('close', () => {
+    shiftContent.replaceChildren();
+    if (shiftOpener?.isConnected) shiftOpener.focus({ preventScroll: true });
+    shiftOpener = null;
+  });
+  shiftDialog?.addEventListener('cancel', event => {
+    if (current?.writing) event.preventDefault();
+  });
+
   let renderedQuery = location.search;
   let current;
 
@@ -58,7 +71,7 @@
     (notice ?? section ?? root).scrollIntoView();
   }
 
-  async function load(url, { data = null, historyMode = 'push', focusName = '' } = {}) {
+  async function load(url, { data = null, historyMode = 'push', focusName = '', rosterShift = false } = {}) {
     if (current?.writing) return;
     current?.controller.abort();
     const task = { controller: new AbortController(), writing: data !== null };
@@ -67,6 +80,10 @@
     const timeout = window.setTimeout(() => task.controller.abort(), 20000);
     error.hidden = true;
     setBusy(true, task.writing);
+    if (rosterShift && task.writing) {
+      shiftClose.disabled = true;
+      shiftContent.inert = true;
+    }
 
     try {
       let response = await fetch(url, data ? { ...options, method: 'POST', body: data } : options);
@@ -89,6 +106,16 @@
       const next = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById('employee-attendance');
       if (current !== task) return;
       if (!next) throw new Error('Missing attendance content.');
+      if (rosterShift) {
+        const record = next.querySelector('#record');
+        const notice = next.querySelector('#attendance-form-error, .flash');
+        if (!record && !notice) throw new Error('Missing shift details.');
+        record?.querySelector('.attendance-back')?.remove();
+        shiftContent.replaceChildren(...[notice, record].filter(Boolean));
+        shiftDialog.scrollTop = 0;
+        if (!shiftDialog.open) shiftDialog.showModal();
+        return;
+      }
       const periods = root.querySelector('[data-record-periods]');
       const previousIndex = periods ? [...periods.children].findIndex(link => link.hasAttribute('aria-current')) : -1;
       root.replaceWith(next);
@@ -122,6 +149,17 @@
         location.reload();
         return;
       }
+      if (rosterShift) {
+        const notice = document.createElement('p');
+        notice.className = 'attendance-notice';
+        notice.setAttribute('role', 'alert');
+        notice.textContent = translate(task.writing
+          ? 'Could not confirm the save. Reload Attendance before trying again.'
+          : 'Could not load shift details. Please try again.');
+        shiftContent.replaceChildren(notice);
+        if (!shiftDialog.open) shiftDialog.showModal();
+        return;
+      }
       error.textContent = translate(task.writing
         ? 'Could not confirm the save. Reload Attendance before trying again.'
         : 'Could not update Attendance. Please try again.');
@@ -129,6 +167,11 @@
       if (task.writing) document.dispatchEvent(new Event('mypark:attendance-write-complete'));
     } finally {
       window.clearTimeout(timeout);
+      if (rosterShift && task.writing) {
+        shiftClose.disabled = false;
+        shiftContent.inert = false;
+        if (shiftDialog.open) shiftClose.focus({ preventScroll: true });
+      }
       if (current === task) {
         current = null;
         setBusy(false);
@@ -142,6 +185,13 @@
     if (!root.contains(link) || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
     const url = new URL(link.href);
     if (!matchesEndpoint(url) || isDownload(url)) return;
+    if (link.hasAttribute('data-roster-view-shift') && typeof shiftDialog?.showModal === 'function') {
+      event.preventDefault();
+      if (current?.writing) return;
+      shiftOpener = link;
+      load(url, { rosterShift: true });
+      return;
+    }
     if (url.search === location.search && url.hash && url.hash !== location.hash) return;
     event.preventDefault();
     load(url);
@@ -149,13 +199,15 @@
 
   document.addEventListener('submit', event => {
     const form = event.target;
-    if (event.defaultPrevented || !root.contains(form)) return;
+    const rosterShift = Boolean(shiftContent?.contains(form));
+    if (event.defaultPrevented || (!root.contains(form) && !rosterShift)) return;
     const submitter = event.submitter;
     const target = submitter?.getAttribute('formtarget') ?? form.target;
     if (target && target !== '_self') return;
     const method = submitter?.getAttribute('formmethod')?.toLowerCase() ?? form.method;
     if (!['get', 'post'].includes(method)) return;
-    const url = new URL(submitter?.hasAttribute('formaction') ? submitter.formAction : form.action);
+    const action = submitter?.getAttribute('formaction') ?? form.getAttribute('action');
+    const url = action ? new URL(action, document.baseURI) : new URL(location.href);
     if (!matchesEndpoint(url) || isDownload(url) || (submitter?.name === 'generate' && submitter.value === 'download')) return;
     const data = new FormData(form);
     if (submitter?.name) data.append(submitter.name, submitter.value);
@@ -166,7 +218,7 @@
     event.preventDefault();
     const focusedControl = form.matches('[data-record-filters]') && document.activeElement?.matches('[data-record-auto]')
       ? document.activeElement.name : '';
-    load(url, { data: method === 'post' ? data : null, focusName: focusedControl });
+    load(url, { data: method === 'post' ? data : null, focusName: focusedControl, rosterShift });
   });
 
   document.addEventListener('change', event => {

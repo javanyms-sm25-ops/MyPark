@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             http_response_code(422);
             exit('{}');
         }
-        $lot = array_column(active_parking_locations(), null, 'id')[$zoneId];
+        $lot = array_column(bookable_parking_locations(), null, 'id')[$zoneId];
         echo json_encode([
             'covered' => parking_arrival_coverage($userId, $lot, time()) !== null,
             'location' => $lot['name'],

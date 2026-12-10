@@ -85,7 +85,7 @@ foreach (parking_pass_member_terms($userId) as $memberPass) {
         break;
     }
 }
-$lots = active_parking_locations();
+$lots = bookable_parking_locations();
 $rankedLots = popular_parking_locations($lots, MyParkData::$records['bookings']);
 $popularLots = array_slice($rankedLots, 0, 8);
 $bannerSlides = parking_banner_slides($rankedLots);

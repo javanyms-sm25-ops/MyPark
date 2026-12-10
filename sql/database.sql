@@ -434,6 +434,16 @@ CREATE TABLE IF NOT EXISTS staff_leave_requests (
     FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS staff_leave_evidence_parts (
+    workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    leave_request_id BIGINT UNSIGNED NOT NULL,
+    part_number INT UNSIGNED NOT NULL,
+    mime VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    bytes MEDIUMBLOB NOT NULL,
+    PRIMARY KEY (workspace_id, leave_request_id, part_number),
+    FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS staff_audit (
     workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     `record_ref` VARBINARY(128) NOT NULL,

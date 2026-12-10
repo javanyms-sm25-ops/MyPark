@@ -1,6 +1,8 @@
 <?php
 $leaveRequests = staff_leave_rows($actor);
-$view = ajax_table_view('staff-leave', $leaveRequests, ['start_date' => 'Start date', 'end_date' => 'End date', 'status' => 'Status'], [
+$view = ajax_table_view('staff-leave', $leaveRequests, ['start_date' => 'Start date', 'end_date' => 'End date', 'status' => 'Status', 'evidence' => 'Evidence'], [
+    'unsortable' => ['evidence'],
+    'values' => static fn(array $leave): array => array_replace($leave, ['evidence' => '']),
     'filter' => ['label' => 'Status', 'field' => 'status', 'choices' => ['' => 'All statuses'] + STAFF_LEAVE_STATUSES],
     'empty' => 'No leave requests yet.',
 ]);
@@ -8,7 +10,7 @@ $reasonError = in_array($leaveError, [STAFF_LEAVE_REASON_REQUIRED, STAFF_LEAVE_R
 ?>
 <section class="staff-card" id="leave-requests" aria-labelledby="leave-requests-heading">
   <div class="staff-section-heading"><h2 id="leave-requests-heading"><?= te('My leave requests') ?></h2></div>
-  <form method="post" action="staff/attendance.php#leave-requests" class="staff-leave-form" data-date-range>
+  <form method="post" action="staff/attendance.php#leave-requests" class="staff-leave-form" enctype="multipart/form-data" data-date-range>
     <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
     <input type="hidden" name="action" value="leave_submit">
     <?php if ($leaveError !== '' && $reasonError === ''): ?><p class="staff-form-error" role="alert"><?= te($leaveError) ?></p><?php endif; ?>
@@ -27,6 +29,12 @@ $reasonError = in_array($leaveError, [STAFF_LEAVE_REASON_REQUIRED, STAFF_LEAVE_R
         aria-describedby="leave-reason-error" aria-invalid="<?= $reasonError === '' ? 'false' : 'true' ?>"><?= e($leaveError !== '' ? ($_POST['reason'] ?? '') : '') ?></textarea>
       <p class="staff-field-error" id="leave-reason-error" aria-live="polite"><?= te($reasonError) ?></p>
     </div>
+    <div class="staff-field">
+      <label for="leave-evidence"><?= te('Evidence (optional)') ?></label>
+      <input id="leave-evidence" type="file" name="leave_evidence" accept=".pdf,.jpg,.jpeg,.png,.webp"
+        aria-describedby="leave-evidence-help">
+      <p class="muted" id="leave-evidence-help"><?= te('Attach one PDF, JPG, PNG or WebP file up to 5 MB.') ?></p>
+    </div>
     <button type="submit" class="staff-button"><?= te('Submit leave request') ?></button>
   </form>
   <?php ajax_table_begin($view); ?>
@@ -41,6 +49,7 @@ $reasonError = in_array($leaveError, [STAFF_LEAVE_REASON_REQUIRED, STAFF_LEAVE_R
               <td><span class="staff-badge staff-badge--<?= e(match ($leave['status']) {
                   'approved' => 'paid', 'rejected' => 'void', default => 'unpaid',
               }) ?>"><?= te(STAFF_LEAVE_STATUSES[$leave['status']]) ?></span></td>
+              <td><?= staff_leave_evidence_link($leave) ?: '—' ?></td>
             </tr>
           <?php endforeach; ?>
           <?php ajax_table_empty($view); ?>

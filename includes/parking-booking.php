@@ -78,7 +78,7 @@ function validate_parking_draft(array $actor, array $draft, ?int $now = null): a
         return ['errors' => ['location' => $restriction->getMessage()], 'details' => null];
     }
     $lotId = filter_var($draft['lot_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    $lots = array_column(active_parking_locations(), null, 'id');
+    $lots = array_column(bookable_parking_locations(), null, 'id');
     $lot = $lots[$lotId] ?? null;
     $numbered = $lot !== null && parking_spaces_layout($lot) !== null;
     $requestedSpace = $draft['space_id'] ?? '';
@@ -88,7 +88,7 @@ function validate_parking_draft(array $actor, array $draft, ?int $now = null): a
     $bayType = $lot && in_array($requestedType, ['regular', 'zone_b'], true)
         ? parking_lot_zone($lot) : $requestedType;
     if ($lot === null) {
-        $errors['location'] = 'Select a parking location.';
+        $errors['location'] = $lotId === false ? 'Select a parking location.' : 'This parking location is unavailable for new bookings.';
     }
     $hours = parking_duration_hours($draft['hours'] ?? null);
     $period = null;

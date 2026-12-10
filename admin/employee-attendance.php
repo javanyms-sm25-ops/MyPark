@@ -50,7 +50,7 @@ $tab = 'overview';
 $reportType = 'custom';
 $format = 'pdf';
 $filters = ['from' => $today, 'to' => $today, 'employee' => '', 'location' => '', 'status' => '', 'search' => '', 'exception' => ''];
-$contextFields = array_flip([...array_keys($filters), 'tab', 'month', 'workday', 'calendar_employee', 'calendar_location', 'report_type', 'format', 'row_page']);
+$contextFields = array_flip([...array_keys($filters), 'tab', 'month', 'workday', 'calendar_employee', 'calendar_location', 'report_type', 'format', 'row_page', 'roster_week', 'roster_lot']);
 $returnQuery = array_filter(array_intersect_key($_GET, $contextFields), 'is_string');
 
 try {
@@ -334,7 +334,7 @@ else head('Attendance');
     <?php if ($detail): ?>
       <section class="ops-panel attendance-panel" id="record" aria-labelledby="record-heading">
         <?php $resultsQuery = array_diff_key(array_filter($_GET, 'is_string'), ['shift' => true]); ?>
-        <a class="attendance-back" href="<?= e(attendance_report_links($resultsQuery, $page, ['tab' => $tab])) ?><?= $tab === 'calendar' ? '#attendance-calendar' : '#report-rows' ?>"><?= te('Back to results') ?></a>
+        <a class="attendance-back" href="<?= e(attendance_report_links($resultsQuery, $page, ['tab' => $tab])) ?><?= match ($tab) { 'calendar' => '#attendance-calendar', 'schedule' => '#weekly-roster', default => '#report-rows' } ?>"><?= te('Back to results') ?></a>
         <div class="attendance-heading"><div><h2 id="record-heading"><?= te('Attendance Details') ?></h2>
           <p><?= e($employees[$detail['staff_id']]['name'] ?? '—') ?> · <?= e(attendance_staff_id($detail['staff_id'])) ?></p></div>
           <?= attendance_badge(attendance_status($detail, $now)) ?></div>
@@ -401,6 +401,15 @@ else head('Attendance');
   <?php endif; ?>
 </div>
 <?php if ($attendanceAjax) exit; ?>
+<dialog class="roster-shift-dialog" id="roster-shift-dialog" aria-labelledby="roster-shift-dialog-title">
+  <header class="attendance-heading">
+    <h2 id="roster-shift-dialog-title"><?= te('Shift details') ?></h2>
+    <form method="dialog">
+      <button class="btn btn-secondary" autofocus><?= te('Close') ?></button>
+    </form>
+  </header>
+  <div class="employee-attendance" data-roster-shift-content></div>
+</dialog>
 <?php
 require dirname(__DIR__) . '/includes/date-range-dialog.php';
 $standaloneMonthlyAttendance = false;

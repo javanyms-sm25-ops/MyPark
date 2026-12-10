@@ -39,7 +39,7 @@ function parking_notification_items(array $account): array {
 
 function parking_alert_zones(): array {
     $zones = [];
-    foreach (active_parking_locations() as $lot) {
+    foreach (bookable_parking_locations() as $lot) {
         $id = (int)$lot['id'];
         $lat = filter_var($lot['lat'] ?? null, FILTER_VALIDATE_FLOAT);
         $lng = filter_var($lot['lng'] ?? null, FILTER_VALIDATE_FLOAT);

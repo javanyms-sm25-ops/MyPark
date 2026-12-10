@@ -31,7 +31,7 @@ function customer_onboarding_guide_label(array $state): string {
 
 function customer_tour_stops(): array {
     $map = 'pages/parking/find_parking.php';
-    foreach (active_parking_locations() as $lot) {
+    foreach (bookable_parking_locations() as $lot) {
         if (parking_spaces_layout($lot) !== null) {
             $map = 'pages/parking/parking-details.php?step=details&lot_id=' . $lot['id'];
             break;

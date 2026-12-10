@@ -134,7 +134,7 @@ function staff_change(array $actor, array $input, ?array $photoFile = null): str
     $currentActor = staff_actor();
     if ($currentActor['id'] !== $actor['id']) throw new RuntimeException('Staff identity mismatch.', 403);
     $action = $input['action'] ?? '';
-    if ($action === 'leave_submit') return staff_leave_submit($currentActor, $input);
+    if ($action === 'leave_submit') return staff_leave_submit($currentActor, $input, $photoFile);
     $allowed = ['fine_create', 'fine_update', 'fine_paid', 'fine_void', 'maintenance_create', 'maintenance_update', 'maintenance_delete'];
     if (!in_array($action, $allowed, true)) throw new RuntimeException('Unknown staff operation.', 400);
     $kind = str_starts_with($action, 'fine_') ? 'fine' : 'maintenance';

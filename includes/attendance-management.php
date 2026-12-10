@@ -47,7 +47,10 @@ $view = ajax_table_view('leave-review', $leaveRequests, [
               </td>
               <td><time data-leave-date datetime="<?= e($leave['start_date']) ?>"><?= e(date('d M Y', strtotime($leave['start_date']))) ?></time></td>
               <td><time data-leave-date datetime="<?= e($leave['end_date']) ?>"><?= e(date('d M Y', strtotime($leave['end_date']))) ?></time></td>
-              <td class="ops-leave-reason"><?= $leave['reason'] !== '' ? e($leave['reason']) : '—' ?></td>
+              <td class="ops-leave-reason">
+                <?= $leave['reason'] !== '' ? e($leave['reason']) : '—' ?>
+                <?php if (!empty($leave['evidence'])): ?><div><?= staff_leave_evidence_link($leave) ?></div><?php endif; ?>
+              </td>
               <td><span class="ops-badge ops-badge--<?= e(match ($leave['status']) {
                   'approved' => 'active', 'rejected' => 'blocked', default => 'pending',
               }) ?>"><?= te(STAFF_LEAVE_STATUSES[$leave['status']]) ?></span></td>
