@@ -1,9 +1,12 @@
 <?php
 
-const TEAM_MESSAGE_STATUSES = ['open' => 'Open', 'escalated' => 'Escalated to Super Admin', 'resolved' => 'Resolved'];
+require_once __DIR__ . '/localization.php';
 
-const TEAM_MESSAGE_ROLES = ['staff' => 'Staff', 'admin' => 'Admin', 'superadmin' => 'Super Admin'];
-const TEAM_MESSAGE_GROUPS = ['staff' => 'All Staff', 'admin' => 'All Admins', 'superadmin' => 'All Super Admins'];
+const TEAM_MESSAGE_STATUSES = ['open' => 'Open', 'escalated' => 'Escalated to Management', 'resolved' => 'Resolved'];
+
+const TEAM_MESSAGE_ROLES = ['staff' => MYPARK_ROLE_LABELS['staff'], 'admin' => MYPARK_ROLE_LABELS['admin'],
+    'superadmin' => MYPARK_ROLE_LABELS['superadmin']];
+const TEAM_MESSAGE_GROUPS = ['staff' => 'All Staff', 'admin' => 'All Operations Admins', 'superadmin' => 'All Management'];
 
 function team_message_require_actor(array $actor): void {
     if (!isset(TEAM_MESSAGE_ROLES[$actor['role'] ?? ''])) throw new RuntimeException('Forbidden', 403);
@@ -166,7 +169,7 @@ function team_message_send(PDO $db, string $workspace, array $actor, array $inpu
         $recipient = $input['recipient'] ?? '';
         $choices = team_message_recipient_choices($actor);
         if (!is_string($recipient) || ($recipient !== 'team' && !isset($choices[$recipient]))) {
-            throw new RuntimeException('Choose an available Staff, Admin or Super Admin recipient.', 422);
+            throw new RuntimeException('Choose a Staff, Operations Admin or Management recipient.', 422);
         }
         $subject = trim($input['subject'] ?? '');
         if (!preg_match('/\A.{1,140}\z/u', $subject)) {
@@ -219,7 +222,7 @@ function team_message_update_status(PDO $db, string $workspace, array $actor, ar
     if ($action === 'escalate') {
         $invite = $db->prepare("INSERT INTO team_message_recipients
             (workspace_id, thread_id, recipient_key, recipient_id, recipient_role, recipient_name)
-            SELECT ?, ?, 'role:superadmin', NULL, 'superadmin', 'All Super Admins'
+            SELECT ?, ?, 'role:superadmin', NULL, 'superadmin', 'All Management'
             WHERE EXISTS (SELECT 1 FROM team_message_recipients WHERE workspace_id=? AND thread_id=?)
             ON DUPLICATE KEY UPDATE recipient_key=VALUES(recipient_key)");
         $invite->execute([$workspace, $id, $workspace, $id]);

@@ -109,7 +109,7 @@ function staff_leave_submit(array $staff, array $input, ?array $evidenceFile = n
 
 function staff_leave_review(array $actor, array $input): string {
     if (!in_array($actor['role'], ['admin', 'superadmin'], true)) {
-        throw new RuntimeException('Only Admin and Super Admin can review leave requests.', 403);
+        throw new RuntimeException('Only Operations Admins and Management can review leave requests.', 403);
     }
     $decision = $input['decision'] ?? '';
     if (!in_array($decision, ['approved', 'rejected'], true)) {

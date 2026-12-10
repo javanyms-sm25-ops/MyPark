@@ -91,7 +91,7 @@ function attendance_edit_roster_shift(PDO $db, array $actor, array $fields, int 
 
 function attendance_plan_shifts(PDO $db, array $actor, array $fields, string $today, array $changes = [], ?int $now = null): array {
     if ($actor['role'] !== 'superadmin') {
-        throw new RuntimeException('Only Super Admin can assign shifts in bulk.', 403);
+        throw new RuntimeException('Only Management can assign shifts in bulk.', 403);
     }
     $now ??= time();
     $lotId = attendance_int($fields['lot_id'] ?? null);
@@ -229,7 +229,7 @@ function attendance_store_shift_preview(array $actor, array $fields, array $chan
 }
 
 function attendance_confirm_shift_plan(PDO $db, array $actor, array $fields, string $today, ?int $now = null): int {
-    if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Super Admin can assign shifts in bulk.', 403);
+    if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Management can assign shifts in bulk.', 403);
     $preview = attendance_shift_preview($actor, $fields);
 
     // The workspace transaction serializes scheduling and leave changes.

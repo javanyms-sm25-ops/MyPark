@@ -56,7 +56,7 @@ function attendance_report_holidays(PDO $db, string $from = '1900-01-01', string
 }
 
 function attendance_save_report_policy(PDO $db, array $actor, array $fields): string {
-    if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Super Admin can change reporting settings.', 403);
+    if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Management can change reporting settings.', 403);
     $policy = [
         'require_checkout' => attendance_int($fields['require_checkout'] ?? '0', 0, 1),
         'excuse_holidays' => attendance_int($fields['excuse_holidays'] ?? '0', 0, 1),
@@ -93,7 +93,7 @@ function attendance_public_holiday_preview(PDO $db, array $fields, string $today
 }
 
 function attendance_save_holiday(PDO $db, array $actor, array $fields): string {
-    if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Super Admin can change reporting settings.', 403);
+    if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Management can change reporting settings.', 403);
     $date = $fields['holiday_date'] ?? '';
     $name = $fields['holiday_name'] ?? '';
     $name = is_string($name) ? trim($name) : '';

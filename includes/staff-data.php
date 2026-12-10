@@ -136,7 +136,8 @@ function staff_change(array $actor, array $input, ?array $photoFile = null): str
     $action = $input['action'] ?? '';
     if ($action === 'leave_submit') return staff_leave_submit($currentActor, $input, $photoFile);
     if ($action === 'leave_attach') return staff_leave_attach_evidence($currentActor, $input, $photoFile);
-    $allowed = ['fine_create', 'fine_update', 'fine_paid', 'fine_void', 'maintenance_create', 'maintenance_update', 'maintenance_delete'];
+    if ($action === 'fine_paid') throw new RuntimeException('Compound payments must be made through MyPark Wallet.', 403);
+    $allowed = ['fine_create', 'fine_update', 'fine_void', 'maintenance_create', 'maintenance_update', 'maintenance_delete'];
     if (!in_array($action, $allowed, true)) throw new RuntimeException('Unknown staff operation.', 400);
     $kind = str_starts_with($action, 'fine_') ? 'fine' : 'maintenance';
     $store = $kind === 'fine' ? 'staff_fines' : 'staff_maintenance';
@@ -204,12 +205,6 @@ function staff_change(array $actor, array $input, ?array $photoFile = null): str
         $reason = staff_text($input, 'reason', 'Reason for correction', 500, $errors);
         if ($errors) throw new StaffValidationException($errors);
         $record = array_replace($record, $changes);
-    } elseif ($action === 'fine_paid') {
-        if ($before['status'] !== 'unpaid') throw new RuntimeException('Only unpaid compounds can be marked as paid.', 409);
-        $errors = []; $reference = staff_text($input, 'payment_reference', 'Payment reference', 120, $errors);
-        if (($input['confirmed'] ?? '') !== '1') $errors['confirmed'] = 'Confirm that this payment has already been received.';
-        if ($errors) throw new StaffValidationException($errors);
-        $record = array_replace($record, ['status' => 'paid', 'paid_at' => staff_now(), 'payment_reference' => $reference, 'paid_amount_cents' => $before['amount_cents']]);
     } elseif ($action === 'fine_void') {
         if ($before['status'] === 'void') throw new RuntimeException('This compound is already void.', 409);
         $errors = []; $reason = staff_text($input, 'reason', 'Reason for voiding', 500, $errors);
@@ -240,7 +235,7 @@ function staff_change(array $actor, array $input, ?array $photoFile = null): str
     $record['version']++; $record['updated_at'] = staff_now();
     MyParkData::$records[$store][$id] = $record;
     staff_audit($kind, $id, substr($action, strlen($kind) + 1), $actor, $before, $record, $reason);
-    return $record['code'] . match ($action) { 'fine_paid' => ' payment recorded.', 'fine_void' => ' voided. Audit history retained.', 'maintenance_delete' => ' removed. Audit history retained.', default => ' updated.' };
+    return $record['code'] . match ($action) { 'fine_void' => ' voided. Audit history retained.', 'maintenance_delete' => ' removed. Audit history retained.', default => ' updated.' };
 }
 
 function staff_fine_payment_record(array $fine, array $actor): ?array {

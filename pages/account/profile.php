@@ -157,11 +157,7 @@ if (me()['role'] === 'user' && !$editingProfile) {
 $profile = me();
 $profilePhoto = $profile['photo'] ?? '';
 $editingPhoto = $removePhoto ? '' : $profilePhoto;
-$profileRole = match ($profile['role']) {
-    'user' => 'Member',
-    'superadmin' => 'Super Admin',
-    default => ucfirst($profile['role']),
-};
+$profileRole = MYPARK_ROLE_LABELS[$profile['role']] ?? ucfirst($profile['role']);
 preg_match('/[\p{L}\p{N}]/u', $profile['name'], $profileInitial);
 head($editingProfile ? 'Edit profile' : 'Profile');
 ?>

@@ -95,7 +95,7 @@ function parking_help_defaults(?string $language = null): array {
             $translate('Open Pay compounds, search using the details requested on the page and review the compound before paying. Use your wallet balance and wallet PIN to confirm. Paid compound receipts are available in Receipts.'),
         ]],
         'refunds' => ['Does cancelling parking automatically refund my payment?', [
-            $translate('When you cancel within the allowed cancellation window, eligible parking payments return to your MyPark wallet automatically. The cancellation review shows the wallet refund and parking credit to be restored. Restored parking credit keeps its original expiry. Payments that cannot be verified need review by the MyPark team; a Super Admin can process an eligible refund.'),
+            $translate('When you cancel within the allowed cancellation window, eligible parking payments return to your MyPark wallet automatically. The cancellation review shows the wallet refund and parking credit to be restored. Restored parking credit keeps its original expiry. Payments that cannot be verified need review by the MyPark team; Management can process an eligible refund.'),
         ]],
         'help' => ['How can I get help?', [
             $translate('Sign in and open Support to send a message to the MyPark team or submit a parking review with a rating from 1 to 5. You can view your submitted messages and reviews there. The Parking Assistant can also answer common parking questions.'),

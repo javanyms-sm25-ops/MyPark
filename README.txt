@@ -121,11 +121,10 @@ return [
     'min_score' => 0.5,
 ];
 
-Parking arrival Demo Mode is available to the built-in member accounts in the
-local presentation databases. For another XAMPP or hosted PHP environment,
-set MYPARK_ARRIVAL_DEMO_USER_IDS to a comma-separated list of authorised member
-IDs. On Vercel, set it in the appropriate deployment environment and redeploy.
-The controls are under Find parking. Simulated reminders appear on that page only.
+Members can enable automatic arrival reminders under Find parking. After the
+browser grants location permission, MyPark checks the member's position when
+they open the site and while a MyPark tab is visible. Reminders use the mapped
+parking areas and appear in MyPark Notifications when payment is needed.
 
 PHP sessions keep sign-in, CSRF tokens, pending registration and password reset
 requests, and active booking/payment forms. Keep PHP's session.save_path writable

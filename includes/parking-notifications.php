@@ -44,19 +44,12 @@ function parking_alert_zones(): array {
         $lat = filter_var($lot['lat'] ?? null, FILTER_VALIDATE_FLOAT);
         $lng = filter_var($lot['lng'] ?? null, FILTER_VALIDATE_FLOAT);
         if ($lat === false || $lng === false || abs($lat) > 90 || abs($lng) > 180 || ($lat == 0 && $lng == 0)) continue;
-        $zones[$id] = ['id' => $id, 'lat' => $lat, 'lng' => $lng, 'radius' => PARKING_ALERT_RADIUS_METERS, 'arrival' => true];
+        $bayType = parking_lot_zone($lot);
+        $paidCapacity = parking_bay_counts($lot, [])[$bayType]['capacity'];
+        if ($paidCapacity === null || $paidCapacity <= 0 || parking_fee(0.5, $bayType, $id) <= 0) continue;
+        $zones[$id] = ['id' => $id, 'lat' => $lat, 'lng' => $lng, 'radius' => PARKING_ALERT_RADIUS_METERS];
     }
     return $zones;
-}
-
-function parking_arrival_demo_allowed(array $account): bool {
-    if ($account['role'] !== 'user' || MyParkData::workspace() !== 'shared') return false;
-
-    $allowed = array_map('trim', explode(',', (string)getenv('MYPARK_ARRIVAL_DEMO_USER_IDS')));
-    if (in_array((string)$account['id'], $allowed, true)) return true;
-
-    return mypark_local_presentation()
-        && in_array($account['id'], [4, 5], true);
 }
 
 function parking_arrival_coverage(int $userId, array $lot, int $now): ?string {
@@ -76,18 +69,22 @@ function parking_arrival_coverage(int $userId, array $lot, int $now): ?string {
     return null;
 }
 
-function parking_zone_notice(int $userId, int $zoneId): void {
-    $now = time();
-    // A reload or concurrent tab should not create repeated alerts for the same location.
-    if ($now - (MyParkData::$records['parking_zone_notice_at'][$userId][$zoneId] ?? 0) < 600) return;
+function parking_arrival_status(int $userId, array $lot, int $now, array $holidays): string {
+    if (isset($holidays[date('Y-m-d', $now)])) return 'free';
+    return parking_arrival_coverage($userId, $lot, $now) === null ? 'payment_needed' : 'covered';
+}
 
-    $lots = array_column(MyParkData::$records['lots'], null, 'id');
-    $lot = $lots[$zoneId];
-    $notice = ['type' => 'zone', 'location' => $lot['name'], 'lot_id' => $zoneId];
-    $notice['arrival'] = true;
-    $notice['covered_plate'] = parking_arrival_coverage($userId, $lot, $now);
-    parking_add_notice($userId, $notice);
+function parking_zone_notice(int $userId, array $lot, int $now): string {
+    $status = parking_arrival_status($userId, $lot, $now, parking_upcoming_holidays($now));
+    if ($status !== 'payment_needed') return $status;
+
+    $zoneId = $lot['id'];
+    // A reload or concurrent tab should not create repeated alerts for the same location.
+    if ($now - (MyParkData::$records['parking_zone_notice_at'][$userId][$zoneId] ?? 0) < 600) return 'reminded';
+
+    parking_add_notice($userId, ['type' => 'zone', 'location' => $lot['name'], 'lot_id' => $zoneId, 'arrival' => true]);
     MyParkData::$records['parking_zone_notice_at'][$userId][$zoneId] = $now;
+    return 'reminded';
 }
 
 function parking_payment_notice(int $userId, int $amountCents, ?string $location = null): void {
@@ -128,7 +125,7 @@ function parking_notice_message(array $notice): string {
         'zone' => t(match (true) {
             empty($notice['arrival']) => 'You are near {location}. See parking rates and availability.',
             isset($notice['covered_plate']) => 'Did you park at {location}? MyPark found parking coverage for {plate}.',
-            default => 'Did you park at {location}? Remember to start a parking session and pay before leaving your vehicle. Unpaid parking may lead to a compound.',
+            default => 'You are near {location}. If you parked here, start a parking session and pay in MyPark.',
         }, ['location' => $notice['location'], 'plate' => $notice['covered_plate'] ?? '']),
         'payment' => t(match (true) {
             isset($notice['location']) => 'You paid RM {amount} for parking at {location}.',

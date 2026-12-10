@@ -179,7 +179,7 @@ function oku_decide(array $reviewer, string $id, string $decision, string $reaso
 
 function oku_set_reviewer_access(array $actor, int $adminId, bool $granted): string {
     if ($actor['role'] !== 'superadmin') {
-        throw new RuntimeException('Only Super Admin can change OKU review access.', 403);
+        throw new RuntimeException('Only Management can change OKU review access.', 403);
     }
     foreach (MyParkData::$records['users'] as &$account) {
         if ($account['id'] === $adminId && $account['role'] === 'admin') {

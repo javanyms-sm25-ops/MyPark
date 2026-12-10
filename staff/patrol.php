@@ -88,7 +88,7 @@ head('Smart Patrol');
       </div>
       <p>Share your route while this tab is visible during your shift, or record inspections without GPS.</p>
       <details class="patrol-privacy"><summary>Who can see my route?</summary>
-        <p>Assigned Admins and Superadmins can see it for seven days. You can pause or finish sharing at any time.</p>
+        <p>Assigned Operations Admins and Management can see it for seven days. You can pause or finish sharing at any time.</p>
       </details>
       <p class="patrol-stats" data-patrol-stats hidden></p>
       <div class="patrol-actions" aria-label="Patrol controls">

@@ -884,21 +884,17 @@
     fields.querySelector('input:not([type="hidden"]),select,textarea')?.focus();
   }
   function confirmRecord(action, record, trigger, fromDetails = false) {
-    const payment = action === 'fine_paid', voiding = action === 'fine_void';
-    openDialog(translate(payment ? 'Record received payment · {code}' : voiding ? 'Void compound · {code}' : 'Remove maintenance · {code}', { code: record.code }), trigger, true);
-    dialog.toggleAttribute('data-destructive', !payment);
+    const voiding = action === 'fine_void';
+    openDialog(translate(voiding ? 'Void compound · {code}' : 'Remove maintenance · {code}', { code: record.code }), trigger, true);
+    dialog.setAttribute('data-destructive', '');
     const { form, fields } = formBase(action, record);
-    const confirmation = payment
-      ? 'Record a received payment of {amount} for {plate}? No payment will be collected by this website.'
-      : voiding ? 'Void {code} for {plate}? The original amount, payment evidence and audit history will be retained. Voiding does not process a refund.'
+    const confirmation = voiding
+      ? 'Void {code} for {plate}? The original amount, payment evidence and audit history will be retained. Voiding does not process a refund.'
       : 'Remove {code}: {title}? It will leave the active list; its audit history will be retained.';
-    fields.append(el('p', 'confirmation-dialog__message', translate(confirmation, { amount: money(record.amount_cents), plate: record.plate, code: record.code, title: record.title })));
-    if (payment) {
-      field(fields, 'payment_reference', translate('Payment reference'), { maxLength: 120 });
-      const input = field(fields, 'confirmed', translate('I confirm this payment has already been received.'), { type: 'checkbox', value: '1' }); input.parentElement.classList.add('staff-checkbox');
-    } else field(fields, 'reason', voiding ? translate('Reason for voiding') : translate('Reason for removal'), { tag: 'textarea', maxLength: 500 });
+    fields.append(el('p', 'confirmation-dialog__message', translate(confirmation, { plate: record.plate, code: record.code, title: record.title })));
+    field(fields, 'reason', voiding ? translate('Reason for voiding') : translate('Reason for removal'), { tag: 'textarea', maxLength: 500 });
     const back = fromDetails ? () => viewRecord(record, 'fine', trigger) : null;
-    formFooter(form, payment ? translate('Confirm received payment') : voiding ? translate('Void compound') : translate('Remove record'), back);
+    formFooter(form, translate(voiding ? 'Void compound' : 'Remove record'), back);
     form.querySelector('.staff-form-actions').classList.add('confirmation-dialog__actions');
     form.querySelector('button[type="submit"]').classList.add('confirmation-dialog__confirm');
   }
@@ -954,6 +950,9 @@
     fields.push(['created_by_name', translate('Created by')], ['created_at', translate('Created')], ['updated_at', translate('Updated')]);
     fields.forEach(([key, label]) => details.append(el('dt', '', label), el('dd', '', displayValue(record, key, kind) || '—')));
     dialogBody.append(details);
+    if (kind === 'fine' && record.status === 'unpaid') {
+      dialogBody.append(el('p', 'hint', translate('Give the driver compound number {code} so they can pay through MyPark Wallet under Scan & Pay Compound.', { code: record.code })));
+    }
     if (kind === 'fine' && record.has_payment_record) {
       const link = el('a', 'staff-button staff-secondary staff-payment-link', translate('View payment record'));
       link.href = 'staff/fine-payment.php?' + new URLSearchParams({ fine: record.code });
@@ -979,10 +978,7 @@
       actions.append(el('h3', '', translate('Manage this compound')));
       const controls = el('div', 'staff-fine-detail-buttons');
       if (record.status === 'unpaid') {
-        controls.append(
-          button(translate('Edit compound'), () => editRecord(kind, record, trigger)),
-          button(translate('Record payment'), () => confirmRecord('fine_paid', record, trigger, true))
-        );
+        controls.append(button(translate('Edit compound'), () => editRecord(kind, record, trigger)));
       }
       const voidFine = button(translate('Void compound'), () => confirmRecord('fine_void', record, trigger, true));
       voidFine.classList.add('staff-danger');

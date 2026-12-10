@@ -87,7 +87,7 @@ try {
                 $shiftPlan = attendance_plan_shifts($db, $actor, $shiftPlannerInput, $today, $changes, $now);
                 $shiftPreviewToken = attendance_store_shift_preview($actor, $shiftPlannerInput, $changes, $shiftPlan);
             } elseif (in_array($action, ['preview_public_holiday', 'preview_remove_public_holiday'], true)) {
-                if (!$super) throw new RuntimeException('Only Super Admin can change reporting settings.', 403);
+                if (!$super) throw new RuntimeException('Only Management can change reporting settings.', 403);
                 $holidayPreview = attendance_public_holiday_preview($db, $_POST, $today);
             } else {
                 $shiftFields = $_POST;
@@ -390,7 +390,7 @@ else head('Attendance');
       </details>
     <?php elseif ($tab === 'schedule' && !$canSchedule): ?>
       <p class="attendance-empty"><?= te(!$super && !$activeLocations
-          ? 'Ask your Super Admin to assign you a parking location before scheduling shifts.'
+          ? 'Ask Management to assign you a parking location before scheduling shifts.'
           : 'An active employee and parking location are required to schedule a shift.') ?></p>
     <?php endif; ?>
     <?php if ($tab === 'holidays' && $super) require dirname(__DIR__) . '/includes/public-holidays-view.php'; ?>

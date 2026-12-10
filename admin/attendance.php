@@ -7,7 +7,7 @@ header('Cache-Control: private, no-store');
 try {
     $actor = ops_actor();
     if (!in_array($actor['role'], ['admin', 'superadmin'], true)) {
-        throw new RuntimeException('Only Admin and Super Admin can view staff leave requests.', 403);
+        throw new RuntimeException('Only Operations Admins and Management can view staff leave requests.', 403);
     }
 } catch (RuntimeException $error) {
     if ($error->getCode() === 401) {

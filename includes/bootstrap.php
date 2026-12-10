@@ -257,11 +257,7 @@ function profile_nav(array $account): void {
     $photo = $account['photo'] ?? '';
     $isDriver = $account['role'] === 'user';
     $profilePage = $isDriver ? mypark_current_page() : '';
-    $role = match ($account['role']) {
-        'user' => 'Member',
-        'superadmin' => 'Super Admin',
-        default => ucfirst($account['role']),
-    };
+    $role = MYPARK_ROLE_LABELS[$account['role']] ?? ucfirst($account['role']);
     ?>
     <details class="profile-nav-menu" data-profile-nav-menu<?= $isDriver ? ' name="driver-header-panels"' : '' ?>>
       <summary class="profile-nav-trigger" aria-label="<?= te('Profile') ?>">
@@ -350,7 +346,7 @@ function head(string $title, string $bodyClass = '', bool $publicView = false): 
             <span class="management-brand__mark" aria-hidden="true"></span>
             <span class="management-brand__text">
               <strong>MyPark</strong>
-              <small><?= te($user['role'] === 'superadmin' ? 'Super Admin Portal' : 'Admin Portal') ?></small>
+              <small><?= te($user['role'] === 'superadmin' ? 'Management Portal' : 'Operations Admin Portal') ?></small>
             </span>
           </a>
           <?php else: ?>
