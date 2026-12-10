@@ -116,7 +116,7 @@ function ajax_table_begin(array $view, ?callable $renderFilters = null, array $v
         <?php endif; ?>
         <label class="ajax-table-search"><span class="ajax-table-label"><?= te($view['search_label']) ?></span>
           <span class="table-search-field">
-            <input type="search" maxlength="150" name="<?= e($prefix) ?>q" value="<?= e($view['search']) ?>" data-table-search>
+            <input type="search" maxlength="150" name="<?= e($prefix) ?>q" value="<?= e($view['search']) ?>" data-table-search<?= isset($view['search_placeholder']) ? ' placeholder="' . te($view['search_placeholder']) . '"' : '' ?>>
           </span>
         </label>
         <?php if ($view['filter']): ?>
@@ -130,7 +130,7 @@ function ajax_table_begin(array $view, ?callable $renderFilters = null, array $v
         <?php endif; ?>
         <?php if (!empty($view['order_options'])): ?>
           <label><span class="ajax-table-label"><?= te('Sort order') ?></span>
-            <select name="<?= e($prefix) ?>order" data-table-order data-table-change<?= !empty($view['order_picker_below']) ? ' data-picker-below' : '' ?>>
+            <select name="<?= e($prefix) ?>order" data-table-order data-table-change<?= !empty($view['order_picker_below']) ? ' data-picker-below' : '' ?><?= !empty($view['order_search_inline']) ? ' data-select-search-inline' : '' ?>>
               <?php foreach ($view['order_options'] as $value => $label): ?>
                 <option value="<?= e($value) ?>" <?= $value === $view['order'] ? 'selected' : '' ?>><?= e($label) ?></option>
               <?php endforeach; ?>

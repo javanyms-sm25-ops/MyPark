@@ -199,10 +199,17 @@ function complete_expired_bookings(): void {
     unset($booking);
     if ($changed) MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
 }
-function cancel_booking(int $id, int $userId, string $reason = ''): void {
+function cancel_booking(int $id, int $userId, string $reason = '', string $otherReason = ''): void {
     $reason = $reason === '' ? 'Customer cancellation' : $reason;
     if ($reason !== 'Customer cancellation' && !in_array($reason, PARKING_CANCEL_REASONS, true)) {
         throw new RuntimeException('Choose a valid cancellation reason.', 422);
+    }
+    if ($reason === 'Other') {
+        $otherReason = trim($otherReason);
+        if (preg_match('/\A[\s\S]{0,500}\z/u', $otherReason) !== 1) {
+            throw new RuntimeException('Keep your cancellation reason within 500 characters.', 422);
+        }
+        if ($otherReason !== '') $reason .= ': ' . $otherReason;
     }
     if (!can_cancel_own_parking()) throw new RuntimeException('Reservation status updates automatically.', 403);
     complete_expired_bookings();
@@ -281,14 +288,14 @@ function profile_nav(array $account): void {
     <?php
 }
 
-function head(string $title, string $bodyClass = ''): void {
+function head(string $title, string $bodyClass = '', bool $publicView = false): void {
     if (ajax_table_fragment() !== null) return;
     if ((me()['role'] ?? '') === 'staff') {
         require_once __DIR__ . '/staff-layout.php';
         staff_head($title);
         return;
     }
-    $user = me();
+    $user = $publicView ? null : me();
     $isManagement = in_array($user['role'] ?? '', ['admin', 'superadmin'], true);
     $isDriver = ($user['role'] ?? '') === 'user';
     $hasSkipLink = $isManagement || $isDriver;
@@ -300,6 +307,9 @@ function head(string $title, string $bodyClass = ''): void {
         $links = $user
             ? ['pages/parking/dashboard.php' => 'Parking', 'pages/payments/receipts.php' => 'Receipts', 'pages/payments/compound.php' => 'Compounds']
             : ['pages/login.php' => 'Login', 'pages/register.php' => 'Register'];
+        if ($publicView && in_array(me()['role'] ?? '', ['admin', 'superadmin'], true)) {
+            $links = [mypark_portal_home(me()['role']) => 'Back to dashboard'] + $links;
+        }
     }
     header('Content-Language: ' . current_language());
     ?>

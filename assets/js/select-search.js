@@ -18,7 +18,7 @@
         || select.closest('[data-recipient-picker], [data-monthly-employee-picker]')) return;
 
     const locationField = /(?:location|lot|city|site|scope)/i.test(select.name + ' ' + select.id);
-    if (!locationField && select.options.length < 8) return;
+    if (!locationField && select.options.length < 8 && !select.hasAttribute('data-select-search-inline')) return;
 
     const field = document.createElement('div');
     field.className = 'select-search-field';
@@ -26,7 +26,7 @@
     search.type = 'search';
     search.autocomplete = 'off';
     search.maxLength = 120;
-    search.placeholder = translate(locationField ? 'Search parking locations' : 'Search options');
+    search.placeholder = select.dataset.selectSearchPlaceholder || translate(locationField ? 'Search parking locations' : 'Search options');
     search.setAttribute('aria-label', search.placeholder);
     select.id ||= 'searchable-select-' + (++nextId);
     search.setAttribute('aria-controls', select.id);
@@ -35,7 +35,20 @@
     status.setAttribute('role', 'status');
     status.hidden = true;
     field.append(search, status);
-    select.before(field);
+    if (select.hasAttribute('data-select-search-inline')) {
+      field.classList.add('select-search-field--inline');
+      (select.closest('label') ?? select).after(field);
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'select-search-open';
+      open.setAttribute('aria-label', translate('Sort order'));
+      open.setAttribute('aria-controls', select.id);
+      open.addEventListener('click', () => {
+        select.focus();
+        try { select.showPicker?.(); } catch { /* Native keyboard selection remains available. */ }
+      });
+      field.append(open);
+    } else select.before(field);
 
     const originalVisibility = new WeakMap();
     function update() {

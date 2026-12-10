@@ -60,6 +60,7 @@ $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
       <a href="<?= e($portal . '/review.php') ?>"<?= $currentPage === 'review.php' ? ' aria-current="page"' : '' ?>><?= te('Reviews & support') ?></a>
       <a href="<?= e($portal . '/faq-management.php') ?>"<?= $currentPage === 'faq-management.php' ? ' aria-current="page"' : '' ?>><?= te('FAQ management') ?></a>
       <a href="<?= e($portal . '/messages.php') ?>"<?= $currentPage === 'messages.php' ? ' aria-current="page"' : '' ?>><?= te('Messages') ?></a>
+      <a href="index.php?view=website" target="_blank" rel="noopener"><?= te('View website') ?></a>
     </div>
   </details>
 </div>

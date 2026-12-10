@@ -11,9 +11,7 @@ $okuUrl = 'pages/account/oku-verification.php' . ($bookingContext ? '?' . http_b
 ?>
 <section class="card profile-oku-card" id="oku-parking-verification" aria-labelledby="oku-profile-heading">
   <div class="profile-oku-heading">
-    <span class="profile-oku-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="10" cy="4" r="2" fill="currentColor" stroke="none"/><path d="M10 7v7h6l4 6 2-1M10 10h5M7 11a6 6 0 1 0 8 8"/></svg>
-    </span>
+    <img class="profile-oku-icon" src="assets/images/oku-parking.png" width="64" height="64" alt="">
     <div class="profile-oku-heading__text">
       <h2 id="oku-profile-heading"><?= te('OKU Parking Verification') ?></h2>
       <p><?= te('Verify eligibility to book designated OKU bays') ?></p>

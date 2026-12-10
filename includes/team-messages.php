@@ -51,7 +51,7 @@ function team_message_filter_text(mixed $value): string {
     return is_string($value) && !str_contains($value, "\0") ? mb_substr(trim($value), 0, 120, 'UTF-8') : '';
 }
 
-function team_message_list(PDO $db, string $workspace, string $tab, string $city, string $search, int $page, array $actor): array {
+function team_message_list(PDO $db, string $workspace, string $tab, string $city, string $search, int $page, array $actor, string $location = ''): array {
     [$visible, $audience] = team_message_visibility($actor);
     $conditions = ['t.workspace_id = ?', $tab === 'resolved' ? "t.status = 'resolved'" : "t.status IN ('open', 'escalated')"];
     $conditions[] = $visible;
@@ -59,6 +59,10 @@ function team_message_list(PDO $db, string $workspace, string $tab, string $city
     if ($city !== '') {
         $conditions[] = 't.city = ?';
         $params[] = $city;
+    }
+    if ($location !== '') {
+        $conditions[] = "LOCATE(?, COALESCE(t.location_name, '')) > 0";
+        $params[] = $location;
     }
     if ($search !== '') {
         $conditions[] = "(LOCATE(?, CONCAT_WS(' ', t.subject, t.location_name, t.city)) > 0 OR EXISTS (
@@ -71,13 +75,14 @@ function team_message_list(PDO $db, string $workspace, string $tab, string $city
     $count = $db->prepare("SELECT COUNT(*) FROM team_message_threads t WHERE $where");
     $count->execute($params);
     $size = 20;
-    $pages = max(1, (int)ceil((int)$count->fetchColumn() / $size));
+    $total = (int)$count->fetchColumn();
+    $pages = max(1, (int)ceil($total / $size));
     $page = min($page, $pages);
     $offset = ($page - 1) * $size;
     $list = $db->prepare("SELECT t.* FROM team_message_threads t WHERE $where
         ORDER BY (t.status = 'escalated') DESC, t.updated_at DESC, t.id DESC LIMIT $size OFFSET $offset");
     $list->execute($params);
-    return ['rows' => $list->fetchAll(), 'page' => $page, 'pages' => $pages];
+    return ['rows' => $list->fetchAll(), 'page' => $page, 'pages' => $pages, 'total' => $total];
 }
 
 function team_message_thread(PDO $db, string $workspace, ?int $id, array $actor): ?array {

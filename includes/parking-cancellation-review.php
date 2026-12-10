@@ -37,7 +37,7 @@ if ($cancelError !== '') http_response_code($cancelBooking === null ? 404 : 409)
       <p><?= te('This payment needs review before it can be refunded.') ?></p>
     <?php endif; ?>
     <p data-cancel-review-status aria-live="polite"><?= te('You can cancel until {time}.', [
-        'time' => date('j M, g:i:s A', $cancelDeadline) . ' MYT',
+        'time' => date('j M, g:i:s A', $cancelDeadline),
     ]) ?></p>
     <form class="parking-cancellation-actions" method="post" action="<?= e($cancelReturn) ?>">
       <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
@@ -49,6 +49,10 @@ if ($cancelError !== '') http_response_code($cancelBooking === null ? 404 : 409)
           <option value=""><?= te('Select a reason (optional)') ?></option>
           <?php foreach (PARKING_CANCEL_REASONS as $reason): ?><option value="<?= e($reason) ?>"><?= te($reason) ?></option><?php endforeach; ?>
         </select>
+      </div>
+      <div class="parking-cancellation-other" data-cancel-other>
+        <label for="cancel-other-reason"><?= te('Other reason') ?></label>
+        <textarea id="cancel-other-reason" name="cancel_other_reason" rows="3" maxlength="500" placeholder="<?= te('Describe your reason (optional)') ?>"></textarea>
       </div>
       <div class="parking-cancellation-buttons">
         <a class="btn btn-secondary" href="<?= e($cancelReturn) ?>" data-keep-parking><?= te('Keep parking') ?></a>

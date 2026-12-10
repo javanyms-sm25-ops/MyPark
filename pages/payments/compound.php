@@ -189,14 +189,17 @@ else head($title);
         ?>
           <article class="card compound-result">
             <div class="compound-result-heading">
-              <h3><?= e($fine['code']) ?></h3>
+              <div class="compound-result__identity">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>
+                <div><h3><?= e($fine['code']) ?></h3><p><?= te('Parking fine') ?></p></div>
+              </div>
               <span class="tag <?= e($fine['status']) ?>"><?= te(STAFF_FINE_STATUSES[$fine['status']]) ?></span>
             </div>
-            <dl>
-              <div><dt><?= te('Vehicle') ?></dt><dd><?= e($fine['plate']) ?></dd></div>
+            <dl class="compound-result__details">
+              <div class="compound-result__vehicle"><dt><?= te('Vehicle') ?></dt><dd><?= e($fine['plate']) ?></dd></div>
               <div><dt><?= te('Violation') ?></dt><dd><?= e($fine['violation']) ?></dd></div>
               <div><dt><?= te('Issued') ?></dt><dd><?= e(date('d M Y, g:i a', $fine['occurred_ts'])) ?></dd></div>
-              <div><dt><?= te('Amount') ?></dt><dd><strong><?= staff_money($fine['amount_cents']) ?></strong></dd></div>
+              <div class="compound-result__amount"><dt><?= te('Amount') ?></dt><dd><strong><?= staff_money($fine['amount_cents']) ?></strong></dd></div>
             </dl>
 
             <?php if ($canPay && $fine['status'] === 'unpaid' && !$hasWalletPin): ?>
@@ -213,7 +216,7 @@ else head($title);
                   </label>
                   <p class="hint"><a href="<?= e($walletPinUrl) ?>"><?= te('Forgot wallet PIN?') ?></a></p>
                 </div>
-                <button type="submit" aria-haspopup="dialog"><?= te('Pay {amount} with wallet', ['amount' => staff_money($fine['amount_cents'])]) ?></button>
+                <button type="submit" class="compound-result__pay" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 15h4"/></svg><?= te('Pay {amount} with wallet', ['amount' => staff_money($fine['amount_cents'])]) ?></button>
               </form>
             <?php elseif ($fine['status'] === 'paid' && $receiptId !== null): ?>
               <a class="btn" href="pages/payments/receipts.php?type=compound&amp;id=<?= e($receiptId) ?>"><?= te('View receipt') ?><span class="validation-sr-only"> <?= e($fine['code']) ?></span></a>

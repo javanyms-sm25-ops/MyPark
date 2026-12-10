@@ -22,10 +22,11 @@ $url = static fn(array $params = []): string => mypark_page_url($path . ($params
 $tab = ($_GET['tab'] ?? '') === 'resolved' ? 'resolved' : 'inbox';
 $search = team_message_filter_text($_GET['q'] ?? null);
 $city = team_message_filter_text($_GET['city'] ?? null);
+$location = team_message_filter_text($_GET['location'] ?? null);
 $page = team_message_id($_GET['page'] ?? null) ?? 1;
 $selectedId = team_message_id($_GET['thread'] ?? null);
 $compose = ($_GET['compose'] ?? '') === '1';
-$filters = ['tab' => $tab, 'q' => $search, 'city' => $city];
+$filters = ['tab' => $tab, 'q' => $search, 'city' => $city, 'location' => $location];
 $draft = [];
 $errorMessage = '';
 $unavailable = false;
@@ -68,7 +69,9 @@ try {
         }
     }
 
-    $list = team_message_list($db, $workspace, $tab, $city, $search, $page, $actor);
+    $list = team_message_list($db, $workspace, $tab, $city, $search, $page, $actor, $location);
+    $inboxCount = $tab === 'inbox' ? $list['total']
+        : team_message_list($db, $workspace, 'inbox', $city, $search, 1, $actor, $location)['total'];
     $listContext = $filters + ['page' => $list['page']];
     $thread = $compose ? null : ($selectedId === null ? ($list['rows'][0] ?? null) : team_message_thread($db, $workspace, $selectedId, $actor));
     if ($selectedId !== null && !$compose && $thread === null && $errorMessage === '') {
@@ -89,6 +92,14 @@ try {
     $errorMessage = 'Team messages are temporarily unavailable.';
 }
 
+$sampleMessageText = ["Campus patrol handover","Entrance lighting follow-up","Completed bay marking inspection","Please check the campus entrance and report any blocked bays.","The entrance lighting issue has been sent to Super Admin for follow-up.","The bay marking inspection is complete. Thank you for the update.","Received. I have added this to the campus handover."];
+$messageText = static fn(string $text): string => in_array($text, $sampleMessageText, true) ? t($text) : $text;
+$authorInitials = static function (string $name): string {
+    $parts = preg_split('/\s+/u', trim($name), -1, PREG_SPLIT_NO_EMPTY);
+    if (!$parts) return '?';
+    return mb_strtoupper(mb_substr($parts[0], 0, 1, 'UTF-8')
+        . (count($parts) > 1 ? mb_substr($parts[count($parts) - 1], 0, 1, 'UTF-8') : ''), 'UTF-8');
+};
 head('Messages');
 ?>
 <link rel="stylesheet" href="assets/css/team-messages.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/team-messages.css') ?>">
@@ -96,11 +107,11 @@ head('Messages');
   <div class="team-messages__heading">
     <h1 id="team-messages-title"><?= te('Messages') ?></h1>
     <?php if (!$unavailable): ?>
-      <a class="btn" href="<?= e($url($listContext + ['compose' => 1])) ?>#team-message-detail"><?= te('New message') ?></a>
+      <a class="btn" data-open-team-compose aria-haspopup="dialog" aria-controls="team-message-compose-dialog" href="<?= e($url($listContext + ['compose' => 1])) ?>#team-message-compose"><span aria-hidden="true">＋</span><?= te('New message') ?></a>
     <?php endif; ?>
   </div>
 
-  <?php if ($errorMessage !== ''): ?>
+  <?php if ($errorMessage !== '' && (!$compose || $unavailable)): ?>
     <p class="team-messages__notice" role="alert"><?= te($errorMessage) ?></p>
   <?php endif; ?>
 
@@ -108,18 +119,25 @@ head('Messages');
     <div class="team-messages__toolbar">
       <nav class="team-messages__tabs" aria-label="<?= te('Message status') ?>">
         <?php foreach (['inbox' => 'Inbox', 'resolved' => 'Resolved'] as $key => $label): ?>
-          <a href="<?= e($url(array_replace($filters, ['tab' => $key]))) ?>"<?= $key === $tab ? ' aria-current="page"' : '' ?>><?= te($label) ?></a>
+          <a href="<?= e($url(array_replace($filters, ['tab' => $key]))) ?>"<?= $key === $tab ? ' aria-current="page"' : '' ?>><?= te($label) ?><?php if ($key === 'inbox'): ?> <span class="team-messages__count"><?= e($inboxCount) ?></span><?php endif; ?></a>
         <?php endforeach; ?>
       </nav>
       <form method="get" action="<?= e($url()) ?>" class="team-messages__filters">
         <input type="hidden" name="tab" value="<?= e($tab) ?>">
-        <label>
+        <label class="team-messages__filter-field">
           <span class="validation-sr-only"><?= te('Search messages') ?></span>
-          <input type="search" name="q" value="<?= e($search) ?>" maxlength="120" placeholder="<?= te('Search messages') ?>">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+          <input type="search" name="q" value="<?= e($search) ?>" maxlength="120" placeholder="<?= te('Search messages') ?>…">
         </label>
-        <label>
+        <label class="team-messages__filter-field">
+          <span class="validation-sr-only"><?= te('Search parking locations') ?></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <input type="search" name="location" value="<?= e($location) ?>" maxlength="120" placeholder="<?= te('Search parking locations') ?>…">
+        </label>
+        <label class="team-messages__filter-field">
           <span class="validation-sr-only"><?= te('City') ?></span>
-          <select name="city">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 21V4l10-2v19M14 9h6v12M2 21h20M7 6v2m4-3v2M7 11v2m4-3v2M7 16v2m4-3v2m6-5v2m0 3v2"/></svg>
+          <select name="city" data-select-search="off">
             <option value=""><?= te('All cities') ?></option>
             <?php foreach ($cities as $name): ?>
               <option value="<?= e($name) ?>"<?= $name === $city ? ' selected' : '' ?>><?= e($name) ?></option>
@@ -140,7 +158,7 @@ head('Messages');
               <li>
                 <a href="<?= e($url($listContext + ['thread' => $item['id']])) ?>#team-message-detail"
                    <?= $thread && $item['id'] === $thread['id'] ? 'aria-current="true"' : '' ?>>
-                  <strong><?= e($item['subject']) ?></strong>
+                  <strong><?= e($messageText($item['subject'])) ?></strong>
                   <time datetime="<?= e(date(DATE_ATOM, $item['updated_at'])) ?>"><?= e(date('Y-m-d', $item['updated_at']) === date('Y-m-d')
                       ? date('H:i', $item['updated_at']) : date('j M, H:i', $item['updated_at'])) ?></time>
                   <span class="team-messages__location muted"><?= $item['location_name'] ? e($item['location_name']) : te('General') ?></span>
@@ -157,59 +175,13 @@ head('Messages');
       </nav>
 
       <section class="team-messages__detail" id="team-message-detail" aria-labelledby="team-message-detail-title">
-        <?php if ($compose): ?>
-          <h2 id="team-message-detail-title"><?= te('New message') ?></h2>
-          <form method="post" action="<?= e($url($listContext + ['compose' => 1])) ?>#team-message-detail" class="team-messages__compose" data-submit-once>
-            <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
-            <input type="hidden" name="action" value="create">
-            <input type="hidden" name="submission" value="<?= e(bin2hex(random_bytes(16))) ?>">
-            <div class="team-recipient" data-recipient-picker
-                 data-everyone="<?= te('Everyone') ?>" data-groups="<?= te('Groups') ?>" data-people="<?= te('People') ?>"
-                 data-search="<?= te('Search recipients') ?>" data-empty="<?= te('No matching recipients.') ?>">
-              <label for="team-recipient-select" id="team-recipient-label"><?= te('To') ?></label>
-              <select id="team-recipient-select" name="recipient" required>
-                <option value="" disabled<?= ($draft['recipient'] ?? '') === '' ? ' selected' : '' ?>><?= te('Choose a recipient') ?></option>
-                <option value="team"<?= ($draft['recipient'] ?? '') === 'team' ? ' selected' : '' ?>><?= te('All team members') ?></option>
-                <optgroup label="<?= te('Groups') ?>">
-                  <?php foreach (TEAM_MESSAGE_GROUPS as $role => $label): if (!isset($recipientChoices['role:' . $role])) continue; ?>
-                    <option value="<?= e('role:' . $role) ?>"<?= ($draft['recipient'] ?? '') === 'role:' . $role ? ' selected' : '' ?>><?= te($label) ?></option>
-                  <?php endforeach; ?>
-                </optgroup>
-                <?php foreach (TEAM_MESSAGE_ROLES as $role => $label):
-                    $people = array_filter($recipientChoices, static fn(array $recipient): bool => $recipient['id'] !== null && $recipient['role'] === $role);
-                    if (!$people) continue;
-                ?>
-                  <optgroup label="<?= te($label) ?>">
-                    <?php foreach ($people as $key => $recipient): ?>
-                      <option value="<?= e($key) ?>" data-name="<?= e($recipient['name']) ?>" data-email="<?= e($recipient['email']) ?>" data-role="<?= te($label) ?>"<?= ($draft['recipient'] ?? '') === $key ? ' selected' : '' ?>><?= e($recipient['name'] . ' · ' . $recipient['email']) ?></option>
-                    <?php endforeach; ?>
-                  </optgroup>
-                <?php endforeach; ?>
-              </select>
-            </div>
-            <label><?= te('Subject') ?>
-              <input name="subject" value="<?= e($draft['subject'] ?? '') ?>" maxlength="140" required>
-            </label>
-            <label><?= te('Location') ?>
-              <select name="location">
-                <option value=""><?= te('General') ?></option>
-                <?php foreach ($lots as $id => $lot): ?>
-                  <option value="<?= e($id) ?>"<?= (string)$id === ($draft['location'] ?? '') ? ' selected' : '' ?>><?= e($lot['name']) ?></option>
-                <?php endforeach; ?>
-              </select>
-            </label>
-            <label><?= te('Message') ?>
-              <textarea name="body" maxlength="4000" rows="5" required><?= e($draft['body'] ?? '') ?></textarea>
-            </label>
-            <div class="team-messages__actions">
-              <a class="btn btn-secondary" href="<?= e($url($listContext)) ?>"><?= te('Cancel') ?></a>
-              <button type="submit" class="btn"><?= te('Send message') ?></button>
-            </div>
-          </form>
-        <?php elseif ($thread): ?>
+        <?php if ($thread): ?>
           <div class="team-messages__detail-heading">
-            <h2 id="team-message-detail-title"><?= e($thread['subject']) ?></h2>
-            <p class="muted"><?= $thread['location_name'] ? e($thread['location_name']) : te('General') ?> · <?= te(TEAM_MESSAGE_STATUSES[$thread['status']]) ?></p>
+            <h2 id="team-message-detail-title"><?= e($messageText($thread['subject'])) ?></h2>
+            <div class="team-messages__detail-meta">
+              <span class="team-messages__detail-location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><?= $thread['location_name'] ? e($thread['location_name']) : te('General') ?></span>
+              <span class="team-messages__status team-messages__status--<?= e($thread['status']) ?>"><?= te(TEAM_MESSAGE_STATUSES[$thread['status']]) ?></span>
+            </div>
             <p class="muted"><?= te('To') ?>: <?= $recipients ? e(implode(', ', array_map(static fn(array $recipient): string =>
                 $recipient['recipient_id'] === null ? t($recipient['recipient_name'])
                     : $recipient['recipient_name'] . ' · ' . t(TEAM_MESSAGE_ROLES[$recipient['recipient_role']]), $recipients))) : te('All team members') ?></p>
@@ -218,12 +190,15 @@ head('Messages');
           <ol class="team-messages__posts">
             <?php foreach ($posts as $post): ?>
               <li>
+                <span class="team-messages__avatar team-messages__avatar--<?= e($post['author_role']) ?>" aria-hidden="true"><?= e($authorInitials($post['author_name'])) ?></span>
+                <div class="team-messages__post-content">
                 <header>
                   <div><strong><?= e($post['author_name']) ?></strong>
-                    <span class="muted"><?= te(['staff' => 'Staff', 'admin' => 'Admin', 'superadmin' => 'Super Admin'][$post['author_role']]) ?></span></div>
+                    <span class="team-messages__role"><?= te(['staff' => 'Staff', 'admin' => 'Admin', 'superadmin' => 'Super Admin'][$post['author_role']]) ?></span></div>
                   <time class="muted" datetime="<?= e(date(DATE_ATOM, $post['sent_at'])) ?>"><?= e(date('j M Y, H:i', $post['sent_at'])) ?></time>
                 </header>
-                <p><?= e($post['body']) ?></p>
+                <p><?= e($messageText($post['body'])) ?></p>
+                </div>
               </li>
             <?php endforeach; ?>
           </ol>
@@ -265,7 +240,9 @@ head('Messages');
         <?php endif; ?>
       </section>
     </div>
+    <?php require __DIR__ . '/team-message-compose.php'; ?>
   <?php endif; ?>
 </section>
 <script src="assets/js/team-recipient-picker.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/team-recipient-picker.js') ?>" defer></script>
+<script src="assets/js/team-message-compose.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/team-message-compose.js') ?>" defer></script>
 <?php foot(showChatbot: false); ?>

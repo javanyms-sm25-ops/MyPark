@@ -1,4 +1,11 @@
 .team-messages { min-width: 0; }
+.team-messages__new[hidden] { display: none; }
+.team-messages__compose-dialog { width: min(48rem, calc(100% - 28px)); max-height: calc(100dvh - 32px); padding: clamp(18px, 3vw, 28px); border: 1px solid var(--glass-rim); border-radius: 18px; background: var(--card); color: var(--text); box-shadow: var(--shadow-hover); overflow: auto; }
+.team-messages__compose-dialog::backdrop { background: rgb(7 20 38 / 50%); }
+.team-messages__new-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.team-messages__new-heading h2 { margin: 0; }
+.team-messages__new-heading .team-messages__close { display: grid; place-items: center; flex: none; width: 36px; min-height: 36px; padding: 0; border-radius: 50%; background: var(--glass-control); color: var(--text); font-size: 1.5rem; line-height: 1; transform: none; }
+.team-messages__new-heading .team-messages__close[hidden] { display: none; }
 .team-messages__heading, .team-messages__toolbar, .team-messages__actions {
   display: flex;
   flex-wrap: wrap;
@@ -190,4 +197,57 @@
 @media (max-width: 540px) {
   .team-messages__filters { grid-template-columns: minmax(0, 1fr) auto; }
   .team-messages__filters label:first-of-type { grid-column: 1 / -1; }
+}
+
+/* Message workspace: compact filters, conversation status and author identities. */
+.card.team-messages { --message-selected: #eef6ff; --message-accent: #2e63c9; padding: clamp(20px, 3vw, 28px); border-radius: 20px; }
+.team-messages__heading [data-open-team-compose] { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 11px 17px; border-radius: 11px; }
+.team-messages__heading [data-open-team-compose] > span { font-size: 1.25rem; line-height: 1; }
+.team-messages__toolbar { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin-block: 28px 32px; gap: 20px; align-items: end; }
+.team-messages__tabs { gap: 8px; }
+.team-messages__tabs a { display: inline-flex; align-items: center; gap: 9px; padding: 12px 15px; color: var(--muted-text); }
+.team-messages__tabs a[aria-current] { color: var(--text); border-color: var(--message-accent); }
+.team-messages__count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding-inline: 5px; border-radius: 8px; background: var(--glass-control); color: var(--text); font-size: .8rem; line-height: 1; }
+.team-messages__filters { width: 100%; max-width: 54rem; min-width: 0; justify-self: end; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 10px; }
+.team-messages__filter-field { position: relative; min-width: 0; }
+.team-messages__filter-field > svg { position: absolute; inset-inline-start: 13px; top: 15px; width: 20px; height: 20px; color: var(--muted-text); pointer-events: none; }
+.team-messages__filters .team-messages__filter-field :is(input, select) { width: 100%; min-width: 0; min-height: 50px; padding-inline-start: 41px; border-radius: 10px; background-color: var(--card); font-weight: 400; }
+.team-messages__filters > button { min-height: 50px; padding: 11px 18px; border-radius: 10px; font-weight: 600; }
+.team-messages__workspace { grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr); border-radius: 14px; }
+.team-messages__list li a { padding: 16px 17px; border-inline-start-width: 5px; gap: 4px 12px; }
+.team-messages__list li a[aria-current] { background: var(--message-selected); border-color: var(--message-accent); }
+.team-messages__list li a strong { font-size: 1rem; line-height: 1.4; }
+.team-messages__list time { color: var(--muted-text); }
+.team-messages__escalated, .team-messages__status--escalated { justify-self: start; width: fit-content; max-width: 100%; padding: 3px 10px; border-radius: 999px; background: #fff3cc; color: #8c5916; font-size: .8rem; font-weight: 500; line-height: 1.4; }
+.team-messages__detail { padding: clamp(18px, 2.5vw, 26px); }
+.team-messages__detail-heading h2 { font-size: clamp(1.2rem, 2vw, 1.6rem); }
+.team-messages__detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0 10px; color: var(--muted-text); }
+.team-messages__detail-location { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.team-messages__detail-location svg { width: 19px; height: 19px; flex: none; }
+.team-messages__status { font-size: .8rem; }
+.team-messages__detail-heading > p { margin-bottom: 18px; line-height: 1.6; }
+.team-messages__posts li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 19px 0; }
+.team-messages__avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #eef6ff; color: #3263a0; font-size: .85rem; font-weight: 600; }
+.team-messages__avatar--staff { background: #effaf3; color: #2c7a56; }
+.team-messages__avatar--superadmin { background: #f0edff; color: #6550a2; }
+.team-messages__post-content { min-width: 0; }
+.team-messages__posts header > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.team-messages__posts header .team-messages__role { margin: 0; padding: 3px 10px; border-radius: 999px; background: var(--glass-control); color: var(--muted-text); font-size: .75rem; line-height: 1.3; }
+.team-messages__posts header time { color: var(--muted-text); }
+.team-messages__posts p { margin-top: 6px; line-height: 1.6; }
+[data-theme="dark"] .team-messages { --message-selected: #203651; --message-accent: #8fb8ff; }
+[data-theme="dark"] :is(.team-messages__escalated, .team-messages__status--escalated) { background: #493a20; color: #ffda8e; }
+[data-theme="dark"] .team-messages__avatar { background: #233b58; color: #b1d2ff; }
+[data-theme="dark"] .team-messages__avatar--staff { background: #203e35; color: #a2e2bd; }
+[data-theme="dark"] .team-messages__avatar--superadmin { background: #393052; color: #d2c1ff; }
+@media (max-width: 760px) {
+  .team-messages__workspace { grid-template-columns: minmax(0, 1fr); }
+  .team-messages__filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .team-messages__filters label:first-of-type { grid-column: auto; }
+  .team-messages__toolbar { grid-template-columns: minmax(0, 1fr); margin-block: 20px 24px; }
+}
+@media (max-width: 480px) {
+  .team-messages__filters { grid-template-columns: minmax(0, 1fr); }
+  .team-messages__posts li { grid-template-columns: 34px minmax(0, 1fr); gap: 9px; }
+  .team-messages__avatar { width: 34px; height: 34px; }
 }

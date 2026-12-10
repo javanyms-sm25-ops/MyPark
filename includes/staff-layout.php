@@ -65,15 +65,15 @@ function staff_head(string $title): void {
       </nav>
       <div class="staff-sidebar-bottom">
         <?php if (!$profilePreferences): ?>
-          <?php require __DIR__ . '/theme-toggle.php'; ?>
           <?php language_switcher(); ?>
+          <?php require __DIR__ . '/theme-toggle.php'; ?>
         <?php endif; ?>
         <a class="staff-sidebar-profile" href="<?= e($links['profile'][1]) ?>"<?= $profile ? ' aria-current="page"' : '' ?>>
           <span class="staff-sidebar-avatar" aria-hidden="true"><?= e($profileInitials) ?></span>
           <span class="staff-sidebar-profile-info">
             <strong><?= e(me()['name']) ?></strong>
             <span class="staff-sidebar-profile-role"><?= te('Staff') ?></span>
-            <span class="staff-sidebar-profile-label"><?= te('My profile') ?></span>
+            <span class="staff-sidebar-profile-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v3"/></svg><?= te('My profile') ?></span>
           </span>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7"/></svg>
         </a>

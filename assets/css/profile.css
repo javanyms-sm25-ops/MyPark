@@ -592,8 +592,7 @@
 
 .profile-page .profile-oku-card { border-radius: 22px; }
 .profile-oku-heading { gap: 16px; margin-bottom: 20px; }
-.profile-oku-icon { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--light-blue); color: var(--navy); }
-.profile-oku-icon svg { display: block; width: 35px; height: 35px; }
+.profile-oku-icon { display: block; flex: none; width: 64px; height: 64px; object-fit: contain; }
 .profile-oku-heading__text { min-width: 0; }
 .profile-oku-card #oku-profile-heading { font-size: clamp(1.25rem, 3cqi, 1.65rem); line-height: 1.25; }
 .profile-oku-heading__text p { margin: 7px 0 0; color: var(--muted-text); font-size: 1rem; line-height: 1.5; }
@@ -603,7 +602,6 @@
 @container profile (max-width: 440px) {
   .profile-oku-heading { gap: 12px; align-items: flex-start; }
   .profile-oku-icon { width: 48px; height: 48px; }
-  .profile-oku-icon svg { width: 29px; height: 29px; }
 }
 
 .profile-oku-status {
