@@ -129,11 +129,13 @@ head($pages[$page]);
     <section class="staff-card staff-lookup-card" aria-labelledby="staff-lookup-title">
       <div class="staff-lookup-heading">
         <span class="staff-lookup-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>
           </svg>
         </span>
-        <h2 id="staff-lookup-title"><?= te('Find a vehicle') ?></h2>
+        <div>
+          <h2 id="staff-lookup-title"><?= te('Find a vehicle') ?></h2>
+        </div>
       </div>
       <form id="staff-lookup" method="get">
       <input type="hidden" name="page" value="vehicles">
@@ -149,11 +151,21 @@ head($pages[$page]);
         <div>
           <label for="lookup-lot-search"><?= te('Parking location') ?></label>
           <div class="staff-location-picker" data-staff-location-picker>
+            <span class="staff-location-picker__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/>
+              </svg>
+            </span>
             <input id="lookup-lot-search" type="search" data-location-search autocomplete="off"
               placeholder="<?= te('Search name, city, state or address') ?>" role="combobox" aria-autocomplete="list"
               aria-expanded="false" aria-controls="lookup-lot-options" aria-describedby="lookup-error"
               value="<?php foreach ($snapshot['locations'] as $location) { if (!$location['archived'] && $lookupLot === (string)$location['id']) { echo e($location['name']); break; } } ?>"
               required>
+            <span class="staff-location-picker__chevron" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </span>
             <ul id="lookup-lot-options" class="staff-location-picker__options" data-location-options role="listbox" hidden></ul>
             <select id="lookup-lot" name="lot_id" data-select-search="off" aria-hidden="true" tabindex="-1" hidden>
               <option value=""><?= te('Select a location') ?></option>
@@ -165,9 +177,19 @@ head($pages[$page]);
             </select>
           </div>
         </div>
-        <button class="staff-button"><?= te('Check parking') ?></button>
+        <button type="submit" class="staff-button staff-lookup-submit">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>
+          </svg>
+          <span><?= te('Check parking') ?></span>
+        </button>
       </div>
-      <p class="staff-help" id="lookup-hint"><?= te('Type the full plate or scan it with your camera. Check the detected plate before submitting.') ?></p>
+      <p class="staff-help" id="lookup-hint">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="9"/><path d="M12 10v6"/><circle cx="12" cy="7.5" r=".5" fill="currentColor"/>
+        </svg>
+        <span><?= te('Type the full plate or scan it with your camera. Check the detected plate before submitting.') ?></span>
+      </p>
       <p class="staff-help" id="lookup-scan-status" role="status"></p>
       <p class="staff-field-error" id="lookup-error" role="alert" hidden></p>
       <p class="staff-help" id="lookup-status" role="status"></p>

@@ -1013,9 +1013,19 @@
   function renderLookup(host, check, unpaid) {
     const card = el('section', 'staff-card staff-lookup-card staff-lookup-result');
     card.dataset.parkingStatus = check.status;
+    const header = el('div', 'staff-lookup-result__header');
+    const statusGroup = el('div', 'staff-lookup-result__status');
+    const statusIcon = el('span', 'staff-lookup-result__badge-icon');
+    statusIcon.setAttribute('aria-hidden', 'true');
+    const isCovered = ['paid', 'oku', 'parking_pass', 'holiday'].includes(check.status);
+    statusIcon.innerHTML = isCovered
+      ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16" r=".6" fill="currentColor"/></svg>';
     const heading = el('h2', '', translate(data.parking_check_labels[check.status]));
     heading.tabIndex = -1;
-    card.append(heading, el('strong', 'staff-fine-review-plate', check.plate));
+    statusGroup.append(statusIcon, heading);
+    header.append(statusGroup, el('strong', 'staff-fine-review-plate', check.plate));
+    card.append(header);
     const facts = el('dl', 'staff-detail-grid');
     const fields = [
       ['Parking location', check.location],
@@ -1028,7 +1038,11 @@
       if (check.session.credit_cents > 0) fields.push(['Parking credit', money(check.session.credit_cents)]);
       fields.push(['Parking ends', dateText(check.session.end * 1000) + ' MYT']);
     }
-    fields.forEach(([label, value]) => facts.append(el('dt', '', translate(label)), el('dd', '', value)));
+    fields.forEach(([label, value]) => {
+      const fact = el('div', 'staff-lookup-fact');
+      fact.append(el('dt', '', translate(label)), el('dd', '', value));
+      facts.append(fact);
+    });
     card.append(facts);
     if (unpaid.items.length) {
       const outstanding = el('ul', 'staff-unpaid-list');
@@ -1043,7 +1057,7 @@
     if (unverified) {
       card.append(el('p', 'staff-lookup-warning', translate('Payment is unverified. Recheck the plate and location or ask a supervisor before issuing a compound.')));
     } else {
-      const create = button(translate('New Compound'), () => editRecord('fine', null, create, check.plate, check.lot_id));
+      const create = button(translate('New Compound'), () => editRecord('fine', null, create, check.plate, check.lot_id), check.status !== 'no_active_session');
       card.append(create);
     }
     host.append(card);

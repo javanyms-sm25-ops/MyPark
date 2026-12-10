@@ -75,7 +75,7 @@
       return option.textContent.trim();
     }
     function sync() {
-      value.textContent = vehicleText(select.selectedOptions[0]);
+      value.textContent = select.dataset.triggerLabel || vehicleText(select.selectedOptions[0]);
       trigger.disabled = select.disabled;
       if (select.hasAttribute('aria-invalid')) trigger.setAttribute('aria-invalid', select.getAttribute('aria-invalid'));
       else trigger.removeAttribute('aria-invalid');

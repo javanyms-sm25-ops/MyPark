@@ -387,48 +387,147 @@
 .staff-audit > li { margin-bottom: 18px; padding: 0 0 12px 5px; border-bottom: 1px solid var(--border); }
 .staff-audit p { margin: 5px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .staff-audit ul { padding-left: 18px; overflow-wrap: anywhere; }
-.staff-lookup-card { padding: 20px; }
+#staff-app[data-page="vehicles"] .staff-page-heading {
+  margin-bottom: 22px;
+}
+#staff-app[data-page="vehicles"] .staff-page-heading .staff-muted {
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.staff-lookup-card {
+  padding: 0;
+  overflow: visible;
+  border-radius: 18px;
+}
 .staff-lookup-heading {
   display: flex;
   align-items: center;
-  gap: .85rem;
-  margin-bottom: 1rem;
+  gap: 14px;
+  margin: 0;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--glass-control) 55%, var(--card)), transparent);
 }
-.staff-lookup-heading h2 { margin: 0; }
+.staff-lookup-heading h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
 .staff-lookup-icon {
   display: grid;
   place-items: center;
   flex: 0 0 2.75rem;
   height: 2.75rem;
   border: 1px solid var(--glass-rim);
-  border-radius: .75rem;
-  background: var(--glass-control);
+  border-radius: 12px;
+  background: var(--glass-tab-surface);
+  box-shadow: inset 0 1px var(--glass-highlight);
   color: var(--navy);
+}
+#staff-lookup {
+  padding: 22px 24px 24px;
 }
 .staff-lookup-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(250px, 1.25fr) minmax(240px, 1fr) auto;
   align-items: end;
-  gap: 12px;
-  max-width: 60rem;
+  gap: 16px;
 }
 .staff-lookup-controls > div { min-width: 0; }
-.staff-lookup-controls label { display: block; margin-bottom: .35rem; font-weight: 600; }
-.staff-lookup-controls :is(input, select, button) { min-height: 44px; }
+.staff-lookup-controls label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.staff-lookup-controls :is(input, select, button) {
+  min-height: 46px;
+  border-radius: 10px;
+}
+.staff-lookup-controls input {
+  padding-inline: 14px;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+.staff-lookup-controls input:focus {
+  outline: none;
+  border-color: var(--glass-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--glass-focus) 18%, transparent);
+}
 .staff-lookup-plate {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: .5rem;
+  gap: 8px;
+}
+.staff-lookup-plate[data-searching]::before {
+  inset-block-start: 23px;
 }
 .staff-lookup-plate input:only-child { grid-column: 1 / -1; }
+#lookup-plate {
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+#lookup-plate::placeholder {
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
 .staff-lookup-plate .staff-plate-scan { margin: 0; }
+.staff-plate-scan__button {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.staff-plate-scan__button svg {
+  flex: none;
+}
+.staff-lookup-submit {
+  padding-inline: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgb(18 51 91 / 16%);
+}
+.staff-lookup-submit:hover {
+  box-shadow: 0 6px 16px rgb(18 51 91 / 22%);
+}
+[data-theme="dark"] .staff-lookup-submit {
+  box-shadow: 0 4px 14px rgb(0 0 0 / 28%);
+}
 .staff-location-picker { position: relative; }
 .staff-location-picker:has([aria-expanded="true"]) { z-index: 25; }
+.staff-location-picker__icon,
+.staff-location-picker__chevron {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  color: var(--muted-text);
+  pointer-events: none;
+}
+.staff-location-picker__icon {
+  inset-inline-start: 13px;
+}
+.staff-location-picker__chevron {
+  inset-inline-end: 13px;
+  transition: transform 160ms ease, color 160ms ease;
+}
+.staff-location-picker:has([aria-expanded="true"]) .staff-location-picker__chevron {
+  transform: translateY(-50%) rotate(180deg);
+  color: var(--navy);
+}
+.staff-location-picker:has(input:focus) .staff-location-picker__icon {
+  color: var(--navy);
+}
+#lookup-lot-search {
+  padding-inline: 40px 38px;
+}
 .staff-location-picker__options {
   position: absolute;
   z-index: 30;
-  inset: calc(100% + 4px) 0 auto;
+  inset: calc(100% + 6px) 0 auto;
   max-height: min(360px, 55vh);
   overflow: auto;
   margin: 0;
@@ -437,56 +536,225 @@
   border: 1px solid var(--glass-rim);
   border-radius: 14px;
   background: var(--card);
-  box-shadow: 0 12px 30px rgba(17, 43, 74, .2);
+  box-shadow: 0 14px 32px rgb(17 43 74 / 18%);
 }
 .staff-location-picker__choice {
   display: grid;
   width: 100%;
   gap: 2px;
   padding: 10px 12px;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
   color: var(--text);
   text-align: start;
   cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
 .staff-location-picker__choice:hover,
-.staff-location-picker__choice:focus-visible,
-.staff-location-picker__choice[aria-selected="true"] { background: var(--light-blue); }
-.staff-location-picker__choice strong { font-size: .95rem; }
-.staff-location-picker__choice small { color: var(--muted-text); font-size: .82rem; }
-.staff-location-picker__empty { padding: 12px; color: var(--muted-text); }
-#lookup-hint { margin-top: .75rem; }
+.staff-location-picker__choice:focus-visible {
+  background: var(--light-blue);
+}
+.staff-location-picker__choice[aria-selected="true"] {
+  border-color: color-mix(in srgb, var(--navy) 28%, transparent);
+  background: var(--glass-tab-surface);
+  color: var(--navy);
+}
+.staff-location-picker__choice strong { font-size: .925rem; }
+.staff-location-picker__choice small { color: var(--muted-text); font-size: .8rem; }
+.staff-location-picker__empty { padding: 12px; color: var(--muted-text); font-size: .85rem; }
+#lookup-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: .8rem;
+  line-height: 1.5;
+}
+#lookup-hint svg {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--blue);
+}
 #lookup-scan-status:empty, #lookup-status:empty { display: none; }
-#lookup-scan-status:not(:empty) {
+#lookup-scan-status:not(:empty),
+#lookup-status:not(:empty) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   width: fit-content;
-  padding: .4rem .7rem;
-  border-radius: .5rem;
+  margin-top: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--glass-rim);
+  border-radius: 999px;
   background: var(--glass-control);
   color: var(--text);
+  font-size: .8125rem;
+  font-weight: 500;
+}
+#lookup-error:not([hidden]) {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--red) 30%, transparent);
+  border-inline-start: 3px solid var(--red);
+  border-radius: 10px;
+  background: var(--glass-error-bg);
+  color: var(--red);
+  font-size: .85rem;
+  font-weight: 500;
 }
 
 @media (max-width: 980px) {
-  .staff-lookup-controls { grid-template-columns: minmax(0, 1fr); max-width: 35rem; }
+  .staff-lookup-controls { grid-template-columns: minmax(0, 1fr); }
   .staff-lookup-controls > button { justify-self: stretch; }
+}
+@media (max-width: 560px) {
+  .staff-lookup-heading { padding: 16px 18px; }
+  #staff-lookup { padding: 18px; }
 }
 @media (max-width: 420px) {
   .staff-lookup-plate { grid-template-columns: minmax(0, 1fr); }
 }
-.staff-lookup-result {
+.staff-lookup-card.staff-lookup-result {
   display: grid;
-  gap: 14px;
+  gap: 18px;
+  padding: 22px 24px;
   border-inline-start: 4px solid var(--glass-warning-text);
   overflow-wrap: anywhere;
 }
-.staff-lookup-result:is([data-parking-status="paid"], [data-parking-status="oku"], [data-parking-status="parking_pass"]) { border-inline-start-color: var(--green); }
+.staff-lookup-result:is([data-parking-status="paid"], [data-parking-status="oku"], [data-parking-status="parking_pass"]) {
+  border-inline-start-color: var(--green);
+}
+.staff-lookup-result[data-parking-status="holiday"] {
+  border-inline-start-color: var(--blue);
+}
+.staff-lookup-result__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.staff-lookup-result__status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.staff-lookup-result__badge-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--glass-warning-bg);
+  color: var(--glass-warning-text);
+}
+.staff-lookup-result:is([data-parking-status="paid"], [data-parking-status="oku"], [data-parking-status="parking_pass"]) .staff-lookup-result__badge-icon {
+  background: var(--glass-success-bg);
+  color: var(--green);
+}
+.staff-lookup-result[data-parking-status="holiday"] .staff-lookup-result__badge-icon {
+  background: var(--light-blue);
+  color: var(--blue);
+}
 .staff-lookup-result h2, .staff-lookup-result p, .staff-lookup-result dl { margin: 0; }
+.staff-lookup-result .staff-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 12px;
+}
+.staff-lookup-fact {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--glass-control);
+}
+.staff-lookup-fact dt {
+  color: var(--muted-text);
+  font-size: .75rem;
+  font-weight: 500;
+}
+.staff-lookup-fact dd {
+  color: var(--text);
+  font-size: .925rem;
+  font-weight: 600;
+}
+.staff-lookup-result .staff-unpaid-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  border: 1px solid color-mix(in srgb, var(--glass-warning-text) 28%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--glass-warning-bg) 55%, var(--card));
+}
+.staff-lookup-result .staff-unpaid-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .85rem;
+  font-weight: 500;
+}
+.staff-lookup-result .staff-unpaid-list li::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--glass-warning-text);
+}
 .staff-lookup-result > button { justify-self: start; }
-.staff-lookup-history { padding: 14px 20px; }
-.staff-lookup-history > summary { cursor: pointer; font-weight: 600; color: var(--navy); }
-.staff-lookup-history > section { margin: 12px 0 0; }
-.staff-lookup-history h2 { padding: 14px 20px; }
+.staff-lookup-history {
+  padding: 0;
+  overflow: hidden;
+}
+.staff-lookup-history > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--navy);
+  list-style: none;
+  transition: background-color 140ms ease;
+}
+.staff-lookup-history > summary::-webkit-details-marker { display: none; }
+.staff-lookup-history > summary:hover {
+  background: var(--glass-control);
+}
+.staff-lookup-history > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 160ms ease;
+}
+.staff-lookup-history[open] > summary {
+  border-bottom: 1px solid var(--border);
+  background: var(--glass-control);
+}
+.staff-lookup-history[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.staff-lookup-history > section { margin: 16px 20px; }
+.staff-lookup-history > section:last-child { margin-bottom: 20px; }
+.staff-lookup-history h2 { padding: 16px 20px; }
 #staff-lookup-results > .staff-card > h2 { padding: 18px 20px; }
 .staff-footer {
   display: flex;
@@ -599,6 +867,9 @@
   .staff-dialog { padding: 18px !important; }
   .staff-dialog :is(input,select,textarea) { font-size: 16px; }
   .staff-lookup-controls :is(input, select) { font-size: 16px; }
+  .staff-lookup-card.staff-lookup-result { padding: 18px; }
+  .staff-lookup-history > summary { padding: 14px 18px; }
+  .staff-lookup-history > section { margin: 12px; }
   .staff-footer { padding: 0 16px 20px; }
   .staff-error-banner { flex-wrap: wrap; }
 }

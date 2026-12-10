@@ -1,0 +1,41 @@
+/* Home vehicle summary and actions; saved selections remain in the native form. */
+.member-home .selected-vehicle {
+  min-height: 220px;
+  position: relative; grid-template-columns: minmax(0, 1fr) minmax(260px, .9fr) 160px;
+  gap: 0 22px; padding: 24px; background: var(--card); border-radius: 12px;
+}
+.member-home .selected-vehicle__summary { align-items: start; }
+.member-home .selected-vehicle__summary > .dashboard-card-icon { margin-top: 3px; border-radius: 50%; color: #315ab7; background: #e8f0ff; }
+.member-home .selected-vehicle__identity { gap: 5px; }
+.member-home .selected-vehicle h2 { font-size: .8rem; font-weight: 500; }
+.selected-vehicle__current { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.member-home .selected-vehicle__plate { padding: 0; border: 0; border-radius: 0; background: transparent; color: #2c50b6; font-size: 1.5rem; letter-spacing: 0; line-height: 1.25; }
+.selected-vehicle__active { padding: 3px 9px; border-radius: 999px; background: #def6e8; color: #24764d; font-size: .72rem; font-weight: 600; }
+.member-home #selected-vehicle-name { font-size: .82rem; }
+.member-home #vehicle-selection-form { width: 100%; margin: 3px 0 0; }
+.member-home #vehicle-selection-form > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.member-home .selected-vehicle__picker > .pass-vehicle-picker { flex: 0 1 auto; width: auto; max-width: 100%; }
+.member-home .selected-vehicle__picker .pass-vehicle-picker__trigger { min-height: 34px; padding: 6px 10px; border-radius: 7px; font-size: .8rem; font-weight: 600; gap: 12px; }
+.member-home .selected-vehicle__picker .pass-vehicle-picker__options { width: max-content; min-width: 100%; max-width: min(370px, calc(100vw - 88px)); }
+.member-home .selected-vehicle__controls { align-self: stretch; display: flex; flex-direction: column; justify-content: center; padding-inline-start: 22px; }
+.selected-vehicle__quick-label { margin: 0 0 9px; color: var(--muted-text); font-size: .8rem; }
+.member-home .selected-vehicle .parking-actions { display: flex; flex-wrap: wrap; justify-content: start; gap: 8px; }
+.member-home .selected-vehicle .parking-actions > .btn { min-height: 34px; padding: 6px 10px; border-radius: 7px; font-size: .8rem; }
+.selected-vehicle__art { position: absolute; inset: auto 0 0 auto; width: 200px; height: 130px; overflow: hidden; border-end-end-radius: 12px; pointer-events: none; }
+.selected-vehicle__art img { display: block; width: 250px; max-width: none; height: auto; margin-inline-start: 12px; }
+.selected-vehicle-notice { display: flex; align-items: center; gap: 10px; margin: .8rem 0; padding: 10px 14px; border: 1px solid #bce4ce; border-radius: 7px; background: #effaf4; color: #347653; font-size: .82rem; }
+.selected-vehicle-notice[hidden] { display: none; }
+.selected-vehicle-notice p { flex: 1; margin: 0; }
+.selected-vehicle-notice button { flex: none; padding: 0 4px; min-height: 24px; border: 0; background: transparent; color: inherit; box-shadow: none; font-size: 1.2rem; }
+.selected-vehicle-notice.is-saving > span { visibility: hidden; }
+[data-theme="dark"] .member-home .selected-vehicle__plate { color: #b0ceff; }
+[data-theme="dark"] .selected-vehicle__active { background: #193e32; color: #a6e7c1; }
+[data-theme="dark"] .selected-vehicle-notice { background: #142f27; border-color: #315b49; color: #b0dfc5; }
+@media (max-width: 1000px) {
+  .member-home .selected-vehicle { grid-template-columns: minmax(0, 1fr) minmax(220px, 1fr); }
+  .selected-vehicle__art { display: none; }
+}
+@media (max-width: 680px) {
+  .member-home .selected-vehicle { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 18px; }
+  .member-home .selected-vehicle__controls { padding: 16px 0 0; border-inline-start: 0; border-top: 1px solid var(--glass-rim); }
+}

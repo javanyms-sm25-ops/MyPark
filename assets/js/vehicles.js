@@ -37,6 +37,11 @@
   const plate = document.getElementById('selected-vehicle-plate');
   const name = document.getElementById('selected-vehicle-name');
   const status = document.getElementById('vehicle-selection-status');
+  const notice = document.getElementById('vehicle-selection-notice');
+  document.querySelector('[data-dismiss-vehicle-notice]')?.addEventListener('click', () => {
+    notice.hidden = true;
+    status.textContent = '';
+  });
   const error = document.getElementById('vehicle-selection-error');
   const submit = form.querySelector('[data-save-selection]');
   let confirmed = select.value;
@@ -60,6 +65,7 @@
     render();
     error.hidden = true;
     status.textContent = translate('Saving vehicle selection…');
+    if (notice) { notice.hidden = false; notice.classList.add('is-saving'); }
     try {
       const body = new URLSearchParams({
         csrf: form.elements.namedItem('csrf').value,
@@ -77,12 +83,15 @@
       const option = select.selectedOptions[0];
       option.dataset.plate = result.vehicles[requested].plate;
       option.dataset.name = result.vehicles[requested].name;
+      option.dataset.vehicleName = result.vehicles[requested].name;
       render();
       status.textContent = result.message;
+      notice?.classList.remove('is-saving');
     } catch (failure) {
       select.value = confirmed;
       render();
       status.textContent = '';
+      if (notice) notice.hidden = true;
       error.textContent = failure instanceof SyntaxError || failure instanceof TypeError
         ? translate('Vehicle selection could not be saved. Please try again.') : failure.message;
       error.hidden = false;
