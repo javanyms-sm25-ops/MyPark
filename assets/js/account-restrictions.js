@@ -124,16 +124,18 @@
       group.append(el('legend', t('Reason for restriction')));
       const overdue = data.compounds.some(item => item.overdue);
       const suggested = overdue ? 'overdue' : data.compounds.length ? 'unpaid' : '';
-      const durationLabel = el('label', t('Restriction duration'));
+      const durationLabel = el('label', t('Restriction duration'), 'restriction-duration-field');
       const select = el('select');
       select.name = 'duration';
+      select.dataset.selectSearch = 'off';
       for (const [value, label] of Object.entries(durationLabels)) {
         const option = el('option', t(label));
         option.value = value;
         select.append(option);
       }
       durationLabel.append(select);
-      const customLabel = el('label', t('Effective until (MYT)'));
+      const settlementOption = select.querySelector('[value="settlement"]');
+      const customLabel = el('label', t('Effective until (MYT)'), 'restriction-duration-field');
       const custom = el('input');
       custom.type = 'datetime-local';
       custom.name = 'until';
@@ -157,7 +159,8 @@
       const update = (recommend = false) => {
         const reason = group.querySelector(':checked')?.value;
         const allowSettlement = financial.has(reason);
-        select.querySelector('[value="settlement"]').disabled = !allowSettlement;
+        settlementOption.disabled = !allowSettlement;
+        settlementOption.hidden = !allowSettlement;
         if (recommend || (!allowSettlement && select.value === 'settlement')) select.value = allowSettlement ? 'settlement' : '1';
         customLabel.hidden = select.value !== 'custom';
         custom.disabled = customLabel.hidden;

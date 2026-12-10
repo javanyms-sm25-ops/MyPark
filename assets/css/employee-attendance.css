@@ -329,6 +329,25 @@
 .attendance-review-link { justify-self: start; }
 .roster-shifts li { padding: .48rem 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
 .roster-shifts :is(strong,small) { display: block; }
+
+.roster-shift-dialog {
+  width: min(48rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1rem, 3vw, 1.5rem);
+  overflow: auto;
+  color: var(--text);
+  background: var(--glass-panel);
+  border: 1px solid var(--glass-rim);
+  border-radius: 1.25rem;
+  box-shadow: var(--glass-elevation);
+  backdrop-filter: blur(20px);
+}
+
+.roster-shift-dialog::backdrop { background: rgb(9 22 39 / 55%); }
+.roster-shift-dialog > header { margin-bottom: 1rem; }
+.roster-shift-dialog > header :is(h2, form) { margin: 0; }
+.roster-shift-dialog #record { display: grid; gap: .875rem; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.roster-shift-dialog #record-heading { font-size: 1rem; }
 .roster-day a {
   display: inline-flex;
   align-items: center;
@@ -1168,7 +1187,69 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
   border-block-start: 1px solid var(--calendar-border);
   border-radius: 0;
 }
-.attendance-exception-list { margin: 0; padding-inline-start: 1rem; }
+.attendance-exception-panel,
+.attendance-exception-panel :is(.ajax-table, .ajax-table-results) { min-width: 0; }
+
+.attendance-exception-panel .ajax-table-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 14rem) auto;
+  gap: .65rem;
+  margin: 0 0 .8rem;
+  padding: .7rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .75rem;
+  background: var(--glass-control);
+}
+
+.attendance-exception-panel .ajax-table-search { max-width: none; }
+.attendance-exception-panel .ajax-table-tools select { inline-size: 100%; }
+.attendance-exception-panel .attendance-table table { min-width: 58rem; table-layout: auto; }
+.attendance-exception-panel .attendance-table :is(th, td) {
+  padding: .65rem .4rem;
+  vertical-align: middle;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.attendance-exception-panel .attendance-table thead th { font-size: .74rem; }
+.attendance-exception-panel thead .ajax-table-sort { gap: .25rem; padding-inline: 0; white-space: normal; }
+.attendance-exception-panel thead .ajax-table-sort svg { flex: 0 0 .75rem; }
+.attendance-exception-panel thead [data-column="employee"] { min-width: 8rem; }
+.attendance-exception-panel thead [data-column="lot_name"] { min-width: 7rem; }
+.attendance-exception-panel .attendance-table tbody th {
+  font-size: .86rem;
+  text-transform: none;
+  letter-spacing: normal;
+  background: transparent;
+}
+.attendance-exception-panel .attendance-table tbody td { font-size: .86rem; line-height: 1.4; }
+.attendance-exception-panel .attendance-table tbody tr:nth-child(even) { background: var(--glass-control); }
+.attendance-exception-panel .attendance-record-person { white-space: normal; }
+.attendance-exception-panel .attendance-record-person small { white-space: nowrap; }
+.attendance-exception-panel tbody small { color: var(--muted-text); }
+.attendance-exception-panel :is(time, .attendance-shift-hours) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.attendance-exception-time { display: grid; gap: .1rem; }
+.attendance-exception-panel .attendance-record-gps > span { flex-wrap: wrap; gap: .2rem .35rem; }
+.attendance-exception-panel .attendance-record-gps small,
+.attendance-exception-panel .attendance-badge { white-space: nowrap; }
+.attendance-exception-panel .attendance-record-gps .attendance-badge {
+  border: 1px solid var(--glass-rim);
+  border-radius: .4rem;
+}
+.attendance-exception-list { display: grid; gap: .3rem; margin: 0; padding: 0; list-style: none; }
+.attendance-exception-panel .attendance-table td .btn {
+  padding: .35rem .65rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .employee-attendance .attendance-exception-panel p.attendance-records-scroll { display: block; margin-block-end: .45rem; font-size: .8rem; }
+}
+
+@media (max-width: 580px) {
+  .attendance-exception-panel .ajax-table-tools { grid-template-columns: minmax(0, 1fr) auto; }
+  .attendance-exception-panel .ajax-table-search { grid-column: 1 / -1; }
+}
 .attendance-table td { white-space: normal; }
 
 .employee-attendance .attendance-controls .attendance-check {

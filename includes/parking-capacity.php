@@ -33,6 +33,10 @@ function active_parking_locations(?array $lots = null): array {
     return array_values(array_filter($lots ?? MyParkData::$records['lots'], static fn(array $lot): bool => !isset($lot['deleted_at'])));
 }
 
+function bookable_parking_locations(?array $lots = null): array {
+    return array_values(array_filter(active_parking_locations($lots), static fn(array $lot): bool => empty($lot['hidden_from_booking'])));
+}
+
 function popular_parking_locations(array $lots, array $bookings): array {
     $paymentCounts = [];
     foreach ($bookings as $booking) {

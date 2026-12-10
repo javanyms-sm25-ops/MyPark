@@ -31,8 +31,9 @@ CREATE TABLE statement from sql/database.sql in the existing MyPark database.
 Member messages and reviews are available under More > Reviews & support for
 Admin and Super Admin.
 Internal messages are available from the Staff menu and under More > Messages
-for Admin and Super Admin. For an existing installation, run
-sql/migrations/team-messages.sql with the MyPark database selected.
+for Admin and Super Admin. To upgrade only Team Messages on an existing database,
+run sql/migrations/team-messages.sql followed by
+sql/migrations/team-message-recipients.sql with the MyPark database selected.
 For an existing installation, back up the database, then run:
     C:\xampp\php\php.exe scripts/migrate-records.php
 The script upgrades older dedicated tables to the current column names, then

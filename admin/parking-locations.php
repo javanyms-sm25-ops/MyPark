@@ -5,10 +5,40 @@ require dirname(__DIR__) . '/includes/dashboard-data.php';
 
 header('Cache-Control: private, no-store');
 $actor = ops_parking_location_actor();
+$page = 'admin/parking-locations.php';
+$visibilityOptions = ['' => 'All visibility', 'visible' => 'Visible', 'hidden' => 'Hidden'];
+$query = array_filter(ajax_table_query(), static fn(string $key): bool => str_starts_with($key, 'parking-locations_'), ARRAY_FILTER_USE_KEY);
+$visibility = $query['parking-locations_visibility'] ?? '';
+if (!isset($visibilityOptions[$visibility])) $visibility = '';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    http_response_code(405);
-    header('Allow: GET, HEAD');
-    exit(te('Unknown operation.'));
+    check_csrf();
+    $visibilityAction = $_POST['visibility'] ?? '';
+    if (!in_array($visibilityAction, ['hide', 'show'], true)) {
+        http_response_code(400);
+        exit(te('Unknown operation.'));
+    }
+    $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    foreach (MyParkData::$records['lots'] as &$lot) {
+        if ($lot['id'] !== $id || isset($lot['deleted_at'])) continue;
+
+        $hide = $visibilityAction === 'hide';
+        if ($hide !== !empty($lot['hidden_from_booking'])) {
+            if ($hide) {
+                $lot['hidden_from_booking'] = true;
+            } else {
+                unset($lot['hidden_from_booking']);
+            }
+            MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
+        }
+        unset($lot);
+        flash(['message' => $hide ? 'Parking location hidden from new bookings.' : 'Parking location visible for new bookings.', 'type' => 'success']);
+        header('Location: ' . mypark_page_url($page . ($query ? '?' . http_build_query($query) : '') . '#location-list'), true, 303);
+        exit;
+    }
+    unset($lot);
+    http_response_code(404);
+    exit(te('Parking location unavailable.'));
 }
 $lots = active_parking_locations();
 head('Parking locations');
@@ -36,7 +66,9 @@ head('Parking locations');
     $states = array_unique(array_filter(array_column($lots, 'state'),
         static fn(?string $state): bool => $state !== null && trim($state) !== ''));
     natcasesort($states);
-    $view = ajax_table_view('parking-locations', $lots, [
+    $filteredLots = array_filter($lots, static fn(array $lot): bool =>
+        $visibility === '' || (!empty($lot['hidden_from_booking']) ? 'hidden' : 'visible') === $visibility);
+    $view = ajax_table_view('parking-locations', $filteredLots, [
         'name' => 'Name', 'city' => 'City', 'state' => 'State', 'address' => 'Address', 'capacity' => 'Total spaces',
         'zone' => 'Location zone', 'oku_capacity' => 'OKU bays', 'actions' => 'Actions',
     ], [
@@ -53,7 +85,17 @@ head('Parking locations');
         'empty' => $lots ? 'No matching parking locations.' : 'No parking locations yet.',
         'numeric' => ['capacity', 'oku_capacity'],
     ]);
-    ajax_table_begin($view);
+    $actionUrl = ajax_table_url($view, ['parking-locations_page' => $view['page']]);
+    ajax_table_begin($view, static function () use ($visibility, $visibilityOptions): void { ?>
+      <label>
+        <span class="ajax-table-label"><?= te('Visibility') ?></span>
+        <select name="parking-locations_visibility" data-table-change data-select-search="off">
+          <?php foreach ($visibilityOptions as $value => $label): ?>
+            <option value="<?= e($value) ?>"<?= $value === $visibility ? ' selected' : '' ?>><?= te($label) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+    <?php }, ['parking-locations_visibility']);
     ?>
     <p class="ops-mobile-table-hint"><?= te('Swipe the table to see more columns.') ?></p>
     <div class="ops-table-scroll" tabindex="0" role="region" aria-labelledby="location-list-heading">
@@ -62,6 +104,7 @@ head('Parking locations');
         <tbody>
           <?php foreach ($view['rows'] as $lot):
               $photo = parking_location_photo_src($lot);
+              $hidden = !empty($lot['hidden_from_booking']);
               $bays = parking_bay_counts($lot, []);
           ?>
             <tr>
@@ -76,7 +119,10 @@ head('Parking locations');
                   <?php else: ?>
                     <span class="ops-location-thumb" role="img" aria-label="<?= te('No photo') ?>">—</span>
                   <?php endif; ?>
-                  <span><?= e($lot['name']) ?></span>
+                  <span class="ops-location-label">
+                    <?= e($lot['name']) ?>
+                    <span class="ops-badge <?= $hidden ? 'ops-badge--completed' : 'ops-badge--active' ?>"><?= te($hidden ? 'Hidden' : 'Visible') ?></span>
+                  </span>
                 </div>
               </th>
               <td data-column="city"><?= e(trim((string)($lot['city'] ?? '')) ?: '—') ?></td>
@@ -95,6 +141,16 @@ head('Parking locations');
                     </svg>
                     <?= te('Edit') ?>
                   </a>
+                  <form method="post" action="<?= e($actionUrl) ?>">
+                    <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+                    <input type="hidden" name="id" value="<?= e($lot['id']) ?>">
+                    <button type="submit" class="ops-button ops-location-edit" name="visibility" value="<?= $hidden ? 'show' : 'hide' ?>"
+                            aria-label="<?= te($hidden ? 'Show {location}' : 'Hide {location}', ['location' => $lot['name']]) ?>"
+                            <?php if (!$hidden): ?>
+                              data-confirm-title="<?= te('Hide parking location') ?>"
+                              data-confirm="<?= te('Hide {location} from drivers? Existing bookings will continue as scheduled.', ['location' => $lot['name']]) ?>"
+                            <?php endif; ?>><?= te($hidden ? 'Show' : 'Hide') ?></button>
+                  </form>
                 </div>
               </td>
             </tr>

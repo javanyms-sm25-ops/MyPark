@@ -242,7 +242,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $topupReceiptUrl = $topupCredited ? receipt_checkout_url($userId, $checkout) : null;
-$lots = active_parking_locations();
+$lots = bookable_parking_locations();
 head('Parking details', 'parking-details-page');
 ?>
 

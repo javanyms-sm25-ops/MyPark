@@ -195,6 +195,7 @@ if ($run) $runs[] = $run;
                 <div class="attendance-leave-inline">
                   <details><summary class="btn btn-secondary" aria-label="<?= e(t('Review') . ' · ' . $leave['staff_name']) ?>"><?= te('Review') ?></summary>
                     <p><?= e($leave['reason'] !== '' ? $leave['reason'] : '—') ?></p>
+                    <?php if (!empty($leave['evidence'])): ?><p><?= staff_leave_evidence_link($leave) ?></p><?php endif; ?>
                   </details>
                   <?php require __DIR__ . '/attendance-leave-actions.php'; ?>
                 </div>

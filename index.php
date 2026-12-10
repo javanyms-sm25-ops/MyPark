@@ -8,7 +8,7 @@ if (me()) {
 
 require_once __DIR__ . '/includes/parking-banner.php';
 
-$lots = active_parking_locations();
+$lots = bookable_parking_locations();
 $locationCount = count($lots);
 $previewLots = array_slice($lots, 0, 3);
 $bannerSlides = parking_banner_slides(popular_parking_locations($lots, MyParkData::$records['bookings']));

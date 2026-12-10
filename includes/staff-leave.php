@@ -4,12 +4,44 @@ const STAFF_LEAVE_STATUSES = ['pending' => 'Pending', 'approved' => 'Approved', 
 const STAFF_LEAVE_REASON_REQUIRED = 'Please enter a reason for your leave request.';
 const STAFF_LEAVE_REASON_TOO_LONG = 'Enter a leave reason of 500 characters or fewer.';
 
+const STAFF_LEAVE_EVIDENCE_LIMIT = 5_000_000;
+const STAFF_LEAVE_EVIDENCE_TYPES = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+
+function staff_leave_evidence_upload(?array $file): ?array {
+    $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+    if ($error === UPLOAD_ERR_NO_FILE) return null;
+    if (in_array($error, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+        throw new RuntimeException('Leave evidence must be 5 MB or smaller.', 422);
+    }
+    $path = $file['tmp_name'] ?? null;
+    if ($error !== UPLOAD_ERR_OK || !is_string($path) || !is_uploaded_file($path)) {
+        throw new RuntimeException('Could not upload leave evidence. Choose the file again.', 422);
+    }
+    $bytes = @file_get_contents($path, false, null, 0, STAFF_LEAVE_EVIDENCE_LIMIT + 1);
+    if ($bytes === false) throw new RuntimeException('Could not upload leave evidence. Choose the file again.', 422);
+    if (strlen($bytes) > STAFF_LEAVE_EVIDENCE_LIMIT) {
+        throw new RuntimeException('Leave evidence must be 5 MB or smaller.', 422);
+    }
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+    $valid = $mime === 'application/pdf'
+        ? str_starts_with($bytes, '%PDF-')
+        : isset(STAFF_LEAVE_EVIDENCE_TYPES[$mime]) && (@getimagesizefromstring($bytes)['mime'] ?? null) === $mime;
+    if (!$valid) throw new RuntimeException('Attach a valid PDF, JPG, PNG or WebP file.', 422);
+    return ['mime' => $mime, 'bytes' => $bytes];
+}
+
+function staff_leave_evidence_link(array $request): string {
+    if (empty($request['evidence'])) return '';
+    return '<a href="' . e('api/leave-evidence.php?id=' . (int)$request['id']) . '" download>'
+        . te('Download evidence') . '</a>';
+}
+
 function staff_leave_date_is_valid(string $value): bool {
     $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
     return $date !== false && $date->format('Y-m-d') === $value;
 }
 
-function staff_leave_submit(array $staff, array $input): string {
+function staff_leave_submit(array $staff, array $input, ?array $evidenceFile = null): string {
     $start = $input['start_date'] ?? '';
     $end = $input['end_date'] ?? '';
     if (!staff_leave_date_is_valid($start) || !staff_leave_date_is_valid($end) || $end < $start) {
@@ -33,6 +65,15 @@ function staff_leave_submit(array $staff, array $input): string {
     }
 
     $id = max(array_keys($requests) ?: [0]) + 1;
+    $evidence = staff_leave_evidence_upload($evidenceFile);
+    if ($evidence !== null) {
+        // The request transaction commits the leave record and its attachment together.
+        $insert = mypark_database()->prepare('INSERT INTO staff_leave_evidence_parts
+            (workspace_id, leave_request_id, part_number, mime, bytes) VALUES (?, ?, ?, ?, ?)');
+        foreach (str_split($evidence['bytes'], MYPARK_DATABASE_PART_BYTES) as $part => $bytes) {
+            $insert->execute([MyParkData::workspace(), $id, $part, $evidence['mime'], $bytes]);
+        }
+    }
     MyParkData::$records['staff_leave_requests'][$id] = [
         'id' => $id,
         'staff_id' => $staff['id'],
@@ -42,7 +83,7 @@ function staff_leave_submit(array $staff, array $input): string {
         'reason' => $reason,
         'status' => 'pending',
         'submitted_at' => date(DATE_ATOM),
-    ];
+    ] + ($evidence === null ? [] : ['evidence' => true]);
     return 'Leave request created.';
 }
 

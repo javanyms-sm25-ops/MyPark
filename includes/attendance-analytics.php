@@ -112,6 +112,12 @@ function attendance_save_holiday(PDO $db, array $actor, array $fields): string {
         if ($operational && $date < date('Y-m-d')) {
             throw new RuntimeException('Choose today or a future public holiday.', 422);
         }
+        if ($remove && $operational) {
+            if (empty($previous['is_operational'])) throw new RuntimeException('Public holiday not found.', 404);
+            if ($previous['name'] !== $name) {
+                throw new RuntimeException('This public holiday changed. Preview the deletion again.', 409);
+            }
+        }
         if ($remove) {
             attendance_query($db, 'DELETE FROM attendance_report_holidays WHERE scope = ? AND holiday_date = ?', [$scope, $date]);
         } else {

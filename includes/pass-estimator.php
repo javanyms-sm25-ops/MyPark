@@ -1,5 +1,5 @@
 <?php
-$estimateLocations = array_filter(active_parking_locations(), static fn($lot) =>
+$estimateLocations = array_filter(bookable_parking_locations(), static fn($lot) =>
     business_participates($plan, $lot['id'], parking_lot_zone($lot)));
 $recentSpend = business_recommendation($userId, $plan, $now);
 ?>

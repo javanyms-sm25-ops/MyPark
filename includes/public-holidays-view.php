@@ -15,7 +15,7 @@
 </section>
 <?php if ($holidayPreview !== null): ?>
 <section class="ops-panel attendance-panel" aria-labelledby="holiday-impact-title" id="holiday-impact">
-  <h2 id="holiday-impact-title"><?= te('Holiday impact') ?></h2>
+  <h2 id="holiday-impact-title"><?= te($holidayPreview['remove'] ? 'Delete public holiday' : 'Holiday impact') ?></h2>
   <p><strong><?= e($holidayPreview['name']) ?></strong> · <?= e(date('D, j M Y', strtotime($holidayPreview['date']))) ?> · MYT</p>
   <p><?= te($holidayPreview['remove'] ? 'New stays will use normal rates for this date. Existing payments stay recorded.'
       : ($holidayPreview['already_free'] ? 'This date is already free. Saving updates the holiday name.'
@@ -32,7 +32,7 @@
     <input type="hidden" name="holiday_date" value="<?= e($holidayPreview['date']) ?>">
     <input type="hidden" name="holiday_name" value="<?= e($holidayPreview['name']) ?>">
     <div class="attendance-actions">
-      <button class="btn"><?= te($holidayPreview['remove'] ? 'Confirm removal' : 'Save holiday') ?></button>
+      <button class="btn<?= $holidayPreview['remove'] ? ' danger' : '' ?>"><?= te($holidayPreview['remove'] ? 'Confirm deletion' : 'Save holiday') ?></button>
       <a class="btn btn-secondary" href="<?= e($page) ?>?tab=holidays"><?= te('Cancel') ?></a>
     </div>
   </form>
@@ -47,7 +47,7 @@
       <?= attendance_fields('preview_remove_public_holiday') ?>
       <input type="hidden" name="holiday_date" value="<?= e($date) ?>">
       <span><strong><?= e($name) ?></strong> · <time datetime="<?= e($date) ?>"><?= e(date('D, j M Y', strtotime($date))) ?></time></span>
-      <button class="btn btn-secondary" aria-label="<?= te('Remove holiday: {name}', ['name' => $name]) ?>"><?= te('Remove holiday') ?></button>
+      <button type="submit" class="btn btn-secondary" aria-label="<?= te('Delete {name} on {date}', ['name' => $name, 'date' => date('j M Y', strtotime($date))]) ?>"><?= te('Delete public holiday') ?></button>
     </form>
   <?php endforeach; ?>
 </section>

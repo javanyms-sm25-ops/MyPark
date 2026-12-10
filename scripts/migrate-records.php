@@ -12,7 +12,8 @@ try {
     $schema = file_get_contents(dirname(__DIR__) . '/sql/database.sql');
     $upgraded = mypark_upgrade_table_keys($db, $schema);
     $tables = array_column(MYPARK_TABLES, 0);
-    foreach (['users', 'user_photo_parts', ...$tables, 'parking_location_photo_parts', 'oku_proof_photos', 'payment_records'] as $table) {
+    foreach (['users', 'user_photo_parts', ...$tables, 'parking_location_photo_parts', 'oku_proof_photos', 'payment_records',
+        'staff_leave_evidence_parts', 'team_message_threads', 'team_message_posts', 'team_message_recipients'] as $table) {
         $db->exec(mypark_schema_table($schema, $table));
     }
     $db->exec('ALTER TABLE parking_locations

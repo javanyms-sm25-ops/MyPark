@@ -24,7 +24,7 @@ $okuOnly = ($_GET['oku'] ?? '') === '1';
 $favouritesOnly = $canBook && ($_GET['favourites'] ?? '') === '1';
 $searchTerm = trim(mb_convert_kana($query, 'as', 'UTF-8'));
 
-$lots = active_parking_locations();
+$lots = bookable_parking_locations();
 $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
 $locations = [];
 $visibleCount = 0;
