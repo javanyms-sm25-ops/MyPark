@@ -19,9 +19,9 @@
   flex: none;
   width: 28px;
   height: 34px;
-  background: url("../images/mypark-logo-light.png") -45px -25px / 250px auto no-repeat;
+  background: url("../images/brand/mypark-logo-light.png") -45px -25px / 250px auto no-repeat;
 }
-[data-theme="dark"] .staff-brand__mark { background-image: url("../images/mypark-logo-dark.png"); }
+[data-theme="dark"] .staff-brand__mark { background-image: url("../images/brand/mypark-logo-dark.png"); }
 .staff-brand__wordmark { display: grid; gap: 1px; white-space: nowrap; }
 .staff-brand__wordmark strong { font-size: 20px; font-weight: 600; letter-spacing: -.4px; line-height: 1.2; }
 .staff-brand__wordmark small { color: var(--muted-text); font-size: 9px; font-weight: 400; letter-spacing: 1px; line-height: 1.4; text-transform: uppercase; }

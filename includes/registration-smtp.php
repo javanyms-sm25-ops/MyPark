@@ -52,7 +52,7 @@ function account_email_message(
     $footer = htmlspecialchars($notice, ENT_QUOTES, 'UTF-8');
     $guidance = htmlspecialchars($guidance, ENT_QUOTES, 'UTF-8');
 
-    $logo = @file_get_contents(dirname(__DIR__) . '/assets/images/mypark-email-logo.png') ?: null;
+    $logo = @file_get_contents(dirname(__DIR__) . '/assets/images/brand/mypark-email-logo.png') ?: null;
     $brand = $brandName;
     $brandPadding = 29;
     $headingPadding = 18;

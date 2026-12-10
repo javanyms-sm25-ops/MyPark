@@ -30,11 +30,11 @@
   flex: none;
   width: 28px;
   height: 34px;
-  background: url("../images/mypark-logo-light.png") -45px -25px / 250px auto no-repeat;
+  background: url("../images/brand/mypark-logo-light.png") -45px -25px / 250px auto no-repeat;
 }
 
 [data-theme="dark"] .management-brand__mark {
-  background-image: url("../images/mypark-logo-dark.png");
+  background-image: url("../images/brand/mypark-logo-dark.png");
 }
 
 .management-brand__text { display: grid; gap: 1px; white-space: nowrap; }

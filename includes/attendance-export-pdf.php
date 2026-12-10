@@ -35,7 +35,7 @@ class MyParkAttendancePdf extends tFPDF {
     }
 
     public function Header() {
-        $asset = dirname(__DIR__) . '/assets/images/mypark-logo-light.png';
+        $asset = dirname(__DIR__) . '/assets/images/brand/mypark-logo-light.png';
         [$w, $h] = getimagesize($asset);
         $scale = min(44 / $w, 16 / $h);
         $this->Image($asset, 12, 8 + (16 - $h * $scale) / 2, $w * $scale, $h * $scale, 'PNG');

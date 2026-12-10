@@ -39,7 +39,7 @@
     <style>[hidden] { display: none !important; }</style>
     <section class="panel" id="parking-chat-panel" role="region" aria-labelledby="parking-chat-title" inert hidden>
       <header class="chat-header">
-        <img class="parking-avatar" src="assets/images/parking-assistant-avatar.png" alt=""
+        <img class="parking-avatar" src="assets/images/help/parking-assistant-avatar.png" alt=""
              width="42" height="42" loading="lazy" decoding="async">
         <div class="chat-title">
           <h2 id="parking-chat-title"></h2>

@@ -29,7 +29,7 @@ head('FAQ');
 ?>
 <section class="faq-page" aria-labelledby="faq-title">
   <div class="faq-hero">
-    <img class="faq-banner" src="assets/images/faq-parking.webp" alt="" width="1400" height="788" decoding="async">
+    <img class="faq-banner" src="assets/images/help/faq-parking.webp" alt="" width="1400" height="788" decoding="async">
     <div class="faq-hero__content">
       <h1 id="faq-title"><?= te('Frequently asked questions') ?></h1>
       <h2 class="faq-help-title"><?= te('How can we help?') ?></h2>

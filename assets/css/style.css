@@ -130,7 +130,7 @@
   flex: none;
   margin-inline-end: 6px;
   border-radius: 50%;
-  background: url("../images/loading.gif") center / 72px no-repeat;
+  background: url("../images/ui/loading.gif") center / 72px no-repeat;
   vertical-align: middle;
   content: "";
 }
@@ -389,12 +389,12 @@ main {
   width: clamp(116px, 12vw, 160px);
   aspect-ratio: 3.6;
   /* Both supplied logos include transparent padding around the artwork. */
-  background: url("../images/mypark-logo-light.png") center 55% / 150% auto no-repeat;
+  background: url("../images/brand/mypark-logo-light.png") center 55% / 150% auto no-repeat;
 }
 
 [data-theme="dark"] :is(.site-header, .staff-brand) .logo,
 .welcome-guide__banner .logo {
-  background-image: url("../images/mypark-logo-dark.png");
+  background-image: url("../images/brand/mypark-logo-dark.png");
 }
 
 .site-header {
