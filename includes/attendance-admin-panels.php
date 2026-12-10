@@ -163,7 +163,7 @@
       <p class="table-filter-status muted" data-table-filter-status role="status" hidden><?= te('Refreshing records…') ?></p>
     </form>
     <small><?= te('Downloads exclude photos, precise GPS coordinates, and private review notes.') ?></small>
-    <?php if (!$super): ?><small><?= te('Downloads cover your assigned parking locations. A Super Admin can assign export access.') ?></small><?php endif; ?>
+    <?php if (!$super): ?><small><?= te('Downloads cover your assigned parking locations. Management can grant export access.') ?></small><?php endif; ?>
   </section>
   <?php if ($report): ?>
     <section class="ops-panel attendance-panel" id="report-preview" aria-labelledby="preview-heading">

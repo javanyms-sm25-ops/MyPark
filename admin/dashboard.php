@@ -40,7 +40,7 @@ try {
         exit;
     }
     if ($isJson && isset($_GET['assess_account'])) {
-        if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Super Admin can block or unblock accounts.', 403);
+        if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Management can block or unblock accounts.', 403);
         $id = filter_var($_GET['assess_account'], FILTER_VALIDATE_INT);
         $account = array_column(MyParkData::$records['users'], null, 'id')[$id] ?? null;
         if (!$account || $account['role'] === 'superadmin') throw new RuntimeException('Account not available for restriction.', 404);

@@ -6,7 +6,9 @@ require_once __DIR__ . '/staff-leave.php';
 require_once __DIR__ . '/attendance-report.php';
 
 // The Dashboard reads from the current database workspace.
-const OPS_ROLES = ['superadmin' => 'Super Admin', 'admin' => 'Admin', 'staff' => 'Staff', 'user' => 'Member'];
+require_once __DIR__ . '/localization.php';
+
+const OPS_ROLES = MYPARK_ROLE_LABELS;
 const OPS_RESERVATION_STATUSES = ['scheduled', 'active', 'completed', 'cancelled'];
 const OPS_MAX_PARKING_SPACES = PARKING_MAX_SPACES;
 const OPS_PARKING_SPACES_ERROR = 'Enter a whole number from 1 to {max}.';
@@ -339,7 +341,7 @@ function ops_mutate(array $actor, array $input, ?array $photoFile = null): strin
         throw new RuntimeException('Reservation status updates automatically.', 403);
     }
     if ($action === 'toggle_user') {
-        if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Super Admin can block or unblock accounts.', 403);
+        if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Management can block or unblock accounts.', 403);
         foreach (MyParkData::$records['users'] as &$user) {
             if ($user['id'] !== $id) continue;
             return account_change_restriction($user, $actor, $input);

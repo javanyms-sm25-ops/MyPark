@@ -104,7 +104,7 @@ function attendance_save_shift(PDO $db, array $actor, array $fields, bool $creat
 }
 
 function attendance_save_settings(PDO $db, array $actor, array $fields): string {
-    if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Super Admin can change attendance settings.', 403);
+    if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Management can change attendance settings.', 403);
     $updated = [
         'radius_m' => attendance_int($fields['radius_m'] ?? null, 25, 5000),
         'accuracy_m' => attendance_int($fields['accuracy_m'] ?? null, 5, 1000),
@@ -121,12 +121,12 @@ function attendance_save_settings(PDO $db, array $actor, array $fields): string 
 }
 
 function attendance_set_scope(PDO $db, array $actor, array $fields): string {
-    if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Super Admin can assign attendance access.', 403);
+    if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Management can assign attendance access.', 403);
     $adminId = attendance_int($fields['admin_id'] ?? null);
     $lotId = attendance_int($fields['lot_id'] ?? null);
     $admin = attendance_accounts()[$adminId] ?? null;
     if (($admin['role'] ?? null) !== 'admin' || $admin['blocked'] || !isset(attendance_locations($db, $actor)[$lotId])) {
-        throw new RuntimeException('Choose an active Admin and a parking location.', 422);
+        throw new RuntimeException('Choose an active Operations Admin and a parking location.', 422);
     }
     $grant = ($fields['action'] ?? '') === 'grant_scope';
     return mypark_database_action($db, function () use ($db, $actor, $adminId, $lotId, $grant) {

@@ -163,8 +163,8 @@ head('Login', 'login-page');
     <summary><?= te('Test accounts') ?></summary>
     <dl class="login-test-account-list">
       <?php foreach ([
-          'Super Admin' => ['superadmin@park.com', 'super123'],
-          'Admin' => ['admin@park.com', 'admin123'],
+          MYPARK_ROLE_LABELS['superadmin'] => ['superadmin@park.com', 'super123'],
+          MYPARK_ROLE_LABELS['admin'] => ['admin@park.com', 'admin123'],
           'Staff' => ['staff@park.com', 'staff123'],
           'Member' => ['user@park.com', 'user123'],
       ] as $testRole => [$testEmail, $testPassword]): ?>

@@ -15,25 +15,9 @@ if ($account['role'] === 'staff') {
 }
 
 $userId = $account['id'];
+$arrivalStatus = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
-    if (($_POST['action'] ?? '') === 'check_demo_arrival') {
-        if (!parking_arrival_demo_allowed($account)) {
-            http_response_code(403);
-            exit('{}');
-        }
-        $zoneId = filter_var($_POST['lot_id'] ?? null, FILTER_VALIDATE_INT);
-        if ($zoneId === false || !isset(parking_alert_zones()[$zoneId])) {
-            http_response_code(422);
-            exit('{}');
-        }
-        $lot = array_column(bookable_parking_locations(), null, 'id')[$zoneId];
-        echo json_encode([
-            'covered' => parking_arrival_coverage($userId, $lot, time()) !== null,
-            'location' => $lot['name'],
-        ], JSON_THROW_ON_ERROR);
-        exit;
-    }
     if (($_POST['action'] ?? '') === 'read') {
         $ids = explode(',', substr($_POST['ids'] ?? '', 0, 1500));
         foreach ($ids as $id) {
@@ -51,7 +35,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             http_response_code(422);
             exit('{}');
         }
-        parking_zone_notice($userId, $zoneId);
+        $lot = array_column(bookable_parking_locations(), null, 'id')[$zoneId];
+        $arrivalStatus = parking_zone_notice($userId, $lot, time());
     } else {
         http_response_code(400);
         exit('{}');
@@ -83,5 +68,6 @@ $result = [
         'arrival_lot_id' => !empty($notice['arrival']) ? $notice['lot_id'] : null,
     ], $live)),
 ];
+if ($arrivalStatus !== null) $result['arrival_status'] = $arrivalStatus;
 if (($_GET['all'] ?? '') === '1') $result['inbox'] = parking_notice_list($items, true);
 echo json_encode($result, JSON_THROW_ON_ERROR);

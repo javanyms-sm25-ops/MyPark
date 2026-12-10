@@ -241,6 +241,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$preferPassVehicle = $customer && $_SERVER['REQUEST_METHOD'] === 'GET' && $requestedVehicle === ''
+    && in_array($step, ['', 'details'], true);
 $topupReceiptUrl = $topupCredited ? receipt_checkout_url($userId, $checkout) : null;
 $lots = bookable_parking_locations();
 head('Parking details', 'parking-details-page');

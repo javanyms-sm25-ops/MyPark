@@ -1,6 +1,6 @@
 <?php
 function business_refund(int $id, array $actor, string $reason): void {
-    if ($actor['role'] !== 'superadmin') business_reject('Only Super Admin can refund parking.', 403);
+    if ($actor['role'] !== 'superadmin') business_reject('Only Management can refund parking.', 403);
     $reason = trim($reason);
     if ($reason === '' || strlen($reason) > 500) business_reject('Enter a refund reason.');
     foreach (MyParkData::$records['bookings'] as &$booking) {

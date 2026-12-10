@@ -163,22 +163,29 @@ function validate_parking_draft(array $actor, array $draft, ?int $now = null): a
     ];
 }
 
+function parking_apply_member_pass(array $quote, int $userId, string $plate, int $lotId, string $bayType, int $start, int $end): array {
+    if ($quote['fee'] <= 0) return $quote;
+
+    $coverage = parking_pass_coverage($userId, $plate, $start, $lotId, $bayType);
+    if ($coverage === null) return $quote;
+    if ($end > $coverage['ends_at']) {
+        $quote['pass_expires_at'] = $coverage['ends_at'];
+        return $quote;
+    }
+
+    $quote['covered_estimate_cents'] = (int)round($quote['fee'] * 100);
+    $quote['fee'] = 0.0;
+    $quote['parking_pass_id'] = $coverage['pass_id'];
+    return $quote;
+}
+
 /** Share checkout's payable estimate with recommendation results. */
 function parking_member_quote(array $actor, string $plate, string $bayType, int $lotId, float $hours,
     array $period, int $now, ?array $holidays = null): array {
     $start = $period['start'];
     $quote = parking_quote($hours, $bayType, $start, $holidays ?? parking_upcoming_holidays($start), $lotId);
-    if (($quote['fee'] ?? 0) > 0 && $actor['role'] === 'user') {
-        $coverage = parking_pass_coverage($actor['id'],$plate,$start,$lotId,$bayType);
-        if ($coverage !== null) {
-            if ($start + (int)($hours * 3600) <= $coverage['ends_at']) {
-                $quote['covered_estimate_cents'] = (int)round($quote['fee'] * 100);
-                $quote['fee'] = 0.0;
-                $quote['parking_pass_id'] = $coverage['pass_id'];
-            } else {
-                $quote['pass_expires_at'] = $coverage['ends_at'];
-            }
-        }
+    if ($actor['role'] === 'user') {
+        $quote = parking_apply_member_pass($quote, $actor['id'], $plate, $lotId, $bayType, $start, $period['end']);
     }
     if ($actor['role'] === 'user') {
         $quote['incentive']=business_incentive($actor['id'],$lotId,$start,(int)round($quote['fee']*100),$now,MyParkData::$records['wallets'][$actor['id']] ?? []);

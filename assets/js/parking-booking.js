@@ -114,6 +114,7 @@
   const summaryHourly = document.getElementById('bookingSummaryHourly');
   const summaryDaily = document.getElementById('bookingSummaryDaily');
   const holidayHint = document.getElementById('bookingHolidayHint');
+  const passHint = document.getElementById('bookingPassHint');
   const quoteStart = Number(form.dataset.quoteStart);
   const scheduleLimit = Number(form.dataset.scheduleLimit);
   const pageOpened = performance.now();
@@ -205,8 +206,55 @@
 
   summaryPhoto.addEventListener('error', () => { summaryPhoto.hidden = true; });
   if (summaryPhoto.hasAttribute('src') && summaryPhoto.complete && !summaryPhoto.naturalWidth) summaryPhoto.hidden = true;
-  window.setInterval(updateSummaryExpiry, 15000);
-  window.addEventListener('pageshow', updateSummaryExpiry);
+  function refreshEstimate() {
+    updateSummaryExpiry();
+    updateFeeEstimate();
+  }
+
+  window.setInterval(refreshEstimate, 15000);
+  window.addEventListener('pageshow', refreshEstimate);
+
+  function updateFeeEstimate() {
+    const selected = location.selectedOptions[0]?.dataset;
+    const useOku = okuChoice?.checked === true;
+    const start = scheduleChoice.checked ? parkingStart() : Math.floor(currentTime());
+    const validStart = Number.isFinite(start)
+      && (!scheduleChoice.checked || (hasLayout && start > currentTime() && start <= scheduleLimit));
+    const validDuration = validHours();
+    let estimate = translate('Select a location to calculate the fee');
+    let notice = '';
+    holidayHint.hidden = true;
+    fee.toggleAttribute('data-amount', Boolean(location.value) && validStart && validDuration);
+    if (location.value && !validStart) {
+      estimate = translate('Choose a valid date and time to calculate the fee.');
+    } else if (location.value && !validDuration) {
+      estimate = translate('Enter a valid duration to calculate the fee');
+    } else if (location.value) {
+      const end = start + hoursValue() * 3600;
+      const freeSeconds = holidayDays.reduce((total, day) => total + Math.max(0,
+        Math.min(end, day + 86400) - Math.max(start, day)), 0);
+      let feeCents = useOku ? 0 : Math.min(
+        Math.round((end - start - freeSeconds) * Number(selected.hourlyCents) / 3600), Number(selected.dailyCents));
+      holidayHint.hidden = useOku || freeSeconds === 0;
+      if (feeCents > 0 && selected.passWindows) {
+        const byVehicle = JSON.parse(selected.passWindows);
+        const activeWindow = windows => windows?.find(([from, termEnd]) => from <= start && start < termEnd);
+        const coverage = activeWindow(byVehicle[vehicle?.value]);
+        if (coverage && end <= coverage[2]) {
+          feeCents = 0;
+          notice = passHint.dataset.included;
+        } else if (coverage) {
+          notice = passHint.dataset.shorten;
+        } else if (Object.values(byVehicle).some(windows => (activeWindow(windows)?.[2] ?? 0) >= end)) {
+          notice = passHint.dataset.switchVehicle;
+        }
+      }
+      estimate = money(feeCents);
+    }
+    if (fee.textContent.trim() !== estimate) fee.textContent = estimate;
+    if (passHint.textContent !== notice) passHint.textContent = notice;
+    passHint.hidden = !notice;
+  }
 
   function updateParkingContext() {
     const selected = location.selectedOptions[0]?.dataset;
@@ -236,27 +284,8 @@
     summaryDuration.textContent = validDuration ? translate(duration === 0.5 ? '30 minutes' : duration === 1 ? '{count} hour' : '{count} hours', { count: duration }) : '—';
     summaryHourly.textContent = location.value ? money(hourlyCents) : '—';
     summaryDaily.textContent = location.value ? money(dailyCents) : '—';
-    let estimate = translate('Select a location to calculate the fee');
-    const start = parkingStart();
-    fee.toggleAttribute('data-amount', Boolean(location.value) && Number.isFinite(start) && validDuration);
-    holidayHint.hidden = true;
-    if (location.value) {
-      if (!Number.isFinite(start)) {
-        estimate = translate('Choose a valid date and time to calculate the fee.');
-      } else if (validDuration) {
-        const seconds = duration * 3600;
-        const freeSeconds = holidayDays.reduce((total, day) => total + Math.max(0,
-          Math.min(start + seconds, day + 86400) - Math.max(start, day)), 0);
-        const feeCents = Math.min(Math.round((seconds - freeSeconds) * hourlyCents / 3600), dailyCents);
-        holidayHint.hidden = useOku || freeSeconds === 0;
-        estimate = money(feeCents);
-      } else {
-        estimate = translate('Enter a valid duration to calculate the fee');
-      }
-    }
-    if (fee.textContent.trim() !== estimate) fee.textContent = estimate;
     updateTimeFields();
-    updateSummaryExpiry();
+    refreshEstimate();
 
     const context = {
       lot_id: location.value, hours: validHours() ? hours.value : '',
@@ -370,6 +399,7 @@
     if (manual.disabled && saveVehicle) saveVehicle.checked = false;
     setError('vehicle', vehicleControl);
     setError('plate', plate);
+    updateFeeEstimate();
   });
   plate.addEventListener('input', () => {
     plate.value = plate.value.toUpperCase();

@@ -52,7 +52,7 @@ try {
                 }
                 if (!isset($actions[$action])) throw new RuntimeException('Invalid request fields.', 400);
                 return [team_message_update_status($db, $workspace, $actor, $draft), match ($action) {
-                    'escalate' => 'Conversation escalated to Super Admin.',
+                    'escalate' => 'Conversation escalated to Management.',
                     'resolve' => 'Conversation resolved.',
                     'reopen' => 'Conversation reopened.',
                 }];
@@ -163,7 +163,7 @@ head('Messages');
                       ? date('H:i', $item['updated_at']) : date('j M, H:i', $item['updated_at'])) ?></time>
                   <span class="team-messages__location muted"><?= $item['location_name'] ? e($item['location_name']) : te('General') ?></span>
                   <?php if ($item['status'] === 'escalated'): ?>
-                    <span class="team-messages__escalated"><?= te('Escalated to Super Admin') ?></span>
+                    <span class="team-messages__escalated"><?= te('Escalated to Management') ?></span>
                   <?php endif; ?>
                 </a>
               </li>
@@ -183,7 +183,7 @@ head('Messages');
               <span class="team-messages__status team-messages__status--<?= e($thread['status']) ?>"><?= te(TEAM_MESSAGE_STATUSES[$thread['status']]) ?></span>
             </div>
             <p class="muted"><?= te('To') ?>: <?= $recipients ? e(implode(', ', array_map(static fn(array $recipient): string =>
-                $recipient['recipient_id'] === null ? t($recipient['recipient_name'])
+                $recipient['recipient_id'] === null ? t(TEAM_MESSAGE_GROUPS[$recipient['recipient_role']])
                     : $recipient['recipient_name'] . ' · ' . t(TEAM_MESSAGE_ROLES[$recipient['recipient_role']]), $recipients))) : te('All team members') ?></p>
           </div>
 
@@ -196,7 +196,7 @@ head('Messages');
                 <div class="team-messages__post-content">
                 <header>
                   <div><strong><?= e($post['author_name']) ?></strong>
-                    <span class="team-messages__role"><?= te(['staff' => 'Staff', 'admin' => 'Admin', 'superadmin' => 'Super Admin'][$post['author_role']]) ?></span></div>
+                    <span class="team-messages__role"><?= te(TEAM_MESSAGE_ROLES[$post['author_role']]) ?></span></div>
                 </header>
                 <p><?= e($messageText($post['body'])) ?></p>
                 <div class="team-messages__bubble-meta">

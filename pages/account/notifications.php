@@ -18,7 +18,7 @@ head('Notifications');
   <?php if ($account['role'] === 'user'): ?>
     <section class="card notification-settings" aria-labelledby="paid-alert-heading">
       <h2 id="paid-alert-heading"><?= te('Parking arrival reminder') ?></h2>
-      <p><?= te('Enable location alerts to get a reminder when you arrive at any mapped parking location. Remember to pay before leaving your vehicle. Alerts run while this MyPark tab is visible.') ?></p>
+      <p><?= te('Enable location alerts once. MyPark checks for paid parking when you open the site and reminds you if payment is needed. Keep the tab visible.') ?></p>
       <button type="button" class="ghost" data-location-alert-toggle hidden><?= te('Enable location alerts') ?></button>
       <p class="hint" data-location-alert-status role="status" hidden></p>
     </section>

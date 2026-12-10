@@ -29,6 +29,33 @@ $paidZone = $selectedLot === null ? 'regular' : parking_lot_zone($selectedLot);
 $okuSelected = $customer && ($draft['bay_type'] ?? '') === 'oku';
 $canChooseOku = $customer && ($okuSelected || oku_is_approved($userId));
 $selectedBayType = $okuSelected ? 'oku' : $paidZone;
+$passTerms = $customer ? array_filter(parking_pass_member_terms($userId),
+    static fn(array $pass): bool => $pass['ends_at'] > $quoteStart && $pass['starts_at'] <= $scheduleLimit + 86400) : [];
+$passWindowsByLot = [];
+foreach ($passTerms ? $lots : [] as $lot) {
+    foreach ($vehicles as $vehicleId => $vehicle) {
+        $windows = parking_pass_vehicle_windows($passTerms, $vehicle['plate'], $lot['id'], parking_lot_zone($lot));
+        if ($windows) {
+            $passWindowsByLot[$lot['id']][$vehicleId] = array_map(static fn(array $window): array => [
+                $window['start'], $window['term_end'], $window['ends_at'],
+            ], $windows);
+        }
+    }
+}
+if ($preferPassVehicle && $selectedLot !== null && !$okuSelected && !$scheduling && $draftHours !== false) {
+    $windowsByVehicle = $passWindowsByLot[$selectedLot['id']] ?? [];
+    $defaultFirst = array_intersect_key($windowsByVehicle, [$draft['vehicle_id'] => true]) + $windowsByVehicle;
+    foreach ($defaultFirst as $vehicleId => $windows) {
+        foreach ($windows as [$start, $termEnd, $coverageEnd]) {
+            if ($start > $quoteStart || $termEnd <= $quoteStart) continue;
+            if ($quoteStart + (int)($draftHours * 3600) <= $coverageEnd) {
+                $draft['vehicle_id'] = (string)$vehicleId;
+                break 2;
+            }
+            break;
+        }
+    }
+}
 $selectedVehicle = $vehicles[$draft['vehicle_id']] ?? null;
 $summaryPlate = $selectedVehicle['plate'] ?? $draft['plate'];
 $summaryLotId = $selectedLot['id'] ?? 0;
@@ -43,8 +70,18 @@ $expiresLabel = $summaryEnd === null ? '' : t(
     $expiresToday ? 'Expires today, {time}' : 'Expires {time}',
     ['time' => date($expiresToday ? 'H:i' : 'd/m/Y H:i', $summaryEnd)]
 );
-$draftQuote = $draftHours === false || ($scheduling && $period === null)
-    ? null : parking_quote($draftHours, $selectedBayType, $period['start'] ?? $quoteStart, $quoteHolidays, $selectedLot['id'] ?? 0);
+$draftQuote = $summaryEnd === null ? null : parking_quote(
+    $draftHours, $selectedBayType, $period['start'] ?? $quoteStart, $quoteHolidays, $summaryLotId
+);
+if ($customer && $summaryPlate !== '' && ($draftQuote['fee'] ?? 0) > 0) {
+    $draftQuote = parking_apply_member_pass($draftQuote, $userId, $summaryPlate, $summaryLotId, $selectedBayType,
+        $period['start'] ?? $quoteStart, $summaryEnd);
+}
+$passIncludedMessage = 'Covered by your monthly parking pass. Your wallet will be charged RM 0.00.';
+$passShortenMessage = 'This session ends after your monthly pass expires. Choose a shorter duration to use your pass.';
+$passSwitchMessage = 'Choose the vehicle on your monthly pass to use it at this location.';
+$passHint = isset($draftQuote['parking_pass_id']) ? $passIncludedMessage
+    : (isset($draftQuote['pass_expires_at']) ? $passShortenMessage : '');
 $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
 ?>
 <section class="card" id="bookingPanel" aria-labelledby="parking-heading">
@@ -99,6 +136,9 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
         <option value="<?= e($lot['id']) ?>" data-bay-status="<?= e(json_encode($statuses, JSON_THROW_ON_ERROR)) ?>"
           data-zone="<?= e($zone) ?>" data-zone-label="<?= te(PARKING_BAY_TYPES[$zone]) ?>" data-open-types="<?= e(implode(' ', $openTypes)) ?>"
           data-photo="<?= e(parking_location_map_photo_url($lot) ?? '') ?>"
+          <?php if (!empty($passWindowsByLot[$lot['id']])): ?>
+            data-pass-windows="<?= e(json_encode((object)$passWindowsByLot[$lot['id']], JSON_THROW_ON_ERROR)) ?>"
+          <?php endif; ?>
           <?= parking_spaces_layout($lot) !== null ? 'data-numbered-bays' : '' ?>
           data-hourly-cents="<?= parking_hourly_cents($zone, $lot['id']) ?>" data-daily-cents="<?= parking_daily_cents($zone, $lot['id']) ?>"
           <?= $selected ? 'selected' : '' ?>><?= e($lot['name']) ?></option>
@@ -248,6 +288,9 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
           echo te('Choose a valid date and time to calculate the fee.');
       }
     ?></b></p>
+    <p class="hint" id="bookingPassHint" role="status"<?= $passHint === '' ? ' hidden' : '' ?>
+       data-included="<?= te($passIncludedMessage) ?>" data-shorten="<?= te($passShortenMessage) ?>"
+       data-switch-vehicle="<?= te($passSwitchMessage) ?>"><?= te($passHint) ?></p>
     <p class="hint" id="bookingHolidayHint" <?= $selectedLot && !empty($draftQuote['public_holiday']) ? '' : 'hidden' ?>>
       <?= te('Parking is free during public holiday hours.') ?></p>
     <button class="btn booking-details-submit" type="submit"<?= $review ? ' disabled' : '' ?>>

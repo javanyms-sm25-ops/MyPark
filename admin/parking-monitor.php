@@ -235,7 +235,7 @@ if ($pageFragment) {
       <?php elseif ($error === ''): ?>
         <h2><?= te('No parking locations assigned') ?></h2>
         <p><?= te($super ? 'Add a parking location to start monitoring availability.'
-            : 'Ask a Super Admin to grant location access in Attendance settings.') ?></p>
+            : 'Ask Management to grant location access in Attendance settings.') ?></p>
       <?php endif; ?>
     </section>
   <?php else: ?>

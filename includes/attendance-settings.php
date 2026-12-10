@@ -20,7 +20,7 @@
     <form method="post" action="<?= e($page) ?>?tab=settings#access" class="attendance-controls">
       <?= attendance_fields('grant_scope') ?>
       <div class="attendance-fields">
-        <label><?= te('Admin') ?><select name="admin_id" required><option value=""><?= te('Choose an Admin') ?></option>
+        <label><?= te('Operations Admin') ?><select name="admin_id" required><option value=""><?= te('Choose an Operations Admin') ?></option>
           <?php foreach ($admins as $account): ?><option value="<?= $account['id'] ?>"><?= e($account['name']) ?></option><?php endforeach; ?>
         </select></label>
         <label><?= te('Parking location') ?><select name="lot_id" required><option value=""><?= te('Choose a parking location') ?></option>
@@ -39,7 +39,7 @@
         <?php if (isset($admins[$grant['admin_id']], $locations[$grant['lot_id']])): ?><button class="btn attendance-secondary"><?= te('Remove access') ?></button><?php endif; ?>
       </form>
     <?php endforeach; ?>
-  <?php else: ?><p><?= te('Add an active Admin and a parking location to assign access.') ?></p><?php endif; ?>
+  <?php else: ?><p><?= te('Add an active Operations Admin and a parking location to assign access.') ?></p><?php endif; ?>
 </details>
 
 <details class="ops-panel attendance-panel" id="audit">
@@ -47,7 +47,7 @@
   <p><?= te('The 50 most recent administrative changes, newest first.') ?></p>
   <?php
   $view = ajax_table_view('attendance-audit', $audit, [
-      'created_at' => 'Date and time', 'admin' => 'Admin', 'action' => 'Action', 'shift_id' => 'Shift ID',
+      'created_at' => 'Date and time', 'admin' => 'Operations Admin', 'action' => 'Action', 'shift_id' => 'Shift ID',
       'before_value' => 'Previous value', 'after_value' => 'Updated value', 'reason' => 'Reason',
   ], [
       'values' => static fn(array $change) => $change + ['admin' => ($accounts[$change['admin_id']]['name'] ?? '') . ' #' . $change['admin_id']],

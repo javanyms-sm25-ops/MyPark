@@ -143,6 +143,7 @@ else head($title);
   <?php endif; ?>
   <section class="compound-hero" aria-labelledby="compound-title">
     <h1 id="compound-title"><?= te($title) ?></h1>
+    <p><?= te('Pay compounds through MyPark Wallet. Your receipt is available after payment.') ?></p>
     <div class="card compound-search">
       <form action="pages/payments/compound.php" method="get" id="compound-lookup" role="search">
         <label for="compound-query"><?= te('Compound number or vehicle plate') ?></label>

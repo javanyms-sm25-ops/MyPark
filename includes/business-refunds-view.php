@@ -23,7 +23,7 @@ $refundPageUrl = static fn(int $page): string => $tabUrl('refunds') . '&' . http
         <?php foreach (array_slice($refundRows, ($refundPage - 1) * 20, 20) as $booking):
             $recorded = isset($booking['refunded_at']);
             $at = $booking['refunded_at'] ?? $booking['cancelled_at'] ?? null;
-            $source = ($booking['refund_source'] ?? '') === 'customer_cancel' ? 'Customer cancellation' : ($recorded ? 'Super Admin refund' : 'Cancelled');
+            $source = ($booking['refund_source'] ?? '') === 'customer_cancel' ? 'Customer cancellation' : ($recorded ? 'Management refund' : 'Cancelled');
             $reason = $booking['refund_reason'] ?? $booking['cancel_reason'] ?? '';
             ?>
             <article class="business-refund-entry">

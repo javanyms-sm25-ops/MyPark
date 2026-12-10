@@ -49,27 +49,32 @@ function parking_pass_member_terms(int $userId): array {
     return $passes;
 }
 
-/** The current term and at most one prepaid renewal cover a continuous period for the same plate. */
-function parking_pass_coverage(int $userId, string $plate, int $now,int $lot=0,string $zone="regular"): ?array {
-    $terms = parking_pass_member_terms($userId);
-    $coverage = null;
-    foreach ($terms as $pass) {
-        if ($lot && isset($pass["terms"]) && !business_participates($pass["terms"],$lot,$zone)) continue;
-        if (vehicle_plate_key($pass['plate']) !== vehicle_plate_key($plate)) continue;
-        if (parking_pass_status($pass, $now) === 'active') {
-            $coverage = ['pass_id' => $pass['id'], 'ends_at' => $pass['ends_at']];
-            break;
+/** Coverage windows in term priority order, with at most one continuous prepaid renewal. */
+function parking_pass_vehicle_windows(array $terms, string $plate, int $lot, string $zone): array {
+    $plateKey = vehicle_plate_key($plate);
+    $eligible = array_filter($terms, static function (array $pass) use ($plateKey, $lot, $zone): bool {
+        return vehicle_plate_key($pass['plate']) === $plateKey
+            && (!$lot || !isset($pass['terms']) || business_participates($pass['terms'], $lot, $zone));
+    });
+    $endsByStart = [];
+    foreach ($eligible as $pass) {
+        $endsByStart[$pass['starts_at']] ??= $pass['ends_at'];
+    }
+    return array_values(array_map(static fn(array $pass): array => [
+        'pass_id' => $pass['id'],
+        'start' => $pass['starts_at'],
+        'term_end' => $pass['ends_at'],
+        'ends_at' => $endsByStart[$pass['ends_at']] ?? $pass['ends_at'],
+    ], $eligible));
+}
+
+function parking_pass_coverage(int $userId, string $plate, int $now, int $lot = 0, string $zone = 'regular'): ?array {
+    foreach (parking_pass_vehicle_windows(parking_pass_member_terms($userId), $plate, $lot, $zone) as $window) {
+        if ($window['start'] <= $now && $now < $window['term_end']) {
+            return ['pass_id' => $window['pass_id'], 'ends_at' => $window['ends_at']];
         }
     }
-    if ($coverage === null) return null;
-    foreach ($terms as $pass) {
-        if ($lot && isset($pass["terms"]) && !business_participates($pass["terms"],$lot,$zone)) continue;
-        if ($pass['starts_at'] === $coverage['ends_at'] && vehicle_plate_key($pass['plate']) === vehicle_plate_key($plate)) {
-            $coverage['ends_at'] = $pass['ends_at'];
-            break;
-        }
-    }
-    return $coverage;
+    return null;
 }
 
 /** Rebuilt on confirmation under the workspace lock. The customer reviews the plate, price and renewal boundary. */
