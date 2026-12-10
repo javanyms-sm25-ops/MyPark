@@ -150,7 +150,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     <label class="booking-field-heading" id="bookingVehicleLabel" for="<?= $customer ? 'savedVehicle' : 'plate' ?>"><?= te($customer ? 'Vehicle' : 'Vehicle plate') ?></label>
     <?php if ($customer): ?>
       <div class="booking-vehicle-field">
-      <select id="savedVehicle" name="vehicle_id" aria-describedby="bookingVehicleError" <?= isset($errors['vehicle']) ? 'aria-invalid="true"' : '' ?> required>
+      <select id="savedVehicle" name="vehicle_id" data-vehicle-select data-select-search="off" data-default-label="<?= te('Default') ?>" aria-describedby="bookingVehicleError" <?= isset($errors['vehicle']) ? 'aria-invalid="true"' : '' ?> required>
         <option value=""><?= te('Select a saved vehicle') ?></option>
         <?php foreach ($vehicles as $vehicleId => $vehicle): ?>
           <option value="<?= e($vehicleId) ?>" data-plate="<?= e($vehicle['plate']) ?>" data-vehicle-name="<?= e($vehicle['name']) ?>"
@@ -449,4 +449,6 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
     </div>
   </dialog>
 <?php endif; ?>
+<link rel="stylesheet" href="assets/css/vehicle-select.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/vehicle-select.css') ?>">
+<script src="assets/js/vehicle-select.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/vehicle-select.js') ?>" defer></script>
 <script src="assets/js/parking-booking.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-booking.js') ?>" defer></script>

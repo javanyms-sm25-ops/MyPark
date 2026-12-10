@@ -459,14 +459,15 @@
       choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice.dataset.selectVehicle === candidate)));
     }
 
-    vehicleControl = trigger;
-    if (vehicle.hasAttribute('aria-invalid')) {
-      trigger.setAttribute('aria-invalid', 'true');
+    const inlineVehiclePicker = vehicle.closest('.pass-vehicle-picker')?.querySelector('.pass-vehicle-picker__trigger');
+    vehicleControl = inlineVehiclePicker ?? trigger;
+    if (vehicle.hasAttribute('aria-invalid')) vehicleControl.setAttribute('aria-invalid', 'true');
+    if (!inlineVehiclePicker) {
       vehicle.removeAttribute('aria-invalid');
+      document.getElementById('bookingVehicleLabel').htmlFor = trigger.id;
+      vehicle.hidden = true;
+      trigger.hidden = false;
     }
-    document.getElementById('bookingVehicleLabel').htmlFor = trigger.id;
-    vehicle.hidden = true;
-    trigger.hidden = false;
     renderVehicleChoice();
     vehicle.addEventListener('change', renderVehicleChoice);
 

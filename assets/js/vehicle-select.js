@@ -3,6 +3,7 @@
   'use strict';
   let closeCurrent = () => {};
   for (const select of document.querySelectorAll('select[data-vehicle-select]')) {
+    if (select.closest('.pass-vehicle-picker')) continue;
     const root = document.createElement('div');
     root.className = 'pass-vehicle-picker';
     const trigger = document.createElement('button');
@@ -66,8 +67,15 @@
       select.dispatchEvent(new Event('change', { bubbles: true }));
       trigger.focus({ preventScroll: true });
     }
+    function vehicleText(option) {
+      if (!option) return '';
+      if (option.hasAttribute('data-plate')) {
+        return option.dataset.plate + (option.dataset.vehicleName ? ` · ${option.dataset.vehicleName}` : '');
+      }
+      return option.textContent.trim();
+    }
     function sync() {
-      value.textContent = select.selectedOptions[0]?.textContent.trim() || '';
+      value.textContent = vehicleText(select.selectedOptions[0]);
       trigger.disabled = select.disabled;
       if (select.hasAttribute('aria-invalid')) trigger.setAttribute('aria-invalid', select.getAttribute('aria-invalid'));
       else trigger.removeAttribute('aria-invalid');
@@ -79,7 +87,16 @@
         node.setAttribute('role', 'option');
         node.setAttribute('aria-selected', String(option.selected));
         node.setAttribute('aria-disabled', String(disabled));
-        node.textContent = option.textContent.trim();
+        const text = document.createElement('span');
+        text.className = 'pass-vehicle-picker__text';
+        text.textContent = vehicleText(option);
+        node.append(text);
+        if (option.hasAttribute('data-default-vehicle')) {
+          const badge = document.createElement('span');
+          badge.className = 'pass-vehicle-picker__default';
+          badge.textContent = select.dataset.defaultLabel || 'Default';
+          node.append(badge);
+        }
         const row = { option, node, disabled };
         node.addEventListener('click', () => choose(row));
         return row;

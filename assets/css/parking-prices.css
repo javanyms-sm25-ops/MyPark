@@ -381,6 +381,17 @@ main:has(.business-workspace) {
 }
 
 .business-report-workspace .business-filter-card { padding: .6rem .85rem; }
+/* Reward settings and publishing share a row without changing other settings tabs. */
+.business-workspace .business-edit--rewards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+.business-workspace .business-edit--rewards > .business-publish { grid-column: auto; }
+.business-workspace .business-edit--rewards > .business-action-bar { grid-column: 1 / -1; }
+.business-workspace .business-edit--rewards .business-publish .business-fields { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 900px) {
+  .business-workspace .business-edit--rewards { grid-template-columns: minmax(0, 1fr); }
+}
 .business-report-workspace .business-filter-card label { gap: .2rem; font-size: .78rem; font-weight: 600; }
 .business-report-workspace .business-filter-card .date-range-trigger { border-radius: 9px; }
 main:not(:has([data-page-error]:not([hidden]))) .business-report-workspace[data-page-enhanced] [data-financial-apply] { display: none; }

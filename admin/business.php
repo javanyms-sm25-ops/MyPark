@@ -179,7 +179,6 @@ $fieldGroups = match ($tab) {
     ],
     'rewards' => [
         'Earning and redemption' => ['enabled', 'rate', 'threshold', 'credit', 'welcome'],
-        'Off-peak bonus' => ['multiplier', 'from_time', 'until_time'],
     ],
     'campaign' => [
         'Campaign details' => ['name', 'description', 'status', 'type'],
@@ -363,7 +362,12 @@ if ($pageFragment) {
     <p><?= te('The form shows the rates currently in effect.') ?></p>
 </div>
 <?php endif; ?>
-<form method="post" class="business-edit"><input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="action" value="review"><input type="hidden" name="revision" value="<?= $revision ?>"><input type="hidden" name="tab" value="<?= e($tab) ?>"><input type="hidden" name="scope" value="<?= $scope ?>"><input type="hidden" name="subject" value="<?= e($subject) ?>">
+<form method="post" class="business-edit<?= $tab === 'rewards' ? ' business-edit--rewards' : '' ?>"><input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="action" value="review"><input type="hidden" name="revision" value="<?= $revision ?>"><input type="hidden" name="tab" value="<?= e($tab) ?>"><input type="hidden" name="scope" value="<?= $scope ?>"><input type="hidden" name="subject" value="<?= e($subject) ?>">
+<?php if ($tab === 'rewards'): ?>
+  <?php foreach (['multiplier', 'from_time', 'until_time'] as $preservedKey): ?>
+    <input type="hidden" name="<?= e($preservedKey) ?>" value="<?= e($rule[$preservedKey]) ?>">
+  <?php endforeach; ?>
+<?php endif; ?>
 <?php foreach ($fieldGroups as $groupLabel => $keys): ?>
 <section class="business-fields-group business-surface">
 <h2><span class="business-icon"><?= $priceIcon($sectionIcons[$tab]) ?></span><?= te($groupLabel) ?></h2>

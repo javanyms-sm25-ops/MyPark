@@ -188,9 +188,9 @@ head('Monthly parking pass', 'member-parking-pass');
           <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
           <input type="hidden" name="action" value="review_pass">
           <label for="pass-vehicle"><?= te('Vehicle plate') ?></label>
-          <select id="pass-vehicle" name="vehicle_id" data-vehicle-select data-select-search="off" required>
+          <select id="pass-vehicle" name="vehicle_id" data-vehicle-select data-select-search="off" data-default-label="<?= te('Default') ?>" required>
             <?php foreach ($options as $id => $vehicle): ?>
-              <option value="<?= e($id) ?>" <?= (string)$id === (string)$selection ? 'selected' : '' ?>><?= e($vehicle['plate'] . (!empty($vehicle['name']) ? ' · ' . $vehicle['name'] : '')) ?></option>
+              <option value="<?= e($id) ?>" data-plate="<?= e($vehicle['plate']) ?>" data-vehicle-name="<?= e($vehicle['name'] ?? '') ?>"<?= (string)$id === (string)($vehicles['default_id'] ?? '') ? ' data-default-vehicle' : '' ?> <?= (string)$id === (string)$selection ? 'selected' : '' ?>><?= e($vehicle['plate'] . (!empty($vehicle['name']) ? ' · ' . $vehicle['name'] : '')) ?></option>
             <?php endforeach; ?>
           </select>
           <button><?= te('Review purchase') ?></button>
@@ -220,5 +220,6 @@ head('Monthly parking pass', 'member-parking-pass');
     </section>
   <?php endif; ?>
 </div>
+<link rel="stylesheet" href="assets/css/vehicle-select.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/vehicle-select.css') ?>">
 <script src="assets/js/vehicle-select.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/vehicle-select.js') ?>" defer></script>
 <?php foot(); ?>

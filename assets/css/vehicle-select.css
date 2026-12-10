@@ -1,0 +1,36 @@
+/* Shared saved vehicle list; the native select retains validation and form values. */
+.pass-vehicle-picker { position: relative; min-width: 0; }
+.pass-vehicle-picker .pass-vehicle-picker__native {
+  position: absolute; width: 1px; height: 1px; min-height: 0;
+  margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%);
+}
+.member-parking-pass .pass-form .pass-vehicle-picker__trigger,
+.booking-vehicle-field .pass-vehicle-picker__trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  width: 100%; min-height: 50px; margin: 0; padding: 11px 15px;
+  border: 1px solid var(--glass-field-border); border-radius: 12px;
+  background: var(--card); color: var(--text); font: inherit;
+  font-weight: 600; text-align: start; transform: none;
+}
+.pass-vehicle-picker__trigger > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.pass-vehicle-picker__trigger:is(:focus-visible, [aria-expanded="true"]) {
+  border-color: #518cc9; outline: 3px solid color-mix(in srgb, #85b9ee 35%, transparent); outline-offset: 1px;
+}
+.pass-vehicle-picker__trigger:disabled { opacity: .5; cursor: default; }
+.pass-vehicle-picker__chevron { flex: none; width: 9px; height: 9px; margin-inline: 4px; border-inline-end: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.pass-vehicle-picker__trigger[aria-expanded="true"] .pass-vehicle-picker__chevron { transform: translateY(2px) rotate(225deg); }
+.pass-vehicle-picker__options {
+  position: absolute; z-index: 30; inset: calc(100% + 7px) 0 auto;
+  max-height: min(260px, 45vh); overflow-y: auto; overscroll-behavior: contain;
+  padding: 5px; border: 1px solid var(--glass-rim); border-radius: 12px;
+  background: var(--card); box-shadow: 0 7px 18px rgb(15 34 55 / 16%);
+}
+.pass-vehicle-picker__options[hidden] { display: none; }
+.pass-vehicle-picker__option { display: flex; align-items: center; justify-content: flex-start; gap: 14px; min-height: 44px; padding: 10px 12px; border-radius: 9px; color: var(--text); font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; cursor: pointer; }
+.pass-vehicle-picker__option:is(:hover, [data-active], [aria-selected="true"]) { background: #edf5ff; color: #2c50b6; }
+.pass-vehicle-picker__option[aria-selected="true"] { font-weight: 600; }
+.pass-vehicle-picker__option[aria-selected="true"]::after { content: ""; flex: none; width: 7px; height: 13px; margin-inline: auto 5px; border-inline-end: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.pass-vehicle-picker__option[aria-disabled="true"] { opacity: .5; cursor: default; }
+.pass-vehicle-picker__text { min-width: 0; overflow-wrap: anywhere; }
+.pass-vehicle-picker__default { flex: none; padding: .15rem .55rem; border-radius: 999px; background: var(--glass-control, #f1f4f7); color: var(--muted-text); font-size: .85em; font-weight: 500; }
+[data-theme="dark"] .pass-vehicle-picker__option:is(:hover, [data-active], [aria-selected="true"]) { background: #203958; color: #b0ceff; }
