@@ -95,10 +95,50 @@ function team_message_thread(PDO $db, string $workspace, ?int $id, array $actor)
 
 function team_message_posts(PDO $db, string $workspace, int $id, array $actor): array {
     if (!team_message_thread($db, $workspace, $id, $actor)) throw new RuntimeException('Conversation not found.', 404);
-    $query = $db->prepare('SELECT author_name, author_role, body, sent_at FROM team_message_posts
-        WHERE workspace_id = ? AND thread_id = ? ORDER BY id');
+    $seen = team_message_reads_ready($db)
+        ? '(SELECT COUNT(*) FROM team_message_reads r WHERE r.workspace_id=p.workspace_id AND r.post_id=p.id AND r.user_id<>p.author_id)' : '0';
+    $query = $db->prepare("SELECT p.id, p.author_id, p.author_name, p.author_role, p.body, p.sent_at, $seen AS seen_count FROM team_message_posts p
+        WHERE p.workspace_id = ? AND p.thread_id = ? ORDER BY p.id");
     $query->execute([$workspace, $id]);
     return $query->fetchAll();
+}
+
+function team_message_reads_ready(PDO $db): bool {
+    static $known;
+    $known ??= new WeakMap();
+    if (isset($known[$db])) return $known[$db];
+    try { $db->query('SELECT 1 FROM team_message_reads LIMIT 0'); return $known[$db] = true; }
+    catch (PDOException $error) {
+        if (in_array((string)$error->getCode(), ['42S02', 'HY000'], true)
+            && (str_contains($error->getMessage(), 'team_message_reads'))) return $known[$db] = false;
+        throw $error;
+    }
+}
+
+function team_message_mark_seen(PDO $db, string $workspace, int $threadId, array $actor, array $postIds): void {
+    if (!team_message_thread($db, $workspace, $threadId, $actor)) throw new RuntimeException('Conversation not found.', 404);
+    if (!$postIds || count($postIds) > 100) throw new RuntimeException('Invalid request fields.', 422);
+    $ids = [];
+    foreach ($postIds as $value) {
+        $id = team_message_id($value);
+        if ($id === null) throw new RuntimeException('Invalid request fields.', 422);
+        $ids[$id] = $id;
+    }
+    $slots = implode(',', array_fill(0, count($ids), '?'));
+    $insert = $db->prepare("INSERT INTO team_message_reads (workspace_id, post_id, user_id, seen_at)
+        SELECT p.workspace_id, p.id, ?, ? FROM team_message_posts p
+        WHERE p.workspace_id=? AND p.thread_id=? AND p.author_id<>? AND p.id IN ($slots)
+        ON DUPLICATE KEY UPDATE seen_at=team_message_reads.seen_at");
+    $insert->execute([$actor['id'], time(), $workspace, $threadId, $actor['id'], ...array_values($ids)]);
+}
+
+function team_message_read_state(PDO $db, string $workspace, int $threadId, array $actor): array {
+    if (!team_message_thread($db, $workspace, $threadId, $actor)) throw new RuntimeException('Conversation not found.', 404);
+    $query = $db->prepare('SELECT p.id, COUNT(r.user_id) AS seen_count FROM team_message_posts p
+        LEFT JOIN team_message_reads r ON r.workspace_id=p.workspace_id AND r.post_id=p.id AND r.user_id<>p.author_id
+        WHERE p.workspace_id=? AND p.thread_id=? AND p.author_id=? GROUP BY p.id');
+    $query->execute([$workspace, $threadId, $actor['id']]);
+    return array_column($query->fetchAll(), 'seen_count', 'id');
 }
 
 function team_message_action_statuses(string $role): array {

@@ -187,17 +187,22 @@ head('Messages');
                     : $recipient['recipient_name'] . ' · ' . t(TEAM_MESSAGE_ROLES[$recipient['recipient_role']]), $recipients))) : te('All team members') ?></p>
           </div>
 
-          <ol class="team-messages__posts">
-            <?php foreach ($posts as $post): ?>
-              <li>
+          <ol class="team-messages__posts" tabindex="0" aria-label="<?= te('Messages') ?>" data-team-chat data-thread-id="<?= e($thread['id']) ?>"
+              data-read-endpoint="<?= e(mypark_page_url('api/team-message-reads.php')) ?>" data-csrf="<?= e(csrf()) ?>"
+              data-read-ready="<?= team_message_reads_ready($db) ? '1' : '0' ?>" data-seen-label="<?= te('Seen') ?>">
+            <?php foreach ($posts as $post): $ownMessage = (int)$post['author_id'] === (int)$actor['id']; ?>
+              <li class="team-messages__bubble<?= $ownMessage ? ' team-messages__bubble--own' : '' ?>" data-post-id="<?= e($post['id']) ?>"<?= $ownMessage ? ' data-own-message' : '' ?>>
                 <span class="team-messages__avatar team-messages__avatar--<?= e($post['author_role']) ?>" aria-hidden="true"><?= e($authorInitials($post['author_name'])) ?></span>
                 <div class="team-messages__post-content">
                 <header>
                   <div><strong><?= e($post['author_name']) ?></strong>
                     <span class="team-messages__role"><?= te(['staff' => 'Staff', 'admin' => 'Admin', 'superadmin' => 'Super Admin'][$post['author_role']]) ?></span></div>
-                  <time class="muted" datetime="<?= e(date(DATE_ATOM, $post['sent_at'])) ?>"><?= e(date('j M Y, H:i', $post['sent_at'])) ?></time>
                 </header>
                 <p><?= e($messageText($post['body'])) ?></p>
+                <div class="team-messages__bubble-meta">
+                  <time datetime="<?= e(date(DATE_ATOM, $post['sent_at'])) ?>"><?= e(date('j M Y, H:i', $post['sent_at'])) ?></time>
+                  <?php if ($ownMessage): ?><span class="team-messages__read-state<?= (int)$post['seen_count'] > 0 ? ' is-seen' : '' ?>" data-message-state aria-live="polite"><span aria-hidden="true"><?= (int)$post['seen_count'] > 0 ? '✓✓' : '✓' ?></span> <span data-message-state-label><?= te((int)$post['seen_count'] > 0 ? 'Seen' : 'Sent') ?></span></span><?php endif; ?>
+                </div>
                 </div>
               </li>
             <?php endforeach; ?>
@@ -215,7 +220,7 @@ head('Messages');
               <input type="hidden" name="thread_id" value="<?= e($thread['id']) ?>">
               <input type="hidden" name="submission" value="<?= e(bin2hex(random_bytes(16))) ?>">
               <label><?= te('Reply') ?>
-                <textarea name="body" maxlength="4000" rows="4" required><?= e($draft['body'] ?? '') ?></textarea>
+                <textarea name="body" maxlength="4000" rows="2" required data-chat-reply placeholder="<?= te('Type your reply here...') ?>"><?= e($draft['body'] ?? '') ?></textarea>
               </label>
             </form>
           <?php endif; ?>
@@ -245,4 +250,5 @@ head('Messages');
 </section>
 <script src="assets/js/team-recipient-picker.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/team-recipient-picker.js') ?>" defer></script>
 <script src="assets/js/team-message-compose.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/team-message-compose.js') ?>" defer></script>
+<script src="assets/js/team-message-chat.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/team-message-chat.js') ?>" defer></script>
 <?php foot(showChatbot: false); ?>

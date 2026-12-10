@@ -62,11 +62,11 @@
 .staff-sidebar-bottom .language-switcher__trigger { width: 100%; min-width: 0; }
 .staff-sidebar-profile {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 12px;
+  grid-template-columns: 40px minmax(0, 1fr) 10px;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-top: 4px;
-  padding: 14px 10px;
+  padding: 14px 8px;
   border: 1px solid var(--glass-rim);
   border-radius: 18px;
   background: var(--card);
@@ -79,8 +79,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: #eef6ff;
   color: var(--text);
@@ -88,12 +88,12 @@
   font-weight: 700;
 }
 .staff-sidebar-avatar::after { content: ''; position: absolute; width: 11px; height: 11px; right: -1px; bottom: -1px; border: 3px solid var(--card); border-radius: 50%; background: #28c36a; }
-.staff-sidebar-profile-info { display: grid; justify-items: start; gap: 6px; min-width: 0; padding-inline-start: 10px; border-inline-start: 1px solid var(--glass-rim); }
+.staff-sidebar-profile-info { display: grid; justify-items: start; gap: 6px; min-width: 0; padding-inline-start: 8px; border-inline-start: 1px solid var(--glass-rim); }
 .staff-sidebar-profile-info strong { font-size: 14px; line-height: 1.4; font-weight: 700; }
 .staff-sidebar-profile-role { padding: 3px 9px; border-radius: 999px; background: var(--glass-control); color: var(--muted-text); font-size: 11px; font-weight: 600; line-height: 1.4; }
-.staff-sidebar-profile-label { display: inline-flex; align-items: center; gap: 5px; margin-top: 1px; padding: 5px 8px; border-radius: 999px; background: #eef6ff; color: #2c50b6; font-size: 11px; font-weight: 600; line-height: 1.4; }
+.staff-sidebar-profile-label { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-top: 1px; padding: 5px 7px; border-radius: 999px; background: #eef6ff; color: #2c50b6; font-size: 11px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
 .staff-sidebar-profile-label svg { width: 14px; height: 14px; flex: none; }
-.staff-sidebar-profile > svg { width: 12px; color: #98a6b8; }
+.staff-sidebar-profile > svg { width: 10px; color: #98a6b8; }
 [data-theme="dark"] .staff-sidebar-avatar { background: #203958; color: #e6efff; }
 [data-theme="dark"] .staff-sidebar-profile-label { background: #213c5c; color: #b8d2ff; }
 .staff-workspace { margin-inline-start: var(--staff-sidebar-width); min-width: 0; }

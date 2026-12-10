@@ -2915,5 +2915,8 @@
   "Message content": {"zh-Hans":"消息内容","ms":"Kandungan mesej"},
   "Search cities": {"zh-Hans":"搜索城市","ms":"Cari bandar"},
   "View website": {"zh-Hans":"查看网站","ms":"Lihat laman web"},
-  "Back to dashboard": {"zh-Hans":"返回后台","ms":"Kembali ke papan pemuka"}
+  "Back to dashboard": {"zh-Hans":"返回后台","ms":"Kembali ke papan pemuka"},
+  "Sent": {"zh-Hans":"已发送","ms":"Dihantar"},
+  "Seen": {"zh-Hans":"已读","ms":"Dibaca"},
+  "Type your reply here...": {"zh-Hans":"在这里输入回复…","ms":"Taip balasan anda di sini..."}
 }
