@@ -1,0 +1,9 @@
+{
+  "files.associations": {
+    "**/.vscode/extensions/bmewburn.vscode-intelephense-client-*/node_modules/intelephense/lib/stub/**/*.php": "plaintext"
+  },
+  "files.exclude": {
+    "**/.gitignore": true,
+    "**/.vscode": true
+  }
+}
