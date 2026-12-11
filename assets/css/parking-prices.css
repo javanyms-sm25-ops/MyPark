@@ -120,7 +120,7 @@
   background: var(--glass-control);
 }
 @media (min-width: 821px) and (min-height: 700px) {
-  .business-action-bar { position: sticky; bottom: .6rem; }
+  .business-action-bar:not(.pricing-form > .business-action-bar) { position: sticky; bottom: .6rem; }
 }
 @media (max-width: 1030px) {
   .pricing-config { grid-template-columns: minmax(0, 1fr); }
