@@ -42,6 +42,7 @@
       link.textContent = translate('View parking details');
       options.action = link;
       options.title = translate('Parking arrival reminder');
+      options.duration = 12000;
     }
     window.MyParkToast?.show(notice.message, success ? 'success' : 'warning', options);
   }
@@ -110,8 +111,9 @@
   const status = document.querySelector('[data-location-alert-status]');
   const realGpsAvailable = window.isSecureContext && Boolean(geolocation) && zones.length > 0;
   const locatingMessage = 'Checking your location…';
-  const arrivalDelay = 20000;
-  const watchOptions = { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 };
+  const arrivalDelay = 8000;
+  const confirmationRetryDelay = 3000;
+  const watchOptions = { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 };
   let arrivalCandidate = null;
   const locationKey = 'mypark:zone-alerts:' + menu.dataset.user;
   let locationEnabled = false;
@@ -168,7 +170,39 @@
     return distance - accuracy > zone.radius + 40;
   }
 
-  function checkPosition({ coords }, confirmedArrival = null) {
+  function requestArrivalConfirmation(candidate, delay) {
+    candidate.timer = window.setTimeout(() => {
+      if (candidate !== arrivalCandidate) return;
+      geolocation.getCurrentPosition(position => {
+        if (candidate !== arrivalCandidate) return;
+        if (position.timestamp <= candidate.firstReading) {
+          retryArrivalConfirmation(candidate);
+          return;
+        }
+        checkPosition(position);
+      }, error => {
+        if (candidate !== arrivalCandidate) return;
+        if (error.code !== 1) {
+          retryArrivalConfirmation(candidate);
+          return;
+        }
+        clearArrivalCandidate();
+        handleLocationError(error);
+      }, watchOptions);
+    }, delay);
+  }
+
+  function retryArrivalConfirmation(candidate) {
+    if (!candidate.retried) {
+      candidate.retried = true;
+      requestArrivalConfirmation(candidate, confirmationRetryDelay);
+      return;
+    }
+    clearArrivalCandidate();
+    handleLocationError({});
+  }
+
+  function checkPosition({ coords, timestamp }) {
     if (!locationEnabled || document.hidden || enteringZone) return;
     const accuracy = coords.accuracy;
     const nearby = zones.map(zone => ({ zone, distance: distanceToZone(coords, zone) }));
@@ -200,23 +234,15 @@
       updateLocationControl('MyPark checks for parking once you stop moving.');
       return;
     }
-    if (zone.id !== confirmedArrival) {
-      if (arrivalCandidate?.id === zone.id) return;
+    if (arrivalCandidate?.id !== zone.id) {
       clearArrivalCandidate();
-      const candidate = { id: zone.id };
+      const candidate = { id: zone.id, confirmAfter: Date.now() + arrivalDelay, firstReading: timestamp };
       arrivalCandidate = candidate;
       updateLocationControl('Confirming your arrival at a parking location…');
-      candidate.timer = window.setTimeout(() => {
-        geolocation.getCurrentPosition(position => {
-          if (arrivalCandidate !== candidate) return;
-          clearArrivalCandidate();
-          checkPosition(position, zone.id);
-        }, error => {
-          if (arrivalCandidate !== candidate) return;
-          clearArrivalCandidate();
-          handleLocationError(error);
-        }, { ...watchOptions, maximumAge: 0 });
-      }, arrivalDelay);
+      requestArrivalConfirmation(candidate, arrivalDelay);
+      return;
+    }
+    if (timestamp <= arrivalCandidate.firstReading || Date.now() < arrivalCandidate.confirmAfter) {
       return;
     }
     clearArrivalCandidate();
@@ -262,7 +288,7 @@
     const watch = geolocation.watchPosition(position => {
       if (positionWatch === watch) checkPosition(position);
     }, error => {
-      if (positionWatch === watch && !enteringZone) handleLocationError(error);
+      if (positionWatch === watch && !enteringZone && (error.code === 1 || !arrivalCandidate)) handleLocationError(error);
     }, watchOptions);
     positionWatch = watch;
   }
