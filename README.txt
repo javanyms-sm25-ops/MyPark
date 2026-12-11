@@ -110,6 +110,8 @@ files.
         images/help/  images/ui/     Help imagery and loading animation
         images/parkingmaps/          Parking location images
       config/                       Database settings and local integrations
+        smtp.local.php / recaptcha.local.php / maps.local.php
+        google-oauth.local.php / paypal.local.php
       includes/                     Shared PHP services and report libraries
       sql/database.sql              Schema, catalogue and fictional demo data
       sql/migrations/               Feature-specific upgrade SQL
@@ -189,10 +191,10 @@ reCAPTCHA before testing password login, and SMTP before testing registration or
 4.2 Required authentication services
 ------------------------------------
 
-Create the following local PHP files using the settings below. These private working-copy blocks
-contain the project's actual local configuration values. The files are ignored by Git. Keep this
-guide and completed local files private; replace credentials with placeholders before a public
-submission.
+The repository includes config/smtp.local.php, config/recaptcha.local.php, config/maps.local.php,
+config/google-oauth.local.php and config/paypal.local.php with their current values. The blocks
+below show these settings. On another computer, review the files and adjust hostnames and callback
+URLs for that installation.
 
 Step 6 - Configure reCAPTCHA v3 for password login
 
@@ -567,11 +569,11 @@ when investigating legacy imports; do not reset shared records.
 - Include complete PHP source and assets, sql/database.sql, required SQL/migration scripts, and
   bundled report libraries with their licences.
 
-- Include README.docx, README.pdf and README.txt. Section 4 contains actual local settings. Keep
-  these copies private; replace credentials with placeholders before public submission.
+- Include README.docx, README.pdf and README.txt, plus the five actual integration configuration
+  files listed in Section 4.
 
-- Exclude config/*.local.php, .env secrets, repository metadata, real user uploads, private database
-  exports and legacy personal-data archives. Do not package actual API keys or SMTP credentials.
+- Exclude unrelated .env/signing-key files, repository metadata, real user uploads, private database
+  exports, legacy personal-data archives and other machine-specific local files.
 
 - Use fictional sample data and disposable demonstration accounts. Record any changes to fixture
   access instructions without exposing real account passwords.
