@@ -1,0 +1,139 @@
+name: Publish latest main ZIP
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Serialise publishing. Every run checks out the current main, so queued runs
+# cannot move Latest back to an older push. Existing releases are kept.
+concurrency:
+  group: publish-main-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out current main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Package and publish a preserved main snapshot
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          sha="$(git rev-parse HEAD)"
+          tag="main-${sha}"
+          archive="$RUNNER_TEMP/MyPark-latest-main.zip"
+          notes="$RUNNER_TEMP/main-release-notes.md"
+
+          git archive --format=zip --prefix=MyPark/ --output="$archive" "$sha"
+
+          # Check the full tracked-file manifest, without logging file contents.
+          # This also prevents export-ignore rules from silently dropping files.
+          python3 - "$archive" <<'PY'
+          import subprocess
+          import sys
+          import zipfile
+
+          tracked = set(subprocess.check_output([
+              "git", "ls-tree", "-r", "--name-only", "-z", "HEAD"
+          ]).decode("utf-8").rstrip("\0").split("\0"))
+          required = {
+              "index.php", "sql/database.sql",
+              "config/google-oauth.local.php", "config/maps.local.php",
+              "config/paypal.local.php", "config/recaptcha.local.php",
+              "config/smtp.local.php",
+          }
+          with zipfile.ZipFile(sys.argv[1]) as package:
+              files = [item.filename for item in package.infolist() if not item.is_dir()]
+              expected = {"MyPark/" + name for name in tracked}
+              if len(files) != len(set(files)) or set(files) != expected:
+                  raise SystemExit("ZIP file manifest does not match the complete Git snapshot.")
+              if not required <= tracked:
+                  raise SystemExit("Required application or local configuration files are missing.")
+              if package.testzip() is not None:
+                  raise SystemExit("ZIP integrity check failed.")
+          print(f"Verified all {len(tracked)} tracked files, including the five local configuration files.")
+          PY
+
+          cat > "$notes" <<EOF
+          Automatically packaged from [main at ${sha}](https://github.com/${GITHUB_REPOSITORY}/commit/${sha}).
+
+          Download **MyPark-latest-main.zip** below for this complete tracked-file snapshot, including the local configuration files.
+
+          Always use this link for the newest main ZIP:
+          https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/MyPark-latest-main.zip
+
+          Each main snapshot has its own release and tag. Previous releases and tags, including MyPark, are preserved.
+          EOF
+
+          metadata="$RUNNER_TEMP/main-release.json"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
+            --json isDraft,targetCommitish > "$metadata" 2>/dev/null; then
+            if jq -e .isDraft "$metadata" >/dev/null; then
+              # A draft may not have a Git tag until it is published.
+              remote_sha="$(jq -r .targetCommitish "$metadata")"
+            else
+              remote_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)"
+            fi
+            if [[ "$remote_sha" != "$sha" ]]; then
+              echo "Existing snapshot tag points to a different commit; leaving it unchanged." >&2
+              exit 1
+            fi
+          else
+            # Upload before publishing, including when immutable releases are enabled.
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft \
+              --target "$sha" --title "MyPark - main ${sha:0:7}" --notes-file "$notes"
+          fi
+
+          asset_count="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
+            --json assets --jq '[.assets[] | select(.name == "MyPark-latest-main.zip")] | length')"
+          if [[ "$asset_count" == "0" ]]; then
+            gh release upload "$tag" "$archive" --repo "$GITHUB_REPOSITORY"
+          elif [[ "$asset_count" == "1" ]]; then
+            # A rerun reuses the existing asset only after comparing every file.
+            # Never delete or overwrite a release asset.
+            existing="$RUNNER_TEMP/existing-main.zip"
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+              --pattern MyPark-latest-main.zip --output "$existing"
+            python3 - "$archive" "$existing" <<'PY'
+          import sys
+          import zipfile
+
+          with zipfile.ZipFile(sys.argv[1]) as expected, zipfile.ZipFile(sys.argv[2]) as actual:
+              names = actual.namelist()
+              if len(names) != len(set(names)) or set(names) != set(expected.namelist()):
+                  raise SystemExit("Existing release ZIP differs; leaving it unchanged.")
+              if any(expected.read(name) != actual.read(name) for name in names):
+                  raise SystemExit("Existing release ZIP contents differ; leaving it unchanged.")
+          print("Existing release ZIP matches this snapshot; reusing it.")
+          PY
+          else
+            echo "Unexpected duplicate release assets; leaving them unchanged." >&2
+            exit 1
+          fi
+
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+
+          {
+            echo "### Latest main ZIP published"
+            echo "Commit: $sha"
+            echo
+            echo "[Download latest main ZIP](https://github.com/$GITHUB_REPOSITORY/releases/latest/download/MyPark-latest-main.zip)"
+            echo
+            echo "[This preserved snapshot](https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag)"
+            echo
+            echo "All tracked files are included. Previous releases and tags are retained."
+          } >> "$GITHUB_STEP_SUMMARY"
