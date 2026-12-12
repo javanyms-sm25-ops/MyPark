@@ -5,6 +5,7 @@
   const translate = window.MyParkLocale?.text ?? (message => message);
   const mounted = new WeakMap();
   const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().trim();
+  const compact = text => text.replace(/[^\p{L}\p{N}]/gu, '');
   let nextId = 0;
 
   function enhance(select) {
@@ -54,44 +55,21 @@
     function update() {
       search.disabled = select.disabled;
       const terms = normalize(search.value).split(/\s+/).filter(Boolean);
+      const compactTerms = locationField ? terms.map(compact) : [];
       let matches = 0;
-      let onlyMatch;
       for (const option of select.options) {
         if (!originalVisibility.has(option)) originalVisibility.set(option, option.hidden);
         const group = option.parentElement.tagName === 'OPTGROUP' ? option.parentElement.label : '';
-        const label = normalize(option.text);
-        const text = [label, normalize(group), normalize(option.dataset.city ?? ''), normalize(option.dataset.area ?? '')].join(' ');
-        // Allow joined names such as "tarumt" for "TAR UMT Sabah" without joining unrelated fields.
-        const joinedName = locationField ? label.replace(/\s+/g, '') : '';
-        const match = terms.every(term => text.includes(term) || joinedName.includes(term));
+        const text = normalize([option.text, group, option.dataset.city ?? '', option.dataset.area ?? ''].join(' '));
+        const compactName = compactTerms.length ? compact(normalize(option.text)) : '';
+        const match = terms.every((term, index) => text.includes(term)
+          || (compactTerms[index] && compactName.includes(compactTerms[index])));
         const hidden = originalVisibility.get(option) || (terms.length > 0 && !match);
         if (option.hidden !== hidden) option.hidden = hidden;
-        if (!hidden && !option.disabled && option.value !== '' && !option.closest('optgroup:disabled')) {
-          matches++;
-          onlyMatch = option;
-        }
+        if (!hidden && !option.disabled && option.value !== '') matches++;
       }
-      const suggest = select.id === 'financial-scope' && matches === 1;
-      status.hidden = terms.length === 0 || select.disabled || (matches > 0 && !suggest);
-      status.replaceChildren();
-      if (status.hidden) return;
-      if (!matches) {
-        status.textContent = translate('No matching options.');
-        return;
-      }
-      const choice = document.createElement('button');
-      choice.type = 'button';
-      choice.className = 'btn btn-secondary';
-      choice.textContent = onlyMatch.text;
-      choice.addEventListener('click', () => {
-        const changed = !onlyMatch.selected;
-        onlyMatch.selected = true;
-        search.value = '';
-        update();
-        select.focus();
-        if (changed) select.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      status.append(choice);
+      status.hidden = terms.length === 0 || matches > 0 || select.disabled;
+      status.textContent = status.hidden ? '' : translate('No matching options.');
     }
     mounted.set(select, { update });
     search.addEventListener('input', event => {
@@ -100,11 +78,9 @@
     });
     search.addEventListener('change', event => event.stopPropagation());
     search.addEventListener('keydown', event => {
-      if (event.key === 'Enter' && !event.isComposing) {
+      if (event.key === 'Enter') {
         event.preventDefault();
-        const choice = status.querySelector('button');
-        if (choice) choice.click();
-        else select.focus();
+        select.focus();
       }
     });
     select.form?.addEventListener('reset', () => queueMicrotask(() => {
