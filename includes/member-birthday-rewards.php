@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/reward-credit.php';
+require_once __DIR__ . '/registration-profile.php';
 
 const BIRTHDAY_CREDIT_CENTS = 500;
 const BIRTHDAY_REWARD_TERMS = 'Complete a paid parking session within the previous 90 days. Claim once per birthday year, from your birthday through the next six days (Malaysia time). A 29 February birthday is observed on 28 February in non-leap years.';
@@ -24,8 +25,11 @@ function save_member_reward_profile(array &$member, string $birthDate, string $m
         if (!$date || $date->format('Y-m-d') !== $birthDate || $birthDate < '1900-01-01' || $date->getTimestamp() > time()) {
             throw new RuntimeException('Enter a valid date of birth.', 422);
         }
-        if (isset($member['birth_date']) && $member['birth_date'] !== $birthDate) {
+        if (!empty($member['birth_date']) && $member['birth_date'] !== $birthDate) {
             throw new RuntimeException('Contact support to correct your saved date of birth.', 422);
+        }
+        if ($birthDate > registration_birth_date_max()) {
+            throw new RuntimeException('You must be at least 18 years old.', 422);
         }
         $changes['birth_date'] = $birthDate;
     }

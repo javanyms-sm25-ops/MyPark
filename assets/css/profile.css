@@ -435,6 +435,8 @@
   background: var(--glass-error-bg);
   color: var(--red);
 }
+.profile-phone-error { margin: 6px 0 0; color: var(--red); font-size: .85rem; line-height: 1.5; }
+.profile-page #profile-phone[aria-invalid="true"] { border-color: var(--red); }
 
 .profile-edit-details {
   margin-top: 22px;
@@ -495,6 +497,64 @@
 .profile-wallet-pin[open] .profile-wallet-pin__chevron { transform: rotate(180deg); }
 .profile-wallet-pin .profile-wallet-pin__form { padding: .75rem 0 .25rem; }
 .profile-wallet-pin .wallet-pin-fields { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+#reward-profile :is(#member-birth-date, input[name="mykad"]) { letter-spacing: normal; }
+#reward-profile .profile-mykad-format-hint { color: var(--muted-text); }
+.profile-reward-details {
+  margin-top: 22px;
+  padding: clamp(16px, 2vw, 24px);
+  border: 1px solid var(--glass-rim);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 2px 5px rgb(15 30 50 / 5%);
+  scroll-margin-top: 7rem;
+}
+.profile-reward-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  list-style: none;
+  cursor: pointer;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.profile-reward-details > summary::-webkit-details-marker { display: none; }
+.profile-reward-details__chevron { flex-shrink: 0; color: var(--muted-text); }
+.profile-reward-details[open] .profile-reward-details__chevron { transform: rotate(180deg); }
+.profile-reward-details__form { margin-top: 20px; }
+.profile-reward-details__description {
+  margin: 0 0 22px;
+  padding: 16px;
+  border: 1px solid var(--glass-rim);
+  border-radius: 12px;
+  background: var(--glass-tab-surface);
+  color: var(--navy);
+  font-size: .9rem;
+  line-height: 1.65;
+}
+.profile-reward-details__error { margin: 0 0 18px; color: var(--red); font-size: .9rem; }
+#reward-profile .profile-reward-details__fields { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+#reward-profile .wallet-pin-field { min-width: 0; font-size: .95rem; }
+#reward-profile :is(input, .date-range-trigger[type="button"]) {
+  width: 100%;
+  min-height: 48px;
+  margin: 8px 0 0;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background-color: var(--card);
+  color: var(--text);
+  font-size: .95rem;
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: normal;
+  box-shadow: 0 1px 2px rgb(15 30 50 / 5%);
+}
+#reward-profile .password-field__control { margin-top: 8px; }
+#reward-profile .password-field__control > input { margin: 0; padding-right: 50px; }
+#reward-profile small { display: block; margin-top: 6px; font-size: .8rem; line-height: 1.5; font-weight: 400; }
+#reward-profile .profile-reward-details__form > .btn { min-height: 48px; margin-top: 22px; padding: 11px 18px; font-size: .95rem; font-weight: 600; }
 .profile-wallet-pin .wallet-pin-settings__actions > * { flex: 1 1 auto; justify-content: center; }
 
 .profile-save {

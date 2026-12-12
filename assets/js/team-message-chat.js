@@ -1,17 +1,21 @@
 /* Report received messages only while visible in the active page. */
 (() => {
   'use strict';
-  const chat = document.querySelector('[data-team-chat]');
-  const reply = document.querySelector('[data-chat-reply]');
+  function mount(root = document) {
+  const chat = root.querySelector('[data-team-chat]');
+  const reply = root.querySelector('[data-chat-reply]');
   if (reply) {
     const resize = () => { reply.style.height = 'auto'; reply.style.height = `${Math.min(140, Math.max(50, reply.scrollHeight))}px`; };
     reply.addEventListener('input', resize);
     resize();
   }
   if (!chat || chat.dataset.readReady !== '1' || !('IntersectionObserver' in window)) return;
+  if (chat.dataset.readEnhanced === 'true') return;
+  chat.dataset.readEnhanced = 'true';
+  const lifecycle = new AbortController();
   const endpoint = new URL(chat.dataset.readEndpoint, document.baseURI);
   if (endpoint.origin !== location.origin) return;
-  const incoming = [...chat.querySelectorAll('[data-post-id]:not([data-own-message])')];
+  const incoming = new Map();
   chat.scrollTop = chat.scrollHeight;
   const pending = new Set();
   const acknowledged = new Set();
@@ -19,7 +23,7 @@
   let active = true;
   let timeout;
   function visible(message) {
-    if (document.visibilityState !== 'visible' || document.querySelector('dialog[open]')) return false;
+    if (!message.isConnected || document.visibilityState !== 'visible' || document.querySelector('dialog[open]')) return false;
     const box = message.getBoundingClientRect();
     const parent = chat.getBoundingClientRect();
     const height = Math.min(box.bottom, parent.bottom, innerHeight) - Math.max(box.top, parent.top, 0);
@@ -39,14 +43,14 @@
   }
   function queueVisible() {
     if (!active) return;
-    for (const node of incoming) if (!acknowledged.has(node.dataset.postId) && visible(node)) pending.add(node.dataset.postId);
+    for (const node of incoming.values()) if (!acknowledged.has(node.dataset.postId) && visible(node)) pending.add(node.dataset.postId);
     clearTimeout(timeout);
     timeout = setTimeout(sendSeen, 600);
   }
   async function sendSeen() {
     if (!active || sending || document.visibilityState !== 'visible') return;
     const ids = [...pending].filter(id => {
-      const node = incoming.find(node => node.dataset.postId === id);
+      const node = incoming.get(id);
       return node && visible(node);
     }).slice(0, 100);
     if (!ids.length) return;
@@ -57,7 +61,7 @@
       const response = await fetch(endpoint, { method: 'POST', credentials: 'same-origin', cache: 'no-store', body, signal: AbortSignal.timeout(10000) });
       if (!response.ok) return;
       const data = await response.json();
-      if (data.ok) { ids.forEach(id => { acknowledged.add(id); pending.delete(id); }); update(data); }
+      if (active && data.ok) { ids.forEach(id => { acknowledged.add(id); pending.delete(id); }); update(data); }
     } catch { /* Retry unacknowledged messages on the next visible-page refresh. */ }
     finally { sending = false; }
   }
@@ -68,23 +72,38 @@
     url.searchParams.set('thread_id', chat.dataset.threadId);
     try {
       const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(10000) });
-      if (response.ok) update(await response.json());
+      if (response.ok && active) update(await response.json());
     } catch { /* Keep the last confirmed receipt. */ }
   }
   const observer = new IntersectionObserver(queueVisible, { root: chat, threshold: [0, .5, 1] });
-  incoming.forEach(node => observer.observe(node));
-  document.addEventListener('visibilitychange', poll);
-  document.addEventListener('focusin', queueVisible);
+  function observeIncoming() {
+    for (const node of chat.querySelectorAll('[data-post-id]:not([data-own-message])')) {
+      if (incoming.get(node.dataset.postId) === node) continue;
+      incoming.set(node.dataset.postId, node);
+      observer.observe(node);
+    }
+  }
+  observeIncoming();
+  const additions = new MutationObserver(() => { observeIncoming(); queueVisible(); });
+  additions.observe(chat, { childList: true });
+  document.addEventListener('visibilitychange', poll, { signal: lifecycle.signal });
+  document.addEventListener('focusin', queueVisible, { signal: lifecycle.signal });
   chat.addEventListener('scroll', queueVisible, { passive: true });
   let refresh = setInterval(poll, 10000);
-  window.addEventListener('resize', queueVisible);
-  window.addEventListener('pagehide', () => { active = false; observer.disconnect(); clearInterval(refresh); clearTimeout(timeout); });
+  window.addEventListener('resize', queueVisible, { signal: lifecycle.signal });
+  const stop = () => { active = false; observer.disconnect(); additions.disconnect(); clearInterval(refresh); clearTimeout(timeout); };
+  chat.closest('[data-team-messages-page]')?.addEventListener('mypark:messages-replacing', () => { stop(); lifecycle.abort(); }, { once: true });
+  window.addEventListener('pagehide', stop, { signal: lifecycle.signal });
   window.addEventListener('pageshow', event => {
     if (!event.persisted) return;
     active = true;
     incoming.forEach(node => observer.observe(node));
+    additions.observe(chat, { childList: true });
     refresh = setInterval(poll, 10000);
     poll();
-  });
+  }, { signal: lifecycle.signal });
   queueVisible();
+  }
+  mount();
+  document.addEventListener('mypark:messages-updated', event => mount(event.detail.root));
 })();

@@ -2,11 +2,12 @@
 (() => {
   'use strict';
   let closeCurrent = () => {};
-  for (const select of document.querySelectorAll('select[data-vehicle-select], select[data-location-select]')) {
+  for (const select of document.querySelectorAll('select[data-vehicle-select], select[data-location-select], select[data-birth-part]')) {
     if (select.closest('.pass-vehicle-picker')) continue;
     const root = document.createElement('div');
     root.className = 'pass-vehicle-picker';
     if (select.hasAttribute('data-location-select')) root.classList.add('booking-location-picker');
+    if (select.hasAttribute('data-birth-part')) root.classList.add('registration-birth-picker');
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.id = `${select.id}-trigger`;

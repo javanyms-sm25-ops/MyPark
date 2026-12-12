@@ -3,9 +3,14 @@
   'use strict';
   const normalize = text => text.normalize('NFKC').toLocaleLowerCase().trim();
 
-  for (const root of document.querySelectorAll('[data-recipient-picker]')) {
+  function mount(scope = document) {
+  for (const root of scope.querySelectorAll('[data-recipient-picker]')) {
+    if (root.dataset.recipientEnhanced === 'true') continue;
     const select = root.querySelector('select[name="recipient"]');
     if (!select) continue;
+    root.dataset.recipientEnhanced = 'true';
+    const lifecycle = new AbortController();
+    root.closest('[data-team-messages-page]')?.addEventListener('mypark:messages-replacing', () => lifecycle.abort(), { once: true });
     const label = root.querySelector('label');
     const trigger = document.createElement('button');
     trigger.id = 'team-recipient-trigger';
@@ -199,7 +204,7 @@
     });
     document.addEventListener('pointerdown', event => {
       if (!root.contains(event.target)) close(false);
-    });
+    }, { signal: lifecycle.signal });
     select.addEventListener('change', sync);
     select.addEventListener('invalid', event => {
       event.preventDefault();
@@ -209,4 +214,7 @@
     select.form?.addEventListener('reset', () => queueMicrotask(sync));
     sync();
   }
+  }
+  mount();
+  document.addEventListener('mypark:messages-updated', event => mount(event.detail.root));
 })();

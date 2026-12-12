@@ -11,7 +11,7 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 try {
     team_message_require_actor($actor);
     if (!in_array($method, ['GET', 'POST'], true)) { header('Allow: GET, POST'); throw new RuntimeException('Invalid request.', 405); }
-    if ($method === 'POST') check_csrf();
+    if ($method === 'POST') check_csrf(['post_ids']);
     $input = $method === 'POST' ? $_POST : $_GET;
     $threadId = team_message_id($input['thread_id'] ?? null);
     if ($threadId === null) throw new RuntimeException('Conversation not found.', 404);

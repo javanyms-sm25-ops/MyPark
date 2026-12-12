@@ -1,9 +1,10 @@
-/* Present the existing message form in a modal; keep its native POST and validation. */
+/* Present the existing form in a modal, including after an AJAX page update. */
 (() => {
   'use strict';
-  const compose = document.getElementById('team-message-compose');
-  const opener = document.querySelector('[data-open-team-compose]');
-  if (!compose || !opener) return;
+  function mount(root = document) {
+  const compose = root.querySelector('#team-message-compose');
+  const opener = root.querySelector('[data-open-team-compose]');
+  if (!compose || !opener || compose.closest('dialog')) return;
   const dialog = document.createElement('dialog');
   if (typeof dialog.showModal !== 'function') return;
   dialog.id = 'team-message-compose-dialog';
@@ -29,6 +30,10 @@
     event.preventDefault();
     dialog.close();
   }));
-  dialog.addEventListener('close', () => opener.focus({ preventScroll: true }));
+  dialog.addEventListener('close', () => { if (opener.isConnected) opener.focus({ preventScroll: true }); });
+  compose.closest('[data-team-messages-page]')?.addEventListener('mypark:messages-replacing', () => { if (dialog.open) dialog.close(); }, { once: true });
   if (startOpen) open();
+  }
+  mount();
+  document.addEventListener('mypark:messages-updated', event => mount(event.detail.root));
 })();

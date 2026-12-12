@@ -28,24 +28,56 @@ $db = mypark_database();
 $db->beginTransaction();
 try {
     verify_registration(registration_profile_fields([]) === [[], []], 'Optional fields became required.');
+    verify_registration(registration_profile_fields(['birth_month' => '', 'birth_day' => '', 'birth_year' => '']) === [[], []], 'Blank date dropdowns became required.');
+    foreach ([['birth_month' => '5'], ['birth_day' => '12'], ['birth_year' => '2000'], ['birth_year' => '2019'],
+        ['birth_month' => '5', 'birth_day' => '12'], ['birth_month' => '5', 'birth_year' => '2000'],
+        ['birth_day' => '12', 'birth_year' => '2000'], ['birth_month' => '', 'birth_day' => '', 'birth_year' => '2000', 'birth_date' => '2000-05-12']] as $partial) {
+        verify_registration(registration_profile_fields($partial) === [[], []], 'Partial optional birthday blocked registration or became a stored date.');
+    }
+    verify_registration(registration_profile_fields(['birth_month' => '2', 'birth_day' => '29', 'birth_year' => '2000'])[0]['birth_date'] === '2000-02-29', 'Dropdown date did not retain ISO storage.');
+    $birthLimit = registration_birth_date_max();
+    $birthLimitDate = new DateTimeImmutable($birthLimit, new DateTimeZone('Asia/Kuala_Lumpur'));
+    foreach ([$birthLimit, $birthLimitDate->modify('-1 day')->format('Y-m-d')] as $adultDate) {
+        verify_registration(registration_profile_fields(['birth_date' => $adultDate]) === [['birth_date' => $adultDate], []], 'Eligible adult birthday rejected.');
+    }
+    $tooYoung = $birthLimitDate->modify('+1 day')->format('Y-m-d');
+    verify_registration((registration_profile_fields(['birth_date' => $tooYoung])[1]['birth_date'] ?? '') === 'You must be at least 18 years old.', 'Under-18 ISO date accepted.');
+    [$youngYear, $youngMonth, $youngDay] = explode('-', $tooYoung);
+    verify_registration(isset(registration_profile_fields(['birth_year' => $youngYear, 'birth_month' => $youngMonth, 'birth_day' => $youngDay])[1]['birth_date']), 'Under-18 dropdown date accepted.');
+    foreach (['2024-02-29' => '2006-02-28', '2026-02-28' => '2008-02-28', '2026-03-01' => '2008-03-01'] as $today => $expected) {
+        verify_registration(registration_birth_date_max(new DateTimeImmutable($today, new DateTimeZone('Asia/Kuala_Lumpur'))) === $expected, 'Leap-day age cutoff changed.');
+    }
+    verify_registration(registration_birth_date_max(new DateTimeImmutable('2026-12-11 16:01:00', new DateTimeZone('UTC'))) === '2008-12-12', 'Age cutoff ignored the Malaysian calendar day.');
+    foreach ([['birth_month' => '2', 'birth_day' => '29', 'birth_year' => '2001'], ['birth_month' => [], 'birth_day' => '', 'birth_year' => ''], ['birth_month' => '13', 'birth_day' => '1', 'birth_year' => '2000']] as $parts) {
+        verify_registration(isset(registration_profile_fields($parts)[1]['birth_date']), 'Malformed or complete invalid date dropdowns accepted.');
+    }
     foreach (['2025-02-29', '1899-12-31', '2999-01-01', "2000-01-01\0", ['2000-01-01']] as $date) {
         verify_registration(isset(registration_profile_fields(['birth_date' => $date])[1]['birth_date']), 'Invalid birth date accepted.');
     }
     verify_registration(isset(registration_profile_fields(['phone' => str_repeat('1', 51)])[1]['phone']), 'Oversized phone accepted.');
     verify_registration(isset(registration_profile_fields(['phone' => []])[1]['phone']), 'Array phone accepted.');
-    [$details, $errors] = registration_profile_fields(['phone' => ' +60 12-345 6789 ', 'birth_date' => '2000-02-29']);
-    verify_registration(!$errors && $details === ['phone' => '+60 12-345 6789', 'birth_date' => '2000-02-29'], 'Valid optional details changed.');
+    foreach (['nope', '012nope345', '+60123456789', '012-3456789', '012 3456789', ' 0123456789', '0123456789 ', ' ', "0123456789\n", '１２３', '١٢٣'] as $phone) {
+        verify_registration(isset(registration_profile_fields(['phone' => $phone])[1]['phone']), 'Non-digit phone was accepted or silently rewritten.');
+    }
+    foreach (['0', '0123456789', str_repeat('0', 50)] as $phone) {
+        [$validPhone, $phoneErrors] = registration_profile_fields(['phone' => $phone]);
+        verify_registration(!$phoneErrors && $validPhone['phone'] === $phone, 'Valid digits or leading zeroes changed.');
+    }
+    verify_registration(registration_profile_fields(['phone' => '']) === [[], []], 'Blank optional phone was rejected.');
+    [$details, $errors] = registration_profile_fields(['phone' => '0123456789', 'birth_date' => '2000-02-29']);
+    verify_registration(!$errors && $details === ['phone' => '0123456789', 'birth_date' => '2000-02-29'], 'Valid optional details changed.');
     reject_registration(static fn() => registration_profile_image('not an image'), 422);
     reject_registration(static fn() => registration_profile_image(str_repeat('x', 2_000_001)), 422);
     verify_registration(registration_profile_upload(null) === null, 'Blank photo became required.');
-    echo "PASS optional fields, dates, phone length, image types and size validation\n";
+    echo "PASS optional fields, dates, phone digits and length, image types and size validation\n";
 
     $workspace = 'registration-profile-test';
     $db->prepare('INSERT INTO mypark_workspaces (id) VALUES (?)')->execute([$workspace]);
     (new ReflectionProperty(MyParkData::class, 'workspaceId'))->setValue(null, $workspace);
     MyParkData::$records = ['users' => [], 'pending_registrations' => []];
     $password = 'RegistrationTest1!';
-    $plain = ['name' => 'Optional Test', 'email' => 'optional@example.test', 'password' => password_hash($password, PASSWORD_DEFAULT)];
+    $plain = ['name' => 'Optional Test', 'email' => 'optional@example.test', 'password' => password_hash($password, PASSWORD_DEFAULT)]
+        + registration_profile_fields(['birth_year' => '2000'])[0];
     $token = '';
     $deliver = static function (string $email, string $value) use (&$token): void { $token = $value; };
     registration_issue_link($plain, $deliver);

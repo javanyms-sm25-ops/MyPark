@@ -1,5 +1,8 @@
 {
   "Official receipt": {"zh-Hans":"正式收据","ms":"Resit rasmi"},
+  "Mobile number (optional)": {"zh-Hans":"手机号码（可选）","ms":"Nombor telefon bimbit (pilihan)"},
+  "Enter MyKad number": {"zh-Hans":"输入 MyKad 号码","ms":"Masukkan nombor MyKad"},
+  "Enter your current password": {"zh-Hans":"输入当前密码","ms":"Masukkan kata laluan semasa anda"},
   "Successful": {"zh-Hans":"交易成功","ms":"Berjaya"},
   "Copy receipt number": {"zh-Hans":"复制收据编号","ms":"Salin nombor resit"},
   "Receipt number copied.": {"zh-Hans":"收据编号已复制。","ms":"Nombor resit disalin."},
@@ -1059,6 +1062,7 @@
   "Paid and void compounds cannot be edited. Their financial history is retained.": {"zh-Hans":"已付款或已作废的罚单无法编辑。财务记录仍将保留。","ms":"Kompaun yang telah dibayar atau dibatalkan tidak boleh diedit. Rekod kewangan dikekalkan."},
   "Only unpaid compounds can be marked as paid.": {"zh-Hans":"只有未付款的罚单可以标记为已付款。","ms":"Hanya kompaun yang belum dibayar boleh ditandakan sebagai telah dibayar."},
   "This compound is already void.": {"zh-Hans":"此罚单已作废。","ms":"Kompaun ini telah dibatalkan."},
+  "Only unpaid compounds can be voided.": {"zh-Hans":"只有未付款的罚单可以作废。","ms":"Hanya kompaun yang belum dibayar boleh dibatalkan."},
   "Compound overview": {"zh-Hans":"罚单概览","ms":"Ringkasan kompaun"},
   "Review issued compounds, unpaid balances and recorded payments.": {"zh-Hans":"查看已开立的罚单、未缴金额及付款记录。","ms":"Semak kompaun yang dikeluarkan, baki tertunggak dan bayaran direkodkan."},
   "Unpaid compounds": {"zh-Hans":"未缴罚单","ms":"Kompaun belum dibayar"},
@@ -2967,5 +2971,16 @@
   "Date of birth": {"zh-Hans":"出生日期","ms":"Tarikh lahir"},
   "Enter a valid date of birth.": {"zh-Hans":"请输入有效的出生日期。","ms":"Masukkan tarikh lahir yang sah."},
   "Invalid profile photo.": {"zh-Hans":"头像无效。","ms":"Gambar profil tidak sah."},
-  "Choose your profile photo again by restarting registration.": {"zh-Hans":"请重新开始注册并再次选择头像。","ms":"Mulakan semula pendaftaran dan pilih gambar profil anda sekali lagi."}
+  "Choose your profile photo again by restarting registration.": {"zh-Hans":"请重新开始注册并再次选择头像。","ms":"Mulakan semula pendaftaran dan pilih gambar profil anda sekali lagi."},
+  "Enter phone number": {"zh-Hans":"请输入电话号码","ms":"Masukkan nombor telefon"},
+  "Birth month": {"zh-Hans":"出生月份","ms":"Bulan lahir"},
+  "Birth day": {"zh-Hans":"出生日","ms":"Hari lahir"},
+  "Birth year": {"zh-Hans":"出生年份","ms":"Tahun lahir"},
+  "Day": {"zh-Hans":"日","ms":"Hari"},
+  "Choose one profile photo.": {"zh-Hans":"请选择一张头像。","ms":"Pilih satu gambar profil."},
+  "Please use Choose File to select your photo.": {"zh-Hans":"请点击选择文件来选择照片。","ms":"Sila gunakan Pilih Fail untuk memilih gambar anda."},
+  "Use digits 0-9 only. Remove letters, spaces and symbols from your phone number.": {"zh-Hans":"电话号码只能包含数字 0-9，请删除字母、空格和符号。","ms":"Gunakan digit 0-9 sahaja. Padam huruf, ruang dan simbol daripada nombor telefon anda."},
+  "You must be at least 18 years old.": {"zh-Hans":"你必须年满 18 岁。","ms":"Anda mestilah berumur sekurang-kurangnya 18 tahun."},
+  "Remove your profile photo? This change will take effect when you save your profile.": {"zh-Hans":"确定要移除头像吗？此更改将在保存个人资料后生效。","ms":"Buang gambar profil anda? Perubahan ini akan berkuat kuasa apabila anda menyimpan profil anda."},
+  "Revoke review access for {name}? This admin will no longer be able to review OKU verification submissions.": {"zh-Hans":"确定要撤销 {name} 的审核权限吗？该管理员将无法继续审核 OKU 验证申请。","ms":"Tarik balik akses semakan untuk {name}? Pentadbir ini tidak lagi dapat menyemak permohonan pengesahan OKU."}
 }

@@ -242,6 +242,8 @@
 [data-theme="dark"] .team-messages__avatar--superadmin { background: #393052; color: #d2c1ff; }
 
 /* Compact chat bubbles: current account's messages sit on the right. */
+.team-messages__ajax-status { margin: 8px 0; font-size: .85rem; }
+.team-messages[aria-busy="true"] { cursor: progress; }
 .card.team-messages { padding: clamp(16px, 2vw, 22px); }
 .team-messages__heading [data-open-team-compose] { min-height: 42px; padding: 9px 14px; font-size: .9rem; }
 .team-messages__toolbar { margin-block: 18px 20px; }

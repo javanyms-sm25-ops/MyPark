@@ -1,16 +1,59 @@
 <?php
 
+/** Latest birth date eligible for registration, using the Malaysian calendar day. */
+function registration_birth_date_max(?DateTimeImmutable $today = null): string {
+    $zone = new DateTimeZone('Asia/Kuala_Lumpur');
+    $today = ($today ?? new DateTimeImmutable('today', $zone))->setTimezone($zone);
+    $year = (int)$today->format('Y') - 18;
+    $month = (int)$today->format('n');
+    $first = $today->setDate($year, $month, 1);
+    return $first->setDate($year, $month, min((int)$today->format('j'), (int)$first->format('t')))->format('Y-m-d');
+}
+
+function registration_birth_date_parts(array $input): array {
+    $parts = [];
+    foreach (['month', 'day', 'year'] as $part) {
+        $value = $input['birth_' . $part] ?? '';
+        $parts[$part] = is_string($value) ? $value : '';
+    }
+    if (!array_intersect(['birth_month', 'birth_day', 'birth_year'], array_keys($input))
+        && is_string($input['birth_date'] ?? null)
+        && preg_match('/\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/', $input['birth_date'], $match)) {
+        $parts = ['month' => $match[2], 'day' => $match[3], 'year' => $match[1]];
+    }
+    return $parts;
+}
+
+/** Support both the three dropdowns and previously opened ISO-date forms. */
+function registration_birth_date_value(array $input): ?string {
+    if (!array_intersect(['birth_month', 'birth_day', 'birth_year'], array_keys($input))) {
+        return is_string($input['birth_date'] ?? '') ? ($input['birth_date'] ?? '') : null;
+    }
+    foreach (['birth_month', 'birth_day', 'birth_year'] as $field) {
+        if (!is_string($input[$field] ?? '')) return null;
+    }
+    $parts = registration_birth_date_parts($input);
+    // A partially selected optional birthday is omitted until all three parts exist.
+    if (in_array('', $parts, true)) return '';
+    if (!preg_match('/\A[0-9]{1,2}\z/', $parts['month'])
+        || !preg_match('/\A[0-9]{1,2}\z/', $parts['day'])
+        || !preg_match('/\A[0-9]{4}\z/', $parts['year'])) return null;
+    return sprintf('%04d-%02d-%02d', (int)$parts['year'], (int)$parts['month'], (int)$parts['day']);
+}
+
 /** Optional registration details use the same fields as the existing Profile. */
 function registration_profile_fields(array $input): array {
     $profile = [];
     $errors = [];
     $phone = $input['phone'] ?? '';
-    if (!is_string($phone) || strlen(trim($phone)) > 50) {
+    if (!is_string($phone) || strlen($phone) > 50) {
         $errors['phone'] = 'Enter a phone number of up to 50 characters.';
-    } elseif (trim($phone) !== '') {
-        $profile['phone'] = trim($phone);
+    } elseif ($phone !== '' && !preg_match('/\A[0-9]+\z/', $phone)) {
+        $errors['phone'] = 'Use digits 0-9 only. Remove letters, spaces and symbols from your phone number.';
+    } elseif ($phone !== '') {
+        $profile['phone'] = $phone;
     }
-    $birthDate = $input['birth_date'] ?? '';
+    $birthDate = registration_birth_date_value($input);
     if (!is_string($birthDate)) {
         $errors['birth_date'] = 'Enter a valid date of birth.';
     } elseif ($birthDate !== '') {
@@ -20,6 +63,8 @@ function registration_profile_fields(array $input): array {
         if (!$date || $date->format('Y-m-d') !== $birthDate || $birthDate < '1900-01-01'
             || $birthDate > (new DateTimeImmutable('today', $zone))->format('Y-m-d')) {
             $errors['birth_date'] = 'Enter a valid date of birth.';
+        } elseif ($birthDate > registration_birth_date_max()) {
+            $errors['birth_date'] = 'You must be at least 18 years old.';
         } else {
             $profile['birth_date'] = $birthDate;
         }

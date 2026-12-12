@@ -77,12 +77,25 @@ $icons = [
             </svg>
           </div>
           <div class="bay-editor-view-tools">
-            <div role="group" aria-label="<?= te('Map controls') ?>">
-              <button type="button" class="btn btn-secondary" data-layout-command="zoom-out" aria-label="<?= te('Zoom out') ?>">−</button>
-              <output data-layout-zoom></output>
-              <button type="button" class="btn btn-secondary" data-layout-command="zoom-in" aria-label="<?= te('Zoom in') ?>">+</button>
-              <button type="button" class="btn btn-secondary" data-layout-command="fit"><?= te('Fit') ?></button>
-              <button type="button" class="btn btn-secondary" data-layout-command="fullscreen" aria-pressed="false"><?= te('Fullscreen') ?></button>
+            <div class="bay-editor-zoom-tools" role="group" aria-label="<?= te('Map controls') ?>">
+              <div class="bay-editor-zoom-stepper">
+                <button type="button" class="btn btn-secondary" data-layout-command="zoom-out" aria-label="<?= te('Zoom out') ?>">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+                </button>
+                <output data-layout-zoom></output>
+                <button type="button" class="btn btn-secondary" data-layout-command="zoom-in" aria-label="<?= te('Zoom in') ?>">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+                </button>
+              </div>
+              <span class="bay-editor-view-divider" aria-hidden="true"></span>
+              <button type="button" class="btn btn-secondary" data-layout-command="fit">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6m0-6-6 6M10 20H4v-6m0 6 6-6"/></svg>
+                <span><?= te('Fit') ?></span>
+              </button>
+              <button type="button" class="btn btn-secondary" data-layout-command="fullscreen" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/></svg>
+                <span><?= te('Fullscreen') ?></span>
+              </button>
             </div>
           </div>
           <p class="hint" id="bay-canvas-help"><?= te('Drag bays to move them. Drag across empty space or hold Shift and click to select multiple bays.') ?></p>

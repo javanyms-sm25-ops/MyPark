@@ -39,8 +39,21 @@ foreach ($view['rows'] as $review) {
           <input type="hidden" name="action" value="oku_reviewer_access">
           <input type="hidden" name="admin_id" value="<?= e($account['id']) ?>">
           <input type="hidden" name="oku_status" value="<?= e($okuFilter) ?>">
-          <span><?= e($account['name']) ?> · <?= te($granted ? 'Review access granted' : 'Review access disabled') ?></span>
-          <button type="submit" name="access" class="ops-button" value="<?= $granted ? 'revoke' : 'grant' ?>"><?= te($granted ? 'Revoke review access' : 'Grant review access') ?></button>
+          <div class="ops-oku-access-identity">
+            <strong class="ops-oku-access-name"><?= e($account['name']) ?></strong>
+            <span class="ops-oku-access-separator" aria-hidden="true">·</span>
+            <span class="ops-oku-access-state" data-access="<?= $granted ? 'granted' : 'disabled' ?>">
+              <?php if ($granted): ?>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+              <?php endif; ?>
+              <?= te($granted ? 'Review access granted' : 'Review access disabled') ?>
+            </span>
+          </div>
+          <button type="submit" name="access" class="ops-button<?= $granted ? ' danger' : '' ?>" value="<?= $granted ? 'revoke' : 'grant' ?>"
+            <?php if ($granted): ?>
+              aria-haspopup="dialog" data-confirm-title="<?= te('Revoke review access') ?>"
+              data-confirm="<?= te('Revoke review access for {name}? This admin will no longer be able to review OKU verification submissions.', ['name' => $account['name']]) ?>"
+            <?php endif; ?>><?= te($granted ? 'Revoke review access' : 'Grant review access') ?></button>
         </form>
       <?php endforeach; ?>
     </details>

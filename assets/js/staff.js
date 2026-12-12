@@ -234,6 +234,8 @@
       searchField.append(this.search);
       tools.append(searchField, this.status);
       if (kind === 'maintenance') {
+        tools.classList.add('staff-maintenance-filters');
+        clear.classList.add('staff-maintenance-clear');
         const focus = maintenanceFocus = el('select');
         focus.setAttribute('aria-label', translate('Maintenance follow-up'));
         [['', 'All maintenance records'], ['urgent', 'Urgent open issues'], ['unassigned', 'Unassigned open issues']]
@@ -973,7 +975,7 @@
       photo.append(el('h3', '', translate(kind === 'fine' ? 'Compound evidence photo' : 'Issue photo')), link);
       dialogBody.append(photo);
     }
-    if (kind === 'fine' && record.can_manage && record.status !== 'void') {
+    if (kind === 'fine' && record.can_manage && record.status === 'unpaid') {
       const actions = el('section', 'staff-fine-detail-actions');
       actions.append(el('h3', '', translate('Manage this compound')));
       const controls = el('div', 'staff-fine-detail-buttons');

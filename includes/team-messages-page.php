@@ -1,4 +1,5 @@
 <?php
+$messageFragment = ($_SERVER['HTTP_X_MYPARK_PAGE'] ?? '') === 'team-messages';
 require dirname(__DIR__) . '/includes/bootstrap.php';
 require_once __DIR__ . '/team-messages.php';
 
@@ -100,16 +101,29 @@ $authorInitials = static function (string $name): string {
     return mb_strtoupper(mb_substr($parts[0], 0, 1, 'UTF-8')
         . (count($parts) > 1 ? mb_substr($parts[count($parts) - 1], 0, 1, 'UTF-8') : ''), 'UTF-8');
 };
-head('Messages');
+if ($messageFragment) {
+    header('X-MyPark-Page: team-messages');
+    header('Content-Type: text/html; charset=utf-8');
+    header('Content-Language: ' . current_language());
+} else {
+    head('Messages');
+}
 ?>
+<?php if (!$messageFragment): ?>
 <link rel="stylesheet" href="assets/css/team-messages.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/team-messages.css') ?>">
-<section class="card team-messages" aria-labelledby="team-messages-title">
+<?php endif; ?>
+<section class="card team-messages" aria-labelledby="team-messages-title" data-team-messages-page
+    data-messages-url="<?= e($url()) ?>" data-thread-id="<?= e($thread['id'] ?? '') ?>">
+  <?php if ($messageFragment) localized_flash(flash() ?? ''); ?>
   <div class="team-messages__heading">
     <h1 id="team-messages-title"><?= te('Messages') ?></h1>
     <?php if (!$unavailable): ?>
       <a class="btn" data-open-team-compose aria-haspopup="dialog" aria-controls="team-message-compose-dialog" href="<?= e($url($listContext + ['compose' => 1])) ?>#team-message-compose"><span aria-hidden="true">＋</span><?= te('New message') ?></a>
     <?php endif; ?>
   </div>
+
+  <p class="team-messages__ajax-status muted" data-team-messages-loading role="status" hidden><?= te('Refreshing records…') ?></p>
+  <p class="team-messages__notice" data-team-messages-error role="alert" hidden><?= te('Could not load this page. Please try again.') ?></p>
 
   <?php if ($errorMessage !== '' && (!$compose || $unavailable)): ?>
     <p class="team-messages__notice" role="alert"><?= te($errorMessage) ?></p>
@@ -248,7 +262,10 @@ head('Messages');
     <?php require __DIR__ . '/team-message-compose.php'; ?>
   <?php endif; ?>
 </section>
+<?php if (!$messageFragment): ?>
 <script src="assets/js/team-recipient-picker.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/team-recipient-picker.js') ?>" defer></script>
 <script src="assets/js/team-message-compose.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/team-message-compose.js') ?>" defer></script>
 <script src="assets/js/team-message-chat.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/team-message-chat.js') ?>" defer></script>
+<script src="assets/js/team-messages-ajax.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/team-messages-ajax.js') ?>" defer></script>
 <?php foot(showChatbot: false); ?>
+<?php endif; ?>

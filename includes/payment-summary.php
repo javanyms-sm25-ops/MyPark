@@ -133,14 +133,14 @@ $checkedAt = new DateTimeImmutable();
 
   <form class="ops-payments__filters" method="get" action="<?= e($paymentPage . '#payment-summary') ?>">
     <label><?= te('Year') ?>
-      <select name="payment_year">
+      <select name="payment_year" data-select-search="off">
         <?php for ($choice = $thisYear; $choice >= $firstYear; $choice--): ?>
           <option value="<?= $choice ?>"<?= $choice === $year ? ' selected' : '' ?>><?= $choice ?></option>
         <?php endfor; ?>
       </select>
     </label>
     <label><?= te('Month') ?>
-      <select name="payment_month">
+      <select name="payment_month" data-select-search="off">
         <?php for ($choice = 1; $choice <= 12; $choice++): ?>
           <option value="<?= $choice ?>"<?= $choice === $month ? ' selected' : '' ?>><?= e($monthLabel($monthStart->setDate($year, $choice, 1))) ?></option>
         <?php endfor; ?>
@@ -208,7 +208,7 @@ $checkedAt = new DateTimeImmutable();
           </label>
         <?php else: ?>
           <label><?= te('Year') ?>
-            <select name="payment_year">
+            <select name="payment_year" data-select-search="off">
               <?php for ($choice = $thisYear; $choice >= $firstYear; $choice--): ?>
                 <option value="<?= $choice ?>"<?= $choice === $year ? ' selected' : '' ?>><?= $choice ?></option>
               <?php endfor; ?>
@@ -216,7 +216,7 @@ $checkedAt = new DateTimeImmutable();
           </label>
           <?php if ($historyMode === 'month'): ?>
             <label><?= te('Month') ?>
-              <select name="payment_month">
+              <select name="payment_month" data-select-search="off">
                 <?php for ($choice = 1; $choice <= 12; $choice++): ?>
                   <option value="<?= $choice ?>"<?= $choice === $month ? ' selected' : '' ?>><?= e($monthLabel($monthStart->setDate($year, $choice, 1))) ?></option>
                 <?php endfor; ?>

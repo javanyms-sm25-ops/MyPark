@@ -152,6 +152,7 @@ $splitRegistration = !$verifiedScreen && $confirmation === null && !$verifyScree
 head($title, 'register-page' . ($splitRegistration ? ' register-page--split' : ''));
 ?>
 <?php if ($splitRegistration): ?>
+  <link rel="stylesheet" href="assets/css/vehicle-select.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/vehicle-select.css') ?>">
   <link rel="stylesheet" href="assets/css/registration-split.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/registration-split.css') ?>">
 <?php endif; ?>
 
@@ -255,24 +256,47 @@ head($title, 'register-page' . ($splitRegistration ? ' register-page--split' : '
   <div class="registration-optional-fields">
     <div class="registration-field">
       <label for="register-phone"><?= te('Phone number') ?> <?= te('(optional)') ?></label>
-      <input id="register-phone" name="phone" type="tel" autocomplete="tel" maxlength="50" value="<?= e(is_string($_POST['phone'] ?? '') ? $_POST['phone'] ?? '' : '') ?>" aria-describedby="register-phone-error" aria-invalid="<?= isset($errors['phone']) ? 'true' : 'false' ?>">
+      <input id="register-phone" name="phone" type="tel" inputmode="numeric" placeholder="<?= te('Enter phone number') ?>" autocomplete="tel" maxlength="50" value="<?= e(is_string($_POST['phone'] ?? '') ? $_POST['phone'] ?? '' : '') ?>" aria-describedby="register-phone-error" aria-invalid="<?= isset($errors['phone']) ? 'true' : 'false' ?>">
       <p class="field-feedback" id="register-phone-error" <?= !isset($errors['phone']) ? 'hidden' : '' ?>><span data-error-text><?= te($errors['phone'] ?? '') ?></span></p>
     </div>
     <div class="registration-field">
-      <label for="register-birth-date"><?= te('Date of birth') ?> <?= te('(optional)') ?></label>
-      <input id="register-birth-date" name="birth_date" type="date" autocomplete="bday" min="1900-01-01" max="<?= date('Y-m-d') ?>" value="<?= e(is_string($_POST['birth_date'] ?? '') ? $_POST['birth_date'] ?? '' : '') ?>" aria-describedby="register-birth_date-error" aria-invalid="<?= isset($errors['birth_date']) ? 'true' : 'false' ?>">
+      <?php $birthParts = registration_birth_date_parts($_POST);
+      $birthDateMax = registration_birth_date_max();
+      $birthMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']; ?>
+      <span class="registration-birth-date-label" id="register-birth-date-label"><?= te('Date of birth') ?> <?= te('(optional)') ?></span>
+      <div class="registration-birth-date" role="group" aria-labelledby="register-birth-date-label" aria-describedby="register-birth_date-error">
+        <select id="register-birth-month" name="birth_month" autocomplete="bday-month" aria-label="<?= te('Birth month') ?>" aria-describedby="register-birth_date-error" data-birth-part="month" data-select-search="off" aria-invalid="<?= isset($errors['birth_date']) ? 'true' : 'false' ?>">
+          <option value=""><?= te('Month') ?></option>
+          <?php foreach ($birthMonths as $index => $month): ?>
+            <option value="<?= $index + 1 ?>" <?= (int)$birthParts['month'] === $index + 1 ? 'selected' : '' ?>><?= te($month) ?></option>
+          <?php endforeach; ?>
+        </select>
+        <select id="register-birth-day" name="birth_day" autocomplete="bday-day" aria-label="<?= te('Birth day') ?>" aria-describedby="register-birth_date-error" data-birth-part="day" data-select-search="off" aria-invalid="<?= isset($errors['birth_date']) ? 'true' : 'false' ?>">
+          <option value=""><?= te('Day') ?></option>
+          <?php for ($day = 1; $day <= 31; $day++): ?>
+            <option value="<?= $day ?>" <?= (int)$birthParts['day'] === $day ? 'selected' : '' ?>><?= $day ?></option>
+          <?php endfor; ?>
+        </select>
+        <select id="register-birth-year" name="birth_year" autocomplete="bday-year" aria-label="<?= te('Birth year') ?>" aria-describedby="register-birth_date-error" data-birth-part="year" data-select-search="off" aria-invalid="<?= isset($errors['birth_date']) ? 'true' : 'false' ?>">
+          <option value=""><?= te('Year') ?></option>
+          <?php for ($year = (int)substr($birthDateMax, 0, 4); $year >= 1900; $year--): ?>
+            <option value="<?= $year ?>" <?= $birthParts['year'] === (string)$year ? 'selected' : '' ?>><?= $year ?></option>
+          <?php endfor; ?>
+        </select>
+      </div>
+      <input id="register-birth-date" name="birth_date" type="hidden" min="1900-01-01" max="<?= e($birthDateMax) ?>" value="<?= e(registration_birth_date_value($_POST) ?? '') ?>" aria-invalid="<?= isset($errors['birth_date']) ? 'true' : 'false' ?>">
       <p class="field-feedback" id="register-birth_date-error" <?= !isset($errors['birth_date']) ? 'hidden' : '' ?>><span data-error-text><?= te($errors['birth_date'] ?? '') ?></span></p>
     </div>
   </div>
   <div class="registration-field registration-photo" data-registration-photo>
     <label for="register-photo"><?= te('Profile picture') ?> <?= te('(optional)') ?></label>
-    <div class="registration-photo__control">
+    <div class="registration-photo__control" data-registration-dropzone>
       <span class="registration-photo__avatar" data-register-photo-initial aria-hidden="true">P</span>
-      <img class="registration-photo__avatar" data-register-photo-preview alt="<?= te('Profile photo') ?>" width="64" height="64" hidden>
+      <img class="registration-photo__avatar" data-register-photo-preview alt="<?= te('Profile photo') ?>" width="48" height="48" hidden>
       <div class="registration-photo__selection">
         <input id="register-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="register-photo-hint register-photo-error" aria-invalid="<?= isset($errors['photo']) ? 'true' : 'false' ?>" data-size-error="<?= te('Photo must be under 2 MB.') ?>" data-type-error="<?= te('Use a valid JPG, PNG or WebP image.') ?>">
         <button class="btn btn-secondary registration-photo__remove" type="button" data-register-photo-remove hidden><?= te('Remove') ?></button>
-        <p class="hint" id="register-photo-hint"><?= te('JPG, PNG or WebP, up to 2 MB.') ?></p>
+        <p class="hint" id="register-photo-hint"><?= te('JPG, PNG or WebP, up to 2 MB.') ?> <span class="registration-photo__drop-hint"><?= te('You can also drag and drop a photo here.') ?></span></p>
       </div>
     </div>
     <p class="field-feedback" id="register-photo-error" <?= !isset($errors['photo']) ? 'hidden' : '' ?>><span data-error-text><?= te($errors['photo'] ?? '') ?></span></p>
@@ -302,6 +326,7 @@ head($title, 'register-page' . ($splitRegistration ? ' register-page--split' : '
 <?php endif; ?>
 <?php if ($splitRegistration): ?>
 <script src="assets/js/registration-profile.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/registration-profile.js') ?>" defer></script>
+<script src="assets/js/vehicle-select.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/vehicle-select.js') ?>" defer></script>
 <?php endif; ?>
 <script src="assets/js/account-form-validation.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/account-form-validation.js') ?>" defer></script>
 <?php foot(showChatbot: false); ?>

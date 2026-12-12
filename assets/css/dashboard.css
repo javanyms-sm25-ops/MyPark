@@ -1640,9 +1640,31 @@ button.ops-location-thumb { cursor: zoom-in; }
 .ops-oku-page .ops-panel-heading { padding: 14px 16px 8px; }
 .ops-oku-page #oku-queue-heading { margin: 0; font-size: clamp(1.25rem, 2.45vw, 1.8rem); font-weight: 700; line-height: 1.2; }
 .ops-oku-page .ops-caption { padding: 0 16px 8px; }
-.ops-oku-access { margin: 0 20px 16px; }
+.ops-oku-access { margin: 0 20px 16px; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 2px 4px rgb(15 30 50 / 6%); }
 .ops-oku-page .ops-oku-access { margin: 0 16px 8px; }
-.ops-oku-access-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+.ops-oku-access > summary { display: flex; align-items: center; gap: 10px; margin: 0; padding: 13px 16px; background: var(--background); color: var(--text); font-size: 1rem; font-weight: 600; line-height: 1.4; list-style: none; cursor: pointer; }
+.ops-oku-access > summary::-webkit-details-marker { display: none; }
+.ops-oku-access > summary::marker { content: ''; }
+.ops-oku-access > summary::before { content: ''; flex: none; width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 6px solid var(--muted-text); transform-origin: center; }
+.ops-oku-access[open] > summary { border-bottom: 1px solid var(--border); }
+.ops-oku-access[open] > summary::before { transform: rotate(90deg); }
+.ops-oku-access > summary:focus-visible { outline: 2px solid var(--glass-focus); outline-offset: -3px; }
+.ops-oku-access-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 0; padding: 14px 16px; }
+.ops-oku-access-row + .ops-oku-access-row { border-top: 1px solid var(--border); }
+.ops-oku-access-identity { display: flex; flex: 1 1 240px; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.ops-oku-access-name { color: var(--text); font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+.ops-oku-access-separator { color: var(--muted-text); }
+.ops-oku-access-state { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 5px 9px; border-radius: 8px; background: var(--glass-control); color: var(--muted-text); font-size: .9rem; font-weight: 600; line-height: 1.4; }
+.ops-oku-access-state[data-access="granted"] { background: color-mix(in srgb, var(--glass-success-bg) 65%, var(--card)); color: var(--green); }
+.ops-oku-access-state svg { flex: none; }
+.ops-oku-access .ops-oku-access-row > .ops-button { flex: none; min-height: 40px; max-width: 100%; margin-inline-start: auto; padding: 8px 13px; border-radius: 9px; font-size: .9rem; font-weight: 600; white-space: normal; text-align: center; }
+.ops-oku-access .ops-oku-access-row > .ops-button[value="revoke"] { border-color: color-mix(in srgb, var(--red) 35%, var(--glass-error-bg)); background: color-mix(in srgb, var(--glass-error-bg) 65%, var(--card)); color: var(--red); }
+.ops-oku-access .ops-oku-access-row > .ops-button[value="revoke"]:hover { background: var(--glass-error-bg); }
+.ops-oku-access .ops-oku-access-row > .ops-button[value="grant"] { border-color: color-mix(in srgb, var(--green) 35%, var(--glass-success-bg)); background: var(--glass-success-bg); color: var(--green); }
+.ops-oku-access .ops-oku-access-row > .ops-button[value="grant"]:hover { background: color-mix(in srgb, var(--glass-success-bg) 85%, var(--green)); }
+@media (max-width: 520px) {
+  .ops-oku-access .ops-oku-access-row > .ops-button { width: 100%; }
+}
 .ops-oku-filter label { margin: 0; }
 .operations-page .ops-oku-table td { white-space: normal; overflow-wrap: anywhere; }
 .ops-oku-decision label { margin: 8px 0; }

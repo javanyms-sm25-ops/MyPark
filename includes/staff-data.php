@@ -207,6 +207,7 @@ function staff_change(array $actor, array $input, ?array $photoFile = null): str
         $record = array_replace($record, $changes);
     } elseif ($action === 'fine_void') {
         if ($before['status'] === 'void') throw new RuntimeException('This compound is already void.', 409);
+        if ($before['status'] !== 'unpaid') throw new RuntimeException('Only unpaid compounds can be voided.', 409);
         $errors = []; $reason = staff_text($input, 'reason', 'Reason for voiding', 500, $errors);
         if ($errors) throw new StaffValidationException($errors);
         // Never delete financial records, erase payment evidence or imply a refund.

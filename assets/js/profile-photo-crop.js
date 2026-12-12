@@ -36,6 +36,8 @@
   let restoreFocus = null;
   let drag = null;
   let revision = 0;
+  let removalPending = false;
+  remove.setAttribute('aria-haspopup', 'dialog');
   updatePhotoActions();
 
   function updatePhotoActions() {
@@ -180,7 +182,21 @@
   });
   open.addEventListener('click', () => showCrop(selected, open));
   edit.addEventListener('click', () => showCrop(selected, edit));
-  remove.addEventListener('click', () => {
+  remove.addEventListener('click', async () => {
+    if (removalPending || !selected) return;
+    removalPending = true;
+    const photoToRemove = selected;
+    const removalRevision = revision;
+    let accepted;
+    try {
+      const message = translate('Remove your profile photo? This change will take effect when you save your profile.');
+      accepted = await (window.MyParkConfirm?.ask(message, {
+        heading: translate('Remove profile photo'), label: translate('Remove'), destructive: true, origin: remove,
+      }) ?? window.confirm(message));
+    } finally {
+      removalPending = false;
+    }
+    if (!accepted || !editor.isConnected || selected !== photoToRemove || revision !== removalRevision) return;
     revision++;
     selected = confirmedFile = null;
     setFormPhoto(null);

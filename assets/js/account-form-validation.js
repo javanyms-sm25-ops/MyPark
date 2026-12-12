@@ -61,12 +61,18 @@
       if (!value.trim() || fields.email.validity.typeMismatch || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) return translate('Enter an email address like name@example.com.');
       if (takenEmail === value.trim().toLowerCase()) return translate('Email already registered.');
     }
-    if (key === 'phone' && new TextEncoder().encode(value.trim()).length > 50) {
+    if (key === 'phone' && new TextEncoder().encode(value).length > 50) {
       return translate('Enter a phone number of up to 50 characters.');
     }
+    if (key === 'phone' && value !== '' && /[^0-9]/.test(value)) {
+      return translate('Use digits 0-9 only. Remove letters, spaces and symbols from your phone number.');
+    }
     if (key === 'birth_date' && (fields.birth_date.validity.badInput
-      || (value && (value < fields.birth_date.min || value > fields.birth_date.max)))) {
+      || (value && value < fields.birth_date.min))) {
       return translate('Enter a valid date of birth.');
+    }
+    if (key === 'birth_date' && value && value > fields.birth_date.max) {
+      return translate('You must be at least 18 years old.');
     }
     if (key === 'password') {
       if (new TextEncoder().encode(value).length > 72) return translate('Password must be no more than 72 bytes (some characters use more than one byte).');
@@ -83,6 +89,9 @@
     const feedback = document.getElementById(prefix + '-' + key + '-error');
     const errorText = feedback.querySelector('[data-error-text]');
     fields[key].setAttribute('aria-invalid', message ? 'true' : 'false');
+    if (key === 'birth_date') {
+      form.querySelectorAll('[data-birth-part]').forEach(part => part.setAttribute('aria-invalid', message ? 'true' : 'false'));
+    }
     feedback.hidden = !message;
     if (errorText.textContent !== message) errorText.textContent = message;
   }
@@ -128,7 +137,8 @@
       updateHints();
       if (invalidFields.length) {
         event.preventDefault();
-        fields[invalidFields[0]].focus();
+        const first = invalidFields[0] === 'birth_date' ? form.querySelector('[data-birth-part]') : fields[invalidFields[0]];
+        first.focus();
       }
     });
   }

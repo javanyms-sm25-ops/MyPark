@@ -4,6 +4,7 @@ require_login();
 require dirname(__DIR__, 2) . '/includes/parking-booking.php';
 require_once dirname(__DIR__, 2) . '/includes/oku-verification.php';
 require_once dirname(__DIR__, 2) . '/includes/wallet-pin.php';
+require_once dirname(__DIR__, 2) . '/includes/registration-profile.php';
 
 // Older open Profile forms still submit their proof to the dedicated page.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['oku_action'])) {
@@ -21,6 +22,7 @@ $canManageWallet = can_use_customer_wallet(me());
 $pinContext = wallet_pin_payment_context($_GET);
 $pinError = '';
 $profileError = '';
+$phoneError = '';
 $removePhoto = false;
 $rewardProfileError = '';
 $name = me()['name'];
@@ -86,12 +88,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
     }
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $name = $isStaff ? me()['name'] : (is_string($_POST['name'] ?? null) ? trim($_POST['name']) : '');
-    $phone = is_string($_POST['phone'] ?? '') ? trim($_POST['phone'] ?? '') : '';
-    $error = '';
+    $phoneInput = $_POST['phone'] ?? '';
+    $phone = is_string($phoneInput) ? $phoneInput : '';
+    [, $phoneErrors] = registration_profile_fields(['phone' => $phoneInput]);
+    $phoneError = $phoneErrors['phone'] ?? '';
+    $error = $phoneError;
     $photo = null;
-    if ($isStaff && (!is_string($_POST['phone'] ?? '') || strlen($phone) > 50)) {
-        $error = 'Enter a phone number of up to 50 characters.';
-    } elseif (!$isStaff && (strlen($name) < 2 || strlen($name) > 100 || strlen($phone) > 50)) {
+    if ($error === '' && !$isStaff && (strlen($name) < 2 || strlen($name) > 100)) {
         $error = 'Enter a name of 2–100 characters and a phone number of up to 50 characters.';
     }
     $accountKey = (string)$_SESSION['mypark_account_key'];
@@ -167,7 +170,7 @@ head($editingProfile ? 'Edit profile' : 'Profile');
 <h1 class="profile-page-title"><?= te('Edit profile') ?></h1>
 <form method="post" action="<?= e($editProfilePage) ?>" enctype="multipart/form-data" class="card profile-editor">
   <input type="hidden" name="csrf" value="<?= csrf() ?>">
-  <?php if ($profileError !== ''): ?>
+  <?php if ($profileError !== '' && $phoneError === ''): ?>
     <p class="profile-editor-error" role="alert"><?= te($profileError) ?></p>
   <?php endif; ?>
   <section class="profile-photo-editor" data-profile-photo-editor aria-labelledby="profile-photo-title">
@@ -204,8 +207,9 @@ head($editingProfile ? 'Edit profile' : 'Profile');
         </div>
       <?php endif; ?>
       <div class="profile-field">
-        <label for="profile-phone"><?= te('Mobile number') ?></label>
-        <input id="profile-phone" type="tel" name="phone" value="<?= e($phone) ?>" autocomplete="tel" maxlength="50">
+        <label for="profile-phone"><?= te('Mobile number (optional)') ?></label>
+        <input id="profile-phone" type="tel" name="phone" value="<?= e($phone) ?>" placeholder="<?= te('Enter phone number') ?>" inputmode="numeric" autocomplete="tel" maxlength="50" aria-describedby="profile-phone-error" aria-invalid="<?= $phoneError !== '' ? 'true' : 'false' ?>">
+        <p id="profile-phone-error" class="profile-phone-error" role="alert"<?= $phoneError === '' ? ' hidden' : '' ?>><?= te($phoneError) ?></p>
       </div>
     </div>
   </section>
@@ -238,6 +242,7 @@ head($editingProfile ? 'Edit profile' : 'Profile');
   </div>
 </dialog>
 <script src="assets/js/profile-photo-crop.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/profile-photo-crop.js') ?>" defer></script>
+<script src="assets/js/profile-phone-validation.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/profile-phone-validation.js') ?>" defer></script>
 <?php else: ?>
 <h1 class="profile-page-title"><?= te('My profile') ?></h1>
 <section class="profile-hero" aria-labelledby="profile-identity">
