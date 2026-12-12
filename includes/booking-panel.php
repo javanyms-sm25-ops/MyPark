@@ -175,14 +175,34 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
         <label class="duration-option"><input type="radio" name="start_mode" value="scheduled"<?= $scheduling ? ' checked' : '' ?>><span><?= te('Schedule for later') ?></span></label>
       </div>
       <div class="booking-time__fields" id="bookingDateTime">
-        <label for="parking_date"><?= te('Parking date') ?>
+        <div>
+          <label for="parking_date"><?= te('Parking date') ?></label>
           <input type="date" name="parking_date" id="parking_date" value="<?= e($draft['parking_date'] ?? '') ?>" data-single-date
             min="<?= date('Y-m-d', $quoteStart) ?>" max="<?= date('Y-m-d', $scheduleLimit) ?>" aria-describedby="bookingStartError">
-        </label>
-        <label for="parking_time"><?= te('Start time (MYT)') ?>
+        </div>
+        <div class="booking-time-picker">
+          <label id="booking-time-label" for="parking_time"><?= te('Start time (MYT)') ?></label>
           <input type="time" name="parking_time" id="parking_time" value="<?= e($draft['parking_time'] ?? '') ?>"
             aria-describedby="bookingStartError"<?= isset($errors['start']) ? ' aria-invalid="true"' : '' ?>>
-        </label>
+          <button type="button" class="booking-time-picker__trigger" id="parking_time-trigger" hidden
+              aria-haspopup="dialog" aria-expanded="false" aria-controls="booking-time-options"
+              aria-labelledby="booking-time-label booking-time-value" aria-describedby="bookingStartError">
+            <span id="booking-time-value">--:-- --</span>
+            <span class="booking-time-picker__clock" aria-hidden="true"></span>
+          </button>
+          <div class="booking-time-picker__popover" id="booking-time-options" popover="auto" role="dialog"
+              aria-labelledby="booking-time-label" hidden>
+            <?php foreach (['Hour of day' => range(1, 12), 'Minutes' => range(0, 59), 'AM or PM' => ['PM', 'AM']] as $label => $options): ?>
+              <div class="booking-time-picker__column" role="listbox" aria-label="<?= te($label) ?>">
+                <?php foreach ($options as $option):
+                    $value = is_int($option) ? sprintf('%02d', $option) : $option;
+                ?>
+                  <button type="button" role="option" aria-selected="false" tabindex="-1" value="<?= e($value) ?>"><?= e($value) ?></button>
+                <?php endforeach; ?>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        </div>
       </div>
       <p class="booking-error" id="bookingStartError" role="alert"<?= isset($errors['start']) ? '' : ' hidden' ?>><?= te($errors['start'] ?? '') ?></p>
     </fieldset>
@@ -251,9 +271,9 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       </div>
     </div>
     <p class="booking-error" id="bookingHoursError" <?= !isset($errors['hours']) ? 'hidden' : '' ?>><?= te($errors['hours'] ?? '') ?></p>
+    </div>
     <?php parking_space_view_render($selectedLot, MyParkData::$records['bookings'], $userId,
         parking_space_id($draft['space_id'] ?? null) ?? '', $errors['space'] ?? '', $customer && oku_is_approved($userId), period: $period); ?>
-    </div>
     <section class="booking-details-summary" aria-labelledby="booking-summary-heading">
     <h2 id="booking-summary-heading"><?= te('Parking summary') ?></h2>
     <img class="booking-details-summary-photo" id="bookingSummaryPhoto" alt="" width="160" height="110"<?= $summaryPhoto ? ' src="' . e($summaryPhoto) . '"' : ' hidden' ?>>

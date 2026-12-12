@@ -200,11 +200,8 @@ if ($pageFragment) {
           default => 'Monitor active parking and manage bay availability at your assigned locations.',
       }) ?></p>
     </div>
-    <?php if ($staff && $site !== null): ?>
-      <a class="btn" href="<?= e('staff/dashboard.php?' . http_build_query(['page'=>'vehicles','lot_id'=>$lotId])) ?>"><?= te('Check a vehicle') ?></a>
-    <?php endif; ?>
-    <?php if (!$noStaffAssignment): ?>
-      <a class="btn ghost" href="<?= e($backLink) ?>"><?= te($staff ? 'My attendance' : 'Parking locations') ?></a>
+    <?php if (!$staff): ?>
+      <a class="btn ghost" href="<?= e($backLink) ?>"><?= te('Parking locations') ?></a>
     <?php endif; ?>
   </header>
 

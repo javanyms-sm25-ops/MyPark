@@ -7,6 +7,17 @@ $view = ajax_table_view('staff-leave', $leaveRequests, ['start_date' => 'Start d
     'empty' => 'No leave requests yet.',
 ]);
 $reasonError = in_array($leaveError, [STAFF_LEAVE_REASON_REQUIRED, STAFF_LEAVE_REASON_TOO_LONG], true) ? $leaveError : '';
+$leaveToday = date('Y-m-d');
+$leaveDates = [];
+if ($leaveError !== '') {
+    foreach (['start_date', 'end_date'] as $field) {
+        $value = $_POST[$field] ?? '';
+        if (is_string($value) && $value >= $leaveToday && staff_leave_date_is_valid($value)) $leaveDates[$field] = $value;
+    }
+    if (isset($leaveDates['start_date'], $leaveDates['end_date']) && $leaveDates['end_date'] < $leaveDates['start_date']) {
+        unset($leaveDates['end_date']);
+    }
+}
 ?>
 <section class="staff-card" id="leave-requests" aria-labelledby="leave-requests-heading">
   <div class="staff-section-heading"><h2 id="leave-requests-heading"><?= te('My leave requests') ?></h2></div>
@@ -18,7 +29,7 @@ $reasonError = in_array($leaveError, [STAFF_LEAVE_REASON_REQUIRED, STAFF_LEAVE_R
       <?php foreach (['start_date' => 'Start date', 'end_date' => 'End date'] as $field => $label): ?>
         <div class="staff-field">
           <label for="leave-<?= e($field) ?>"><?= te($label) ?></label>
-          <input id="leave-<?= e($field) ?>" type="date" name="<?= e($field) ?>" value="<?= e($leaveError !== '' ? ($_POST[$field] ?? '') : '') ?>"
+          <input id="leave-<?= e($field) ?>" type="date" name="<?= e($field) ?>" value="<?= e($leaveDates[$field] ?? '') ?>" min="<?= e($leaveToday) ?>"
             <?= $field === 'start_date' ? 'data-date-range-start' : 'data-date-range-end' ?> required>
         </div>
       <?php endforeach; ?>

@@ -21,6 +21,7 @@ $parkingIcon = static function (string $name) use ($parkingIcons): void { ?>
     $zone = parking_lot_zone($lot);
     $mapPosition = parking_map_position($lot);
     $hasPosition = $mapPosition !== null;
+    $placeId = $hasPosition ? parking_google_place_id($lot) : '';
     $photo = parking_location_map_photo_url($lot);
     $address = implode(' · ', array_unique(array_filter([$lot['address'] ?? '', $lot['city'] ?? '', $lot['state'] ?? ''])));
     $area = $lot['state'] ?? '';
@@ -29,6 +30,7 @@ $parkingIcon = static function (string $name) use ($parkingIcons): void { ?>
     <li class="find-parking-location" data-parking-location="<?= e($lot['id']) ?>"
         data-search="<?= e($searchText) ?>" data-paid-available="<?= e(parking_paid_bays_available($bays)) ?>"
         data-oku-capacity="<?= e($bays['oku']['capacity']) ?>" data-oku-available="<?= e($bays['oku']['available']) ?>"
+        <?php if ($placeId !== ''): ?>data-google-place-id="<?= e($placeId) ?>"<?php endif; ?>
         <?php if ($hasPosition): ?>data-lat="<?= e($mapPosition['lat']) ?>" data-lng="<?= e($mapPosition['lng']) ?>"<?= $mapPosition['approximate'] ? ' data-approximate-position' : '' ?><?php endif; ?>
         <?= $matches ? '' : 'hidden' ?>>
       <?php if ($photo !== null): ?>

@@ -29,6 +29,132 @@
     });
   }
 
+  function mountStartTimePicker(field, now) {
+    const container = field.parentElement;
+    const picker = container.querySelector('.booking-time-picker__popover');
+    if (typeof picker?.showPopover !== 'function') return null;
+    const trigger = container.querySelector('.booking-time-picker__trigger');
+    const label = container.querySelector('label');
+    const display = document.getElementById('booking-time-value');
+    const header = document.querySelector('.site-header');
+    const columns = Array.from(picker.children, column => Array.from(column.querySelectorAll('button')));
+    const malaysiaTime = new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kuala_Lumpur',
+    });
+    const pad = number => String(number).padStart(2, '0');
+    const parts = value => {
+      const [hour, minute] = value.split(':').map(Number);
+      return [pad(hour % 12 || 12), pad(minute), hour >= 12 ? 'PM' : 'AM'];
+    };
+    let selection;
+
+    function displayValue() {
+      const values = field.value ? parts(field.value) : ['--', '--', '--'];
+      display.textContent = `${values[0]}:${values[1]} ${values[2]}`;
+    }
+
+    function focusOption(option, options) {
+      for (const item of options) item.tabIndex = item === option ? 0 : -1;
+      option.focus({ preventScroll: true });
+      option.scrollIntoView({ block: 'nearest' });
+    }
+
+    function markSelection(scroll) {
+      return columns.map((options, index) => {
+        const chosen = options.find(option => option.value === selection[index]);
+        const tabStop = options.includes(document.activeElement) ? document.activeElement : chosen;
+        for (const option of options) {
+          option.setAttribute('aria-selected', String(option === chosen));
+          option.tabIndex = option === tabStop ? 0 : -1;
+        }
+        if (scroll) chosen.parentElement.scrollTop = chosen.offsetTop;
+        return chosen;
+      });
+    }
+
+    function position() {
+      if (!picker.matches(':popover-open')) return;
+      const bounds = trigger.getBoundingClientRect();
+      const { clientHeight, clientWidth } = document.documentElement;
+      const edge = 8;
+      const gap = 6;
+      const topEdge = Math.max(0, header?.getBoundingClientRect().bottom ?? 0) + edge;
+      if (bounds.bottom <= topEdge || bounds.top >= clientHeight - edge) {
+        picker.hidePopover();
+        return;
+      }
+      const above = bounds.top - topEdge - gap;
+      const below = clientHeight - bounds.bottom - edge - gap;
+      const roomAbove = above >= 300 || above > below;
+      picker.style.setProperty('--booking-time-picker-room', `${roomAbove ? above : below}px`);
+      picker.style.maxWidth = `${clientWidth - edge * 2}px`;
+      picker.style.left = `${Math.max(edge, Math.min(bounds.left, clientWidth - picker.offsetWidth - edge))}px`;
+      picker.style.top = `${roomAbove ? bounds.top - picker.offsetHeight - gap : bounds.bottom + gap}px`;
+    }
+
+    trigger.addEventListener('click', () => {
+      if (picker.matches(':popover-open')) {
+        picker.hidePopover();
+        return;
+      }
+      const nextMinute = (Math.floor(now() / 60) + 1) * 60_000;
+      selection = parts(field.value || malaysiaTime.format(nextMinute));
+      picker.showPopover();
+      position();
+      markSelection(true)[0].focus({ preventScroll: true });
+    });
+    picker.addEventListener('toggle', () => {
+      trigger.setAttribute('aria-expanded', String(picker.matches(':popover-open')));
+    });
+    picker.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      picker.hidePopover();
+      trigger.focus();
+    });
+    picker.addEventListener('focusout', event => {
+      if (event.relatedTarget && !container.contains(event.relatedTarget)) picker.hidePopover();
+    });
+
+    columns.forEach((options, column) => options.forEach((option, index) => {
+      option.addEventListener('click', () => {
+        selection[column] = option.value;
+        markSelection(false);
+        const [hour, minute, period] = selection;
+        const value = `${pad(Number(hour) % 12 + (period === 'PM' ? 12 : 0))}:${minute}`;
+        if (field.value === value) return;
+        field.value = value;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      option.addEventListener('keydown', event => {
+        const to = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: options.length - 1 }[event.key];
+        if (to === undefined) return;
+        event.preventDefault();
+        focusOption(options[Math.min(options.length - 1, Math.max(0, to))], options);
+      });
+    }));
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', event => {
+      if (!picker.contains(event.target)) position();
+    }, true);
+    field.addEventListener('change', displayValue);
+    field.form.addEventListener('reset', () => queueMicrotask(() => {
+      picker.hidePopover();
+      displayValue();
+    }));
+    if (field.hasAttribute('aria-invalid')) {
+      trigger.setAttribute('aria-invalid', 'true');
+      field.removeAttribute('aria-invalid');
+    }
+    label.htmlFor = trigger.id;
+    field.hidden = true;
+    picker.hidden = false;
+    trigger.hidden = false;
+    displayValue();
+    return { trigger, picker };
+  }
+
   const reviewDialog = document.getElementById('parkingReview');
   if (reviewDialog) {
     const reviewForm = document.getElementById('startParkingForm');
@@ -119,6 +245,8 @@
   const scheduleLimit = Number(form.dataset.scheduleLimit);
   const pageOpened = performance.now();
   const currentTime = () => quoteStart + (performance.now() - pageOpened) / 1000;
+  const timePicker = mountStartTimePicker(timeField, currentTime);
+  const timeControl = timePicker?.trigger ?? timeField;
   const locale = document.documentElement.lang || 'en';
   const timeZone = 'Asia/Kuala_Lumpur';
   const timeFormat = new Intl.DateTimeFormat(locale, {
@@ -169,6 +297,8 @@
     dateTime.hidden = !scheduleChoice.checked;
     dateField.disabled = timeField.disabled = !scheduleChoice.checked;
     dateControl().disabled = dateField.disabled;
+    timeControl.disabled = timeField.disabled;
+    if (timeControl.disabled) timePicker?.picker.hidePopover();
     const start = parkingStart();
     const valid = usingCustom && Boolean(location.value) && Number.isFinite(start) && validHours();
     endLabel.hidden = !valid;
@@ -338,7 +468,7 @@
   });
   [scheduleChoice, nowChoice, dateField, timeField].forEach(field => field.addEventListener('change', () => {
     dateControl().removeAttribute('aria-invalid');
-    setError('start', timeField);
+    setError('start', timeControl);
     updateParkingContext();
   }));
   space?.addEventListener('change', updateParkingContext);
@@ -426,7 +556,7 @@
     setError('vehicle', vehicleControl, vehicleMessage);
     setError('plate', plate, plateMessage);
     setError('hours', hours, hoursMessage);
-    setError('start', dateField.value ? timeField : dateControl(), startMessage);
+    setError('start', dateField.value ? timeControl : dateControl(), startMessage);
 
     if (locationMessage || vehicleMessage || plateMessage || hoursMessage || startMessage) {
       event.preventDefault();

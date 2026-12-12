@@ -23,6 +23,8 @@ $availableOnly = ($_GET['available'] ?? '') === '1';
 $okuOnly = ($_GET['oku'] ?? '') === '1';
 $favouritesOnly = $canBook && ($_GET['favourites'] ?? '') === '1';
 $searchTerm = trim(mb_convert_kana($query, 'as', 'UTF-8'));
+$compactSearch = static fn(string $text): string => preg_replace('/[\s\p{P}\p{Z}]+/u', '', $text) ?? '';
+$compactTerm = $compactSearch($searchTerm);
 
 $lots = bookable_parking_locations();
 $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
@@ -31,7 +33,10 @@ $visibleCount = 0;
 foreach ($lots as $lot) {
     $bays = parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []);
     $searchText = implode(' ', [$lot['name'], $lot['address'] ?? '', $lot['city'] ?? '', $lot['state'] ?? '']);
-    $matches = ($searchTerm === '' || mb_stripos(mb_convert_kana($searchText, 'as', 'UTF-8'), $searchTerm, 0, 'UTF-8') !== false)
+    $normalizedText = mb_convert_kana($searchText, 'as', 'UTF-8');
+    $matchesSearch = $searchTerm === '' || mb_stripos($normalizedText, $searchTerm, 0, 'UTF-8') !== false
+        || ($compactTerm !== '' && mb_stripos($compactSearch($normalizedText), $compactTerm, 0, 'UTF-8') !== false);
+    $matches = $matchesSearch
         && (!$okuOnly || $bays['oku']['capacity'] > 0)
         && (!$availableOnly || ($okuOnly ? $bays['oku']['available'] : parking_paid_bays_available($bays)) > 0);
     $visibleCount += (int)$matches;
@@ -75,7 +80,7 @@ head('Find parking', 'find-parking-page');
           <div class="find-parking-query-field">
             <svg class="find-parking-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
             <input id="find-parking-query" name="q" type="search" value="<?= e($query) ?>"
-                   placeholder="<?= te('Search name, city, state or address') ?>" maxlength="120" autocomplete="off"
+                   placeholder="<?= te('Search name, city, state or address') ?>" maxlength="120" autocomplete="off" spellcheck="false"
                    aria-controls="find-parking-list">
           </div>
         </div>
@@ -195,7 +200,7 @@ head('Find parking', 'find-parking-page');
     <p class="find-parking-map-hint" id="find-parking-map-hint"><?= te('Numbers show grouped parking locations. Select a number to zoom in.') ?></p>
     <small class="find-parking-map-credits">
       <a href="https://www.geonames.org/">GeoNames</a> ·
-      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
     </small>
   </section>
 

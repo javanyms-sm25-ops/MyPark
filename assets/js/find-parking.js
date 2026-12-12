@@ -32,12 +32,15 @@
   // Match the full-width letters, numbers and punctuation supported by the server search.
   const normalize = value => value.replace(/[\uFF01\uFF03-\uFF06\uFF08-\uFF3B\uFF3D-\uFF5D]/g, character =>
     String.fromCharCode(character.charCodeAt(0) - 0xFEE0)).replace(/\u3000/g, ' ').toLowerCase().trim();
+  const compact = value => value.replace(/[\s\p{P}\p{Z}]+/gu, '');
   const readLocations = () => Array.from(locationList.querySelectorAll('[data-parking-location]'), card => ({
     card,
     id: card.dataset.parkingLocation,
     availability: card.querySelector('.find-parking-availability'),
     searchText: normalize(card.dataset.search),
+    compactSearchText: compact(normalize(card.dataset.search)),
     title: card.querySelector('h3').textContent,
+    placeId: card.dataset.googlePlaceId,
     button: card.querySelector('[data-show-on-map]'),
     hasOku: Number(card.dataset.okuCapacity) > 0,
     paidAvailable: Number(card.dataset.paidAvailable) > 0,
@@ -83,7 +86,7 @@
   function scrollToLocation(card, behavior = 'instant') {
     const edge = getComputedStyle(listViewport).direction === 'rtl' ? 'right' : 'left';
     const offset = card.getBoundingClientRect()[edge] - listViewport.getBoundingClientRect()[edge];
-    listViewport.scrollBy({ left: offset, behavior });
+    listViewport.scrollTo({ left: listViewport.scrollLeft + offset, behavior });
   }
 
   function syncCarousel(follow = false) {
@@ -197,6 +200,13 @@
     if (pan) camera.focus(map, location.position);
   }
 
+  function selectLocationFromMap(location, pan = true) {
+    if (location.card.hidden) return;
+    scrollToLocation(location.card);
+    syncCarousel();
+    selectLocation(location, pan);
+  }
+
   document.addEventListener('click', event => {
     const card = event.target.closest?.('[data-parking-location]');
     if (card && locationList.contains(card)) {
@@ -247,9 +257,12 @@
 
   function renderResults(query, refreshingCounts = false) {
     let count = 0;
+    const compactQuery = compact(query);
     for (const location of locations) {
       const baysAvailable = okuOnly.checked ? location.okuAvailable : location.paidAvailable;
-      const matches = location.searchText.includes(query) && (!okuOnly.checked || location.hasOku)
+      const matchesQuery = location.searchText.includes(query)
+        || (compactQuery !== '' && location.compactSearchText.includes(compactQuery));
+      const matches = matchesQuery && (!okuOnly.checked || location.hasOku)
         && (!availableOnly.checked || baysAvailable)
         && (!favouritesOnly?.checked || favourites.has(location.id));
       if (!matches && location.card.contains(document.activeElement)) {
@@ -527,10 +540,7 @@
       title: location.title,
       gmpClickable: true,
     });
-    location.marker.addEventListener('gmp-click', () => {
-      selectLocation(location);
-      scrollToLocation(location.card, reducedMotion.matches ? 'instant' : 'smooth');
-    });
+    location.marker.addEventListener('gmp-click', () => selectLocationFromMap(location));
     location.button.hidden = false;
   }
 
@@ -566,8 +576,13 @@
           map.controls[ControlPosition.INLINE_END_BLOCK_END].push(mapLocate);
           map.addListener('dragstart', camera.cancel);
           map.addListener('idle', renderMapMarkers);
-          map.addListener('click', () => {
-            if (selected) selectLocation(null);
+          map.addListener('click', event => {
+            const location = event?.placeId
+              ? mapped.find(item => item.placeId === event.placeId && !item.card.hidden)
+              : null;
+            // Keep Google's place popup open while syncing the matching MyPark card.
+            if (location) selectLocationFromMap(location, false);
+            else if (selected) selectLocation(null);
           });
           if (!replacing) {
             mapped.forEach(addLocationMarker);

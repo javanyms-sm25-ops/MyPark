@@ -154,32 +154,34 @@
 .member-parking-pass .pass-hero-price {
   display: flex;
   align-items: center;
-  gap: .65rem 1rem;
+  gap: .5rem .85rem;
   max-width: 100%;
-  padding: .6rem clamp(.75rem, 2vw, 1.35rem);
-  border-color: var(--glass-rim);
-  border-radius: .75rem;
-  background: var(--glass-control);
+  padding: .5rem 1rem;
+  border-color: color-mix(in srgb, var(--text) 16%, var(--card));
+  border-radius: .55rem;
+  background: var(--card);
   color: var(--navy);
-  box-shadow: var(--shadow);
+  box-shadow: 0 1px 3px rgb(15 30 50 / 7%);
 }
 .member-parking-pass .pass-hero-price span { color: var(--muted-text); }
 .member-parking-pass .pass-hero-price strong {
   flex: none;
-  font-size: clamp(1.35rem, 2.6vw, 2rem);
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
   letter-spacing: -.025em;
 }
 .pass-hero-price__details {
   display: grid;
   min-width: 0;
-  gap: .1rem;
-  padding-inline-start: .95rem;
-  border-inline-start: 1px solid var(--glass-field-border);
-  font-size: .85rem;
-  font-weight: 500;
-  line-height: 1.32;
+  gap: .05rem;
+  padding-inline-start: .8rem;
+  border-inline-start: 1px solid color-mix(in srgb, var(--text) 12%, var(--card));
+  color: var(--muted-text);
+  font-size: .78rem;
+  font-weight: 400;
+  line-height: 1.4;
 }
-.pass-hero-price__details b { font-size: .95rem; }
+.pass-hero-price__details b { font-size: .85rem; font-weight: 600; }
+.pass-hero-price__details b:not(:last-child)::after { content: " •"; }
 .member-parking-pass .pass-panels { align-items: stretch; gap: .9rem; }
 .member-parking-pass .pass-panel {
   align-content: start;

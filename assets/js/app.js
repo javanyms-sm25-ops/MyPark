@@ -519,7 +519,7 @@
   let cancellationRequest;
   document.addEventListener('click', async event => {
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    const link = event.target.closest('a[data-cancel-deadline]');
+    const link = event.target.closest('a[data-cancel-review]');
     if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
     const url = new URL(link.href, document.baseURI);
     if (url.origin !== location.origin || !url.searchParams.has('cancel_session') || typeof document.createElement('dialog').showModal !== 'function') return;
@@ -562,7 +562,10 @@
       if (!cancelReview.isConnected) return;
       if (document.activeElement === cancelReview) root.querySelector('[data-keep-parking]').focus();
       cancelReview.disabled = true;
-      root.querySelector('[data-cancel-review-status]').textContent = translate('The 3-minute cancellation window has closed.');
+      root.querySelector('[data-cancel-refund-preview]').hidden = true;
+      root.querySelector('[data-cancel-review-status]').textContent = translate(
+        'The refund window has closed. Review the cancellation again to confirm without a refund.'
+      );
     }, Math.max(0, remaining * 1000 - (performance.now() - responseTime)));
   }
   startCancellationTimer(document, performance.getEntriesByType('navigation')[0]?.responseStart ?? performance.now());
@@ -578,6 +581,14 @@
   const dashboardCount = dashboardMore?.querySelector('[data-parking-session-count]');
   const dashboardAnnouncement = activeParking?.querySelector('[data-parking-announcement]');
   let shownSession = dashboardSessions[0];
+
+  function updateParkingRefundPolicy(session, now) {
+    const policy = session?.querySelector('[data-cancellation-policy][data-refund-deadline]');
+    if (!policy || now < Number(policy.dataset.refundDeadline)) return;
+    policy.removeAttribute('data-refund-deadline');
+    policy.classList.remove('validation-sr-only');
+    policy.textContent = translate('Cancelling now will not issue a refund.');
+  }
 
   function formatDashboardCountdown(seconds) {
     const hours = Math.floor(seconds / 3600);
@@ -613,12 +624,7 @@
     if (!dashboardMore.hidden) {
       dashboardCount.textContent = translate('{count} active sessions', { count: available.length });
     }
-    const cancel = next?.querySelector('[data-cancel-deadline]');
-    if (cancel && !cancel.hidden && now >= Number(cancel.dataset.cancelDeadline)) {
-      if (document.activeElement === cancel) next.querySelector('summary').focus();
-      cancel.hidden = true;
-      next.querySelector('[data-cancellation-policy]').textContent = translate('The 3-minute cancellation window has closed.');
-    }
+    updateParkingRefundPolicy(next, now);
     if (remaining === null) return;
 
     const soon = remaining <= dashboardReminder;
@@ -668,14 +674,7 @@
         return;
       }
 
-      const cancel = parkingRow?.querySelector('[data-cancel-deadline]');
-      if (cancel && !cancel.hidden && now >= Number(cancel.dataset.cancelDeadline)) {
-        if (document.activeElement === cancel) parkingRow.querySelector('.btn')?.focus();
-        cancel.hidden = true;
-        const policy = parkingRow.querySelector('[data-cancellation-policy]');
-        policy.textContent = translate('The 3-minute cancellation window has closed.');
-        policy.classList.remove('validation-sr-only');
-      }
+      updateParkingRefundPolicy(parkingRow, now);
       timer.textContent = formatRemainingTime(secondsLeft);
       timer.classList.toggle('timer-warning', secondsLeft > 0 && secondsLeft <= 300);
       timer.classList.toggle('timer-expired', secondsLeft === 0);

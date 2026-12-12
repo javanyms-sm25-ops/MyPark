@@ -1,8 +1,11 @@
 -- Import this file in XAMPP's phpMyAdmin or with the mysql client.
--- A fresh default import installs the parking catalog and the shared fictional presentation records.
+-- A fresh default import installs the parking catalog and the shared fictional history.
+-- Live training sessions are only created in the dedicated presentation databases.
 -- For an existing MyPark database, run scripts/migrate-records.php before reimporting.
 CREATE DATABASE IF NOT EXISTS MyPark CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE MyPark;
+
+SET @mypark_live_demo_booking = LOWER(DATABASE()) IN ('mypark_presentation', 'mypark_team_presentation');
 
 -- Upgrade existing installations to the users vehicle table names.
 SET @mypark_vehicle_rename = (
@@ -45,6 +48,13 @@ CREATE TABLE IF NOT EXISTS users (
     INDEX users_order (workspace_id, position),
     FOREIGN KEY (workspace_id) REFERENCES mypark_workspaces (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A reimport can target an existing install with the older user role enum.
+SET @mypark_member_role = (
+    SELECT CAST(IF(LOCATE('''driver''', COLUMN_TYPE) > 0, 'driver', 'user') AS BINARY)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'role'
+);
 
 CREATE TABLE IF NOT EXISTS user_photo_parts (
     workspace_id VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -757,9 +767,9 @@ FROM (
     UNION ALL
     SELECT 3, 'Ho Shin You', 'staff@park.com', '$2y$10$g18IShhGGw6gdwbalo83DOPxu0QPilMYAoqZqAoAjLZLZiaXiutie', 'staff'
     UNION ALL
-    SELECT 4, 'Jensen Huang', 'user@park.com', '$2y$10$q.OiTZ3mm041MN52Uxa7TuelKtLFIL9Bwv/pXdobjRUoA.aj9pGEy', 'driver'
+    SELECT 4, 'Jensen Huang', 'user@park.com', '$2y$10$q.OiTZ3mm041MN52Uxa7TuelKtLFIL9Bwv/pXdobjRUoA.aj9pGEy', @mypark_member_role
     UNION ALL
-    SELECT 5, 'Jack Black', 'user2@gmail.com', '$2y$12$ais2x9RIbshes9ScaCGKkudKMnG3da.v8M.VITUPA99KhHiDCm5eq', 'driver'
+    SELECT 5, 'Jack Black', 'user2@gmail.com', '$2y$12$ais2x9RIbshes9ScaCGKkudKMnG3da.v8M.VITUPA99KhHiDCm5eq', @mypark_member_role
 ) AS demo
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE workspace_id = 'shared')
     AND @mypark_legacy_users = 0;
@@ -774,7 +784,7 @@ LEFT JOIN users AS existing ON existing.workspace_id = jack.workspace_id
     AND existing.email = 'user2@gmail.com'
 SET jack.email = 'user2@gmail.com'
 WHERE jack.workspace_id = 'shared' AND jack.user_id = 5 AND jack.login_key = '4'
-    AND jack.full_name = 'Jack Black' AND jack.role = 'driver' AND jack.email = 'user2@park.com'
+    AND jack.full_name = 'Jack Black' AND jack.role = @mypark_member_role AND jack.email = 'user2@park.com'
     AND existing.user_id IS NULL;
 
 -- Admin demo avatar (user_id 2)
@@ -6929,7 +6939,7 @@ load_records: BEGIN
         OR (SELECT COUNT(*) FROM users WHERE workspace_id = 'shared') <> 5
         OR (SELECT COUNT(*) FROM users WHERE workspace_id = 'shared'
             AND (user_id, email, role) IN ((1, 'superadmin@park.com', 'superadmin'), (2, 'admin@park.com', 'admin'),
-                (3, 'staff@park.com', 'staff'), (4, 'user@park.com', 'driver'), (5, 'user2@gmail.com', 'driver'))) <> 5
+                (3, 'staff@park.com', 'staff'), (4, 'user@park.com', @mypark_member_role), (5, 'user2@gmail.com', @mypark_member_role))) <> 5
         OR (SELECT COUNT(*) FROM parking_locations WHERE workspace_id = 'shared' AND deleted_at IS NULL
             AND (location_id, name) IN ((1, 'Kota Kinabalu Waterfront'), (2, 'Sandakan Central Parking'), (102, 'TAR UMT Sabah'))) <> 3
         OR EXISTS (SELECT 1 FROM bookings WHERE workspace_id = 'shared')
@@ -6962,14 +6972,14 @@ load_records: BEGIN
 
 UPDATE users SET can_review_oku = COALESCE(can_review_oku, 1) WHERE workspace_id = 'shared' AND user_id = 2;
 INSERT INTO users (workspace_id, user_id, login_key, position, full_name, email, password_hash, role, metadata) VALUES
-('shared', 103, 'presentation-member-103', 5, 'Grace Wong', 'member103@example.test', '!', 'driver', JSON_OBJECT()),
-('shared', 104, 'presentation-member-104', 6, 'Hakim Omar', 'member104@example.test', '!', 'driver', JSON_OBJECT()),
-('shared', 105, 'presentation-member-105', 7, 'Lina Goh', 'member105@example.test', '!', 'driver', JSON_OBJECT()),
-('shared', 106, 'presentation-member-106', 8, 'Mira James', 'member106@example.test', '!', 'driver', JSON_OBJECT()),
-('shared', 107, 'presentation-member-107', 9, 'Nur Jamil', 'member107@example.test', '!', 'driver', JSON_OBJECT()),
-('shared', 108, 'presentation-member-108', 10, 'Raymond Lim', 'member108@example.test', '!', 'driver', JSON_OBJECT()),
-('shared', 109, 'presentation-member-109', 11, 'Sofia Hassan', 'member109@example.test', '!', 'driver', JSON_OBJECT()),
-('shared', 110, 'presentation-member-110', 12, 'Zafir Tan', 'member110@example.test', '!', 'driver', JSON_OBJECT());
+('shared', 103, 'presentation-member-103', 5, 'Grace Wong', 'member103@example.test', '!', @mypark_member_role, JSON_OBJECT()),
+('shared', 104, 'presentation-member-104', 6, 'Hakim Omar', 'member104@example.test', '!', @mypark_member_role, JSON_OBJECT()),
+('shared', 105, 'presentation-member-105', 7, 'Lina Goh', 'member105@example.test', '!', @mypark_member_role, JSON_OBJECT()),
+('shared', 106, 'presentation-member-106', 8, 'Mira James', 'member106@example.test', '!', @mypark_member_role, JSON_OBJECT()),
+('shared', 107, 'presentation-member-107', 9, 'Nur Jamil', 'member107@example.test', '!', @mypark_member_role, JSON_OBJECT()),
+('shared', 108, 'presentation-member-108', 10, 'Raymond Lim', 'member108@example.test', '!', @mypark_member_role, JSON_OBJECT()),
+('shared', 109, 'presentation-member-109', 11, 'Sofia Hassan', 'member109@example.test', '!', @mypark_member_role, JSON_OBJECT()),
+('shared', 110, 'presentation-member-110', 12, 'Zafir Tan', 'member110@example.test', '!', @mypark_member_role, JSON_OBJECT());
 -- Presentation member avatars (Grace Wong, Hakim Omar, Lina Goh).
 INSERT INTO user_photo_parts (workspace_id, user_id, part_number, bytes) VALUES
 ('shared', 103, 0,
@@ -12443,7 +12453,7 @@ INSERT INTO `bookings` (`booking_id`, `user_id`, `lot_id`, `vehicle_id`, `plate`
 INSERT INTO `bookings` (`booking_id`, `user_id`, `lot_id`, `vehicle_id`, `plate`, `status`, `hours`, `fee`, `paid_amount_cents`, `created_at`, `expires_at`, `bay_type`, `booked_bay_type`, `receipt_id`, `user`, `lot`, `city`, `slot`, `reminded_for_expiry`, `workspace_id`, `position`, `metadata`) VALUES (48,110,2,'ebeac39cadbafc519265dabe5e139a5f','SAB 7210','completed',3,3.00,300,'2026-11-21 08:55',1795233600,'regular','regular','6289113629A64DF0','Zafir Tan','Sandakan Central Parking','Sandakan','B10',NULL,'shared',47,'{\"space_id\":\"B10\",\"starts_at\":1795222800}');
 INSERT INTO `bookings` (`booking_id`, `user_id`, `lot_id`, `vehicle_id`, `plate`, `status`, `hours`, `fee`, `paid_amount_cents`, `created_at`, `expires_at`, `bay_type`, `booked_bay_type`, `receipt_id`, `user`, `lot`, `city`, `slot`, `reminded_for_expiry`, `workspace_id`, `position`, `metadata`) VALUES (49,110,102,'ebeac39cadbafc519265dabe5e139a5f','SAB 7210','completed',1,1.00,100,'2026-11-14 08:55',1794621600,'regular','regular','E4801B09653FF732','Zafir Tan','TAR UMT Sabah','Kota Kinabalu','B10',NULL,'shared',48,'{\"space_id\":\"B10\",\"starts_at\":1794618000}');
 INSERT INTO `bookings` (`booking_id`, `user_id`, `lot_id`, `vehicle_id`, `plate`, `status`, `hours`, `fee`, `paid_amount_cents`, `created_at`, `expires_at`, `bay_type`, `booked_bay_type`, `receipt_id`, `user`, `lot`, `city`, `slot`, `reminded_for_expiry`, `workspace_id`, `position`, `metadata`) VALUES (50,110,1,'ebeac39cadbafc519265dabe5e139a5f','SAB 7210','completed',2,2.00,200,'2026-11-07 08:55',1794020400,'regular','regular','FA42D088682425EA','Zafir Tan','Kota Kinabalu Waterfront','Kota Kinabalu','B10',NULL,'shared',49,'{\"space_id\":\"B10\",\"starts_at\":1794013200}');
-INSERT INTO `bookings` (`booking_id`, `user_id`, `lot_id`, `vehicle_id`, `plate`, `status`, `hours`, `fee`, `paid_amount_cents`, `created_at`, `expires_at`, `bay_type`, `booked_bay_type`, `receipt_id`, `user`, `lot`, `city`, `slot`, `reminded_for_expiry`, `workspace_id`, `position`, `metadata`) VALUES (51,4,102,'290cef84b9f46256cdbec65477321318','SAB 7201','active',2,2.00,200,'2026-12-07 22:26',1796660778,'regular','regular','0FA45E6C4715065C','Parking Member','TAR UMT Sabah','Kota Kinabalu','A01',NULL,'shared',50,'{\"space_id\":\"A01\",\"starts_at\":1796653578}');
+INSERT INTO `bookings` (`booking_id`, `user_id`, `lot_id`, `vehicle_id`, `plate`, `status`, `hours`, `fee`, `paid_amount_cents`, `created_at`, `expires_at`, `bay_type`, `booked_bay_type`, `receipt_id`, `user`, `lot`, `city`, `slot`, `reminded_for_expiry`, `workspace_id`, `position`, `metadata`) VALUES (51,4,102,'290cef84b9f46256cdbec65477321318','SAB 7201',IF(@mypark_live_demo_booking,'active','completed'),2,2.00,200,'2026-12-07 22:26',1796660778,'regular','regular','0FA45E6C4715065C','Parking Member','TAR UMT Sabah','Kota Kinabalu','A01',NULL,'shared',50,'{\"space_id\":\"A01\",\"starts_at\":1796653578}');
 INSERT INTO `bookings` (`booking_id`, `user_id`, `lot_id`, `vehicle_id`, `plate`, `status`, `hours`, `fee`, `paid_amount_cents`, `created_at`, `expires_at`, `bay_type`, `booked_bay_type`, `receipt_id`, `user`, `lot`, `city`, `slot`, `reminded_for_expiry`, `workspace_id`, `position`, `metadata`) VALUES (52,5,102,'f6a56076606d942b897b708172317a28','SAB 7202','active',3,3.00,300,'2026-12-07 22:26',1796664378,'regular','regular','ECA704866ECA266C','Parking Member 2','TAR UMT Sabah','Kota Kinabalu','A02',NULL,'shared',51,'{\"space_id\":\"A02\",\"starts_at\":1796653578}');
 INSERT INTO `bookings` (`booking_id`, `user_id`, `lot_id`, `vehicle_id`, `plate`, `status`, `hours`, `fee`, `paid_amount_cents`, `created_at`, `expires_at`, `bay_type`, `booked_bay_type`, `receipt_id`, `user`, `lot`, `city`, `slot`, `reminded_for_expiry`, `workspace_id`, `position`, `metadata`) VALUES (53,103,102,'99b6493afd7a72dfe6af557fb566f14f','SAB 7203','active',2,2.00,200,'2026-12-07 22:26',1796660778,'regular','regular','63D6235B1868B422','Grace Wong','TAR UMT Sabah','Kota Kinabalu','A03',NULL,'shared',52,'{\"space_id\":\"A03\",\"starts_at\":1796653578}');
 INSERT INTO `bookings` (`booking_id`, `user_id`, `lot_id`, `vehicle_id`, `plate`, `status`, `hours`, `fee`, `paid_amount_cents`, `created_at`, `expires_at`, `bay_type`, `booked_bay_type`, `receipt_id`, `user`, `lot`, `city`, `slot`, `reminded_for_expiry`, `workspace_id`, `position`, `metadata`) VALUES (54,104,102,'6e5914aeed999c8906c0253349b555a2','SAB 7204','active',3,3.00,300,'2026-12-07 22:26',1796664378,'regular','regular','52ACCCCE1393DE38','Hakim Omar','TAR UMT Sabah','Kota Kinabalu','A04',NULL,'shared',53,'{\"space_id\":\"A04\",\"starts_at\":1796653578}');
@@ -12699,7 +12709,7 @@ UPDATE oku_submissions AS submission
 JOIN oku_latest AS latest ON latest.workspace_id = submission.workspace_id
     AND latest.member_id = submission.member_id AND latest.submission_id = submission.submission_id
 JOIN users AS jack ON jack.workspace_id = submission.workspace_id AND jack.user_id = submission.member_id
-    AND jack.full_name = 'Jack Black' AND jack.role = 'driver' AND jack.email = 'user2@gmail.com'
+    AND jack.full_name = 'Jack Black' AND jack.role = @mypark_member_role AND jack.email = 'user2@gmail.com'
 SET submission.status = 'approved', submission.proof_mime = NULL,
     submission.reviewer_id = 1, submission.reviewer_name = 'Super Admin',
     submission.reviewed_at = 1796439600, submission.reason = ''
@@ -12709,7 +12719,7 @@ DELETE proof FROM oku_proof_photos AS proof
 JOIN oku_submissions AS submission ON submission.workspace_id = proof.workspace_id
     AND submission.submission_id = proof.submission_id
 JOIN users AS jack ON jack.workspace_id = submission.workspace_id AND jack.user_id = submission.member_id
-    AND jack.full_name = 'Jack Black' AND jack.role = 'driver' AND jack.email = 'user2@gmail.com'
+    AND jack.full_name = 'Jack Black' AND jack.role = @mypark_member_role AND jack.email = 'user2@gmail.com'
 WHERE submission.workspace_id = 'shared' AND submission.member_id = 5
     AND submission.submission_id = '10fa09c0c8be1e7e6644aa3c474ee492' AND submission.status = 'approved';
 COMMIT;
@@ -12921,12 +12931,37 @@ demo: BEGIN
         WHERE p.id=patrol_key;
     END IF;
 
-    -- An active paid session is available for live parking and vehicle lookup.
+    -- Keep payments and history when upgrading an earlier default import.
+    -- Match the original SQL-only fixture, including its exact payment and metadata.
+    IF NOT @mypark_live_demo_booking AND EXISTS (SELECT 1 FROM workspace_counters
+        WHERE workspace_id='shared' AND counter_name='ho_staff_demo_v1') THEN
+        UPDATE bookings AS b
+        JOIN users AS member ON member.workspace_id=b.workspace_id AND member.user_id=b.user_id
+            AND member.email='user@park.com'
+        JOIN payment_records AS p ON p.workspace_id=b.workspace_id AND p.payment_type='parking'
+            AND p.source_id=CAST(b.booking_id AS BINARY) AND p.reference_label=CAST(b.booking_id AS BINARY)
+            AND p.amount_cents=400 AND p.paid_at=b.expires_at-14400
+        SET b.status='completed'
+        WHERE b.workspace_id='shared' AND b.user_id=4 AND b.lot_id=102
+            AND b.slot='A01' AND b.plate='SAB 7201' AND b.status='active'
+            AND b.vehicle_id IS NULL AND b.receipt_id IS NULL
+            AND b.hours=4 AND b.fee=4.00 AND b.paid_amount_cents=400
+            AND b.bay_type='regular' AND b.booked_bay_type='regular'
+            AND b.lot='TAR UMT Sabah' AND b.city='Kota Kinabalu'
+            AND b.created_at=CAST(DATE_FORMAT(FROM_UNIXTIME(p.paid_at),'%Y-%m-%d %H:%i') AS BINARY)
+            AND JSON_LENGTH(b.metadata)=2 AND JSON_UNQUOTE(JSON_EXTRACT(b.metadata,'$.space_id'))='A01'
+            AND JSON_EXTRACT(b.metadata,'$.starts_at')=p.paid_at
+            AND NOT EXISTS (SELECT 1 FROM wallet_transactions AS w
+                WHERE w.workspace_id=b.workspace_id AND w.user_id=b.user_id AND w.booking_id=b.booking_id);
+    END IF;
+
+    -- An active paid session supports live parking and vehicle lookup in presentations.
     -- Keep occupied bays and existing driver bookings intact.
-    IF NOT EXISTS (SELECT 1 FROM bookings WHERE workspace_id='shared' AND lot_id=102
+    IF @mypark_live_demo_booking AND NOT EXISTS (SELECT 1 FROM bookings WHERE workspace_id='shared' AND lot_id=102
         AND slot='A01' AND status IN ('active','scheduled') AND expires_at>demo_now
         AND COALESCE(JSON_EXTRACT(metadata,'$.starts_at'),0)<demo_now+14400)
-        AND EXISTS (SELECT 1 FROM users WHERE workspace_id='shared' AND user_id=4 AND role='driver') THEN
+        AND EXISTS (SELECT 1 FROM users WHERE workspace_id='shared' AND user_id=4
+            AND email='user@park.com' AND role=@mypark_member_role) THEN
         SELECT COALESCE(MAX(booking_id),0)+1 INTO first_booking FROM bookings WHERE workspace_id='shared';
         INSERT INTO bookings
             (booking_id,user_id,lot_id,plate,status,hours,fee,paid_amount_cents,created_at,expires_at,

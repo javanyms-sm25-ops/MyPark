@@ -72,7 +72,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if ($id === false) throw new RuntimeException('Booking not found.', 404);
         if ($action === 'cancel') {
-            cancel_booking($id, $userId, $_POST['cancel_reason'] ?? '', $_POST['cancel_other_reason'] ?? '');
+            cancel_booking($id, $userId, $_POST['cancel_reason'] ?? '', $_POST['cancel_other_reason'] ?? '',
+                confirmWithoutRefund: ($_POST['confirm_no_refund'] ?? '') === '1');
         } else {
             change_parking_bay(me(), $id, $_POST['bay_type'] ?? '');
             flash('Parking bay type updated.');

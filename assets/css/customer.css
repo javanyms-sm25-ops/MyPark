@@ -160,24 +160,32 @@
 }
 
 .active-parking__manage {
+  flex: 1 1 min(10.5rem, 100%);
   min-width: 0;
 }
 
-.active-parking__manage[open] { flex: 1 1 100%; }
-
-.active-parking__manage summary {
+.active-parking__manage summary.btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
+  min-height: 44px;
+  padding: .55rem 1rem;
+  max-width: 100%;
+  border-color: var(--glass-field-border);
+  border-radius: 11px;
+  background: var(--glass-control);
+  font-weight: 500;
   list-style: none;
 }
 
+.active-parking__manage summary.btn-secondary:hover { background: var(--glass-control-hover); }
 .active-parking__manage summary::-webkit-details-marker { display: none; }
 
 .active-parking__chevron {
   width: 8px;
   height: 8px;
+  flex: none;
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: translateY(-2px) rotate(45deg);
@@ -190,8 +198,9 @@
 .active-parking__controls {
   display: grid;
   gap: 10px;
+  max-width: 28.5rem;
   margin-top: 8px;
-  padding: 12px;
+  padding: .75rem;
   border: 1px solid var(--glass-rim);
   border-radius: 12px;
   background: var(--card);
@@ -210,20 +219,25 @@
   border-top: 1px solid var(--glass-rim);
 }
 .active-parking__deadline a { display: inline-block; text-decoration: underline; }
+.active-parking__approval { line-height: 1.5; }
+.active-parking__approval a { display: block; width: fit-content; max-width: 100%; overflow-wrap: anywhere; }
 .active-parking__error {
   color: var(--red);
   scroll-margin-top: 7rem;
 }
 
-.active-parking__cancel {
+.active-parking .btn.btn-secondary.active-parking__cancel {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
-  border: 1px solid var(--red);
-  background: var(--glass-error-bg);
-  color: var(--red);
+  padding: .55rem 1rem;
+  border-color: #e8aeb5;
+  border-radius: 12px;
+  background: #fee4e5;
+  color: #b52632;
+  font-weight: 500;
 }
 
-.active-parking__cancel:hover { background: var(--card); }
-.active-parking .btn.btn-secondary.active-parking__cancel { border-color: #e8aeb5; background: #fee4e5; color: #b52632; }
 .active-parking .btn.btn-secondary.active-parking__cancel:hover { background: #ffd7db; color: #a51c29; }
 [data-theme="dark"] .active-parking .btn.btn-secondary.active-parking__cancel { border-color: #8e5965; background: #412431; color: #ffb0bc; }
 
@@ -255,7 +269,6 @@
     text-align: center;
   }
 
-  .active-parking__manage:not([open]) { flex: 1 1 auto; }
   .active-parking__manage summary,
   .active-parking__control-row form,
   .active-parking__control-row button,
@@ -1127,9 +1140,96 @@
   gap: .75rem;
   margin-top: .85rem;
 }
-.booking-time__fields input { display: block; width: 100%; margin-top: .3rem; }
+.booking-time__fields > div { min-width: 0; }
+.booking-time__fields label { margin: 0 0 .3rem; }
+.booking-time__fields input:not([hidden]) { display: block; }
+.booking-time__fields :is(input, .date-range-trigger[type="button"], .booking-time-picker__trigger) {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: .65rem .85rem;
+  border-radius: 10px;
+}
 .booking-time:not(:has([value="scheduled"]:checked)) .booking-time__fields { display: none; }
 .booking-time > p { margin: .65rem 0 0; }
+.booking-time-picker [hidden] { display: none; }
+.booking-time-picker__trigger:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  border: 1px solid var(--glass-field-border);
+  background: var(--card);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+.booking-time-picker__trigger[aria-expanded="true"] { border-color: var(--glass-focus); }
+.booking-time-picker__trigger[aria-invalid="true"] { border-color: var(--red); }
+.booking-time-picker__clock {
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1.7px solid currentColor;
+  border-radius: 50%;
+}
+.booking-time-picker__clock::after {
+  position: absolute;
+  inset: 2px auto auto 5px;
+  width: 4px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 0 1.5px 1.5px;
+  content: "";
+}
+.booking-time-picker__popover {
+  position: fixed;
+  inset: auto;
+  width: min(15.5rem, calc(100vw - 16px));
+  max-width: none;
+  margin: 0;
+  padding: .375rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-hover);
+}
+.booking-time-picker__popover:popover-open {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: .25rem;
+}
+.booking-time-picker__column {
+  position: relative;
+  max-height: min(17.5rem, calc(var(--booking-time-picker-room, 18.5rem) - .875rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--glass-field-border) transparent;
+}
+.booking-time-picker__column button {
+  display: block;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: .35rem .15rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.booking-time-picker__column button:hover { background: var(--glass-control-hover); }
+.booking-time-picker__column button:focus-visible { outline-offset: -3px; }
+.booking-time-picker__column button[aria-selected="true"] {
+  background: #245be4;
+  color: #fff;
+  font-weight: 700;
+}
 .parking-upcoming { margin-block: 1rem; }
 .parking-upcoming ul { margin: .6rem 0 .85rem; padding: 0; list-style: none; }
 .parking-upcoming li {
@@ -1183,6 +1283,10 @@
   margin-top: .875rem;
 }
 .booking-details-fields { min-width: 0; }
+#bookForm > .parking-space-panel {
+  grid-column: 1 / -1;
+  margin-block: 0;
+}
 .booking-field-heading, .booking-details-fields .duration-picker legend {
   margin: 0 0 .3rem;
   color: var(--text);
@@ -1483,6 +1587,7 @@
   .booking-details-header h1 { grid-area: 1 / 1; margin: 0; }
   .booking-details-header p { grid-column: 1; }
   .booking-details-back { grid-area: 1 / 2 / 3; align-self: start; }
+  #bookForm > .booking-details-summary { grid-area: 1 / 2; }
   #bookForm:not(:has(.parking-space-panel:not([hidden]))) .booking-details-summary { align-self: stretch; }
 }
 

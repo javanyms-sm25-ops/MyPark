@@ -118,9 +118,15 @@ head($title, 'parking-location-editor');
         </div>
         <?php if ($googleMapsUrl !== null): ?>
           <div class="ops-google-location-review">
-            <a class="btn btn-secondary" href="<?= e($googleMapsUrl) ?>" target="_blank" rel="noopener"><?= te('Open in Google Maps') ?></a>
+            <a class="btn ops-google-maps-link" href="<?= e($googleMapsUrl) ?>" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2V6Zm6-2v14m6-12v14"/></svg>
+              <?= te('Open in Google Maps') ?>
+            </a>
             <?php if ($savedPlaceId !== '' && !empty($mapsConfig['api_key'])): ?>
-              <button type="button" class="btn btn-secondary" data-google-location-check="<?= e($savedPlaceId) ?>"><?= te('Check saved listing status') ?></button>
+              <button type="button" class="btn ops-google-listing-check" data-google-location-check="<?= e($savedPlaceId) ?>">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12 4 4L19 6"/></svg>
+                <?= te('Check saved listing status') ?>
+              </button>
             <?php endif; ?>
           </div>
           <p class="hint" data-google-location-result role="status"></p>

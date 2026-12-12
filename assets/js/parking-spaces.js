@@ -26,11 +26,13 @@
     const initial = JSON.parse(find('[data-space-initial]').textContent);
     const monitor = panel.dataset.mode === 'monitor';
     const preview = panel.dataset.mode === 'preview';
+    const booking = panel.dataset.mode === 'booking';
     const canChooseOku = panel.dataset.oku === 'true';
     const form = panel.closest('#bookForm');
     const location = form?.querySelector('#lot_id');
     const oku = form?.querySelector('#bay_type');
     const select = find('#parking-space-select');
+    const search = find('[data-space-search]');
     const error = find('#parking-space-error');
     const clear = find('[data-space-clear]');
     const body = find('[data-space-body]');
@@ -71,6 +73,11 @@
     const bays = () => layout?.bays ?? [];
     const selected = () => bays().find(bay => bay.id === selectedId);
     const stateLabel = bay => text(bay.held_by_you ? 'Held for you' : statuses[bay.status] ?? 'Unavailable');
+    const normalizeSearch = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().trim();
+    const searchTerms = () => normalizeSearch(search?.value ?? '').split(/\s+/).filter(Boolean);
+    const optionLabel = bay => [bay.id, initial.types[bay.type], stateLabel(bay),
+      bay.id === selectedId ? text('Selected') : null].filter(Boolean).join(' · ');
+    const matchesSearch = (bay, terms) => terms.every(term => normalizeSearch(optionLabel(bay)).includes(term));
     const pickable = bay => Boolean(bay && (monitor ||
       ((bay.status === 'available' || bay.held_by_you) && (bay.type !== 'oku' || canChooseOku))));
 
@@ -130,13 +137,14 @@
       select.required = Boolean(layout);
       const previous = select.value;
       const choices = [new Option(text('Select a bay'), '')];
-      bays().forEach(bay => {
-        const label = `${bay.id} · ${initial.types[bay.type]} · ${stateLabel(bay)}`;
-        const choice = new Option(label, bay.id);
+      const terms = searchTerms();
+      for (const bay of bays()) {
+        if (bay.id !== selectedId && !matchesSearch(bay, terms)) continue;
+        const choice = new Option(optionLabel(bay), bay.id);
         // Keep a changed bay in the form until the driver chooses a replacement.
         choice.disabled = !pickable(bay) && bay.id !== selectedId;
         choices.push(choice);
-      });
+      }
       if (selectedId && !selected()) {
         choices.push(new Option(`${selectedId} · ${text('Unavailable')}`, selectedId));
       }
@@ -154,9 +162,11 @@
     }
 
     function visibleBays() {
+      const terms = searchTerms();
       return bays().filter(bay => (!row?.value || row.value === bay.row)
         && (!status?.value || status.value === bay.status)
-        && (!type?.value || type.value === bay.type));
+        && (!type?.value || type.value === bay.type)
+        && matchesSearch(bay, terms));
     }
 
     function renderDetail() {
@@ -197,6 +207,13 @@
         button.append(symbol);
       }
       if (bay.status === 'occupied') button.append(element('span', 'parking-space-car'));
+      if (booking && bay.id === selectedId && pickable(bay)) {
+        const check = element('span', 'parking-space-map-check', '✓');
+        const caption = element('span', 'parking-space-map-selected', text('Selected'));
+        check.setAttribute('aria-hidden', 'true');
+        caption.setAttribute('aria-hidden', 'true');
+        button.append(check, caption);
+      }
       return button;
     }
 
@@ -207,7 +224,7 @@
         const halfHeight = (Math.abs(Math.sin(angle)) * bay.width + Math.abs(Math.cos(angle)) * bay.depth) / 2;
         const x = bay.x + bay.width / 2;
         const y = bay.y + bay.depth / 2;
-        return { left: x - halfWidth, right: x + halfWidth, top: y - halfHeight, bottom: y + halfHeight };
+        return { row: bay.row, left: x - halfWidth, right: x + halfWidth, top: y - halfHeight, bottom: y + halfHeight };
       });
       const left = Math.min(...geometry.map(bounds => bounds.left));
       const right = Math.max(...geometry.map(bounds => bounds.right));
@@ -215,7 +232,49 @@
       const bottom = Math.max(...geometry.map(bounds => bounds.bottom));
       const width = Math.max(400, right - left + 90);
       const height = Math.max(190, bottom - top + 72);
-      return { x: (left + right - width) / 2, y: (top + bottom - height) / 2, width, height };
+      const rowBounds = new Map();
+      if (booking) {
+        for (const rect of geometry) {
+          const group = rowBounds.get(rect.row);
+          rowBounds.set(rect.row, group ? {
+            row: rect.row,
+            left: Math.min(group.left, rect.left), right: Math.max(group.right, rect.right),
+            top: Math.min(group.top, rect.top), bottom: Math.max(group.bottom, rect.bottom),
+          } : rect);
+        }
+      }
+      const rows = [...rowBounds.values()].sort((first, second) => first.top - second.top);
+      // Mark aisles only when the published layout has separate, horizontal rows.
+      const stacked = rows.every(({ left, right, top, bottom }, index) =>
+        right - left >= 1.5 * (bottom - top) && (index === 0 || top > rows[index - 1].bottom));
+      return { x: (left + right - width) / 2, y: (top + bottom - height) / 2, width, height, rows: stacked ? rows : [] };
+    }
+
+    function mapMarkings(bounds, scale) {
+      const markers = [];
+      bounds.rows.forEach((row, index) => {
+        const frame = element('div', 'parking-space-row-frame');
+        frame.setAttribute('aria-hidden', 'true');
+        frame.style.left = `${(row.left - bounds.x) * scale - 6}px`;
+        frame.style.top = `${(row.top - bounds.y) * scale - 5}px`;
+        frame.style.width = `${(row.right - row.left) * scale + 12}px`;
+        frame.style.height = `${(row.bottom - row.top) * scale + 10}px`;
+        frame.append(element('span', 'parking-space-row-marker', `${text('Row {row}', { row: row.row })} →`));
+        markers.push(frame);
+
+        const previous = bounds.rows[index - 1];
+        if (!previous || (row.top - previous.bottom) * scale < 34) return;
+        const left = Math.max(previous.left, row.left);
+        const right = Math.min(previous.right, row.right);
+        if (right <= left) return;
+        const lane = element('div', 'parking-space-lane');
+        lane.setAttribute('aria-hidden', 'true');
+        lane.style.left = `${((left + right) / 2 - bounds.x) * scale}px`;
+        lane.style.top = `${((previous.bottom + row.top) / 2 - bounds.y) * scale}px`;
+        lane.append(element('span', '', '⟵'), element('span', '', '⟶'));
+        markers.push(lane);
+      });
+      return markers;
     }
 
     function renderMap(visible) {
@@ -224,15 +283,17 @@
         return;
       }
       const bounds = mapGeometry();
-      const baseWidth = Math.max(410, Math.min(1050, viewport.clientWidth - 70));
+      const gutter = bounds.rows.length ? 78 : 0;
+      const baseWidth = Math.max(410, Math.min(1050, viewport.clientWidth - 70) - gutter);
       const scale = zoom * Math.min(baseWidth / bounds.width, 470 / bounds.height);
       const width = bounds.width * scale;
       const height = bounds.height * scale;
-      scene.style.setProperty('--parking-map-width', `${width + 68}px`);
+      scene.style.setProperty('--parking-map-width', `${width + 68 + gutter}px`);
       scene.style.setProperty('--parking-map-height', `${height + 46}px`);
       surface.style.setProperty('--parking-surface-width', `${width}px`);
       surface.style.setProperty('--parking-surface-height', `${height}px`);
-      surface.replaceChildren(...visible.map(bay => {
+      surface.style.setProperty('--parking-row-gutter', `${gutter}px`);
+      surface.replaceChildren(...mapMarkings(bounds, scale), ...visible.map(bay => {
         const button = makeBayButton(bay);
         button.style.setProperty('--bay-x', `${(bay.x - bounds.x) * scale}px`);
         button.style.setProperty('--bay-y', `${(bay.y - bounds.y) * scale}px`);
@@ -294,10 +355,7 @@
       }
       selectedId = id;
       showError();
-      if (select && select.value !== id) {
-        select.value = id;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-      }
+      syncSelect();
       if (oku && next && (next.type === 'oku') !== oku.checked) {
         syncingType = true;
         oku.checked = next.type === 'oku';
@@ -381,6 +439,7 @@
       knownLayout = !lotId;
       zoom = 1;
       [row, status, type].forEach(filter => { filter.value = ''; });
+      if (search) search.value = '';
       showError();
       showNotice(lotId ? text('Checking parking bays…') : '');
       if (lotId) panel.hidden = false;
@@ -418,6 +477,16 @@
       });
     }));
     filters.addEventListener('change', renderBays);
+    if (search) {
+      find('[data-space-search-field]').hidden = false;
+      search.addEventListener('input', () => {
+        syncSelect();
+        renderBays();
+      });
+      search.addEventListener('keydown', event => {
+        if (event.key === 'Enter') event.preventDefault();
+      });
+    }
     panel.addEventListener('click', event => {
       const button = event.target.closest('[data-space-button]');
       if (button?.closest('[data-parking-space-map]') === panel) choose(button.dataset.spaceButton);

@@ -312,7 +312,14 @@ head('My Attendance');
         <?php ajax_table_head($view); ?>
         <tbody><?php foreach ($view['rows'] as $entry): [$in, $out] = attendance_times($entry); ?>
           <tr><th scope="row"><?= e($entry['shift_date']) ?></th><td><?= e($entry['lot_name']) ?></td>
-            <td><?= e(attendance_clock($in)) ?></td><td><?= e(attendance_clock($out)) ?></td><td><?= e(attendance_duration($entry)) ?></td>
+            <?php foreach ([$in, $out] as $stamp): ?>
+              <td><?php if ($stamp === null): ?>—<?php else: ?>
+                <time class="staff-attendance-clock" datetime="<?= e(date(DATE_ATOM, $stamp)) ?>">
+                  <span><?= e(date('d M Y,', $stamp)) ?></span> <span><?= e(date('H:i:s', $stamp)) ?></span>
+                </time>
+              <?php endif; ?></td>
+            <?php endforeach; ?>
+            <td><?= e(attendance_duration($entry)) ?></td>
             <td><?= attendance_badge(attendance_status($entry, $now)) ?></td><td><?= attendance_badge($entry['in_zone']) ?></td>
             <td><a class="btn btn-secondary" href="staff/attendance.php?shift=<?= $entry['id'] ?>#shift-attendance"><?= te('View details') ?></a></td></tr>
         <?php endforeach; ajax_table_empty($view); ?></tbody>
@@ -322,5 +329,9 @@ head('My Attendance');
   <?php require dirname(__DIR__) . '/includes/staff-leave-panel.php'; ?>
 </div>
 <script src="assets/js/employee-attendance.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/employee-attendance.js') ?>" defer></script>
-<?php if ($calendarView) require dirname(__DIR__) . '/includes/month-picker-dialog.php'; ?>
+<?php require dirname(__DIR__) . '/includes/date-range-dialog.php'; ?>
+<?php if ($calendarView): ?>
+  <?php $standaloneMonthlyAttendance = false; require dirname(__DIR__) . '/includes/month-picker-dialog.php'; ?>
+  <script src="assets/js/monthly-attendance.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/monthly-attendance.js') ?>" defer></script>
+<?php endif; ?>
 <?php foot(false); ?>

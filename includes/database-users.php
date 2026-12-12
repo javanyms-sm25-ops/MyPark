@@ -32,7 +32,8 @@ function mypark_users_load(PDO $db, string $workspace, ?string $key = null): arr
     foreach ($query as $row) {
         $account = [
             'id' => (int)$row['user_id'], 'name' => $row['full_name'], 'email' => $row['email'],
-            'password' => $row['password_hash'], 'role' => $row['role'], 'blocked' => (bool)$row['blocked'],
+            'password' => $row['password_hash'], 'role' => $row['role'] === 'user' ? 'driver' : $row['role'],
+            'blocked' => (bool)$row['blocked'],
         ];
         foreach (['phone', 'email_verified_at', 'can_review_oku'] as $field) {
             if ($row[$field] !== null) $account[$field] = $field === 'can_review_oku' ? (bool)$row[$field] : $row[$field];
@@ -66,6 +67,7 @@ function mypark_users_save(PDO $db, string $workspace, array $previous, array $c
     $order = array_flip(array_keys($previous));
     $columns = array_fill_keys(['id', 'name', 'email', 'password', 'role', 'blocked', 'phone', 'email_verified_at', 'can_review_oku', 'photo'], true);
     $position = 0;
+    $memberRole = null;
     foreach ($current as $key => $account) {
         $old = $previous[$key] ?? null;
         if (($order[$key] ?? null) !== $position || $old !== $account) {
@@ -87,7 +89,16 @@ function mypark_users_save(PDO $db, string $workspace, array $previous, array $c
             foreach (['phone', 'email_verified_at', 'can_review_oku', 'photo'] as $field) {
                 if (array_key_exists($field, $account) && ($account[$field] === null || $account[$field] === '')) $extra[$field] = $account[$field];
             }
-            $values = [$position, $account['id'], $account['name'], $account['email'], $account['password'], $account['role'],
+            // Older databases can still store the driver role as user.
+            $role = $account['role'];
+            if ($role === 'driver') {
+                if ($memberRole === null) {
+                    $roleColumn = $db->query("SHOW COLUMNS FROM users LIKE 'role'")->fetch(PDO::FETCH_ASSOC);
+                    $memberRole = str_contains($roleColumn['Type'], "'driver'") ? 'driver' : 'user';
+                }
+                $role = $memberRole;
+            }
+            $values = [$position, $account['id'], $account['name'], $account['email'], $account['password'], $role,
                 (int)$account['blocked'], $account['phone'] ?? null, $account['email_verified_at'] ?? null,
                 isset($account['can_review_oku']) ? (int)$account['can_review_oku'] : null,
                 json_encode((object)$extra, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PRESERVE_ZERO_FRACTION)];

@@ -293,6 +293,16 @@
 .staff-table th[aria-sort="ascending"] .staff-sort-up, .staff-table th[aria-sort="descending"] .staff-sort-down { stroke: var(--navy); stroke-width: 2; }
 .staff-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; width: max-content; min-width: 0; max-width: 270px; margin-left: auto; }
 .staff-row-actions .staff-button { min-height: 32px; padding: 5px 8px; font-size: 11px; line-height: 20px; }
+#staff-records[data-kind="maintenance"] .staff-table { min-width: 48rem; }
+#staff-records[data-kind="maintenance"] .staff-table :is(th, td) { padding-inline: 12px; }
+#staff-records[data-kind="maintenance"] th[data-column="location"] { width: auto; }
+#staff-records[data-kind="maintenance"] .staff-cell-text:not(.staff-maintenance-progress) {
+  min-width: 0;
+  max-width: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#staff-records[data-kind="maintenance"] .staff-maintenance-progress { contain: inline-size; max-width: 100%; }
 .staff-badge { display: inline-block; padding: 3px 8px; border-radius: 5px; font-size: 11px; font-weight: 500; background: var(--glass-control); color: var(--navy); white-space: nowrap; }
 .staff-badge--unpaid, .staff-badge--open { background: var(--glass-warning-bg); color: var(--glass-warning-text); }
 .staff-badge--paid, .staff-badge--completed { background: var(--glass-success-bg); color: var(--green); }

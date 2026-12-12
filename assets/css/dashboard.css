@@ -964,6 +964,22 @@
 }
 .parking-location-editor > footer { display: none; }
 .ops-google-location-review { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ops-google-location-review > .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .5rem .75rem;
+  border-radius: .5rem;
+  background: var(--map-action-background);
+  color: #fff;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.ops-google-maps-link { --map-action-background: #245bd8; --map-action-hover: #1e49af; }
+.ops-google-listing-check { --map-action-background: #077c61; --map-action-hover: #06664f; }
+.ops-google-location-review > .btn:not(:disabled):hover { background: var(--map-action-hover); transform: none; }
+.ops-google-location-review > .btn:disabled { opacity: .65; cursor: wait; transform: none; }
+.ops-google-location-review svg { flex: 0 0 1rem; width: 1rem; height: 1rem; }
 [data-google-location-result]:empty { display: none; }
 
 .ops-location-heading {
@@ -1514,16 +1530,7 @@ button.ops-location-thumb { cursor: zoom-in; }
 .ops-map-canvas { width: 100%; min-height: var(--ops-map-height); min-width: 0; border-radius: .65rem; overflow: hidden; background: var(--light-blue); }
 .ops-availability-map-hint { margin: .5rem 0 0; }
 .ops-availability-map-hint:empty { margin: 0; }
-.ops-availability-map-credit {
-  position: absolute;
-  z-index: 1;
-  inset-inline-end: .6rem;
-  bottom: 1.65rem;
-  max-width: calc(100% - 1.2rem);
-  padding: .3rem .55rem;
-  border-radius: .45rem;
-  background: var(--card);
-}
+.ops-availability-map-credit { margin-top: .35rem; }
 
 .ops-panel .ops-availability-location {
   display: block;
