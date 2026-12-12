@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS users (
     full_name TEXT NOT NULL,
     email VARCHAR(254) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
-    role ENUM('superadmin', 'admin', 'staff', 'user') NOT NULL,
+    role ENUM('superadmin', 'admin', 'staff', 'driver') NOT NULL,
     blocked TINYINT UNSIGNED NOT NULL DEFAULT 0 CHECK (blocked IN (0, 1)),
     phone VARCHAR(50),
     email_verified_at VARCHAR(40),
@@ -757,9 +757,9 @@ FROM (
     UNION ALL
     SELECT 3, 'Ho Shin You', 'staff@park.com', '$2y$10$g18IShhGGw6gdwbalo83DOPxu0QPilMYAoqZqAoAjLZLZiaXiutie', 'staff'
     UNION ALL
-    SELECT 4, 'Jensen Huang', 'user@park.com', '$2y$10$q.OiTZ3mm041MN52Uxa7TuelKtLFIL9Bwv/pXdobjRUoA.aj9pGEy', 'user'
+    SELECT 4, 'Jensen Huang', 'user@park.com', '$2y$10$q.OiTZ3mm041MN52Uxa7TuelKtLFIL9Bwv/pXdobjRUoA.aj9pGEy', 'driver'
     UNION ALL
-    SELECT 5, 'Jack Black', 'user2@gmail.com', '$2y$12$ais2x9RIbshes9ScaCGKkudKMnG3da.v8M.VITUPA99KhHiDCm5eq', 'user'
+    SELECT 5, 'Jack Black', 'user2@gmail.com', '$2y$12$ais2x9RIbshes9ScaCGKkudKMnG3da.v8M.VITUPA99KhHiDCm5eq', 'driver'
 ) AS demo
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE workspace_id = 'shared')
     AND @mypark_legacy_users = 0;
@@ -774,7 +774,7 @@ LEFT JOIN users AS existing ON existing.workspace_id = jack.workspace_id
     AND existing.email = 'user2@gmail.com'
 SET jack.email = 'user2@gmail.com'
 WHERE jack.workspace_id = 'shared' AND jack.user_id = 5 AND jack.login_key = '4'
-    AND jack.full_name = 'Jack Black' AND jack.role = 'user' AND jack.email = 'user2@park.com'
+    AND jack.full_name = 'Jack Black' AND jack.role = 'driver' AND jack.email = 'user2@park.com'
     AND existing.user_id IS NULL;
 
 -- Admin demo avatar (user_id 2)
@@ -6929,7 +6929,7 @@ load_records: BEGIN
         OR (SELECT COUNT(*) FROM users WHERE workspace_id = 'shared') <> 5
         OR (SELECT COUNT(*) FROM users WHERE workspace_id = 'shared'
             AND (user_id, email, role) IN ((1, 'superadmin@park.com', 'superadmin'), (2, 'admin@park.com', 'admin'),
-                (3, 'staff@park.com', 'staff'), (4, 'user@park.com', 'user'), (5, 'user2@gmail.com', 'user'))) <> 5
+                (3, 'staff@park.com', 'staff'), (4, 'user@park.com', 'driver'), (5, 'user2@gmail.com', 'driver'))) <> 5
         OR (SELECT COUNT(*) FROM parking_locations WHERE workspace_id = 'shared' AND deleted_at IS NULL
             AND (location_id, name) IN ((1, 'Kota Kinabalu Waterfront'), (2, 'Sandakan Central Parking'), (102, 'TAR UMT Sabah'))) <> 3
         OR EXISTS (SELECT 1 FROM bookings WHERE workspace_id = 'shared')
@@ -6962,14 +6962,14 @@ load_records: BEGIN
 
 UPDATE users SET can_review_oku = COALESCE(can_review_oku, 1) WHERE workspace_id = 'shared' AND user_id = 2;
 INSERT INTO users (workspace_id, user_id, login_key, position, full_name, email, password_hash, role, metadata) VALUES
-('shared', 103, 'presentation-member-103', 5, 'Grace Wong', 'member103@example.test', '!', 'user', JSON_OBJECT()),
-('shared', 104, 'presentation-member-104', 6, 'Hakim Omar', 'member104@example.test', '!', 'user', JSON_OBJECT()),
-('shared', 105, 'presentation-member-105', 7, 'Lina Goh', 'member105@example.test', '!', 'user', JSON_OBJECT()),
-('shared', 106, 'presentation-member-106', 8, 'Mira James', 'member106@example.test', '!', 'user', JSON_OBJECT()),
-('shared', 107, 'presentation-member-107', 9, 'Nur Jamil', 'member107@example.test', '!', 'user', JSON_OBJECT()),
-('shared', 108, 'presentation-member-108', 10, 'Raymond Lim', 'member108@example.test', '!', 'user', JSON_OBJECT()),
-('shared', 109, 'presentation-member-109', 11, 'Sofia Hassan', 'member109@example.test', '!', 'user', JSON_OBJECT()),
-('shared', 110, 'presentation-member-110', 12, 'Zafir Tan', 'member110@example.test', '!', 'user', JSON_OBJECT());
+('shared', 103, 'presentation-member-103', 5, 'Grace Wong', 'member103@example.test', '!', 'driver', JSON_OBJECT()),
+('shared', 104, 'presentation-member-104', 6, 'Hakim Omar', 'member104@example.test', '!', 'driver', JSON_OBJECT()),
+('shared', 105, 'presentation-member-105', 7, 'Lina Goh', 'member105@example.test', '!', 'driver', JSON_OBJECT()),
+('shared', 106, 'presentation-member-106', 8, 'Mira James', 'member106@example.test', '!', 'driver', JSON_OBJECT()),
+('shared', 107, 'presentation-member-107', 9, 'Nur Jamil', 'member107@example.test', '!', 'driver', JSON_OBJECT()),
+('shared', 108, 'presentation-member-108', 10, 'Raymond Lim', 'member108@example.test', '!', 'driver', JSON_OBJECT()),
+('shared', 109, 'presentation-member-109', 11, 'Sofia Hassan', 'member109@example.test', '!', 'driver', JSON_OBJECT()),
+('shared', 110, 'presentation-member-110', 12, 'Zafir Tan', 'member110@example.test', '!', 'driver', JSON_OBJECT());
 -- Presentation member avatars (Grace Wong, Hakim Omar, Lina Goh).
 INSERT INTO user_photo_parts (workspace_id, user_id, part_number, bytes) VALUES
 ('shared', 103, 0,
@@ -12699,7 +12699,7 @@ UPDATE oku_submissions AS submission
 JOIN oku_latest AS latest ON latest.workspace_id = submission.workspace_id
     AND latest.member_id = submission.member_id AND latest.submission_id = submission.submission_id
 JOIN users AS jack ON jack.workspace_id = submission.workspace_id AND jack.user_id = submission.member_id
-    AND jack.full_name = 'Jack Black' AND jack.role = 'user' AND jack.email = 'user2@gmail.com'
+    AND jack.full_name = 'Jack Black' AND jack.role = 'driver' AND jack.email = 'user2@gmail.com'
 SET submission.status = 'approved', submission.proof_mime = NULL,
     submission.reviewer_id = 1, submission.reviewer_name = 'Super Admin',
     submission.reviewed_at = 1796439600, submission.reason = ''
@@ -12709,7 +12709,7 @@ DELETE proof FROM oku_proof_photos AS proof
 JOIN oku_submissions AS submission ON submission.workspace_id = proof.workspace_id
     AND submission.submission_id = proof.submission_id
 JOIN users AS jack ON jack.workspace_id = submission.workspace_id AND jack.user_id = submission.member_id
-    AND jack.full_name = 'Jack Black' AND jack.role = 'user' AND jack.email = 'user2@gmail.com'
+    AND jack.full_name = 'Jack Black' AND jack.role = 'driver' AND jack.email = 'user2@gmail.com'
 WHERE submission.workspace_id = 'shared' AND submission.member_id = 5
     AND submission.submission_id = '10fa09c0c8be1e7e6644aa3c474ee492' AND submission.status = 'approved';
 COMMIT;
@@ -12926,7 +12926,7 @@ demo: BEGIN
     IF NOT EXISTS (SELECT 1 FROM bookings WHERE workspace_id='shared' AND lot_id=102
         AND slot='A01' AND status IN ('active','scheduled') AND expires_at>demo_now
         AND COALESCE(JSON_EXTRACT(metadata,'$.starts_at'),0)<demo_now+14400)
-        AND EXISTS (SELECT 1 FROM users WHERE workspace_id='shared' AND user_id=4 AND role='user') THEN
+        AND EXISTS (SELECT 1 FROM users WHERE workspace_id='shared' AND user_id=4 AND role='driver') THEN
         SELECT COALESCE(MAX(booking_id),0)+1 INTO first_booking FROM bookings WHERE workspace_id='shared';
         INSERT INTO bookings
             (booking_id,user_id,lot_id,plate,status,hours,fee,paid_amount_cents,created_at,expires_at,
@@ -13037,3 +13037,4 @@ UPDATE attendance_records r JOIN attendance_shifts s ON s.id=r.shift_id
 SET r.radius_m=500
 WHERE s.scope='shared' AND s.ends_at>UNIX_TIMESTAMP() AND r.radius_m<500
     AND r.checked_out IS NULL AND r.corrected_out IS NULL;
+
