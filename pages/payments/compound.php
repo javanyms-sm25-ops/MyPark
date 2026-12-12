@@ -136,9 +136,9 @@ else head($title);
 <?php endif; ?>
 <div class="compound-page" data-ajax-page="compound">
   <?php if ($paidReceipt): ?>
-    <div class="payment-confirmation">
-      <p role="status"><strong><?= te('Payment confirmed') ?></strong><br><?= e($paymentMessage) ?></p>
-      <a class="btn" href="<?= e(receipt_url($paidReceipt)) ?>"><?= te('View receipt') ?></a>
+    <div class="payment-confirmation" data-toast-type="success" data-toast-title="<?= te('Payment confirmed') ?>">
+      <p role="status"><strong><?= te('Payment confirmed') ?></strong><br><span data-toast-message><?= e($paymentMessage) ?></span></p>
+      <a class="btn" href="<?= e(receipt_url($paidReceipt)) ?>" data-toast-action><?= te('View receipt') ?></a>
     </div>
   <?php endif; ?>
   <section class="compound-hero" aria-labelledby="compound-title">

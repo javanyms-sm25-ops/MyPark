@@ -37,14 +37,24 @@
     const success = notice.type === 'payment' || notice.type === 'cancelled' || notice.type === 'account_restored';
     const options = { key, details: notice.type === 'ending' };
     if (notice.arrival_lot_id) {
-      const link = document.createElement('a');
-      link.href = 'pages/parking/parking-details.php?lot_id=' + notice.arrival_lot_id;
-      link.textContent = translate('View parking details');
-      options.action = link;
-      options.title = translate('Parking arrival reminder');
-      options.duration = 12000;
+      showLocationToast(notice.message, 'warning', notice.arrival_lot_id);
+      return;
     }
     window.MyParkToast?.show(notice.message, success ? 'success' : 'warning', options);
+  }
+
+  function showLocationToast(message, type, lotId = null) {
+    if (document.hidden) return;
+    const link = document.createElement('a');
+    link.href = lotId === null
+      ? 'pages/parking/find_parking.php#find-parking-query'
+      : 'pages/parking/parking-details.php?lot_id=' + lotId;
+    link.textContent = translate(lotId === null ? 'Choose a parking location' : 'View parking details');
+    window.MyParkToast?.show(message, type, {
+      key: lotId === null ? 'parking-location-unavailable' : 'parking-location:' + type + ':' + lotId,
+      title: translate('Parking arrival reminder'),
+      action: link,
+    });
   }
 
   function load(fields) {
@@ -121,6 +131,7 @@
   let currentArrivalMessage = '';
   let positionWatch = null;
   let enteringZone = false;
+  let checkOnEnable = false;
 
   try {
     const savedPreference = localStorage.getItem(locationKey);
@@ -134,7 +145,10 @@
   }
 
   function updateLocationControl(message = '') {
-    if (toggle) toggle.textContent = translate(locationEnabled ? 'Disable location alerts' : 'Enable location alerts');
+    if (toggle) {
+      toggle.textContent = translate(locationEnabled ? 'Disable location alerts' : 'Enable location alerts');
+      toggle.disabled = enteringZone;
+    }
     if (!status) return;
     const translated = message ? translate(message) : '';
     if (status.textContent !== translated) status.textContent = translated;
@@ -144,7 +158,7 @@
   function rememberZone(id, message = '') {
     currentZone = id;
     currentArrivalMessage = message;
- }
+  }
 
   function distanceToZone(coords, zone) {
     const radians = degrees => degrees * Math.PI / 180;
@@ -202,11 +216,53 @@
     handleLocationError({});
   }
 
+  function checkZonePayment(zone, immediate = false) {
+    enteringZone = true;
+    updateLocationControl('Checking whether parking payment is needed…');
+    load({ action: 'zone', lot_id: zone.id }).then(result => {
+      enteringZone = false;
+      if (locationEnabled) {
+        const arrivalStatus = result?.arrival_status;
+        const message = {
+          reminded: 'Your parking reminder is in Notifications.',
+          covered: 'You already have parking coverage here.',
+          free: 'Parking is free here today.',
+        }[arrivalStatus];
+        if (message) rememberZone(zone.id, message);
+        updateLocationControl(message || 'Could not check parking payment. MyPark will check again when your location updates.');
+        if (immediate) {
+          const details = {
+            reminded: 'You are near {location}. If you parked here, start a parking session and pay in MyPark.',
+            covered: 'You already have parking coverage at {location}.',
+            free: 'Parking is free at {location} today.',
+          }[arrivalStatus];
+          if (details) {
+            showLocationToast(translate(details, { location: zone.name }), arrivalStatus === 'reminded' ? 'warning' : 'info', zone.id);
+          } else {
+            suggestParking(zone);
+          }
+        }
+      }
+      if (result) markVisible();
+    });
+  }
+
+  function suggestParking(zone = null) {
+    if (!zone) {
+      showLocationToast(translate('Could not find your location. Choose where you parked.'), 'info');
+      return;
+    }
+    showLocationToast(translate('Nearest paid parking: {location}. Open parking details if you parked there.', { location: zone.name }), 'info', zone.id);
+  }
+
   function checkPosition({ coords, timestamp }) {
     if (!locationEnabled || document.hidden || enteringZone) return;
     const accuracy = coords.accuracy;
+    const immediate = checkOnEnable;
+    checkOnEnable = false;
     const nearby = zones.map(zone => ({ zone, distance: distanceToZone(coords, zone) }));
     if (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > Math.max(...zones.map(zone => zone.radius))) {
+      if (immediate) suggestParking();
       clearArrivalCandidate();
       updateLocationControl('Turn on precise location so MyPark can check which parking area you are in.');
       return;
@@ -215,6 +271,10 @@
     if (previous && hasDeparted(previous.distance, accuracy, previous.zone)) rememberZone(null);
 
     const closest = findArrivalZone(nearby, accuracy);
+    if (immediate && (!closest || coords.speed > 3)) {
+      const nearest = nearby.reduce((best, item) => item.distance < best.distance ? item : best);
+      suggestParking(nearest.zone);
+    }
     if (!closest) {
       clearArrivalCandidate();
       const nearParking = nearby.some(({ zone, distance }) => distance - accuracy <= zone.radius);
@@ -234,6 +294,11 @@
       updateLocationControl('MyPark checks for parking once you stop moving.');
       return;
     }
+    if (immediate) {
+      clearArrivalCandidate();
+      checkZonePayment(zone, true);
+      return;
+    }
     if (arrivalCandidate?.id !== zone.id) {
       clearArrivalCandidate();
       const candidate = { id: zone.id, confirmAfter: Date.now() + arrivalDelay, firstReading: timestamp };
@@ -246,24 +311,14 @@
       return;
     }
     clearArrivalCandidate();
-    enteringZone = true;
-    updateLocationControl('Checking whether parking payment is needed…');
-    load({ action: 'zone', lot_id: zone.id }).then(result => {
-      enteringZone = false;
-      if (locationEnabled) {
-        const message = {
-          reminded: 'Your parking reminder is in Notifications.',
-          covered: 'You already have parking coverage here.',
-          free: 'Parking is free here today.',
-        }[result?.arrival_status];
-        if (message) rememberZone(zone.id, message);
-        updateLocationControl(message || 'Could not check parking payment. MyPark will check again when your location updates.');
-      }
-      if (result) markVisible();
-    });
+    checkZonePayment(zone);
   }
 
   function handleLocationError(error) {
+    if (checkOnEnable) {
+      checkOnEnable = false;
+      suggestParking();
+    }
     if (error.code === 1) {
       setLocationEnabled(false, 'Allow location access in your browser to use these alerts.');
     } else {
@@ -295,7 +350,10 @@
 
   function applyLocationPreference(enabled, message = '') {
     locationEnabled = enabled;
-    if (!enabled) rememberZone(null);
+    if (!enabled) {
+      checkOnEnable = false;
+      rememberZone(null);
+    }
     updateLocationControl(message);
     syncPositionWatch();
   }
@@ -315,7 +373,10 @@
   if (toggle) {
     toggle.hidden = false;
     updateLocationControl(locationEnabled ? locatingMessage : '');
-    toggle.addEventListener('click', () => setLocationEnabled(!locationEnabled));
+    toggle.addEventListener('click', () => {
+      checkOnEnable = !locationEnabled;
+      setLocationEnabled(!locationEnabled);
+    });
   }
   window.addEventListener('storage', event => {
     if (event.key === locationKey) applyLocationPreference(event.newValue === '1');

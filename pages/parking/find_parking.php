@@ -128,7 +128,7 @@ head('Find parking', 'find-parking-page');
           </span>
           <div>
             <strong><?= te('Parking arrival reminder') ?></strong>
-            <p class="find-parking-note"><?= te('Enable location alerts once. MyPark checks for paid parking when you open the site and reminds you if payment is needed. Keep the tab visible.') ?></p>
+            <p class="find-parking-note"><?= te('See the nearest paid parking now and get arrival reminders while this tab is visible.') ?></p>
             <p class="find-parking-note" data-location-alert-status role="status" hidden></p>
           </div>
         </div>

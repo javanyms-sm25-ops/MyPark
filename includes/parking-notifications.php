@@ -47,7 +47,7 @@ function parking_alert_zones(): array {
         $bayType = parking_lot_zone($lot);
         $paidCapacity = parking_bay_counts($lot, [])[$bayType]['capacity'];
         if ($paidCapacity === null || $paidCapacity <= 0 || parking_fee(0.5, $bayType, $id) <= 0) continue;
-        $zones[$id] = ['id' => $id, 'lat' => $lat, 'lng' => $lng, 'radius' => PARKING_ALERT_RADIUS_METERS];
+        $zones[$id] = ['id' => $id, 'name' => $lot['name'], 'lat' => $lat, 'lng' => $lng, 'radius' => PARKING_ALERT_RADIUS_METERS];
     }
     return $zones;
 }

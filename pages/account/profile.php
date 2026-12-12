@@ -94,8 +94,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
     $phoneError = $phoneErrors['phone'] ?? '';
     $error = $phoneError;
     $photo = null;
-    if ($error === '' && !$isStaff && (strlen($name) < 2 || strlen($name) > 100)) {
-        $error = 'Enter a name of 2–100 characters and a phone number of up to 50 characters.';
+    if ($error === '' && !$isStaff && preg_match('/[^\s\p{Z}]/u', $name) !== 1) {
+        $error = 'Please enter your name.';
     }
     $accountKey = (string)$_SESSION['mypark_account_key'];
     $upload = $_FILES['photo'] ?? [];
@@ -204,7 +204,7 @@ head($editingProfile ? 'Edit profile' : 'Profile');
       <?php if (!$isStaff): ?>
         <div class="profile-field">
           <label for="profile-name"><?= te('Full name') ?></label>
-          <input id="profile-name" name="name" value="<?= e($name) ?>" autocomplete="name" minlength="2" maxlength="100" required>
+          <input id="profile-name" name="name" value="<?= e($name) ?>" autocomplete="name" required>
         </div>
       <?php endif; ?>
       <div class="profile-field">
