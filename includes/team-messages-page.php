@@ -33,6 +33,16 @@ $errorMessage = '';
 $unavailable = false;
 $lots = array_column(array_filter(MyParkData::$records['lots'], static fn(array $lot): bool => !isset($lot['deleted_at'])), null, 'id');
 uasort($lots, static fn(array $a, array $b): int => strnatcasecmp($a['name'], $b['name']));
+$parkingCities = [];
+$cityLocations = [];
+$cityKey = mb_strtolower($city, 'UTF-8');
+foreach ($lots as $lot) {
+    $lotCity = team_message_location_city($lot);
+    if ($lotCity === null) continue;
+    $lotCityKey = mb_strtolower($lotCity, 'UTF-8');
+    $parkingCities[$lotCityKey] = $lotCity;
+    if ($lotCityKey === $cityKey) $cityLocations[] = $lot['name'];
+}
 $db = mypark_database();
 $workspace = MyParkData::workspace();
 $actions = ['escalate' => 'Escalate', 'resolve' => 'Mark as resolved', 'reopen' => 'Reopen'];
@@ -70,9 +80,9 @@ try {
         }
     }
 
-    $list = team_message_list($db, $workspace, $tab, $city, $search, $page, $actor, $location);
+    $list = team_message_list($db, $workspace, $tab, $city, $search, $page, $actor, $location, $cityLocations);
     $inboxCount = $tab === 'inbox' ? $list['total']
-        : team_message_list($db, $workspace, 'inbox', $city, $search, 1, $actor, $location)['total'];
+        : team_message_list($db, $workspace, 'inbox', $city, $search, 1, $actor, $location, $cityLocations)['total'];
     $listContext = $filters + ['page' => $list['page']];
     $thread = $compose ? null : ($selectedId === null ? ($list['rows'][0] ?? null) : team_message_thread($db, $workspace, $selectedId, $actor));
     if ($selectedId !== null && !$compose && $thread === null && $errorMessage === '') {
@@ -81,10 +91,15 @@ try {
     }
     $posts = $thread ? team_message_posts($db, $workspace, (int)$thread['id'], $actor) : [];
     $recipients = $thread ? team_message_targets($db, $workspace, (int)$thread['id'], $actor) : [];
-    $cityList = $db->prepare("SELECT DISTINCT city FROM team_message_threads WHERE workspace_id = ? AND city IS NOT NULL AND city <> ''");
-    $cityList->execute([$workspace]);
-    $cities = array_unique(array_filter([...array_column($lots, 'city'), ...$cityList->fetchAll(PDO::FETCH_COLUMN), $city],
-        static fn(mixed $name): bool => is_string($name) && $name !== ''));
+    [$visible, $audience] = team_message_visibility($actor);
+    $cityList = $db->prepare("SELECT DISTINCT t.city FROM team_message_threads t
+        WHERE t.workspace_id = ? AND t.city IS NOT NULL AND t.city <> '' AND $visible");
+    $cityList->execute([$workspace, ...$audience]);
+    $cities = $parkingCities;
+    foreach ([...$cityList->fetchAll(PDO::FETCH_COLUMN), $city] as $name) {
+        $name = team_message_filter_text($name);
+        if ($name !== '') $cities[mb_strtolower($name, 'UTF-8')] ??= $name;
+    }
     sort($cities, SORT_NATURAL | SORT_FLAG_CASE);
 } catch (PDOException $error) {
     http_response_code(503);
@@ -154,7 +169,7 @@ if ($messageFragment) {
           <select name="city" data-select-search="off">
             <option value=""><?= te('All cities') ?></option>
             <?php foreach ($cities as $name): ?>
-              <option value="<?= e($name) ?>"<?= $name === $city ? ' selected' : '' ?>><?= e($name) ?></option>
+              <option value="<?= e($name) ?>"<?= mb_strtolower($name, 'UTF-8') === $cityKey ? ' selected' : '' ?>><?= e($name) ?></option>
             <?php endforeach; ?>
           </select>
         </label>

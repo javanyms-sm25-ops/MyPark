@@ -151,7 +151,8 @@
         'custom' => 'Choose a start and end date. The range can cover up to 366 days.',
     ];
     $statusOptions = array_map('t', array_intersect_key(ATTENDANCE_LABELS, array_fill_keys(ATTENDANCE_REPORT_STATUSES, true)));
-    $moreActive = $reportType === 'exceptions' || $filters['search'] !== '';
+    $moreActive = $reportType === 'exceptions' || $filters['search'] !== ''
+        || $filters['location'] !== '' || $filters['status'] !== '';
     $reportAnchor = $filters['from'];
     if ($report && in_array($reportType, ['daily', 'weekly', 'monthly'], true) && !empty($_GET['from'])) {
         // Preserve the selected day when switching from a weekly or monthly report back to daily.
@@ -169,11 +170,14 @@
   <section class="ops-panel attendance-panel" id="report-config" aria-labelledby="report-config-title">
     <form class="attendance-controls attendance-report-builder" method="get" action="<?= e($page) ?>#report-preview"
       data-report-builder data-table-search-navigation
+      data-date-range data-date-range-require-both data-date-range-allow-clear data-date-range-max-days="366"
+      data-date-range-limit-message="<?= e('Choose a reporting period of up to 366 calendar days.') ?>"
       data-employee-required="<?= te('Choose an employee available in your attendance scope.') ?>">
       <input type="hidden" name="tab" value="reports">
       <div class="attendance-heading">
         <div>
           <h2 id="report-config-title"><?= te('Reports & Export') ?></h2>
+          <p><?= te('Choose a report, review the results, and download a copy.') ?></p>
           <p class="muted" data-report-status role="status">
             <?= $report ? e($reportDates) . ' · MYT' : '' ?>
           </p>
@@ -184,53 +188,49 @@
           'daily' => 'Daily attendance', 'weekly' => 'Weekly attendance', 'monthly' => 'Monthly summary',
           'individual' => 'Individual employee', 'full' => 'Full attendance', 'exceptions' => 'Late arrivals and exceptions',
           'location' => 'By parking location', 'custom' => 'Custom date range',
-        ]), $reportType, searchable: false); ?>
+        ]), $reportType); ?>
+        <?php attendance_select('format', 'File format', ATTENDANCE_REPORT_FORMATS, $format, searchable: false); ?>
         <label for="report-start"><?= te('Start Date') ?> · MYT
-          <input type="date" id="report-start" name="from" data-single-date aria-describedby="report-date-help"
+          <input type="date" id="report-start" name="from" data-date-range-start aria-describedby="report-date-help"
             value="<?= e($reportAnchor) ?>" min="1900-01-01" max="9998-12-31">
         </label>
         <label for="report-end"><?= te('End Date') ?> · MYT
-          <input type="date" id="report-end" name="to" data-single-date aria-describedby="report-date-help"
+          <input type="date" id="report-end" name="to" data-date-range-end aria-describedby="report-date-help"
             value="<?= e($filters['to']) ?>" min="1900-01-01" max="9998-12-31">
         </label>
+        <?php attendance_report_picker('employee', 'Employee', $staff, $filters['employee']); ?>
         <div class="attendance-report-hint muted" id="report-date-help" aria-live="polite">
           <?php foreach ($reportDescriptions as $type => $description): ?>
             <span data-report-hint="<?= e($type) ?>" <?= $type !== $reportType ? 'hidden' : '' ?>><?= te($description) ?></span>
           <?php endforeach; ?>
         </div>
-      </div>
-      <div class="attendance-report-scope">
-        <?php attendance_report_picker('employee', 'Employee', $staff, $filters['employee']); ?>
-        <?php attendance_report_picker('location', 'Parking location', $locations, $filters['location']); ?>
-        <?php attendance_select('status', 'Attendance status', $statusOptions, $filters['status'], 'All statuses', searchable: false); ?>
-      </div>
-      <div class="attendance-report-footer">
         <details class="attendance-details attendance-more-filters" <?= $moreActive ? 'open' : '' ?>>
           <summary><?= te('More filters') ?></summary>
           <div class="attendance-report-advanced">
             <label><?= te('Search by name or staff ID') ?>
               <input type="search" name="search" maxlength="80" value="<?= e($filters['search']) ?>">
             </label>
+            <?php attendance_report_picker('location', 'Parking location', $locations, $filters['location']); ?>
+            <?php attendance_select('status', 'Attendance status', $statusOptions, $filters['status'], 'All statuses', searchable: false); ?>
             <?php attendance_select('exception', 'Exception type', array_map('t', ATTENDANCE_EXCEPTION_LABELS),
                 $filters['exception'], 'All exception types', searchable: false); ?>
           </div>
         </details>
+      </div>
+      <div class="attendance-report-footer">
+        <div class="attendance-report-notes muted">
+          <?php if (!$super): ?><small><?= te('Downloads cover your assigned parking locations. Management can grant export access.') ?></small><?php endif; ?>
+          <small><?= te('Downloads exclude photos, precise GPS coordinates, and private review notes.') ?></small>
+        </div>
         <div class="attendance-actions">
           <a class="attendance-quick-date" href="<?= e(attendance_report_links([], $page, ['tab' => 'reports'])) ?>#report-config"><?= te('Clear filters') ?></a>
           <button type="submit" class="btn btn-secondary" name="generate" value="preview"><?= te('Preview report') ?></button>
           <button type="button" class="btn btn-secondary attendance-report-jump" hidden><?= te('View results') ?> ↓</button>
+          <button type="submit" class="btn attendance-report-download" name="generate" value="download" <?= $managedLocations && ($filters['location'] === '' || isset($managedLocations[$filters['location']])) ? '' : 'disabled' ?>>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+            <?= te('Download report') ?>
+          </button>
         </div>
-      </div>
-      <div class="attendance-report-export">
-        <?php attendance_select('format', 'File format', ATTENDANCE_REPORT_FORMATS, $format, searchable: false); ?>
-        <button type="submit" class="btn" name="generate" value="download" <?= $managedLocations && ($filters['location'] === '' || isset($managedLocations[$filters['location']])) ? '' : 'disabled' ?>>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
-          <?= te('Download report') ?>
-        </button>
-      </div>
-      <div class="attendance-report-notes muted">
-        <?php if (!$super): ?><small><?= te('Downloads cover your assigned parking locations. Management can grant export access.') ?></small><?php endif; ?>
-        <small><?= te('Downloads exclude photos, precise GPS coordinates, and private review notes.') ?></small>
       </div>
     </form>
   </section>
@@ -241,14 +241,29 @@
         <h2 id="preview-heading"><?= te(ATTENDANCE_REPORT_TYPES[$reportType]) ?></h2>
         <p class="muted"><?= e($reportDates) ?> · MYT</p>
       </div>
-      <a class="attendance-report-count" href="<?= e(attendance_report_links($filters, $page, ['tab' => 'reports', 'report_type' => $reportType, 'format' => $format])) ?>#report-rows"><?= te(count($report['rows']) === 1 ? '{count} shift' : '{count} shifts',
-          ['count' => count($report['rows'])]) ?> ↓</a>
+      <a class="attendance-report-count" href="<?= e(attendance_report_links($filters, $page, ['tab' => 'reports', 'report_type' => $reportType, 'format' => $format])) ?>#report-rows">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v13m-4-4 4 4 4-4M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
+        <span><?= te(count($report['rows']) === 1 ? '{count} shift' : '{count} shifts',
+            ['count' => count($report['rows'])]) ?> <span aria-hidden="true">↓</span></span>
+      </a>
       </div>
       <dl class="attendance-report-context">
-        <div><dt><?= te('Employee') ?></dt><dd><?= $filters['employee'] !== ''
-            ? e($staff[$filters['employee']]['name'] . ' · ' . attendance_staff_id((int)$filters['employee'])) : te('All permitted employees') ?></dd></div>
-        <div><dt><?= te('Parking location') ?></dt><dd><?= $filters['location'] !== ''
-            ? e($locations[$filters['location']]['name']) : te('All permitted locations') ?></dd></div>
+        <div>
+          <dt>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7" r="3.5"/><path d="M3.5 21v-2a6 6 0 0 1 6-6h5a6 6 0 0 1 6 6v2z"/></svg>
+            <?= te('Employee') ?>:
+          </dt>
+          <dd><?= $filters['employee'] !== ''
+              ? e($staff[$filters['employee']]['name'] . ' · ' . attendance_staff_id((int)$filters['employee'])) : te('All permitted employees') ?></dd>
+        </div>
+        <div>
+          <dt>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <?= te('Parking location') ?>:
+          </dt>
+          <dd><?= $filters['location'] !== ''
+              ? e($locations[$filters['location']]['name']) : te('All permitted locations') ?></dd>
+        </div>
         <?php if ($filters['status'] !== ''): ?>
           <div><dt><?= te('Attendance status') ?></dt><dd><?= e($statusOptions[$filters['status']]) ?></dd></div>
         <?php endif; ?>
@@ -367,6 +382,7 @@
         'empty' => $showExceptions ? 'No attendance exceptions match these filters.' : 'No attendance records match these filters.',
     ]);
     if ($tab === 'records') $view['hide_tools'] = true;
+    if ($tab === 'reports') $view['search_placeholder'] = 'Search records…';
   ?>
   <section class="ops-panel attendance-panel<?= $showExceptions ? ' attendance-exception-panel' : '' ?>" id="report-rows" aria-labelledby="report-rows-heading">
     <div class="attendance-heading"><h2 id="report-rows-heading"><?= te($showExceptions ? 'Exceptions to review' : 'Shift records') ?></h2>
@@ -395,7 +411,8 @@
               </th>
               <td><?= e($entry['lot_name']) ?></td>
               <td>
-                <time datetime="<?= e($entry['shift_date']) ?>"><?= e(date('j M Y', strtotime($entry['shift_date']))) ?></time><br>
+                <time datetime="<?= e($entry['shift_date']) ?>"><?= e($tab === 'reports' && !$showExceptions
+                    ? $entry['shift_date'] : date('j M Y', strtotime($entry['shift_date']))) ?></time><br>
                 <small class="attendance-shift-hours"><?= e(date('H:i', $entry['starts_at'])) ?> – <?= e(date('H:i', $entry['ends_at'])) ?></small><?= date('Y-m-d', $entry['ends_at']) !== $entry['shift_date'] ? ' <small>· ' . te('Next day') . '</small>' : '' ?>
               </td>
               <?php foreach ([$entry['in'], $entry['out']] as $clock): ?>

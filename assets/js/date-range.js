@@ -28,6 +28,7 @@
   const rangeClearLabel = clear.textContent;
   const timeField = dialog.querySelector('[data-calendar-time-field]');
   const timeInput = dialog.querySelector('[data-calendar-time]');
+  const timeButton = dialog.querySelector('[data-calendar-time-open]');
   const datePart = value => parseDay(value.split('T')[0]);
   const dayLength = 86400000;
   function parseDay(value) {
@@ -320,49 +321,62 @@
 
   function updateSelection(message) {
     const dates = [...new Set([start, end])].filter(day => day !== null);
-    selection.hidden = dates.length === 0;
+    const empty = dates.length === 0;
+    selection.hidden = empty;
     selection.textContent = dates.map(day => dateLabel.format(day)).join(' – ');
     instruction.hidden = !view.endInput;
     instruction.textContent = translate(message);
     const incompleteTime = view.withTime && (start === null || !timeInput.value);
-    clear.hidden = Boolean(view.endInput || view.requireStart || start === null);
-    if (view.withTime) timeInput.disabled = start === null;
+    clear.hidden = empty || (!view.allowClear && Boolean(view.endInput || view.requireStart));
+    if (view.withTime) timeField.toggleAttribute('data-time-empty', !timeInput.value);
     const tooLong = start !== null && end !== null && (end - start) / dayLength >= view.maxDays;
-    if (tooLong) instruction.textContent = translate('Choose a date range of no more than 31 days.');
-    apply.disabled = incompleteTime || tooLong || (view.requireStart && start === null) || (view.requireEnd && end === null);
+    if (tooLong) instruction.textContent = translate(view.limitMessage);
+    const missingDate = (view.requireStart && start === null) || (view.requireEnd && end === null);
+    apply.disabled = incompleteTime || tooLong || (missingDate && !(view.allowClear && empty));
   }
 
   function openCalendar(config, trigger, field) {
     if (dialog.open) return;
-    view = config;
+    const endInput = config.endInput?.disabled ? null : config.endInput;
+    view = {
+      ...config,
+      endInput,
+      requireEnd: Boolean(endInput && config.requireEnd),
+      earliest: parseDay(config.startInput.min) ?? parseDay('0001-01-01'),
+      latest: parseDay((endInput ?? config.startInput).max) ?? parseDay('9999-12-31'),
+    };
     opener = trigger;
     start = datePart(config.startInput.value);
     if (timeField) {
       timeField.hidden = !config.withTime;
       timeInput.value = config.withTime ? config.startInput.value.slice(11) : '';
     }
-    end = config.endInput ? parseDay(config.endInput.value) : null;
-    choosingEnd = field === 'end';
-    title.textContent = config.endInput ? calendarTitle : translate(config.withTime ? 'Select date and time' : 'Select a date');
-    apply.textContent = config.endInput ? rangeApplyLabel : translate(config.withTime ? 'Apply date and time' : 'Apply date');
+    end = endInput ? parseDay(endInput.value) : null;
+    choosingEnd = field === 'end' && (!view.requireStart || start !== null);
+    title.textContent = endInput ? calendarTitle : translate(config.withTime ? 'Select date and time' : 'Select a date');
+    apply.textContent = endInput ? rangeApplyLabel : translate(config.withTime ? 'Apply date and time' : 'Apply date');
     clear.textContent = config.withTime ? translate('Clear date and time') : rangeClearLabel;
     const preferred = (choosingEnd ? end ?? start : start ?? end) ?? today;
     updateSelection(choosingEnd ? 'Choose an end date.' : 'Choose a start date.');
     dialog.showModal();
-    renderMonth(Math.max(config.earliest, Math.min(preferred, config.latest)), true);
+    renderMonth(Math.max(view.earliest, Math.min(preferred, view.latest)));
+    days.querySelector('[tabindex="0"]')?.focus({ preventScroll: true });
+    dialog.scrollTop = 0;
   }
 
-  function enhance(startInput, endInput, onApply, { requireBoth = false, maxDays = Infinity } = {}) {
+  function enhance(startInput, endInput, onApply, {
+    requireBoth = false, allowClear = false, maxDays = Infinity, limitMessage = 'Choose a date range of no more than 31 days.',
+  } = {}) {
     const config = {
       startInput,
       withTime: startInput.type === 'datetime-local' && Boolean(timeInput),
       endInput,
       onApply,
+      allowClear,
       maxDays,
+      limitMessage,
       requireStart: startInput.required || requireBoth,
       requireEnd: Boolean(endInput && (endInput.required || requireBoth)),
-      earliest: parseDay(startInput.min) ?? parseDay('0001-01-01'),
-      latest: parseDay((endInput ?? startInput).max) ?? parseDay('9999-12-31')
     };
     const fields = endInput ? [[startInput, 'start'], [endInput, 'end']] : [[startInput, 'start']];
     const controls = fields.map(([input, field]) => {
@@ -395,6 +409,7 @@
         trigger.setAttribute('aria-label', labelText + ': ' + text);
       }
     };
+    for (const { input } of controls) input.addEventListener('input', config.sync);
     config.sync();
     return config.sync;
   }
@@ -453,6 +468,12 @@
   }
   dialog.querySelector('[data-range-cancel]').addEventListener('click', closeCalendar);
   timeInput?.addEventListener('input', () => updateSelection(''));
+  if (timeButton && typeof timeInput?.showPicker === 'function') {
+    timeButton.hidden = false;
+    timeButton.addEventListener('click', () => {
+      try { timeInput.showPicker(); } catch { timeInput.focus(); }
+    });
+  }
   clear.addEventListener('click', () => {
     if (view.withTime) {
       start = null;
@@ -460,6 +481,8 @@
       return;
     }
     start = null;
+    end = null;
+    choosingEnd = false;
     updateSelection('Choose a start date.');
     renderMonth(Math.max(view.earliest, displayedMonth), true);
   });
@@ -493,7 +516,12 @@
         form.querySelector('[data-date-range-start]'),
         form.querySelector('[data-date-range-end]'),
         submit ? () => form.requestSubmit(submit) : undefined,
-        { requireBoth: form.hasAttribute('data-date-range-require-both'), maxDays: Number(form.dataset.dateRangeMaxDays) || Infinity }
+        {
+          requireBoth: form.hasAttribute('data-date-range-require-both'),
+          allowClear: form.hasAttribute('data-date-range-allow-clear'),
+          maxDays: Number(form.dataset.dateRangeMaxDays) || Infinity,
+          limitMessage: form.dataset.dateRangeLimitMessage,
+        }
       );
       form.addEventListener('reset', () => queueMicrotask(sync));
       if (submit && submit.dataset.dateRangeSubmit !== 'visible') submit.hidden = true;

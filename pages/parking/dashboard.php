@@ -273,7 +273,7 @@ head('MyPark', 'member-home');
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
     <input id="lotSearch" type="search" aria-label="<?= te('Search name, city, state or address') ?>" placeholder="<?= te('Search parking locations') ?>" aria-controls="popular-location-grid">
   </div>
-  <select id="cityFilter" aria-label="<?= te('City or state') ?>" aria-controls="popular-location-grid">
+  <select id="cityFilter" data-select-search="off" aria-label="<?= te('City or state') ?>" aria-controls="popular-location-grid">
     <option value=""><?= te('All locations') ?></option>
     <?php foreach (array_unique(array_filter($lotAreas)) as $area): ?>
       <option><?= e($area) ?></option>

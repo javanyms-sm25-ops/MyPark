@@ -62,7 +62,7 @@
     let section;
     try { section = document.getElementById(decodeURIComponent(anchor)); } catch (_) { /* Invalid fragment. */ }
     if (!root.contains(section)) section = null;
-    const notice = root.querySelector('[role="alert"]:not([hidden])');
+    const notice = root.querySelector('[role="alert"]:not([hidden], [hidden] *)');
     const target = notice ?? section?.querySelector('h2, summary, h3, #calendar-day-heading, #calendar-month-heading') ?? section ?? root.querySelector('h1');
     if (!target) return;
     if (section instanceof HTMLDetailsElement) section.open = true;
@@ -79,7 +79,7 @@
     status.classList.toggle('attendance-report-error', retry);
     const preview = form.querySelector('[value="preview"]');
     preview.hidden = !retry;
-    preview.textContent = translate('Retry');
+    preview.textContent = translate(retry ? 'Retry' : 'Preview report');
     form.querySelector('.attendance-report-jump').hidden = true;
     form.querySelector('[value="download"]').disabled = true;
     root.querySelector('#report-results').hidden = true;
@@ -126,6 +126,9 @@
     if (header) root.querySelector('.attendance-workspace-header').replaceWith(header);
     const status = form.querySelector('[data-report-status]');
     status.textContent = next.querySelector('[data-report-status]').textContent;
+    const preview = form.querySelector('[value="preview"]');
+    preview.textContent = translate('Preview report');
+    preview.hidden = false;
     form.querySelector('.attendance-report-jump').hidden = false;
     form.querySelector('[value="download"]').disabled = next.querySelector('[data-report-builder] [value="download"]').disabled;
     document.dispatchEvent(new CustomEvent('mypark:attendance-updated', { detail: { root: results } }));
@@ -135,11 +138,9 @@
   function mountReport() {
     const form = root.querySelector('[data-report-builder]');
     if (!form) return;
-    const preview = form.querySelector('[value="preview"]');
     const jump = form.querySelector('.attendance-report-jump');
     const hasResults = Boolean(root.querySelector('#report-preview'));
     if (!hasResults) form.querySelector('[value="download"]').disabled = true;
-    preview.hidden = hasResults;
     jump.hidden = !hasResults;
     jump.addEventListener('click', () => focusResult(new URL(form.action)));
     form.addEventListener('change', event => {

@@ -206,7 +206,7 @@ function attendance_report_summary_tiles(array $summary, bool $collapseDetails =
         <div class="attendance-key-metric" data-metric="<?= e($key) ?>">
           <?php if ($icon): ?><span class="attendance-metric-icon"><?php $icon($key); ?></span><?php endif; ?>
           <dt><?= te(ATTENDANCE_REPORT_METRICS[$key]) ?></dt>
-          <dd><?= e(attendance_report_display($key, $summary[$key])) ?></dd>
+          <dd<?= $summary[$key] === null ? ' data-metric-unavailable' : '' ?>><?= e(attendance_report_display($key, $summary[$key])) ?></dd>
         </div>
       <?php endforeach; ?>
     </dl>

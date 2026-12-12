@@ -201,14 +201,28 @@
 }
 .staff-leave-form { max-width: 38rem; padding: 0 20px 18px; }
 .staff-leave-form .staff-field-error:empty { margin: 0; }
-.staff-leave-evidence { min-width: 12rem; }
 .staff-leave-evidence summary { cursor: pointer; font-weight: 600; }
-.staff-leave-evidence form { display: grid; gap: .5rem; margin-top: .5rem; white-space: normal; }
-.staff-leave-evidence input[type="file"] { max-width: 100%; }
-.staff-leave-evidence .staff-button { justify-self: start; }
+.staff-leave-attachment-form { display: grid; gap: .65rem; white-space: normal; }
+.staff-leave-attachment-form :is(.staff-field, .staff-help, .staff-form-actions) { margin: 0; }
+.staff-leave-attachment-form input[type="file"] { max-width: 100%; }
+.staff-leave-evidence .staff-leave-attachment-form { margin-top: .5rem; }
+.staff-leave-evidence .staff-form-actions { justify-content: flex-start; }
+.staff-leave-evidence [data-attachment-cancel] { display: none; }
 .staff-leave-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0 12px; }
 .staff-leave-empty { margin: 0; padding: 0 20px 18px; }
+[data-ajax-table="staff-leave"] .ajax-table-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+}
+[data-ajax-table="staff-leave"] .ajax-table-tools > label { display: grid; margin: 0; }
+[data-ajax-table="staff-leave"] .ajax-table-search { max-width: none; }
 .staff-portal .staff-table.staff-leave-table { min-width: 280px; }
+.staff-leave-table th[data-column]:not([data-column="evidence"]) { width: 24%; }
+@media (max-width: 560px) {
+  [data-ajax-table="staff-leave"] .ajax-table-tools { grid-template-columns: minmax(0, 1fr) auto; }
+  [data-ajax-table="staff-leave"] .ajax-table-tools > .ajax-table-search { grid-column: 1 / -1; }
+  .staff-portal .staff-leave-table :is(th, td) { padding-inline: 8px; }
+}
 .staff-table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 20px 18px; }
 .staff-table-search { flex: 1 1 260px; max-width: 350px; }
 .staff-table-search input { width: 100%; }
@@ -313,6 +327,7 @@
 .staff-portal .staff-empty { padding: 38px 20px; text-align: center; color: var(--muted-text); font-size: 13px; white-space: normal; }
 .staff-table-footer { padding: 14px 20px; }
 .staff-portal .staff-dialog { width: min(620px, calc(100% - 28px)); max-height: calc(100dvh - 40px); margin: auto; padding: 24px; overflow: auto; border: 1px solid var(--glass-rim); border-radius: 18px; background: var(--glass-panel); color: var(--text); box-shadow: var(--shadow-hover); }
+.staff-portal .staff-leave-attachment-dialog { width: min(460px, calc(100% - 28px)); }
 .staff-dialog::backdrop { background: rgb(16 37 60 / 42%); }
 .staff-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
 .staff-dialog-header h2 { font-size: 19px; }

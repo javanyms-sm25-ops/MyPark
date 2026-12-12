@@ -122,7 +122,8 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
         <p class="ops-overview-role">
           <?= te(OPS_ROLES[$actor['role']]) ?><?php if ($isSuperAdmin): ?> <span aria-hidden="true">·</span> <?= te('All locations') ?><?php endif; ?>
         </p>
-        <h1><?= te('Operations overview') ?></h1>
+        <h1><?= te($isSuperAdmin ? 'Management Dashboard' : 'Dashboard') ?></h1>
+        <h2 class="ops-overview-subtitle"><?= te('Operations overview') ?></h2>
         <p class="ops-overview-intro"><?= te($isSuperAdmin
             ? 'Manage parking, staff attendance, and payments.'
             : 'Manage parking, shifts, and staff leave.') ?></p>

@@ -2,6 +2,8 @@
 
 require_once __DIR__ . '/employee-attendance.php';
 
+const ATTENDANCE_HOLIDAY_MAX_DAYS = 366;
+
 const ATTENDANCE_REPORT_METRICS = [
     'scheduled' => 'Total Scheduled Employees',
     'checked_in' => 'Employees Checked In',
@@ -73,65 +75,93 @@ function attendance_save_report_policy(PDO $db, array $actor, array $fields): st
     });
 }
 
-function attendance_public_holiday_preview(PDO $db, array $fields, string $today): array {
+function attendance_holiday_period(array $fields, bool $allowRange): array {
     $date = $fields['holiday_date'] ?? '';
-    $name = trim($fields['holiday_name'] ?? '');
+    $endDate = $allowRange ? ($fields['holiday_end_date'] ?? '') : '';
+    if ($endDate === '') $endDate = $date;
+    if (!attendance_date($date) || !attendance_date($endDate)
+        || $date < '1900-01-01' || $endDate > '9998-12-31' || $endDate < $date) {
+        throw new RuntimeException('Choose a valid start date and end date.', 422);
+    }
+    $first = new DateTimeImmutable($date);
+    $last = new DateTimeImmutable($endDate);
+    if ($first->diff($last)->days >= ATTENDANCE_HOLIDAY_MAX_DAYS) {
+        throw new RuntimeException('Choose a holiday period of up to 366 calendar days.', 422);
+    }
+    return [$first, $last];
+}
+
+function attendance_public_holiday_preview(PDO $db, array $fields, string $today): array {
     $remove = ($fields['action'] ?? '') === 'preview_remove_public_holiday';
-    if (!attendance_date($date) || $date < $today || $date > '9998-12-31'
-        || (!$remove && preg_match('/\A.{1,100}\z/u', $name) !== 1)) {
+    [$first, $last] = attendance_holiday_period($fields, !$remove);
+    $date = $first->format('Y-m-d');
+    $endDate = $last->format('Y-m-d');
+    $name = is_string($fields['holiday_name'] ?? null) ? trim($fields['holiday_name']) : '';
+    if ($date < $today) throw new RuntimeException('Choose today or a future public holiday.', 422);
+    if (!$remove && preg_match('/\A.{1,100}\z/u', $name) !== 1) {
         throw new RuntimeException('Enter a valid holiday date and name of up to 100 characters.', 422);
     }
-    $previous = operational_holidays($db, $date, $date);
+    $previous = operational_holidays($db, $date, $endDate);
     if ($remove && !isset($previous[$date])) throw new RuntimeException('Public holiday not found.', 404);
-    $start = strtotime($date);
-    $end = strtotime($date . ' +1 day');
     $shifts = attendance_query($db, 'SELECT lot_name, COUNT(*) AS shift_count FROM attendance_shifts
         WHERE scope = ? AND shift_date BETWEEN ? AND ? AND starts_at < ? AND ends_at > ?
-        GROUP BY lot_name ORDER BY lot_name', [vehicle_account_scope(), date('Y-m-d', $start - 86400), $date, $end, $start])->fetchAll();
-    return ['date' => $date, 'name' => $remove ? $previous[$date] : $name, 'remove' => $remove,
-        'already_free' => isset($previous[$date]), 'shifts' => $shifts];
+        GROUP BY lot_name ORDER BY lot_name', [
+            vehicle_account_scope(), $first->modify('-1 day')->format('Y-m-d'), $endDate,
+            $last->modify('+1 day')->getTimestamp(), $first->getTimestamp(),
+        ])->fetchAll();
+    return ['date' => $date, 'end_date' => $endDate, 'name' => $remove ? $previous[$date] : $name,
+        'remove' => $remove, 'existing_dates' => $previous, 'shifts' => $shifts];
 }
 
 function attendance_save_holiday(PDO $db, array $actor, array $fields): string {
     if ($actor['role'] !== 'superadmin') throw new RuntimeException('Only Management can change reporting settings.', 403);
-    $date = $fields['holiday_date'] ?? '';
     $name = $fields['holiday_name'] ?? '';
     $name = is_string($name) ? trim($name) : '';
     $remove = ($fields['action'] ?? '') === 'remove_holiday';
-    if (!attendance_date($date) || $date < '1900-01-01' || $date > '9998-12-31'
-        || (!$remove && preg_match('/\A.{1,100}\z/u', $name) !== 1)) {
+    $operational = ($fields['operational'] ?? '') === '1';
+    [$first, $last] = attendance_holiday_period($fields, $operational && !$remove);
+    if (!$remove && preg_match('/\A.{1,100}\z/u', $name) !== 1) {
         throw new RuntimeException('Enter a valid holiday date and name of up to 100 characters.', 422);
     }
-    $operational = ($fields['operational'] ?? '') === '1';
-    return mypark_database_action($db, function () use ($db, $actor, $date, $name, $remove, $operational) {
+    $date = $first->format('Y-m-d');
+    if ($operational && $date < date('Y-m-d')) {
+        throw new RuntimeException('Choose today or a future public holiday.', 422);
+    }
+    $message = $remove ? 'Public holiday removed.'
+        : ($first == $last ? 'Public holiday saved.' : 'Public holidays saved.');
+    return mypark_database_action($db, function () use ($db, $actor, $first, $last, $date, $name, $remove, $operational, $message) {
         $scope = vehicle_account_scope();
-        $previous = attendance_query($db, 'SELECT name, is_operational FROM attendance_report_holidays WHERE scope = ? AND holiday_date = ?', [$scope, $date])->fetch();
-        if (!empty($previous['is_operational']) && !$operational) {
+        $existing = attendance_query($db, 'SELECT holiday_date, name, is_operational FROM attendance_report_holidays
+            WHERE scope = ? AND holiday_date BETWEEN ? AND ?', [$scope, $date, $last->format('Y-m-d')])->fetchAll();
+        $byDate = array_column($existing, null, 'holiday_date');
+        if (!empty($byDate[$date]['is_operational']) && !$operational) {
             throw new RuntimeException('Manage this date in Public holidays.', 409);
         }
-        if ($operational && $date < date('Y-m-d')) {
-            throw new RuntimeException('Choose today or a future public holiday.', 422);
-        }
         if ($remove && $operational) {
-            if (empty($previous['is_operational'])) throw new RuntimeException('Public holiday not found.', 404);
-            if ($previous['name'] !== $name) {
+            if (empty($byDate[$date]['is_operational'])) throw new RuntimeException('Public holiday not found.', 404);
+            if ($byDate[$date]['name'] !== $name) {
                 throw new RuntimeException('This public holiday changed. Preview the deletion again.', 409);
             }
         }
-        if ($remove) {
-            attendance_query($db, 'DELETE FROM attendance_report_holidays WHERE scope = ? AND holiday_date = ?', [$scope, $date]);
-        } else {
-            attendance_query($db, 'INSERT INTO attendance_report_holidays (scope, holiday_date, name, is_operational) VALUES (?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE name = VALUES(name), is_operational = VALUES(is_operational)', [$scope, $date, $name, (int)$operational]);
-        }
+        $write = $db->prepare($remove
+            ? 'DELETE FROM attendance_report_holidays WHERE scope = ? AND holiday_date = ?'
+            : 'INSERT INTO attendance_report_holidays (scope, holiday_date, name, is_operational) VALUES (?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE name = VALUES(name), is_operational = VALUES(is_operational)');
         $after = $remove ? null : $name;
-        if (($previous['name'] ?? null) !== $after || (bool)($previous['is_operational'] ?? false) !== (!$remove && $operational)) {
-            attendance_audit($db, $actor, null, 'Reporting holiday updated',
-                ['holiday_date' => $date, 'holiday_name' => $previous['name'] ?? null, 'is_operational' => (bool)($previous['is_operational'] ?? false)],
-                ['holiday_date' => $date, 'holiday_name' => $after, 'is_operational' => !$remove && $operational],
-                $remove ? 'Public holiday removed.' : 'Public holiday saved.');
+        $active = !$remove && $operational;
+        for ($day = $first; $day <= $last; $day = $day->modify('+1 day')) {
+            $date = $day->format('Y-m-d');
+            $previous = $byDate[$date] ?? [];
+            $write->execute($remove ? [$scope, $date] : [$scope, $date, $name, (int)$operational]);
+            $previousName = $previous['name'] ?? null;
+            $wasActive = (bool)($previous['is_operational'] ?? false);
+            if ($previousName !== $after || $wasActive !== $active) {
+                attendance_audit($db, $actor, null, 'Reporting holiday updated',
+                    ['holiday_date' => $date, 'holiday_name' => $previousName, 'is_operational' => $wasActive],
+                    ['holiday_date' => $date, 'holiday_name' => $after, 'is_operational' => $active], $message);
+            }
         }
-        return $remove ? 'Public holiday removed.' : 'Public holiday saved.';
+        return $message;
     });
 }
 

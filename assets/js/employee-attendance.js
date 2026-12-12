@@ -5,6 +5,7 @@
     const type = builder.elements.report_type;
     const employee = builder.elements.employee;
     const exception = builder.elements.exception;
+    const start = builder.elements.from;
     const end = builder.elements.to;
     const employeeSearch = builder.querySelector('#report-employee-search');
     const hints = builder.querySelectorAll('[data-report-hint]');
@@ -18,12 +19,26 @@
       employeeSearch.setCustomValidity(required && enhanced && !employee.value ? builder.dataset.employeeRequired : '');
     }
 
+    function syncReportDates(changed) {
+      if (!end.disabled) {
+        const other = changed === start ? end : start;
+        const movedPastEnd = changed === start && start.value > end.value;
+        if ((!changed.value || !other.value || movedPastEnd) && other.value !== changed.value) {
+          other.value = changed.value;
+          other.dispatchEvent(new Event('input'));
+        }
+      }
+      end.min = start.value || start.min;
+    }
+
     function update() {
       updateEmployee();
       exception.disabled = type.value !== 'exceptions';
       exception.closest('label').hidden = exception.disabled;
       end.disabled = ['daily', 'weekly', 'monthly'].includes(type.value);
       end.closest('label').hidden = end.disabled;
+      syncReportDates(start);
+      end.dispatchEvent(new Event('input'));
       hints.forEach(hint => { hint.hidden = hint.dataset.reportHint !== type.value; });
     }
 
@@ -32,6 +47,8 @@
       if (!exception.disabled) moreFilters.open = true;
     });
     employee.addEventListener('change', updateEmployee);
+    start.addEventListener('change', () => syncReportDates(start));
+    end.addEventListener('change', () => syncReportDates(end));
     update();
   }
   mountReportBuilder(document);
@@ -276,6 +293,49 @@
       preview.removeAttribute('src');
       form.elements.photo.value = '';
     });
+  }
+
+  const attachmentDialog = document.getElementById('staff-leave-attachment');
+  if (typeof attachmentDialog?.showModal === 'function') {
+    const leaveSection = document.getElementById('leave-requests');
+    const attachmentBody = attachmentDialog.querySelector('[data-attachment-body]');
+    let attachmentForm;
+    let attachmentTrigger;
+
+    function openAttachment(trigger) {
+      if (attachmentForm) return;
+      const details = trigger.parentElement;
+      attachmentForm = details.querySelector('form');
+      attachmentTrigger = trigger;
+      details.open = false;
+      attachmentBody.append(attachmentForm);
+      attachmentDialog.showModal();
+      (attachmentForm.querySelector('[role="alert"]') ?? attachmentForm.elements.leave_evidence).focus();
+    }
+
+    leaveSection.addEventListener('click', event => {
+      const trigger = event.target.closest('.staff-leave-evidence > summary');
+      if (!trigger) return;
+      event.preventDefault();
+      openAttachment(trigger);
+    });
+    attachmentDialog.addEventListener('click', event => {
+      if (event.target.closest('[data-attachment-cancel]')) attachmentDialog.close();
+    });
+    attachmentDialog.addEventListener('close', () => {
+      attachmentForm.reset();
+      if (attachmentTrigger.isConnected) {
+        attachmentTrigger.after(attachmentForm);
+        attachmentTrigger.focus();
+      } else {
+        attachmentForm.remove();
+        document.getElementById('leave-requests-heading').focus();
+      }
+      attachmentForm = null;
+      attachmentTrigger = null;
+    });
+    const failedAttachment = leaveSection.querySelector('[data-attachment-error] > summary');
+    if (failedAttachment) openAttachment(failedAttachment);
   }
 
   if (location.hash) {

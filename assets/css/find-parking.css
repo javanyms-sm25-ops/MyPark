@@ -353,7 +353,7 @@
   transition: background-color 150ms ease;
 }
 
-.find-parking-favourite[aria-pressed="true"] { background: var(--glass-tab-surface); }
+.find-parking-favourite[aria-pressed="true"] { background: #0a1828; color: #ffb4c1; }
 .find-parking-favourite[aria-pressed="true"] svg { fill: currentColor; }
 .find-parking-favourite:hover { background-color: var(--glass-control-hover); transform: none; }
 .find-parking-location:has(.find-parking-location-photo) .find-parking-favourite {

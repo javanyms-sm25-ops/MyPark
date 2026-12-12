@@ -12724,6 +12724,82 @@ WHERE submission.workspace_id = 'shared' AND submission.member_id = 5
     AND submission.submission_id = '10fa09c0c8be1e7e6644aa3c474ee492' AND submission.status = 'approved';
 COMMIT;
 
+-- BEGIN demo OKU submissions
+-- Add three pending examples to the existing fictional team members.
+DROP PROCEDURE IF EXISTS mypark_seed_demo_oku;
+DELIMITER $$
+CREATE PROCEDURE mypark_seed_demo_oku()
+seed_demo: BEGIN
+    DECLARE locked_workspace VARCHAR(48);
+    DECLARE demo_member_id BIGINT UNSIGNED DEFAULT 105;
+    DECLARE demo_submission_id CHAR(32);
+    DECLARE first_submission_position INT UNSIGNED;
+    DECLARE first_latest_position INT UNSIGNED;
+    DECLARE demo_proof BLOB;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    IF COALESCE(@mypark_import_team_records, DATABASE() IN ('MyPark', 'mypark_team_presentation')) = 0 THEN
+        LEAVE seed_demo;
+    END IF;
+
+    START TRANSACTION;
+    SELECT id INTO locked_workspace FROM mypark_workspaces WHERE id = 'shared' FOR UPDATE;
+    IF locked_workspace IS NULL THEN
+        ROLLBACK;
+        LEAVE seed_demo;
+    END IF;
+
+    SELECT COALESCE(MAX(position) + 1, 0) INTO first_submission_position
+        FROM oku_submissions WHERE workspace_id = 'shared';
+    SELECT COALESCE(MAX(position) + 1, 0) INTO first_latest_position
+        FROM oku_latest WHERE workspace_id = 'shared';
+
+    -- PNG labeled as demo material with no identity or medical information.
+    SET demo_proof = FROM_BASE64(
+        'iVBORw0KGgoAAAANSUhEUgAAASwAAABYAQAAAABnwve7AAACAklEQVR42u2Xv2/TQBTHP/4BzVASiwGFoeoVFiZUxMJQlcvO'
+        '0P+AjIwREwOIQ4gVdUVCwiMbf0KOTGxkRGJxoqJ6QrbI4ATbx2ATpY1LPCAx4Dednj567969d1/dWYYaFtvUspoYQR1oUDfp'
+        'ltlsOX+3hAZrsNL8DZg4IfYAJub5ozAWH3fU8WQdiwKcLwBDmSucT51Aq6GsTLoN4PfPLc8m9aRk9M1IyAqPkhV7S0Dy1XBf'
+        '7i+AyxAYub+eVD8E4eYKZoXDVB6IgJkkA8LSoyowD57dOmEBaIBYyKpoqbrtRD4zoAvQCb5f2IW3pMDBH7rQknsguGbpcRtY'
+        'wJ6lx2tYVhToAK3CM6tOakOKrfq+sx0WTN9fw1zlwQPQPW2/OsruxeIqPb2McbqUpx8XC9eqDLr1xjKqh72vhw2aW/8fYtPZ'
+        '+M1BLL3DYcq72HQu7QrvMNSTLN5ZxX7aOP7WMMR6CkaF888fQlw6L15P1ApmkygwrkDjRRLYdQVwTt/ixJPFAD8hATAeUQQ5'
+        '+Sp2w5D15wpBgAfdzl2ByAFdCEp5T65MnZciVXnC0fFNiMy0TRJC9lsSi2hBvpSlQQugDV4KRhl15twUYKUuYHu6WBvQQfmc'
+        'KTDHcsiu97qMAEvRsu50sUexkmWx1ml3cw/M42YsG6zBSmxubTa7bjTrX3x5fgGljfCTqfFMoQAAAABJRU5ErkJggg=='
+    );
+
+    WHILE demo_member_id <= 107 DO
+        SET demo_submission_id = MD5(CONCAT('mypark-demo-oku-pending-', demo_member_id));
+        IF EXISTS (SELECT 1 FROM users WHERE workspace_id = 'shared' AND user_id = demo_member_id
+                AND email = CONCAT('member', demo_member_id, '@example.test')
+                AND login_key = CONCAT('presentation-member-', demo_member_id) AND role IN ('driver', 'user'))
+            AND NOT EXISTS (SELECT 1 FROM oku_submissions WHERE workspace_id = 'shared'
+                AND (member_id = demo_member_id OR submission_id = demo_submission_id))
+            AND NOT EXISTS (SELECT 1 FROM oku_latest WHERE workspace_id = 'shared' AND member_id = demo_member_id)
+            AND NOT EXISTS (SELECT 1 FROM oku_proof_photos WHERE workspace_id = 'shared' AND submission_id = demo_submission_id)
+        THEN
+            -- 12 Dec 2026 at 09:00, 09:15, and 09:30 MYT on every import.
+            INSERT INTO oku_submissions (submission_id, member_id, status, submitted_at, proof_mime, workspace_id, position)
+            VALUES (demo_submission_id, demo_member_id, 'pending', 1797037200 + (demo_member_id - 105) * 900,
+                'image/png', 'shared', first_submission_position + demo_member_id - 105);
+
+            INSERT INTO oku_latest (workspace_id, member_id, position, submission_id)
+            VALUES ('shared', demo_member_id, first_latest_position + demo_member_id - 105, demo_submission_id);
+
+            INSERT INTO oku_proof_photos (workspace_id, submission_id, part_number, bytes)
+            VALUES ('shared', demo_submission_id, 0, demo_proof);
+        END IF;
+        SET demo_member_id = demo_member_id + 1;
+    END WHILE;
+    COMMIT;
+END$$
+DELIMITER ;
+CALL mypark_seed_demo_oku();
+DROP PROCEDURE mypark_seed_demo_oku;
+-- END demo OKU submissions
+
 -- BEGIN presentation staff activity
 DELIMITER //
 CREATE OR REPLACE PROCEDURE mypark_import_presentation_staff()

@@ -392,6 +392,7 @@
 
 .lot-cover .heart:hover { background: var(--glass-control-hover); transform: none; }
 .lot-cover .heart[aria-pressed="true"] svg { fill: currentColor; }
+.lot-cover .heart[aria-pressed="true"] { color: #ffb4c1; background-color: rgb(10 24 40 / 88%); }
 
 .lot-actions {
   display: grid;
@@ -1087,6 +1088,7 @@
 }
 
 [data-theme="dark"] .member-home .dashboard-location-grid .heart[aria-pressed="true"] {
+  background-color: rgb(10 24 40 / 88%);
   color: #ffb4c1;
 }
 

@@ -392,6 +392,7 @@
       if (!full && !labels.length) continue;
       rows.push({
         title: lot.name, detail: full ? translate('Location full') : labels.join(' · '),
+        capacityAlert: true,
         action: translate('View active parking sessions'),
         href: 'admin/reservations.php?' + new URLSearchParams({ location: lot.id, status: 'active' })
       });
@@ -406,11 +407,17 @@
       const item = el('li', 'ops-attention-item');
       const text = el('div');
       text.append(el('strong', '', row.title), el('span', 'ops-attention-detail', row.detail));
-      const link = el('a', 'ops-button', row.action);
+      item.append(text);
+      if (row.capacityAlert) {
+        const badge = el('span', 'ops-attention-capacity-badge', row.detail);
+        badge.setAttribute('aria-hidden', 'true');
+        item.append(badge);
+      }
+      const link = el('a', row.capacityAlert ? 'btn' : 'ops-button', row.action);
       link.href = row.href;
       link.setAttribute('aria-label', row.action + ' · ' + row.title);
       if (row.href === focused) restoreFocus = link;
-      item.append(text, link);
+      item.append(link);
       return item;
     }));
     attentionList.hidden = !rows.length;

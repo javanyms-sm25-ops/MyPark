@@ -33,10 +33,19 @@
     <div class="date-range-week" data-calendar-week aria-hidden="true"></div>
     <div class="date-range-days" data-calendar-days role="group" aria-labelledby="date-range-month"></div>
     <?php if (!empty($dateRangeWithTime)): ?>
-    <label class="date-range-time" data-calendar-time-field hidden>
-      <span><?= te('Time (MYT)') ?></span>
-      <input type="time" data-calendar-time>
-    </label>
+    <div class="date-range-time" data-calendar-time-field hidden>
+      <label for="date-range-time-input"><?= te('Time (MYT)') ?></label>
+      <div class="date-range-time-control">
+        <input id="date-range-time-input" type="time" data-calendar-time>
+        <span class="date-range-time-placeholder" aria-hidden="true"><?= te('Choose a time') ?></span>
+        <button type="button" data-calendar-time-open aria-label="<?= te('Choose a time') ?>" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12h3.5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
     <?php endif; ?>
     <div class="date-range-actions">
       <button type="button" class="date-range-cancel" data-range-clear hidden><?= te('Clear dates') ?></button>

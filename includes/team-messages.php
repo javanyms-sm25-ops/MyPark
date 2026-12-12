@@ -54,14 +54,32 @@ function team_message_filter_text(mixed $value): string {
     return is_string($value) && !str_contains($value, "\0") ? mb_substr(trim($value), 0, 120, 'UTF-8') : '';
 }
 
-function team_message_list(PDO $db, string $workspace, string $tab, string $city, string $search, int $page, array $actor, string $location = ''): array {
+function team_message_location_city(array $lot): ?string {
+    $city = team_message_filter_text($lot['city'] ?? null);
+    if ($city !== '') return $city;
+    static $catalogCities;
+    $catalogCities ??= require dirname(__DIR__) . '/config/parking-location-cities.php';
+    return $catalogCities[$lot['name']] ?? null;
+}
+
+function team_message_list(
+    PDO $db, string $workspace, string $tab, string $city, string $search, int $page, array $actor,
+    string $location = '', array $cityLocations = []
+): array {
     [$visible, $audience] = team_message_visibility($actor);
     $conditions = ['t.workspace_id = ?', $tab === 'resolved' ? "t.status = 'resolved'" : "t.status IN ('open', 'escalated')"];
     $conditions[] = $visible;
     $params = [$workspace, ...$audience];
     if ($city !== '') {
-        $conditions[] = 't.city = ?';
+        $cityCondition = 't.city = ?';
         $params[] = $city;
+        if ($cityLocations) {
+            // Older conversations kept the location name even when the city was missing.
+            $placeholders = implode(', ', array_fill(0, count($cityLocations), '?'));
+            $cityCondition .= " OR ((t.city IS NULL OR t.city = '') AND t.location_name IN ($placeholders))";
+            array_push($params, ...$cityLocations);
+        }
+        $conditions[] = "($cityCondition)";
     }
     if ($location !== '') {
         $conditions[] = "LOCATE(?, COALESCE(t.location_name, '')) > 0";
@@ -180,7 +198,7 @@ function team_message_send(PDO $db, string $workspace, array $actor, array $inpu
         if ($location !== '' && $lot === null) throw new RuntimeException('Choose a valid parking location.', 422);
         $insert = $db->prepare('INSERT INTO team_message_threads (workspace_id, subject, location_name, city, updated_at)
             VALUES (?, ?, ?, ?, ?)');
-        $insert->execute([$workspace, $subject, $lot['name'] ?? null, $lot['city'] ?? null, $now]);
+        $insert->execute([$workspace, $subject, $lot['name'] ?? null, $lot === null ? null : team_message_location_city($lot), $now]);
         $id = (int)$db->lastInsertId();
         if ($recipient !== 'team') {
             $target = $choices[$recipient];

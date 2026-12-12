@@ -9,7 +9,7 @@
   padding: clamp(16px, 2.5vw, 24px);
   border: 1px solid var(--glass-rim);
   border-radius: 20px;
-  background: linear-gradient(112deg, var(--card) 22%, var(--glass-control) 78%, var(--glass-tab-surface));
+  background: var(--card);
   box-shadow: var(--glass-elevation);
 }
 
@@ -17,7 +17,7 @@
 
 .ops-overview-heading h1 {
   margin: 4px 0;
-  font-size: clamp(1.8rem, 4vw, 2.65rem);
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
   letter-spacing: -.04em;
   line-height: 1.15;
 }
@@ -34,6 +34,7 @@
 }
 
 .ops-overview-intro { margin: 8px 0 0; color: var(--muted-text); font-size: .9rem; }
+.ops-overview-subtitle { margin: .25rem 0; font-size: 1.15rem; }
 .ops-overview-fallback { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
 
 .ops-clock {
@@ -108,6 +109,23 @@
 .ops-attention-item > div { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
 .ops-attention-detail { display: block; color: var(--muted-text); font-size: .875rem; }
 .ops-attention .ops-attention-item .ops-button { min-height: 44px; white-space: normal; text-align: center; }
+.ops-attention-capacity-badge {
+  padding: .25rem .65rem;
+  border-radius: 999px;
+  background: var(--glass-warning-bg);
+  color: var(--glass-warning-text);
+  font-size: .8rem;
+  font-weight: 600;
+  text-align: center;
+}
+.ops-attention-item > .btn { min-height: 44px; text-align: center; }
+@media (min-width: 900px) {
+  .ops-attention-item:has(.ops-attention-capacity-badge) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(35%) minmax(0, 1fr);
+  }
+  .ops-attention-item > .btn { justify-self: end; }
+}
 
 .ops-overview-stats {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2038,6 +2056,57 @@ button.ops-location-thumb { cursor: zoom-in; }
   min-height: 44px;
   margin: 0;
   font-weight: 400;
+}
+.restriction-duration-field select[name="duration"] { font-weight: 600; }
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .restriction-duration-field select[name="duration"] {
+    &, &::picker(select) { appearance: base-select; }
+    align-items: center;
+    gap: .5rem;
+
+    &::picker-icon {
+      content: "";
+      flex: none;
+      inline-size: .45rem;
+      block-size: .45rem;
+      margin-inline-start: auto;
+      margin-inline-end: .2rem;
+      border: solid var(--muted-text);
+      border-width: 0 2px 2px 0;
+      rotate: 45deg;
+      translate: 0 -.12rem;
+    }
+
+    &::picker(select) {
+      position-area: block-start span-inline-end;
+      position-try-fallbacks: flip-block;
+      inline-size: anchor-size(self-inline);
+      max-block-size: min(20rem, 48dvh);
+      box-sizing: border-box;
+      overflow: auto;
+      overscroll-behavior: contain;
+      margin-block: .25rem;
+      padding: .3rem;
+      border: 1px solid var(--glass-rim);
+      border-radius: .75rem;
+      background: var(--card);
+      color: var(--text);
+      box-shadow: var(--shadow-hover);
+    }
+
+    & option {
+      min-block-size: 2.2rem;
+      padding: .4rem .65rem;
+      border-radius: .4rem;
+      font-weight: 400;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    & option::checkmark { display: none; }
+    & option:checked { background: #245bd8; color: #fff; font-weight: 600; }
+    & option:not(:checked, :disabled):is(:hover, :focus-visible) { background: var(--glass-control-hover); }
+  }
 }
 .restriction-dialog [hidden] { display: none; }
 .restriction-footer { position: sticky; bottom: 0; display: flex; justify-content: end; gap: .5rem; padding-block: .75rem; background: var(--card); }
