@@ -82,7 +82,7 @@ $passShortenMessage = 'This session ends after your monthly pass expires. Choose
 $passSwitchMessage = 'Choose the vehicle on your monthly pass to use it at this location.';
 $passHint = isset($draftQuote['parking_pass_id']) ? $passIncludedMessage
     : (isset($draftQuote['pass_expires_at']) ? $passShortenMessage : '');
-$occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
+$liveBookingsByLot = parking_live_bookings_by_lot(MyParkData::$records['bookings']);
 ?>
 <section class="card" id="bookingPanel" aria-labelledby="parking-heading">
   <header class="booking-details-header">
@@ -119,7 +119,7 @@ $occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
       <option value=""><?= te('Select a location') ?></option>
       <?php foreach ($lots as $lot):
           $zone = parking_lot_zone($lot);
-          $bays = parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []);
+          $bays = parking_live_bay_counts($lot, $liveBookingsByLot[$lot['id']] ?? []);
           $statuses = array_map(static fn(array $bay): string => match (true) {
               $bay['capacity'] === null => t('Capacity unavailable'),
               $bay['capacity'] === 0 => t('Not offered'),

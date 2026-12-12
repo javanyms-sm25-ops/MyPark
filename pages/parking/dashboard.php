@@ -97,7 +97,7 @@ $locationMapLinks = [
     'Tawau Tanjung Market' => 'https://www.google.com/maps/search/?api=1&query=Tawau%20Tanjung%20Market%2C%20Sabah&query_place_id=ChIJ1T2ghWSeFTIRXimi6GGgzxQ',
     'TAR UMT Sabah' => 'https://www.google.com/maps/search/?api=1&query=TAR%20UMT%20Sabah%2C%20Kota%20Kinabalu&query_place_id=ChIJ8VsyzltmOzIRX7xFwXfPe_w',
 ];
-$occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
+$liveBookingsByLot = parking_live_bookings_by_lot(MyParkData::$records['bookings']);
 $bookings = array_values(array_filter(MyParkData::$records['bookings'], fn($booking) => $booking['user_id'] === $userId));
 $completedBookings = array_filter($bookings, fn($booking) => $booking['status'] === 'completed');
 $upcomingBookings = array_values(array_filter($bookings, static fn(array $booking): bool => $booking['status'] === 'scheduled'));
@@ -289,7 +289,7 @@ head('MyPark', 'member-home');
     $addressParts = array_filter([$lot['address'] ?? '', $lot['city'] ?? '', $lot['state'] ?? '']);
     $areaParts = array_unique(array_filter([$lot['city'] ?? '', $lot['state'] ?? '']));
     $zone = parking_lot_zone($lot);
-    $bays = parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []);
+    $bays = parking_live_bay_counts($lot, $liveBookingsByLot[$lot['id']] ?? []);
     $canSelectLocation = !$useOkuParking || $bays['oku']['available'] > 0;
     $detailsQuery = ['lot_id' => $lot['id']] + ($useOkuParking ? ['bay_type' => 'oku'] : []);
     $detailsUrl = 'pages/parking/parking-details.php?' . http_build_query($detailsQuery);

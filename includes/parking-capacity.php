@@ -68,16 +68,34 @@ function parking_booking_bay_type(array $booking): string {
     return isset(PARKING_BAY_TYPES[$type]) ? $type : 'regular';
 }
 
-function parking_occupancy_by_lot(array $bookings): array {
-    $occupied = [];
+function parking_live_bookings_by_lot(array $bookings): array {
+    $byLot = [];
     $now = time();
     foreach ($bookings as $booking) {
-        if (!parking_booking_is_live($booking, $now)) continue;
-        $lotId = $booking['lot_id'];
-        $type = parking_booking_bay_type($booking);
-        $occupied[$lotId][$type] = ($occupied[$lotId][$type] ?? 0) + 1;
+        if (parking_booking_is_live($booking, $now)) $byLot[$booking['lot_id']][] = $booking;
     }
-    return $occupied;
+    return $byLot;
+}
+
+function parking_occupancy_by_lot(array $bookings): array {
+    return array_map(static fn(array $sessions): array =>
+        array_count_values(array_map('parking_booking_bay_type', $sessions)), parking_live_bookings_by_lot($bookings));
+}
+
+function parking_live_bay_counts(array $lot, array $liveBookings): array {
+    $layout = parking_spaces_view($lot, $liveBookings);
+    if ($layout === null) {
+        return parking_bay_counts($lot, array_count_values(array_map('parking_booking_bay_type', $liveBookings)));
+    }
+
+    $counts = array_fill_keys(array_keys(PARKING_BAY_TYPES), ['capacity' => 0, 'occupied' => 0, 'available' => 0]);
+    foreach ($layout['bays'] as $bay) {
+        $type = $bay['type'];
+        ++$counts[$type]['capacity'];
+        if ($bay['status'] === 'available') ++$counts[$type]['available'];
+        if ($bay['status'] === 'occupied') ++$counts[$type]['occupied'];
+    }
+    return $counts;
 }
 
 function parking_bay_counts(array $lot, array $occupied): array {
