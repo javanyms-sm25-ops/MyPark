@@ -2,7 +2,7 @@
 
 const MYPARK_LANGUAGES = ['en' => 'English', 'zh-Hans' => '中文', 'ms' => 'Bahasa Melayu'];
 const MYPARK_LANGUAGE_COOKIE = 'mypark_language';
-const MYPARK_ROLE_LABELS = ['superadmin' => 'Management', 'admin' => 'Operations Admin', 'staff' => 'Staff', 'user' => 'Member'];
+const MYPARK_ROLE_LABELS = ['superadmin' => 'Management', 'admin' => 'Operations Admin', 'staff' => 'Staff', 'driver' => 'Member'];
 
 function remember_selected_language(): void {
     $selected = $_GET['lang'] ?? null;

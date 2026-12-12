@@ -28,7 +28,7 @@ function parking_notification_items(array $account): array {
     unset($booking);
 
     $items = MyParkData::$records['parking_notifications'][$userId] ?? [];
-    if ($account['role'] !== 'user') {
+    if ($account['role'] !== 'driver') {
         $items = array_filter($items, static fn(array $notice): bool => $notice['type'] !== 'zone');
     }
     if (!in_array($account['role'], ['admin', 'superadmin'], true)) {

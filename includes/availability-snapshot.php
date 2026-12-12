@@ -11,7 +11,7 @@ function mypark_availability_snapshot(): array {
     if (!isset($session['user'])) throw new RuntimeException('Please sign in again.', 401);
 
     $snapshot = MyParkData::readParkingState($session);
-    $snapshot['lots'] = $snapshot['role'] === 'user'
+    $snapshot['lots'] = $snapshot['role'] === 'driver'
         ? bookable_parking_locations($snapshot['lots']) : active_parking_locations($snapshot['lots']);
     $checkedAt = new DateTimeImmutable('now', new DateTimeZone('Asia/Kuala_Lumpur'));
     $now = $checkedAt->getTimestamp();

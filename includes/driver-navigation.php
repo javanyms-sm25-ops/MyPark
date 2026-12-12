@@ -1,6 +1,6 @@
 <?php
 $driverPage = mypark_current_page();
-if (($user['role'] ?? '') === 'user') {
+if (($user['role'] ?? '') === 'driver') {
     require_once __DIR__ . '/customer-onboarding.php';
     $driverTourStops = customer_tour_stops();
     $driverTourState = customer_onboarding_state();
@@ -41,7 +41,7 @@ $primaryPages = [
     </div>
     <div class="driver-header__utilities">
       <?php require __DIR__ . '/notification-menu.php'; ?>
-      <?php if (($user['role'] ?? '') === 'user'): ?>
+      <?php if (($user['role'] ?? '') === 'driver'): ?>
         <details class="nav-overflow driver-help-menu" data-driver-help-menu name="driver-header-panels">
           <summary class="nav-overflow-trigger driver-help-trigger" aria-label="<?= te('Getting Started') ?>" title="<?= te('Getting Started') ?>">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">

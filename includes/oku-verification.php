@@ -56,7 +56,7 @@ function oku_require_private_session(): void {
 }
 
 function oku_submit(array $member, array $file): void {
-    if ($member['role'] !== 'user') {
+    if ($member['role'] !== 'driver') {
         throw new RuntimeException('Only members can submit OKU parking proof.', 403);
     }
     oku_require_private_session();
@@ -116,7 +116,7 @@ function oku_review_rows(array $reviewer, string $filter): array {
     $rows = [];
     foreach (MyParkData::$records['oku_submissions'] ?? [] as $submission) {
         $member = $accounts[$submission['member_id']] ?? null;
-        if (($member['role'] ?? null) !== 'user' || ($filter !== 'all' && $submission['status'] !== $filter)) continue;
+        if (($member['role'] ?? null) !== 'driver' || ($filter !== 'all' && $submission['status'] !== $filter)) continue;
         $rows[] = [
             'id' => $submission['id'],
             'name' => $member['name'],
@@ -134,7 +134,7 @@ function oku_pending_review(array $reviewer, string $id): array {
     oku_require_private_session();
     $row = preg_match('/\A[a-f0-9]{32}\z/', $id) ? (MyParkData::$records['oku_submissions'][$id] ?? null) : null;
     $accounts = array_column(MyParkData::$records['users'], null, 'id');
-    if (!$row || ($accounts[$row['member_id']]['role'] ?? null) !== 'user') {
+    if (!$row || ($accounts[$row['member_id']]['role'] ?? null) !== 'driver') {
         throw new RuntimeException('OKU submission not found.', 404);
     }
     if ($row['status'] !== 'pending' || (MyParkData::$records['oku_latest'][$row['member_id']] ?? '') !== $id) {

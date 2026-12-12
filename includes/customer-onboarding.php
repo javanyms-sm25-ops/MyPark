@@ -5,7 +5,7 @@ const CUSTOMER_TOUR_STEPS = 6;
 
 function customer_onboarding_state(): array {
     $key = $_SESSION['mypark_account_key'] ?? '';
-    return (me()['role'] ?? '') === 'user' ? (MyParkData::$records['users'][$key]['onboarding'] ?? []) : [];
+    return (me()['role'] ?? '') === 'driver' ? (MyParkData::$records['users'][$key]['onboarding'] ?? []) : [];
 }
 
 function customer_onboarding_save(array $state): void {

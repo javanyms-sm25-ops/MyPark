@@ -3,7 +3,7 @@
 require_once __DIR__ . '/support-feedback.php';
 
 function parking_feedback_offer(array $actor, int $bookingId, int $paidCents): void {
-    if ($actor['role'] !== 'user' || $paidCents <= 0) return;
+    if ($actor['role'] !== 'driver' || $paidCents <= 0) return;
     foreach (MyParkData::$records['bookings'] as $booking) {
         if ($booking['user_id'] === $actor['id'] && $booking['id'] !== $bookingId
             && ($booking['paid_amount_cents'] ?? round((float)($booking['fee'] ?? 0) * 100)) > 0) return;
@@ -17,7 +17,7 @@ function parking_feedback_offer(array $actor, int $bookingId, int $paidCents): v
 }
 
 function parking_feedback_show(array $actor, int $bookingId): bool {
-    if ($actor['role'] !== 'user' || !MyParkData::reviewsAvailable()) return false;
+    if ($actor['role'] !== 'driver' || !MyParkData::reviewsAvailable()) return false;
     foreach (MyParkData::$records['users'] as &$account) {
         if ($account['id'] !== $actor['id']) continue;
         $feedback = $account['parking_feedback'] ?? [];
@@ -29,7 +29,7 @@ function parking_feedback_show(array $actor, int $bookingId): bool {
 }
 
 function parking_feedback_submit(array $actor, int $bookingId, array $fields): void {
-    if ($actor['role'] !== 'user') throw new RuntimeException('Only drivers can submit this review.', 403);
+    if ($actor['role'] !== 'driver') throw new RuntimeException('Only drivers can submit this review.', 403);
     if (!MyParkData::reviewsAvailable()) throw new RuntimeException('Parking reviews are temporarily unavailable.', 503);
     $rating = support_rating($fields['rating'] ?? null);
     $review = support_input($fields['review'] ?? '', allowBlank: true);

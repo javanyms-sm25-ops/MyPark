@@ -7,7 +7,7 @@ if (($_GET['view'] ?? '') === 'faq') {
 require_login();
 require dirname(__DIR__, 2) . '/includes/support-feedback.php';
 $account = me();
-$isMember = $account['role'] === 'user';
+$isMember = $account['role'] === 'driver';
 const SUPPORT_AUTO_REPLY = 'Your message is saved for this session. Live support is unavailable.';
 $_SESSION['support_chat'] ??= $_SESSION['demo_chat'] ?? [];
 unset($_SESSION['demo_chat']);

@@ -3,7 +3,7 @@ require_once dirname(__DIR__, 2) . '/includes/bootstrap.php';
 require_login();
 require_once dirname(__DIR__, 2) . '/includes/parking-booking.php';
 
-if (me()['role'] !== 'user') {
+if (me()['role'] !== 'driver') {
     http_response_code(403);
     exit(te('Only members can submit OKU parking proof.'));
 }

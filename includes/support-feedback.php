@@ -63,7 +63,7 @@ function support_inbox_rows(?string $kind = null): array {
     }
     foreach (($kind === 'message' ? [] : array_reverse(MyParkData::$records['reviews'] ?? [])) as $review) {
         $account = $accounts[$review['user_id']] ?? null;
-        if (!($review['from_customer'] ?? (($account['role'] ?? '') === 'user'))) continue;
+        if (!($review['from_customer'] ?? (($account['role'] ?? '') === 'driver'))) continue;
         $rows[] = $member($account) + [
             'kind' => 'review',
             'submitted_at' => $review['submitted_at'] ?? mypark_payment_date($review['at'] ?? null),

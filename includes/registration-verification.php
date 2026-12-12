@@ -81,7 +81,7 @@ function registration_complete(string $tokenHash, string $password): void {
         'name' => $account['name'],
         'email' => $account['email'],
         'password' => $account['password'],
-        'role' => 'user',
+        'role' => 'driver',
         'blocked' => false,
         'email_verified_at' => date(DATE_ATOM),
         'onboarding' => ['version' => 1, 'new_customer' => true, 'status' => 'pending', 'step' => 1],

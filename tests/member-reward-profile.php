@@ -35,7 +35,7 @@ function reward_profile_markup(array $member, array $draft = [], string $error =
 
 date_default_timezone_set('Asia/Kuala_Lumpur');
 $password = 'ProfileTest1!';
-$member = ['id' => 4, 'role' => 'user', 'password' => password_hash($password, PASSWORD_DEFAULT), 'name' => 'Test Member'];
+$member = ['id' => 4, 'role' => 'driver', 'password' => password_hash($password, PASSWORD_DEFAULT), 'name' => 'Test Member'];
 $identityKey = getenv('MYPARK_IDENTITY_KEY');
 putenv('MYPARK_IDENTITY_KEY=' . str_repeat('test', 8));
 try {

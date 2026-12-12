@@ -17,7 +17,7 @@ function account_access_status(array $account): string {
 
 function account_financial_assessment(array $account, int $now): array {
     $rows = [];
-    if ($account['role'] !== 'user') return $rows;
+    if ($account['role'] !== 'driver') return $rows;
     $query = mypark_database()->prepare('SELECT plate_key FROM users_vehicles WHERE account_scope = ? AND member_id = ?');
     $query->execute([MyParkData::workspace(), $account['id']]);
     $plates = $query->fetchAll(PDO::FETCH_COLUMN);
@@ -112,7 +112,7 @@ function account_change_restriction(array &$account, array $actor, array $input)
             unset($account['parking_restrictions'][$id]);
         }
         account_record_restriction($account, $restriction, $before, $actor['id'], 'removed', $note);
-        if ($account['role'] === 'user' && account_access_status($account) === 'active') parking_add_notice($account['id'], ['type' => 'account_restored']);
+        if ($account['role'] === 'driver' && account_access_status($account) === 'active') parking_add_notice($account['id'], ['type' => 'account_restored']);
         return 'Account restriction removed.';
     }
 

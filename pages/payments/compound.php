@@ -6,7 +6,7 @@ require_once dirname(__DIR__, 2) . '/includes/wallet-pin.php';
 require_login();
 
 $actor = me();
-if (!in_array($actor['role'], ['user', 'admin', 'superadmin'], true)) {
+if (!in_array($actor['role'], ['driver', 'admin', 'superadmin'], true)) {
     http_response_code(403);
     exit('The compound payment page is available to members, admins and superadmins.');
 }

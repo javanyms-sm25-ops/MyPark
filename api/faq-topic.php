@@ -9,7 +9,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     http_response_code(405);
     exit;
 }
-if ((me()['role'] ?? '') !== 'user') {
+if ((me()['role'] ?? '') !== 'driver') {
     http_response_code(403);
     exit;
 }

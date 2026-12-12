@@ -23,7 +23,7 @@ $pageTitle = $manageReceipts ? 'Receipt' : 'Digital receipts';
 
 $userId = me()['id'];
 $driverNames = $manageReceipts ? array_column(array_filter(MyParkData::$records['users'],
-    static fn(array $account): bool => $account['role'] === 'user'), 'name', 'id') : [];
+    static fn(array $account): bool => $account['role'] === 'driver'), 'name', 'id') : [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') check_csrf();
 receipt_sync();
 $today = new DateTimeImmutable('today');

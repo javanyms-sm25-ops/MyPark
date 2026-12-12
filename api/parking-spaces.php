@@ -23,14 +23,14 @@ try {
     if (!isset($session['user'])) throw new RuntimeException('Please sign in again.', 401);
     $snapshot = MyParkData::readParkingState($session, withPhotos: false);
     $actor = ['id' => $snapshot['account_id'], 'role' => $snapshot['role']];
-    if (!in_array($actor['role'], ['user', ...PARKING_MONITOR_ROLES], true)) {
+    if (!in_array($actor['role'], ['driver', ...PARKING_MONITOR_ROLES], true)) {
         throw new RuntimeException('You do not have access to live parking.', 403);
     }
     $now = time();
     $lots = parking_monitor_locations(mypark_database(), $snapshot['workspace'], $actor, $snapshot['lots'], $now);
     $bookings = $snapshot['bookings'];
     $result = parking_monitor_payload($lots, $bookings, $lotId, $actor, $now);
-    if ($actor['role'] === 'user' && isset($_GET['start_mode'])) {
+    if ($actor['role'] === 'driver' && isset($_GET['start_mode'])) {
         $period = parking_reservation_period($_GET, $now);
         $lot = $lots[$lotId];
         $layout = parking_spaces_view($lot, $bookings, $actor['id'], $now, $period);

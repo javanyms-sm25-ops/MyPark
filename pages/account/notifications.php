@@ -15,7 +15,7 @@ head('Notifications');
 <div class="notification-page">
   <h1><?= te('Notifications') ?></h1>
   <p class="muted"><?= te('Keep MyPark open for parking arrival alerts and a reminder when your parking session has five minutes left.') ?></p>
-  <?php if ($account['role'] === 'user'): ?>
+  <?php if ($account['role'] === 'driver'): ?>
     <section class="card notification-settings" aria-labelledby="paid-alert-heading">
       <h2 id="paid-alert-heading"><?= te('Parking arrival reminder') ?></h2>
       <p><?= te('Enable location alerts once. MyPark checks for paid parking when you open the site and reminds you if payment is needed. Keep the tab visible.') ?></p>

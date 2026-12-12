@@ -196,7 +196,7 @@ user_storage_pass('account deletion cleans up photo chunks');
 $member = $state['users'][$memberKey];
 $session = ['mypark_workspace' => $workspace, 'mypark_account_key' => (string)$memberKey, 'user' => $member,
     'demo_login' => ['password_fingerprint' => hash('sha256', $member['password'])]];
-verify_user_storage(MyParkData::readParkingState($session)['role'] === 'user', 'Background parking authentication failed.');
+verify_user_storage(MyParkData::readParkingState($session)['role'] === 'driver', 'Background parking authentication failed.');
 $session['demo_login']['password_fingerprint'] = str_repeat('0', 64);
 $rejected = false;
 try { MyParkData::readParkingState($session); }

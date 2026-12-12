@@ -126,7 +126,7 @@ function google_sign_in_account(array &$users, array $identity): array {
     $emailKey = null;
     foreach ($users as $key => $account) {
         if (($account['google_sub'] ?? null) === $sub) {
-            if ($account['role'] !== 'user') return [null, GOOGLE_SIGN_IN_ACCOUNT_ERROR];
+            if ($account['role'] !== 'driver') return [null, GOOGLE_SIGN_IN_ACCOUNT_ERROR];
             if (!$account['blocked']) return [$key, ''];
             $blocked = blocked_login_error($account);
             return [null, $blocked['error'], $blocked['error_params'] ?? []];
@@ -143,7 +143,7 @@ function google_sign_in_account(array &$users, array $identity): array {
     }
     if ($emailKey !== null) {
         $account = $users[$emailKey];
-        if ($account['role'] !== 'user' || $account['blocked'] || isset($account['google_sub']) || empty($account['email_verified_at'])) {
+        if ($account['role'] !== 'driver' || $account['blocked'] || isset($account['google_sub']) || empty($account['email_verified_at'])) {
             return [null, GOOGLE_SIGN_IN_ACCOUNT_ERROR];
         }
         $users[$emailKey]['google_sub'] = $sub;
@@ -156,7 +156,7 @@ function google_sign_in_account(array &$users, array $identity): array {
         'name' => $name === '' || strlen($name) > 255 ? 'Parking Member' : $name,
         'email' => $email,
         'password' => password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT),
-        'role' => 'user',
+        'role' => 'driver',
         'blocked' => false,
         'email_verified_at' => date(DATE_ATOM),
         'google_sub' => $sub,
