@@ -16,7 +16,7 @@ if (!in_array($method, ['GET', 'HEAD'], true)) {
 
 try {
     $snapshot = mypark_availability_snapshot();
-    if (!in_array($snapshot['role'], ['user', 'admin', 'superadmin'], true)) {
+    if (!in_array($snapshot['role'], ['driver', 'admin', 'superadmin'], true)) {
         http_response_code(403);
         exit;
     }

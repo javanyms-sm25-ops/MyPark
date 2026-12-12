@@ -6,8 +6,8 @@ function mypark_initial_users(): array {
         [1, 'Super Admin', 'superadmin@park.com', 'super123', 'superadmin'],
         [2, 'Parking Admin', 'admin@park.com', 'admin123', 'admin'],
         [3, 'Ho Shin You', 'staff@park.com', 'staff123', 'staff'],
-        [4, 'Jensen Huang', 'user@park.com', 'user123', 'user'],
-        [5, 'Jack Black', 'user2@gmail.com', 'user123', 'user'],
+        [4, 'Jensen Huang', 'user@park.com', 'user123', 'driver'],
+        [5, 'Jack Black', 'user2@gmail.com', 'user123', 'driver'],
     ];
     return array_map(static fn(array $account): array => [
         'id' => $account[0], 'name' => $account[1], 'email' => $account[2],
@@ -73,7 +73,7 @@ function mypark_users_save(PDO $db, string $workspace, array $previous, array $c
                 || !is_string($account['name'] ?? null) || strlen($account['name']) > 65535
                 || !is_string($account['email'] ?? null) || strlen($account['email']) > 254
                 || !is_string($account['password'] ?? null) || strlen($account['password']) > 255
-                || !in_array($account['role'] ?? null, ['superadmin', 'admin', 'staff', 'user'], true)
+                || !in_array($account['role'] ?? null, ['superadmin', 'admin', 'staff', 'driver'], true)
                 || !is_bool($account['blocked'] ?? null)
                 || (isset($account['phone']) && (!is_string($account['phone']) || strlen($account['phone']) > 50))
                 || (isset($account['email_verified_at']) && (!is_string($account['email_verified_at']) || strlen($account['email_verified_at']) > 40))
@@ -126,6 +126,7 @@ function mypark_users_migrate(PDO $db, string $workspace): int {
         }
         $account = json_decode($payload, true, 512, JSON_THROW_ON_ERROR);
         if (!is_array($account)) throw new UnexpectedValueException('Invalid legacy account.');
+        if (($account['role'] ?? null) === 'user') $account['role'] = 'driver';
         if (isset($accounts[$row['record_key']]) && $accounts[$row['record_key']] != $account) {
             throw new RuntimeException('Legacy account conflicts with the users table. No records were replaced.');
         }

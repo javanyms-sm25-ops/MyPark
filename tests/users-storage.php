@@ -60,6 +60,7 @@ $accounts[1]['can_review_oku'] = false;
 $legacy = $db->prepare('INSERT INTO mypark_records (workspace_id, collection, record_key, position, payload) VALUES (?, ?, ?, ?, ?)');
 $part = $db->prepare('INSERT INTO mypark_record_parts (workspace_id, collection, record_key, part_number, bytes) VALUES (?, ?, ?, ?, ?)');
 foreach ($accounts as $key => $account) {
+    if ($account['role'] === 'driver') $account['role'] = 'user';
     $payload = json_encode($account, JSON_THROW_ON_ERROR);
     $split = strlen($payload) > MYPARK_DATABASE_PART_BYTES;
     $legacy->execute([$workspace, 'demo_users', (string)$key, $key, $split ? 'null' : $payload]);
@@ -196,7 +197,7 @@ user_storage_pass('account deletion cleans up photo chunks');
 $member = $state['users'][$memberKey];
 $session = ['mypark_workspace' => $workspace, 'mypark_account_key' => (string)$memberKey, 'user' => $member,
     'demo_login' => ['password_fingerprint' => hash('sha256', $member['password'])]];
-verify_user_storage(MyParkData::readParkingState($session)['role'] === 'user', 'Background parking authentication failed.');
+verify_user_storage(MyParkData::readParkingState($session)['role'] === 'driver', 'Background parking authentication failed.');
 $session['demo_login']['password_fingerprint'] = str_repeat('0', 64);
 $rejected = false;
 try { MyParkData::readParkingState($session); }

@@ -16,6 +16,7 @@ try {
         'staff_leave_evidence_parts', 'team_message_threads', 'team_message_posts', 'team_message_recipients'] as $table) {
         $db->exec(mypark_schema_table($schema, $table));
     }
+    mypark_upgrade_driver_role($db);
     $db->exec('ALTER TABLE parking_locations
         ADD COLUMN IF NOT EXISTS `state` VARCHAR(64) NULL AFTER city,
         ADD COLUMN IF NOT EXISTS `approximate_lat` DOUBLE NULL AFTER lng,

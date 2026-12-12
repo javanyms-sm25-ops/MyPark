@@ -508,7 +508,7 @@
     buildAccountCategories() {
       const categories = [
         ['', 'Total Accounts', 'All Accounts', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-3-7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm-8 0a3 3 0 1 0 0 6'],
-        ['user', 'Members', 'Members', 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z'],
+        ['driver', 'Members', 'Members', 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z'],
         ['staff', 'Staff', 'Staff', 'M4 7h16v14H4zM9 7V3h6v4M8 12h1m4 0h3m-8 4h1m4 0h3'],
         ['admin', 'Operations Admins', 'Operations Admins', 'm12 3 8 3v6c0 5-5 8-8 9-3-1-8-4-8-9V6l8-3Zm-3 9 2 2 4-4'],
         ['superadmin', 'Management', 'Management', 'm12 3 8 3v6c0 5-5 8-8 9-3-1-8-4-8-9V6l8-3Zm0 5 1 2 2 .3-1.5 1.5.4 2.2-1.9-1-1.9 1 .4-2.2L9 10.3l2-.3 1-2Z'],

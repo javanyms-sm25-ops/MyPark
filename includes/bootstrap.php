@@ -129,7 +129,7 @@ function sign_in_account(array $user, int|string $accountKey, bool $remember): b
 const CUSTOMER_WALLET_REQUIRED = 'Only customers can use the wallet or make payments.';
 
 function can_use_customer_wallet(?array $account): bool {
-    return ($account['role'] ?? null) === 'user';
+    return ($account['role'] ?? null) === 'driver';
 }
 
 function &wallet(): array {
@@ -255,7 +255,7 @@ function flash(string|array|null $message = null): string|array|null {
 }
 function profile_nav(array $account): void {
     $photo = $account['photo'] ?? '';
-    $isDriver = $account['role'] === 'user';
+    $isDriver = $account['role'] === 'driver';
     $profilePage = $isDriver ? mypark_current_page() : '';
     $role = MYPARK_ROLE_LABELS[$account['role']] ?? ucfirst($account['role']);
     ?>
@@ -293,7 +293,7 @@ function head(string $title, string $bodyClass = '', bool $publicView = false): 
     }
     $user = $publicView ? null : me();
     $isManagement = in_array($user['role'] ?? '', ['admin', 'superadmin'], true);
-    $isDriver = ($user['role'] ?? '') === 'user';
+    $isDriver = ($user['role'] ?? '') === 'driver';
     $hasSkipLink = $isManagement || $isDriver;
     $message = flash();
     if ($isManagement) $bodyClass = trim($bodyClass . ' management-portal');
@@ -384,7 +384,7 @@ function head(string $title, string $bodyClass = '', bool $publicView = false): 
       <?php endif; ?>
       <main<?= $hasSkipLink ? ' id="main-content" tabindex="-1"' : '' ?>>
       <?php localized_flash($message ?? ''); ?>
-      <?php if (($user['role'] ?? null) === 'user') require __DIR__ . '/account-restriction-notice.php'; ?>
+      <?php if (($user['role'] ?? null) === 'driver') require __DIR__ . '/account-restriction-notice.php'; ?>
     <?php
 }
 
@@ -432,12 +432,12 @@ function foot(bool $showChatbot = true, array $vehicleState = []): void {
       <script src="assets/js/toasts.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/toasts.js') ?>"></script>
       <script src="assets/js/app.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/app.js') ?>"></script>
       <script src="assets/js/select-search.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/select-search.js') ?>" defer></script>
-      <?php if ((me()['role'] ?? '') === 'user'): ?>
+      <?php if ((me()['role'] ?? '') === 'driver'): ?>
         <script src="assets/js/wallet-pin-field.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/wallet-pin-field.js') ?>"></script>
       <?php endif; ?>
       <?php if (me()): ?><script src="assets/js/notifications.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/notifications.js') ?>"></script><?php endif; ?>
-      <?php if ($showChatbot && in_array(me()['role'] ?? 'guest', ['guest', 'user'], true)) require __DIR__ . '/parking-chat.php'; ?>
-      <?php if ((me()['role'] ?? '') === 'user') require __DIR__ . '/customer-onboarding-overlay.php'; ?>
+      <?php if ($showChatbot && in_array(me()['role'] ?? 'guest', ['guest', 'driver'], true)) require __DIR__ . '/parking-chat.php'; ?>
+      <?php if ((me()['role'] ?? '') === 'driver') require __DIR__ . '/customer-onboarding-overlay.php'; ?>
     </body>
     </html>
     <?php

@@ -117,6 +117,9 @@ final class MyParkData {
                 foreach (self::LEGACY_COLLECTIONS as $old => $new) {
                     if (isset($session[$old])) self::$records[$new] ??= $session[$old];
                 }
+                foreach (self::$records['users'] ?? [] as $key => $account) {
+                    if (($account['role'] ?? null) === 'user') self::$records['users'][$key]['role'] = 'driver';
+                }
                 $owner = $session['user']['id'] ?? null;
                 if ($owner !== null && isset($session['demo_wallet_balance'])) {
                     self::$records['wallets'][$owner] ??= [

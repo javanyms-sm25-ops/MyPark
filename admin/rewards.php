@@ -27,7 +27,7 @@ $activity = [];
 $monthStart = strtotime(date('Y-m-01', $now));
 $monthEarned = $monthRedemptions = $monthParkingSessions = 0;
 foreach (MyParkData::$records['users'] as $account) {
-    if ($account['role'] !== 'user') continue;
+    if ($account['role'] !== 'driver') continue;
     $wallet = $wallets[$account['id']] ?? [];
     $points = wallet_reward_status($wallet, withHistory: $showOverview);
     if ($showOverview) {

@@ -9,7 +9,7 @@
       data-active-parking-action data-cancel-deadline="<?= e($deadline) ?>"
       aria-describedby="<?= e($cancelHintId) ?>"><?= te($status === 'scheduled' ? 'Cancel reservation' : 'Cancel session') ?></a>
   <?php endif; ?>
-  <?php if ($status === 'active' && me()['role'] === 'user' && $expiry !== null): ?>
+  <?php if ($status === 'active' && me()['role'] === 'driver' && $expiry !== null): ?>
     <?php $destinationBay = parking_switch_destination($booking); ?>
     <?php if (parking_requires_new_booking($booking, $destinationBay)): ?>
       <p class="hint"><?= te(PARKING_PAID_NEW_BOOKING) ?></p>

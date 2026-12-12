@@ -3,7 +3,7 @@ $notices = parking_notification_items($user);
 $unread = count(array_filter($notices, fn($notice) => !$notice['read']));
 ?>
 <details class="notification-menu" data-notification-menu data-user="<?= e($user['id']) ?>" data-csrf="<?= e(csrf()) ?>"
-  <?php if ($user['role'] === 'user'): ?>name="driver-header-panels" data-zones="<?= e(json_encode(array_values(parking_alert_zones()), JSON_THROW_ON_ERROR)) ?>"<?php endif; ?>>
+  <?php if ($user['role'] === 'driver'): ?>name="driver-header-panels" data-zones="<?= e(json_encode(array_values(parking_alert_zones()), JSON_THROW_ON_ERROR)) ?>"<?php endif; ?>>
   <summary class="notification-trigger" aria-label="<?= $unread ? te('Parking notifications ({count} unread)', ['count' => $unread]) : te('Parking notifications') ?>">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
          stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"

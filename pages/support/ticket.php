@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             echo json_encode(['ok' => false, 'error' => t($feedbackError)]);
             exit;
         }
-        $showFeedback = $user['role'] === 'user' && $booking['user_id'] === $user['id'];
+        $showFeedback = $user['role'] === 'driver' && $booking['user_id'] === $user['id'];
     }
 } elseif ($booking['user_id'] === $user['id']) {
     $showFeedback = parking_feedback_show($user, $ticketId);

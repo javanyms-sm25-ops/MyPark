@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: ' . mypark_page_url('pages/parking/dashboard.php#active-parking-title'), true, 303);
             exit;
         }
-    } elseif ($action === 'select_vehicle' && me()['role'] === 'user') {
+    } elseif ($action === 'select_vehicle' && me()['role'] === 'driver') {
         try {
             $updated = change_saved_vehicle($userId, ['vehicle_action' => 'select', 'vehicle_id' => $_POST['vehicle_id'] ?? '']);
             flash($updated['message']);
@@ -102,7 +102,7 @@ $completedBookings = array_filter($bookings, fn($booking) => $booking['status'] 
 $upcomingBookings = array_values(array_filter($bookings, static fn(array $booking): bool => $booking['status'] === 'scheduled'));
 usort($upcomingBookings, static fn(array $first, array $second): int => $first['starts_at'] <=> $second['starts_at']);
 $vehicleState = ['vehicles' => [], 'selected_id' => null, 'default_id' => null];
-if (me()['role'] === 'user') {
+if (me()['role'] === 'driver') {
     header('Cache-Control: private, no-store');
     try {
         $vehicleState = saved_vehicle_state($userId);
@@ -193,7 +193,7 @@ head('MyPark', 'member-home');
   </section>
 <?php endif; ?>
 
-<?php if (me()['role'] === 'user') require dirname(__DIR__, 2) . '/includes/vehicle-selector.php'; ?>
+<?php if (me()['role'] === 'driver') require dirname(__DIR__, 2) . '/includes/vehicle-selector.php'; ?>
 
 <div class="dashboard-benefits">
   <div class="card dashboard-rewards">

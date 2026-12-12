@@ -7,6 +7,22 @@ function mypark_schema_table(string $schema, string $table): string {
     return $match[0];
 }
 
+/** Convert an existing users table before importing legacy accounts. */
+function mypark_upgrade_driver_role(PDO $db): void {
+    $role = $db->query("SHOW COLUMNS FROM users LIKE 'role'")->fetch(PDO::FETCH_ASSOC);
+    $type = $role['Type'] ?? '';
+    if ($type === "enum('superadmin','admin','staff','driver')") return;
+
+    // Retain both values until the data is updated so an interrupted migration can be retried.
+    if ($type === "enum('superadmin','admin','staff','user')") {
+        $db->exec("ALTER TABLE users MODIFY COLUMN role ENUM('superadmin','admin','staff','user','driver') NOT NULL");
+    } elseif ($type !== "enum('superadmin','admin','staff','user','driver')") {
+        throw new RuntimeException('Unexpected account role definition. The users table was left unchanged.');
+    }
+    $db->exec("UPDATE users SET role = 'driver' WHERE role = 'user'");
+    $db->exec("ALTER TABLE users MODIFY COLUMN role ENUM('superadmin','admin','staff','driver') NOT NULL");
+}
+
 /** Replace the previous table layout without converting records in place. */
 function mypark_upgrade_table_keys(PDO $db, string $schema): int {
     $columns = [];
@@ -88,7 +104,9 @@ function mypark_upgrade_table_keys(PDO $db, string $schema): int {
                 }
                 if (!isset($columns[$table][$old])) throw new RuntimeException("Cannot copy $table.$column.");
                 $consumed[$old] = true;
-                $source[] = "source.`$old`";
+                $source[] = $table === 'users' && $column === 'role'
+                    ? "CASE WHEN source.role = 'user' THEN 'driver' ELSE source.role END"
+                    : "source.`$old`";
             }
             $unexpected = array_diff_key($columns[$table], $consumed, ['record_key' => true]);
             if ($unexpected) throw new RuntimeException("Unexpected columns in $table. Original data has been kept.");

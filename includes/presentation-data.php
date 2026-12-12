@@ -137,7 +137,7 @@ function presentation_seed(): void {
         if ($history) {
             if (!isset($records['users'][$key])) {
                 $records['users'][$key] = ['id'=>$id,'name'=>$name,'email'=>'member'.$id.'@example.test',
-                    'password'=>password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT),'role'=>'user','blocked'=>false];
+                    'password'=>password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT),'role'=>'driver','blocked'=>false];
             }
             // The additional members get saved vehicles too. The table is workspace-scoped.
             presentation_query('INSERT IGNORE INTO users_vehicles (account_scope,member_id,id,plate,plate_key,name,position)

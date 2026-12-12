@@ -18,7 +18,7 @@ function parking_monitor_myt(int $timestamp): DateTimeImmutable {
 /** Match the existing location grants and current scheduled staff shifts in this workspace. */
 function parking_monitor_locations(PDO $db, string $workspace, array $actor, array $lots, int $now): array {
     $lots = array_column(active_parking_locations($lots), null, 'id');
-    if (in_array($actor['role'], ['user', 'superadmin'], true)) return $lots;
+    if (in_array($actor['role'], ['driver', 'superadmin'], true)) return $lots;
     if ($actor['role'] === 'admin') {
         $query = $db->prepare('SELECT lot_id FROM attendance_admin_locations WHERE scope = ? AND admin_id = ?');
         $query->execute([$workspace, $actor['id']]);
@@ -79,20 +79,20 @@ function parking_monitor_payload(array $lots, array $bookings, int $lotId, array
     foreach ($bookings as $booking) {
         $site = (int)$booking['lot_id'];
         if (!isset($lots[$site])) continue;
-        if ($actor['role'] === 'user' && $site !== $lotId) continue;
+        if ($actor['role'] === 'driver' && $site !== $lotId) continue;
         if (parking_booking_is_live($booking, $now)) $inScope[$site][] = $booking;
-        if ($actor['role'] !== 'user' && $site === $lotId && parking_booking_is_reserved($booking, $now)) {
+        if ($actor['role'] !== 'driver' && $site === $lotId && parking_booking_is_reserved($booking, $now)) {
             $reservations[] = $booking;
         }
     }
     $currentBookings = $inScope[$lotId] ?? [];
-    $layout = parking_spaces_view($lot, $currentBookings, $actor['role'] === 'user' ? (int)$actor['id'] : null, $now);
+    $layout = parking_spaces_view($lot, $currentBookings, $actor['role'] === 'driver' ? (int)$actor['id'] : null, $now);
     $location = parking_monitor_summary($lot, $currentBookings, $layout);
     $payload = [
         'ok' => true, 'checkedAt' => parking_monitor_myt($now)->format(DATE_ATOM),
         'layout' => $layout, 'location' => $location,
     ];
-    if ($actor['role'] === 'user') return $payload;
+    if ($actor['role'] === 'driver') return $payload;
 
     $portfolio = [];
     foreach ($lots as $id => $site) {

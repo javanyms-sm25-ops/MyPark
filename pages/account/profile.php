@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
         http_response_code($error->getCode());
     }
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['vehicle_action'])) {
-    if (me()['role'] !== 'user') {
+    if (me()['role'] !== 'driver') {
         http_response_code(403);
         exit('Vehicle management is available to customers.');
     }
@@ -147,7 +147,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
 $vehicles = [];
 $defaultVehicle = null;
 header('Cache-Control: private, no-store');
-if (me()['role'] === 'user' && !$editingProfile) {
+if (me()['role'] === 'driver' && !$editingProfile) {
     try {
         $vehicleState = saved_vehicle_state(me()['id']);
         $vehicles = $vehicleState['vehicles'];
@@ -263,7 +263,7 @@ head($editingProfile ? 'Edit profile' : 'Profile');
   </div>
   <a class="btn profile-edit-link" href="<?= e($editProfilePage) ?>"><?= te('Edit profile') ?></a>
 </section>
-<div class="profile-overview<?= $profile['role'] === 'user' ? ' profile-overview--member' : ($isStaff ? ' profile-overview--staff' : '') ?>">
+<div class="profile-overview<?= $profile['role'] === 'driver' ? ' profile-overview--member' : ($isStaff ? ' profile-overview--staff' : '') ?>">
 <?php if ($isStaff): ?>
   <?php require dirname(__DIR__, 2) . '/includes/staff-profile.php'; ?>
 <?php else: ?>
@@ -320,7 +320,7 @@ head($editingProfile ? 'Edit profile' : 'Profile');
     <?php endif; ?>
   </section>
 <?php endif; ?>
-<?php if ($profile['role'] === 'user'): ?>
+<?php if ($profile['role'] === 'driver'): ?>
   <div class="profile-member-tools">
   <?php require dirname(__DIR__, 2) . '/includes/customer-onboarding-profile.php'; ?>
   <?php
@@ -389,4 +389,4 @@ head($editingProfile ? 'Edit profile' : 'Profile');
 <?php if (!$editingProfile && $profilePhoto) require dirname(__DIR__, 2) . '/includes/account-photo-preview.php'; ?>
 <?php if (!$editingProfile && $canManageWallet) require dirname(__DIR__, 2) . '/includes/date-range-dialog.php'; ?>
 <script src="assets/js/vehicles.js" defer></script>
-<?php foot(showChatbot: me()['role'] !== 'user'); ?>
+<?php foot(showChatbot: me()['role'] !== 'driver'); ?>

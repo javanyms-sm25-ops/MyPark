@@ -16,7 +16,7 @@ function member_identity_key(): string {
 }
 
 function save_member_reward_profile(array &$member, string $birthDate, string $mykad, string $password): void {
-    if ($member['role'] !== 'user' || !password_verify($password, $member['password'])) {
+    if ($member['role'] !== 'driver' || !password_verify($password, $member['password'])) {
         throw new RuntimeException('Enter your current password to save these details.', 422);
     }
     $changes = [];

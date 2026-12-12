@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     } elseif (($_POST['action'] ?? '') === 'zone') {
-        if ($account['role'] !== 'user') {
+        if ($account['role'] !== 'driver') {
             http_response_code(403);
             exit('{}');
         }

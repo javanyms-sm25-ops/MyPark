@@ -33,7 +33,7 @@ function vehicle_account_scope(): string {
 }
 
 function vehicle_store(int $userId): PDO {
-    if (!me() || me()['role'] !== 'user' || me()['id'] !== $userId) {
+    if (!me() || me()['role'] !== 'driver' || me()['id'] !== $userId) {
         throw new RuntimeException('You can only manage your own saved vehicles.', 403);
     }
     return mypark_database();

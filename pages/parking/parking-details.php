@@ -7,7 +7,7 @@ require_once dirname(__DIR__, 2) . '/includes/parking-topup.php';
 require_once dirname(__DIR__, 2) . '/includes/receipt-data.php';
 
 $userId = me()['id'];
-$customer = me()['role'] === 'user';
+$customer = me()['role'] === 'driver';
 $vehicleStorageError = '';
 $vehicleState = ['vehicles' => [], 'default_id' => null, 'selected_id' => null];
 if ($customer) {

@@ -5,7 +5,7 @@ require_once dirname(__DIR__) . '/includes/customer-onboarding.php';
 
 header('Cache-Control: private, no-store');
 header('Content-Type: application/json; charset=utf-8');
-if ((me()['role'] ?? '') !== 'user') {
+if ((me()['role'] ?? '') !== 'driver') {
     http_response_code(me() ? 403 : 401);
     exit('{"ok":false}');
 }

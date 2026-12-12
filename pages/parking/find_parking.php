@@ -114,7 +114,7 @@ head('Find parking', 'find-parking-page');
     <p class="find-parking-note parking-search-status" data-parking-search-status role="status"></p>
     <p class="find-parking-note" data-parking-refresh-status role="status"></p>
     <p class="find-parking-note" data-location-status role="status"></p>
-    <?php $arrivalZones = $role === 'user' ? parking_alert_zones() : []; ?>
+    <?php $arrivalZones = $role === 'driver' ? parking_alert_zones() : []; ?>
     <?php if ($arrivalZones): ?>
       <div class="find-parking-arrival">
         <div class="find-parking-panel-title">

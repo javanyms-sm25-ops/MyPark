@@ -48,7 +48,7 @@ function parking_draft_from_post(array $input): array {
 
 function parking_bay_error(array $actor, ?array $lot, string $bayType, bool $checkCapacity = true): ?string {
     if (!isset(PARKING_BAY_TYPES[$bayType])) return 'Choose a valid parking bay type.';
-    if ($bayType === 'oku' && ($actor['role'] !== 'user' || !oku_is_approved($actor['id']))) {
+    if ($bayType === 'oku' && ($actor['role'] !== 'driver' || !oku_is_approved($actor['id']))) {
         return OKU_APPROVAL_REQUIRED;
     }
     if ($lot === null) return null;
@@ -121,8 +121,8 @@ function validate_parking_draft(array $actor, array $draft, ?int $now = null): a
         }
     }
 
-    $manual = $actor['role'] !== 'user' && $draft['vehicle_id'] === 'manual';
-    $vehicles = $actor['role'] === 'user' ? saved_vehicles($actor['id']) : [];
+    $manual = $actor['role'] !== 'driver' && $draft['vehicle_id'] === 'manual';
+    $vehicles = $actor['role'] === 'driver' ? saved_vehicles($actor['id']) : [];
     $plate = null;
     if ($manual) {
         $plate = normalize_vehicle_plate($draft['plate']);
@@ -184,10 +184,10 @@ function parking_member_quote(array $actor, string $plate, string $bayType, int 
     array $period, int $now, ?array $holidays = null): array {
     $start = $period['start'];
     $quote = parking_quote($hours, $bayType, $start, $holidays ?? parking_upcoming_holidays($start), $lotId);
-    if ($actor['role'] === 'user') {
+    if ($actor['role'] === 'driver') {
         $quote = parking_apply_member_pass($quote, $actor['id'], $plate, $lotId, $bayType, $start, $period['end']);
     }
-    if ($actor['role'] === 'user') {
+    if ($actor['role'] === 'driver') {
         $quote['incentive']=business_incentive($actor['id'],$lotId,$start,(int)round($quote['fee']*100),$now,MyParkData::$records['wallets'][$actor['id']] ?? []);
         $quote['fee']=$quote['incentive']['cash']/100;
     }
@@ -330,7 +330,7 @@ function parking_requires_new_booking(array $booking, string $bayType): bool {
 }
 
 function change_parking_bay(array $member, int $id, string $bayType): void {
-    if ($member['role'] !== 'user') {
+    if ($member['role'] !== 'driver') {
         throw new RuntimeException('Only members can change their parking bay type.', 403);
     }
     complete_expired_bookings();
