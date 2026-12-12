@@ -321,14 +321,17 @@ if ($pageFragment) {
 <?php elseif ($accessEditor && !$subjects): ?>
 <p class="business-surface"><?= te('No Admin accounts to manage.') ?></p>
 <?php else: ?>
-<?php if (in_array($tab,['campaign','reports','refunds','audit','access'],true)): ?>
+<?php if (in_array($tab,['campaign','reports','refunds','audit','access'],true)):
+    $usesLocationPicker = in_array($tab, ['reports', 'audit'], true);
+    $scopeFieldId = $tab === 'reports' ? 'financial-scope' : 'audit-scope';
+?>
 <section class="business-surface business-filter-card">
 <h2 id="business-filter-title"<?= $tab === 'reports' ? ' class="validation-sr-only"' : '' ?>><span class="business-icon"><?= $priceIcon('filter') ?></span><?= te('Filters') ?></h2>
-<form method="get" class="business-fields business-filter" aria-labelledby="business-filter-title" <?= $tab === 'reports' ? 'data-page-auto-submit' : '' ?>><input type="hidden" name="tab" value="<?= e($tab) ?>">
-<?php if ($tab === 'reports'): ?>
-    <div class="business-report-location monthly-employee-picker" data-financial-location-picker>
-        <label for="financial-scope"><?= te('Parking location') ?></label>
-        <select id="financial-scope" name="scope" data-select-search="off">
+<form method="get" class="business-fields business-filter" aria-labelledby="business-filter-title" <?= $usesLocationPicker ? 'data-page-auto-submit' : '' ?>><input type="hidden" name="tab" value="<?= e($tab) ?>">
+<?php if ($usesLocationPicker): ?>
+    <div class="business-location-picker monthly-employee-picker" data-business-location-picker>
+        <label for="<?= e($scopeFieldId) ?>"><?= te('Parking location') ?></label>
+        <select id="<?= e($scopeFieldId) ?>" name="scope" data-select-search="off">
             <?php if ($global): ?><option value="0" <?= $scope === 0 ? 'selected' : '' ?>><?= te('All locations') ?></option><?php endif; ?>
             <?php foreach ($locations as $lot): ?>
                 <option value="<?= e($lot['id']) ?>" data-city="<?= e($lot['city'] ?? '') ?>" data-state="<?= e($lot['state'] ?? '') ?>"
@@ -336,12 +339,12 @@ if ($pageFragment) {
             <?php endforeach; ?>
         </select>
         <div class="monthly-employee-field table-search-field" hidden>
-            <input type="search" id="financial-scope-search" data-monthly-search autocomplete="off"
+            <input type="search" id="<?= e($scopeFieldId) ?>-search" data-monthly-search autocomplete="off"
                 placeholder="<?= te('Search name, city or state') ?>">
             <button type="button" class="monthly-employee-toggle" aria-label="<?= te('Show parking locations') ?>" tabindex="-1" hidden></button>
         </div>
         <div class="monthly-employee-popup" hidden>
-            <ul id="financial-scope-options" role="listbox" aria-label="<?= te('Parking location') ?>"></ul>
+            <ul id="<?= e($scopeFieldId) ?>-options" role="listbox" aria-label="<?= te('Parking location') ?>"></ul>
             <p class="monthly-employee-empty" role="status" hidden><?= te('No matching parking locations.') ?></p>
         </div>
     </div>

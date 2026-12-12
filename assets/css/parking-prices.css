@@ -162,6 +162,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
 }
 .business-workspace .business-filter-card .business-filter button { border-radius: 999px; }
+.business-workspace .business-location-picker { align-self: end; }
 .business-workspace .business-options {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: .4rem; padding: .7rem; background: var(--glass-control);
@@ -393,7 +394,7 @@ main:has(.business-workspace) {
   .business-workspace .business-edit--rewards { grid-template-columns: minmax(0, 1fr); }
 }
 .business-report-workspace .business-filter-card label { gap: .2rem; font-size: .78rem; font-weight: 600; }
-.business-report-workspace .business-report-location { align-self: end; gap: .2rem; }
+.business-report-workspace .business-location-picker { gap: .2rem; }
 .business-report-workspace .business-filter-card .date-range-trigger { border-radius: 9px; }
 main:not(:has([data-page-error]:not([hidden]))) .business-report-workspace[data-page-enhanced] [data-financial-apply] { display: none; }
 .business-report-workspace[data-page-enhanced] .business-filter-card .business-filter {
@@ -411,5 +412,5 @@ main:not(:has([data-page-error]:not([hidden]))) .business-report-workspace[data-
 .business-bar-tip { bottom: auto; top: .4rem; pointer-events: none; }
 @media (max-width: 650px) {
   .business-report-workspace[data-page-enhanced] .business-filter-card .business-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .business-report-workspace .business-filter > .business-report-location { grid-column: 1 / -1; }
+  .business-report-workspace .business-filter > .business-location-picker { grid-column: 1 / -1; }
 }

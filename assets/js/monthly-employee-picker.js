@@ -8,7 +8,7 @@
   function mountPicker(picker) {
     if (mounted.has(picker)) return;
     mounted.add(picker);
-    const financial = picker.hasAttribute('data-financial-location-picker');
+    const businessLocation = picker.hasAttribute('data-business-location-picker');
     const native = picker.querySelector('select');
     const input = picker.querySelector('[data-monthly-search]');
     const toggle = picker.querySelector('.monthly-employee-toggle');
@@ -25,7 +25,7 @@
       name.textContent = native ? option.text : option.dataset.name;
       item.dataset.search = [name.textContent, option.dataset.staffId, option.dataset.city, option.dataset.state, native ? '' : option.value]
         .join(' ').toLowerCase();
-      if (financial) {
+      if (businessLocation) {
         item.dataset.search = searchText(item.dataset.search);
         item.dataset.compactName = compact(searchText(name.textContent));
       }
@@ -69,8 +69,8 @@
 
     function show(query = '') {
       highlight(-1);
-      const terms = (financial ? searchText(query) : query.toLowerCase()).trim().split(/\s+/).filter(Boolean);
-      const compactTerms = financial ? terms.map(compact) : [];
+      const terms = (businessLocation ? searchText(query) : query.toLowerCase()).trim().split(/\s+/).filter(Boolean);
+      const compactTerms = businessLocation ? terms.map(compact) : [];
       visible = options.filter(option => terms.every((term, index) => option.dataset.search.includes(term)
         || (compactTerms[index] && option.dataset.compactName.includes(compactTerms[index]))));
       list.replaceChildren(...visible);
@@ -104,7 +104,7 @@
     setOpen(false);
 
     input.addEventListener('focus', () => {
-      if (financial) input.select();
+      if (businessLocation) input.select();
       else show();
     });
     input.addEventListener('click', () => {
@@ -158,7 +158,7 @@
   }
 
   function mount(root) {
-    root.querySelectorAll('[data-monthly-employee-picker], [data-roster-location-picker], [data-financial-location-picker]').forEach(mountPicker);
+    root.querySelectorAll('[data-monthly-employee-picker], [data-roster-location-picker], [data-business-location-picker]').forEach(mountPicker);
   }
 
   mount(document);
