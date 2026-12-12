@@ -2254,7 +2254,8 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
   gap: .6rem;
 }
 .attendance-report-export label { display: flex; align-items: center; white-space: nowrap; gap: .55rem; }
-#report-config .attendance-report-export select { width: auto; }
+#report-config .attendance-report-export select { width: 9rem; }
+#report-config .attendance-report-export option { white-space: nowrap; }
 #report-config .attendance-report-export button {
   display: inline-flex;
   align-items: center;
