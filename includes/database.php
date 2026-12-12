@@ -11,13 +11,25 @@ function mypark_database(): PDO {
     if ($database instanceof PDO) return $database;
 
     $config = require dirname(__DIR__) . '/config/database.php';
-    $dsn = "mysql:host={$config['host']};port={$config['port']};dbname={$config['name']};charset=utf8mb4";
-    $database = new PDO($dsn, $config['user'], $config['password'], [
+    $dsn = "mysql:host={$config['host']};port={$config['port']};charset=utf8mb4;dbname=";
+    $options = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
         PDO::ATTR_TIMEOUT => 4,
-    ]);
+    ];
+    try {
+        $database = new PDO($dsn . $config['name'], $config['user'], $config['password'], $options);
+    } catch (PDOException $error) {
+        // Older local installs already store their records under this schema name.
+        $usingLocalDefault = $config['name'] === 'MyPark'
+            && (getenv('MYPARK_DB_NAME') === false || getenv('MYPARK_DB_NAME') === '')
+            && in_array($config['host'], ['127.0.0.1', 'localhost', '::1'], true);
+        if (!$usingLocalDefault || (int)($error->errorInfo[1] ?? 0) !== 1049) {
+            throw $error;
+        }
+        $database = new PDO($dsn . 'mypark_sabah', $config['user'], $config['password'], $options);
+    }
     $database->exec('SET SESSION innodb_lock_wait_timeout = 10');
     return $database;
 }
