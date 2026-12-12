@@ -79,7 +79,7 @@ function parking_google_place_id(array $lot): string {
 function parking_availability_catalog_version(array $lots): string {
     $catalog = array_map(static fn(array $lot): array => [
         $lot['id'], $lot['name'], $lot['city'] ?? '', $lot['state'] ?? '', $lot['address'] ?? '',
-        parking_map_position($lot),
+        parking_map_position($lot), parking_google_place_id($lot),
         parking_lot_zone($lot), isset($lot['parking_layout']['background']),
         parking_location_map_photo_url($lot),
     ], $lots);

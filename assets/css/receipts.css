@@ -43,17 +43,17 @@
   font-size: 0.82rem;
 }
 
-.receipts-page .parking-session-actions [data-cancel-deadline] {
+.receipts-page .parking-session-actions [data-cancel-review] {
   border: 1px solid var(--red);
   background: var(--glass-error-bg);
   color: var(--red);
 }
 
-.receipts-page .parking-session-actions [data-cancel-deadline]:hover {
+.receipts-page .parking-session-actions [data-cancel-review]:hover {
   background: var(--card);
 }
 
-.receipts-page .parking-session-actions [data-cancel-deadline][hidden] { display: none; }
+.receipts-page .parking-session-actions [data-cancel-review][hidden] { display: none; }
 
 .parking-session-actions .parking-cancellation-rule {
   flex-basis: 100%;
@@ -573,11 +573,11 @@
   .receipt-detail--parking > .receipt-actions { order: 10; margin-top: 20px; }
   .receipts-page .receipt-detail--parking .receipt-actions button { gap: 8px; border-radius: 10px; font-size: .95rem; font-weight: 500; }
   .receipt-parking-print-icon { flex: none; }
-  .receipts-page .receipt-row--parking .receipt-parking-footer a[data-cancel-deadline].btn { border-color: #e8aeb5; background: #fee4e5; color: #b52632; }
-  .receipts-page .receipt-row--parking .receipt-parking-footer a[data-cancel-deadline].btn:hover { background: #ffd7db; color: #a51c29; }
+  .receipts-page .receipt-row--parking .receipt-parking-footer a[data-cancel-review].btn { border-color: #e8aeb5; background: #fee4e5; color: #b52632; }
+  .receipts-page .receipt-row--parking .receipt-parking-footer a[data-cancel-review].btn:hover { background: #ffd7db; color: #a51c29; }
   [data-theme="dark"] .receipt-detail--parking { --parking-receipt-payment-bg: #14263b; }
   [data-theme="dark"] .receipt-detail--parking .receipt-parking-paid { background: #163c30; color: #a4e5bd; }
-  [data-theme="dark"] .receipts-page .receipt-row--parking .receipt-parking-footer a[data-cancel-deadline].btn { border-color: #8e5965; background: #412431; color: #ffb0bc; }
+  [data-theme="dark"] .receipts-page .receipt-row--parking .receipt-parking-footer a[data-cancel-review].btn { border-color: #8e5965; background: #412431; color: #ffb0bc; }
   @media (max-width: 600px) {
     .receipt-detail--parking .receipt-details > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
     .receipt-detail--parking .receipt-parking-paid { top: 20px; right: 20px; }

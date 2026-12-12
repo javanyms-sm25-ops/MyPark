@@ -81,6 +81,23 @@
   border-radius: .75rem;
   background: var(--glass-control);
 }
+.staff-attendance #attendance-history .attendance-table table { min-width: 46rem; }
+.staff-attendance #attendance-history .attendance-table :is(th, td) {
+  padding: .55rem .65rem;
+  vertical-align: middle;
+}
+.staff-attendance #attendance-history thead :is(th, .ajax-table-sort) { white-space: normal; }
+.staff-attendance #attendance-history .ajax-table-sort { gap: .25rem; padding-inline: 0; }
+.staff-attendance #attendance-history th:is([data-column="in"], [data-column="out"]) { width: 13%; }
+.staff-attendance #attendance-history td:nth-child(2) { overflow-wrap: anywhere; }
+.staff-attendance #attendance-history tbody td { font-size: .875rem; }
+.staff-attendance-clock, .attendance-record-time { font-variant-numeric: tabular-nums; }
+:is(.staff-attendance-clock, .attendance-record-time) span { display: inline-block; white-space: nowrap; }
+.staff-attendance #attendance-history td .btn {
+  padding-inline: .65rem;
+  font-size: .85rem;
+  white-space: nowrap;
+}
 .staff-attendance #attendance-history .ajax-table-empty {
   padding: 1.65rem .85rem;
   text-align: center;
@@ -559,6 +576,7 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
 .attendance-table :is(th, td) { padding: .7rem .85rem; color: var(--text); text-align: left; vertical-align: top; }
 .attendance-table thead { background: var(--light-blue); }
 .attendance-table tbody tr { border-top: 1px solid var(--border); }
+.employee-attendance #audit .attendance-table td { overflow-wrap: anywhere; }
 .attendance-table--compact table { min-width: 42rem; }
 .attendance-table--compact :is(th, td) {
   padding: .6rem clamp(.35rem, .7vw, .65rem);
@@ -1266,12 +1284,11 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
 }
 .attendance-exception-panel .attendance-table tbody td { font-size: .86rem; line-height: 1.4; }
 .attendance-exception-panel .attendance-table tbody tr:nth-child(even) { background: var(--glass-control); }
-.attendance-exception-panel .attendance-record-person { white-space: normal; }
 .attendance-exception-panel .attendance-record-person small { white-space: nowrap; }
 .attendance-exception-panel tbody small { color: var(--muted-text); }
 .attendance-exception-panel :is(time, .attendance-shift-hours) { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .attendance-exception-time { display: grid; gap: .1rem; }
-.attendance-exception-panel .attendance-record-gps > span { flex-wrap: wrap; gap: .2rem .35rem; }
+.attendance-exception-panel .attendance-record-gps > span { gap: .2rem .35rem; }
 .attendance-exception-panel .attendance-record-gps small,
 .attendance-exception-panel .attendance-badge { white-space: nowrap; }
 .attendance-exception-panel .attendance-record-gps .attendance-badge {
@@ -1903,11 +1920,15 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
 }
 
 .employee-attendance--records #report-rows .attendance-table table { min-width: 48rem; }
-.employee-attendance--records #report-rows .attendance-table :is(th, td) { vertical-align: middle; }
+.employee-attendance--records #report-rows .attendance-table :is(th, td) { padding: .55rem; vertical-align: middle; }
+.employee-attendance--records #report-rows th:is([data-column="in"], [data-column="out"]) { width: 12%; }
+.employee-attendance--records #report-rows thead .ajax-table-sort { white-space: normal; min-height: 34px; }
 .employee-attendance--records #report-rows tbody th { text-transform: none; letter-spacing: normal; font-size: .88rem; }
 .employee-attendance--records #report-rows tbody small { color: var(--muted-text); }
-.employee-attendance--records #report-rows tbody time { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.employee-attendance--records #report-rows tbody .btn { min-height: 44px; white-space: nowrap; }
+.employee-attendance--records #report-rows :is(.attendance-shift-hours, tbody time:not(.attendance-record-time)) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .employee-attendance--records #report-rows .ajax-table-empty { padding: 1.35rem .85rem; text-align: center; }
 .attendance-records-scroll { display: none; }
 
@@ -2182,11 +2203,6 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
   pointer-events: none;
 }
 .staff-chart-segment button:is(:hover, :focus) + .staff-chart-tooltip { visibility: visible; opacity: 1; }
-.employee-attendance--records #report-rows .attendance-table table { min-width: 57rem; }
-.employee-attendance--records #report-rows .attendance-table :is(th, td) { padding: .55rem .55rem; }
-.employee-attendance--records #report-rows thead th { white-space: nowrap; }
-.employee-attendance--records #report-rows thead button { min-height: 34px; }
-.employee-attendance--records #report-rows tbody td:nth-child(n+3) { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .employee-attendance--records #report-rows tbody tr:nth-child(even) { background: color-mix(in srgb, var(--glass-control) 50%, transparent); }
 .employee-attendance--records #report-rows tbody .btn {
   min-height: 36px;
@@ -2195,8 +2211,10 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
   border-color: var(--glass-field-border);
   background: linear-gradient(145deg, var(--card), var(--glass-tab-surface));
   font-size: .78rem;
+  white-space: nowrap;
 }
-.attendance-record-person { display: flex; gap: .5rem; align-items: center; white-space: nowrap; }
+.attendance-record-person { display: flex; gap: .5rem; align-items: center; white-space: normal; }
+.attendance-record-person > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .attendance-record-person small { display: block; }
 .attendance-record-avatar {
   position: relative; display: grid; place-items: center; flex: 0 0 2rem; height: 2rem; overflow: hidden;
@@ -2204,7 +2222,7 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
 }
 .attendance-record-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .attendance-record-indicators { display: grid; justify-items: start; gap: .25rem; }
-.attendance-record-gps > span { display: flex; align-items: center; gap: .25rem; }
+.attendance-record-gps > span { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
 .employee-attendance--records .attendance-record-gps .attendance-badge { border: 1px solid var(--glass-rim); border-radius: .4rem; }
 @media (prefers-reduced-motion: no-preference) {
   .staff-chart-tooltip { transition: opacity 140ms ease; }

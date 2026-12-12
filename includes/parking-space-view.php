@@ -131,23 +131,32 @@ function parking_space_view_render(
                 <?php if (!$monitor && !$preview): ?>
                     <div class="parking-space-select-field">
                         <label for="parking-space-select"><?= te('Parking bay') ?></label>
-                        <select name="space_id" id="parking-space-select" aria-describedby="parking-space-select-help parking-space-error"
-                            <?= $layout === null ? ' disabled' : ' required' ?><?= $error !== '' ? ' aria-invalid="true"' : '' ?>>
-                            <option value=""><?= te('Select a bay') ?></option>
-                            <?php foreach ($layout['bays'] ?? [] as $bay):
-                                $isSelected = $selectedSpace === $bay['id'];
-                                $selectedExists = $selectedExists || $isSelected;
-                                $eligible = $bay['type'] !== 'oku' || $canChooseOku;
-                                $pickable = $eligible && ($bay['status'] === 'available' || $bay['held_by_you']);
-                                $status = $bay['held_by_you'] ? 'Held for you' : $statuses[$bay['status']]; ?>
-                                <option value="<?= e($bay['id']) ?>"<?= $isSelected ? ' selected' : '' ?><?= !$pickable && !$isSelected ? ' disabled' : '' ?>>
-                                    <?= e($bay['id']) ?> · <?= e($types[$bay['type']]) ?> · <?= te($status) ?>
-                                </option>
-                            <?php endforeach; ?>
-                            <?php if ($selectedSpace !== '' && !$selectedExists): ?>
-                                <option value="<?= e($selectedSpace) ?>" selected><?= e($selectedSpace) ?> · <?= te('Unavailable') ?></option>
-                            <?php endif; ?>
-                        </select>
+                        <div class="parking-space-picker">
+                            <div class="parking-space-search" data-space-search-field hidden>
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+                                <input type="search" data-space-search aria-label="<?= te('Search parking bays') ?>"
+                                    placeholder="<?= te('Search bay (e.g. A05)') ?>" maxlength="120" autocomplete="off" spellcheck="false"
+                                    aria-controls="parking-space-select">
+                            </div>
+                            <select name="space_id" id="parking-space-select" data-select-search="off"
+                                aria-describedby="parking-space-select-help parking-space-error"
+                                <?= $layout === null ? ' disabled' : ' required' ?><?= $error !== '' ? ' aria-invalid="true"' : '' ?>>
+                                <option value=""><?= te('Select a bay') ?></option>
+                                <?php foreach ($layout['bays'] ?? [] as $bay):
+                                    $isSelected = $selectedSpace === $bay['id'];
+                                    $selectedExists = $selectedExists || $isSelected;
+                                    $eligible = $bay['type'] !== 'oku' || $canChooseOku;
+                                    $pickable = $eligible && ($bay['status'] === 'available' || $bay['held_by_you']);
+                                    $status = $bay['held_by_you'] ? 'Held for you' : $statuses[$bay['status']]; ?>
+                                    <option value="<?= e($bay['id']) ?>"<?= $isSelected ? ' selected' : '' ?><?= !$pickable && !$isSelected ? ' disabled' : '' ?>>
+                                        <?= e($bay['id']) ?> · <?= e($types[$bay['type']]) ?> · <?= te($status) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                                <?php if ($selectedSpace !== '' && !$selectedExists): ?>
+                                    <option value="<?= e($selectedSpace) ?>" selected><?= e($selectedSpace) ?> · <?= te('Unavailable') ?></option>
+                                <?php endif; ?>
+                            </select>
+                        </div>
                         <small id="parking-space-select-help"><?= te('Choose a bay on the map or from this list.') ?></small>
                     </div>
                 <?php endif; ?>

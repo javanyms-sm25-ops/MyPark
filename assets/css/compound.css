@@ -11,6 +11,7 @@
   box-shadow: var(--shadow-hover);
 }
 
+.compound-page > .compound-hero > p { color: #fff; }
 .compound-overview .compound-hero p { color: var(--glass-hero-muted); margin: 0; }
 .compound-overview-stats .card { display: grid; gap: .35rem; }
 .compound-overview-stats .card span { color: var(--muted-text); }
@@ -66,18 +67,8 @@
 
 .compound-filter {
   display: grid;
-  flex: 1 1 8.5rem;
   min-width: 0;
-  gap: 4px;
-  color: var(--text);
-  font-size: .875rem;
-  font-weight: 600;
-}
-.compound-filter-location { flex-basis: 11rem; }
-.compound-overview .ajax-table-tools .compound-filter :is(select, input) { width: 100%; }
-.compound-overview .ajax-table-tools :is(input, select, button, a.btn) {
-  min-height: 44px;
-  font-size: .875rem;
+  gap: .35rem;
 }
 .compound-overview .compound-filter-feedback {
   margin: 0;
@@ -138,10 +129,11 @@
 }
 .compound-overview .compound-overview-stats .card b { font-variant-numeric: tabular-nums; }
 #admin-compounds-heading { scroll-margin-top: 7rem; }
+.compound-overview .compound-records { container: compound-filters / inline-size; }
 .compound-overview .ajax-table-tools {
   display: grid;
   align-items: end;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, .85fr) repeat(2, minmax(0, 1fr));
   gap: .65rem;
   margin: .9rem 0 .65rem;
   padding: .8rem;
@@ -150,13 +142,24 @@
   background: var(--glass-control);
 }
 .compound-overview .ajax-table-tools > :is(label, .compound-filter) { min-width: 0; }
-.compound-overview .ajax-table-tools > .ajax-table-search { grid-column: span 2; }
 .compound-overview .ajax-table-tools > .btn { margin: 0; text-align: center; }
+.compound-overview .ajax-table-tools .ajax-table-label { font-size: .75rem; }
+.compound-overview .ajax-table-tools :is(input, select, button, a.btn) {
+  min-height: 44px;
+  font-size: .8125rem;
+}
 .compound-overview .ajax-table-tools :is(select, input, .date-range-trigger[type="button"]) {
   width: 100%;
   min-width: 0;
   margin: 0;
 }
+.compound-overview .ajax-table-tools select {
+  min-height: 44px;
+  height: 44px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.compound-overview .ajax-table-tools .select-search-field { margin: 0; }
 .compound-overview .compound-filter-feedback { color: var(--muted-text); }
 .compound-overview .compound-filter-feedback.error { color: var(--red); }
 .compound-record-list { padding: 0; margin: 0; list-style: none; display: grid; gap: .65rem; }
@@ -235,9 +238,13 @@
   .compound-record > summary.compound-record-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .compound-record-toggle { justify-self: end; }
 }
-@media (max-width: 520px) {
+@container compound-filters (max-width: 52rem) {
+  .compound-overview .ajax-table-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container compound-filters (max-width: 26rem) {
   .compound-overview .ajax-table-tools { grid-template-columns: minmax(0, 1fr); }
-  .compound-overview .ajax-table-tools > .ajax-table-search { grid-column: auto; }
+}
+@media (max-width: 520px) {
   .compound-record > summary.compound-record-summary { grid-template-columns: minmax(0, 1fr); }
   .compound-record-toggle { justify-self: start; }
 }

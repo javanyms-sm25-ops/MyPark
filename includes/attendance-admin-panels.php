@@ -321,13 +321,16 @@
               </td>
               <?php foreach ([$entry['in'], $entry['out']] as $clock): ?>
                 <td>
-                  <?php if ($showExceptions && $clock !== null): ?>
+                  <?php if ($clock === null): ?>—
+                  <?php elseif ($showExceptions): ?>
                     <time class="attendance-exception-time" datetime="<?= e(date(DATE_ATOM, $clock)) ?>">
                       <span><?= e(date('j M Y', $clock)) ?></span>
                       <small><?= e(date('H:i:s', $clock)) ?></small>
                     </time>
                   <?php else: ?>
-                    <?= e(attendance_clock($clock)) ?>
+                    <time class="attendance-record-time" datetime="<?= e(date(DATE_ATOM, $clock)) ?>">
+                      <span><?= e(date('d M Y,', $clock)) ?></span> <span><?= e(date('H:i:s', $clock)) ?></span>
+                    </time>
                   <?php endif; ?>
                 </td>
               <?php endforeach; ?>

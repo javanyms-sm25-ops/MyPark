@@ -27,6 +27,9 @@ $from = receipt_date($fromInput);
 $through = receipt_date($throughInput);
 $locationNames = array_column(MyParkData::$records['lots'], 'name', 'id');
 $locations = [];
+foreach (active_parking_locations() as $lot) {
+    $locations['lot:' . $lot['id']] = $lot['name'];
+}
 $locationKeys = [];
 foreach ($fines as $fine) {
     $lotId = $fine['lot_id'] ?? null;
@@ -80,7 +83,7 @@ foreach (array_diff_key($view['columns'], ['actions' => true]) as $field => $lab
 $renderFilters = static function () use ($isSuperAdmin, $locationField, $fromField, $throughField, $locations, $location, $fromInput, $throughInput): void {
     ?>
     <label class="compound-filter compound-filter-location">
-      <?= te('Parking location') ?>
+      <span class="ajax-table-label"><?= te('Parking location') ?></span>
       <select name="<?= e($locationField) ?>">
         <option value=""><?= te('All locations') ?></option>
         <?php foreach ($locations as $key => $name): ?>
@@ -90,11 +93,11 @@ $renderFilters = static function () use ($isSuperAdmin, $locationField, $fromFie
     </label>
     <?php if (!$isSuperAdmin): ?>
       <div class="compound-filter">
-        <label for="compound-issued-from"><?= te('Issued from') ?></label>
+        <label class="ajax-table-label" for="compound-issued-from"><?= te('Issued from') ?></label>
         <input type="date" id="compound-issued-from" name="<?= e($fromField) ?>" value="<?= e($fromInput) ?>" data-date-range-start>
       </div>
       <div class="compound-filter">
-        <label for="compound-issued-through"><?= te('Issued through') ?></label>
+        <label class="ajax-table-label" for="compound-issued-through"><?= te('Issued through') ?></label>
         <input type="date" id="compound-issued-through" name="<?= e($throughField) ?>" value="<?= e($throughInput) ?>" data-date-range-end>
       </div>
     <?php endif; ?>

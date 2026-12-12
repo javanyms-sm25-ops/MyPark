@@ -292,13 +292,13 @@ head($isManagement ? 'Operations overview' : 'Dashboard', $isManagement ? 'ops-o
           <div class="ops-availability-map-frame">
             <div class="ops-map-canvas parking-map-canvas" id="availability-map" data-parking-map role="region"
                  aria-label="<?= te('Map of parking locations') ?>" aria-describedby="availability-map-hint"></div>
-            <?php if ($mapsApiKey !== ''): ?>
-              <small class="ops-availability-map-credit">
-                <a href="https://www.geonames.org/">GeoNames</a> ·
-                <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
-              </small>
-            <?php endif; ?>
           </div>
+          <?php if ($mapsApiKey !== ''): ?>
+            <small class="ops-availability-map-credit">
+              <a href="https://www.geonames.org/">GeoNames</a> ·
+              <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+            </small>
+          <?php endif; ?>
           <p class="validation-sr-only" id="availability-map-hint"><?= te('Select a numbered marker to zoom in.') ?></p>
           <p class="ops-availability-map-hint" data-location-status role="status"></p>
         </section>

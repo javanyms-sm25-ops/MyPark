@@ -85,6 +85,7 @@ head('Parking locations');
         'empty' => $lots ? 'No matching parking locations.' : 'No parking locations yet.',
         'numeric' => ['capacity', 'oku_capacity'],
     ]);
+    $view['search_placeholder'] = $view['search_label'];
     $actionUrl = ajax_table_url($view, ['parking-locations_page' => $view['page']]);
     ajax_table_begin($view, static function () use ($visibility, $visibilityOptions): void { ?>
       <label>

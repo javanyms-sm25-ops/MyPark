@@ -214,21 +214,30 @@
         booking: 'Search parking records' }[kind];
       this.search = el('input'); this.search.type = 'search'; this.search.value = this.state.q; this.search.placeholder = translate(searchLabel);
       this.search.setAttribute('aria-label', this.search.placeholder);
-      this.search.addEventListener('input', () => {
-        this.state.q = this.search.value;
-        this.request.cancel(); this.loadingState(false);
-        setSearchLoading(this.search, true);
-        clearTimeout(this.timer); this.timer = setTimeout(() => this.resetPage(), 300);
-      });
       this.status = el('select'); this.status.setAttribute('aria-label', translate('Filter by status')); this.status.add(new Option(translate('All statuses'), ''));
       Object.entries(statuses(kind)).forEach(([value, label]) => this.status.add(new Option(translate(label), value)));
       this.status.value = this.state.status;
-      this.status.addEventListener('change', () => { this.state.status = this.status.value; this.resetPage(true); });
       let maintenanceFocus;
       const clear = button(translate('Clear filters'), () => {
         if (maintenanceFocus) maintenanceFocus.value = this.state.focus = '';
         this.state.q = this.state.status = this.search.value = this.status.value = '';
+        updateClearFilters();
         this.resetPage(true); this.search.focus();
+      });
+      const updateClearFilters = () => {
+        if (kind === 'maintenance') clear.hidden = !(this.state.q.trim() || this.state.status || this.state.focus);
+      };
+      this.search.addEventListener('input', () => {
+        this.state.q = this.search.value;
+        updateClearFilters();
+        this.request.cancel(); this.loadingState(false);
+        setSearchLoading(this.search, true);
+        clearTimeout(this.timer); this.timer = setTimeout(() => this.resetPage(), 300);
+      });
+      this.status.addEventListener('change', () => {
+        this.state.status = this.status.value;
+        updateClearFilters();
+        this.resetPage(true);
       });
       const searchField = el('div', 'table-search-field staff-table-search');
       searchField.append(this.search);
@@ -243,9 +252,14 @@
         const requested = new URLSearchParams(location.search).get('focus');
         focus.value = ['urgent', 'unassigned'].includes(requested) ? requested : '';
         this.state.focus = focus.value;
-        focus.addEventListener('change', () => { this.state.focus = focus.value; this.resetPage(true); });
+        focus.addEventListener('change', () => {
+          this.state.focus = focus.value;
+          updateClearFilters();
+          this.resetPage(true);
+        });
         tools.append(focus);
       }
+      updateClearFilters();
       this.output = el('div');
       this.loading = el('p', 'staff-request-status table-filter-status'); this.loading.setAttribute('role', 'status'); this.loading.hidden = true;
       tools.append(clear, this.loading);

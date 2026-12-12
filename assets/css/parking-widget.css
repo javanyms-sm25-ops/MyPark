@@ -2,13 +2,15 @@
   --chat-header: var(--glass-hero-panel, #15395f);
   --chat-side: max(20px, env(safe-area-inset-right));
   --chat-bottom: max(20px, env(safe-area-inset-bottom));
+  --chat-launcher-size: 72px;
+  --chat-gap: 12px;
   position: fixed;
   z-index: 1000;
   right: var(--chat-side);
   bottom: var(--chat-bottom);
   display: grid;
   justify-items: end;
-  gap: 12px;
+  gap: var(--chat-gap);
   pointer-events: none;
   color: var(--text);
   font: 14px/1.5 Poppins, system-ui, sans-serif;
@@ -25,7 +27,7 @@ button { cursor: pointer; }
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   width: min(414px, calc(100vw - var(--chat-side) - max(12px, env(safe-area-inset-left))));
-  height: min(540px, calc(100dvh - var(--chat-bottom) - 80px - env(safe-area-inset-top)));
+  height: min(540px, calc(100dvh - var(--chat-bottom) - var(--chat-launcher-size) - var(--chat-gap) - 16px - env(safe-area-inset-top)));
   overflow: hidden;
   border: 1px solid var(--glass-rim);
   border-radius: 24px;
@@ -310,8 +312,8 @@ button:disabled { opacity: .65; cursor: wait; }
   position: relative;
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: var(--chat-launcher-size);
+  height: var(--chat-launcher-size);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -330,8 +332,8 @@ button:disabled { opacity: .65; cursor: wait; }
   from { opacity: 0; transform: translateY(6px); }
 }
 .bubble {
-  width: 20px;
-  height: 21px;
+  width: 28px;
+  height: 29px;
   border-radius: 3px;
   background: currentColor;
   clip-path: polygon(0 0, 100% 0, 100% 81%, 24% 81%, 0 100%);
@@ -354,7 +356,12 @@ button:disabled { opacity: .65; cursor: wait; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 480px), (max-height: 450px) {
-  :host { --chat-side: max(12px, env(safe-area-inset-right)); --chat-bottom: max(12px, env(safe-area-inset-bottom)); gap: 9px; }
+  :host {
+    --chat-side: max(12px, env(safe-area-inset-right));
+    --chat-bottom: max(12px, env(safe-area-inset-bottom));
+    --chat-launcher-size: 64px;
+    --chat-gap: 9px;
+  }
   .chat-header { padding: 13px 12px; }
   .messages { padding: 14px 12px; }
   .suggestions { padding-inline: 12px; }

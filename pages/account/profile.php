@@ -158,6 +158,7 @@ if (me()['role'] === 'driver' && !$editingProfile) {
     }
 }
 $profile = me();
+$memberOverview = !$editingProfile && $profile['role'] === 'driver';
 $profilePhoto = $profile['photo'] ?? '';
 $editingPhoto = $removePhoto ? '' : $profilePhoto;
 $profileRole = MYPARK_ROLE_LABELS[$profile['role']] ?? ucfirst($profile['role']);
@@ -165,7 +166,7 @@ preg_match('/[\p{L}\p{N}]/u', $profile['name'], $profileInitial);
 head($editingProfile ? 'Edit profile' : 'Profile');
 ?>
 <link rel="stylesheet" href="assets/css/profile.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/profile.css') ?>">
-<div class="profile-page">
+<div class="profile-page<?= $memberOverview ? ' profile-page--member-overview' : '' ?>">
 <?php if ($editingProfile): ?>
 <h1 class="profile-page-title"><?= te('Edit profile') ?></h1>
 <form method="post" action="<?= e($editProfilePage) ?>" enctype="multipart/form-data" class="card profile-editor">
@@ -244,7 +245,15 @@ head($editingProfile ? 'Edit profile' : 'Profile');
 <script src="assets/js/profile-photo-crop.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/profile-photo-crop.js') ?>" defer></script>
 <script src="assets/js/profile-phone-validation.js?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/js/profile-phone-validation.js') ?>" defer></script>
 <?php else: ?>
+<?php if ($memberOverview): ?>
+<nav class="profile-breadcrumb" aria-label="<?= te('Breadcrumb') ?>">
+  <a href="<?= e(mypark_page_url('pages/parking/dashboard.php')) ?>"><?= te('Home') ?></a>
+  <span aria-hidden="true">/</span>
+  <h1 aria-current="page"><?= te('My profile') ?></h1>
+</nav>
+<?php else: ?>
 <h1 class="profile-page-title"><?= te('My profile') ?></h1>
+<?php endif; ?>
 <section class="profile-hero" aria-labelledby="profile-identity">
   <?php if ($profilePhoto): ?>
     <button type="button" class="profile-avatar-frame profile-avatar-trigger" aria-haspopup="dialog"

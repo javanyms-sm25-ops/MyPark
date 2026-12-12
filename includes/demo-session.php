@@ -128,8 +128,10 @@ function start_mypark_session(bool $trackActivity = true): void {
         if ($expired || !is_string($token)
             || !hash_equals($login['token_hash'] ?? '', hash('sha256', $token))) {
             clear_account_login();
-        } elseif ($trackActivity && $expires === 0) {
-            $_SESSION['demo_last_active'] = $now;
+        } else {
+            // Keep valid member sessions created before the role rename.
+            if (($_SESSION['user']['role'] ?? null) === 'user') $_SESSION['user']['role'] = 'driver';
+            if ($trackActivity && $expires === 0) $_SESSION['demo_last_active'] = $now;
         }
     }
 }

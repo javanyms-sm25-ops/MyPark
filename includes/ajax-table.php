@@ -227,7 +227,7 @@ function ajax_table_end(array $view): void {
               static fn(int $page) => ajax_table_url($view, [$view['prefix'] . 'page' => $page]), ajax: true); ?>
           <div class="table-page-size">
             <label><?= te($view['size_label'] ?? 'Rows per page') ?>
-              <select name="<?= e($view['prefix']) ?>size" form="<?= e($formId) ?>" data-table-size data-table-change>
+              <select name="<?= e($view['prefix']) ?>size" form="<?= e($formId) ?>" data-table-size data-table-change data-select-search="off">
                 <?php foreach ([10, 25, 50] as $size): ?><option <?= $size === $view['size'] ? 'selected' : '' ?>><?= $size ?></option><?php endforeach; ?>
               </select>
             </label>

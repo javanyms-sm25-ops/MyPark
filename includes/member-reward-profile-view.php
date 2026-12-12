@@ -6,7 +6,12 @@ $rewardMyKad = is_string($rewardProfileDraft['mykad'] ?? null) ? $rewardProfileD
 ?>
 <details class="profile-reward-details" id="reward-profile" aria-labelledby="reward-profile-title"<?= $rewardProfileError !== '' || isset($_GET['birthday']) ? ' open' : '' ?>>
   <summary id="reward-profile-title">
-    <span><?= te('Birthday and identity details') ?></span>
+    <span class="profile-reward-details__label">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="7" r="3"/><path d="M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/>
+      </svg>
+      <?= te('Birthday and identity details') ?>
+    </span>
     <svg class="profile-reward-details__chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
   </summary>
   <form class="profile-reward-details__form" method="post" action="pages/account/profile.php#reward-profile" novalidate>

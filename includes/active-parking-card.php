@@ -21,11 +21,11 @@
       $endDate = $end === null || date('Y-m-d', $end) === date('Y-m-d', $parkingNow) ? '' : date('Y-m-d', $end);
       $showActionError = !empty($managementError) && $openSessionId === $session['id'];
       $deadline = booking_cancellation_deadline($session);
-      $canCancel = $deadline !== null && $parkingNow < $deadline;
+      $refundOpen = $deadline !== null && $parkingNow < $deadline;
       $deadlineLabel = $deadline === null ? '' : date(
           date('Y-m-d', $deadline) === date('Y-m-d', $parkingNow) ? 'g:i:s A' : 'j M, g:i:s A',
           $deadline
-      ) . ' MYT';
+      );
       $cancelHintId = 'dashboard-cancellation-' . $session['id'];
       $bayType = parking_booking_bay_type($session);
       $destination = parking_switch_destination($session);
@@ -48,12 +48,9 @@
         <?php else: ?>
           <p class="active-parking__label"><?= te('End time unavailable') ?></p>
         <?php endif; ?>
-        <p id="<?= e($cancelHintId) ?>" class="active-parking__deadline" data-cancellation-policy aria-live="polite">
-          <?php if ($canCancel): ?>
-            <?= te('You can cancel until {time}.', ['time' => $deadlineLabel]) ?>
-          <?php else: ?>
-            <?= te($deadline === null ? 'Cancellation deadline unavailable.' : PARKING_CANCELLATION_CLOSED) ?>
-          <?php endif; ?>
+        <p id="<?= e($cancelHintId) ?>" class="active-parking__deadline" data-cancellation-policy
+          <?php if ($refundOpen): ?>data-refund-deadline="<?= e($deadline) ?>"<?php endif; ?> aria-live="polite">
+          <?= $refundOpen ? te('Refund available until {time}.', ['time' => $deadlineLabel]) : te(PARKING_NO_REFUND_POLICY) ?>
         </p>
       </div>
       <div class="active-parking__details">
@@ -76,13 +73,20 @@
               <p class="active-parking__error" role="alert" tabindex="-1" data-parking-action-error><?= te($managementMessage) ?></p>
             <?php endif; ?>
             <div class="active-parking__control-row">
-              <?php if ($canCancel): ?>
-                <a class="btn btn-secondary active-parking__cancel" href="pages/parking/dashboard.php?cancel_session=<?= e($session['id']) ?>#cancel-parking"
-                   data-cancel-deadline="<?= e($deadline) ?>" aria-describedby="<?= e($cancelHintId) ?>"><?= te('Cancel session') ?></a>
+              <a class="btn btn-secondary active-parking__cancel" href="pages/parking/dashboard.php?cancel_session=<?= e($session['id']) ?>#cancel-parking"
+                 data-cancel-review aria-describedby="<?= e($cancelHintId) ?>"><?= te('Cancel session') ?></a>
+              <?php if ($end !== null && !$needsApproval && !parking_requires_new_booking($session, $destination)): ?>
+                <form method="post" action="pages/parking/dashboard.php#active-parking-title">
+                  <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+                  <input type="hidden" name="manage_session" value="1">
+                  <input type="hidden" name="id" value="<?= e($session['id']) ?>">
+                  <input type="hidden" name="bay_type" value="<?= e($destination) ?>">
+                  <button type="submit" name="action" value="change_parking_bay" class="btn btn-secondary"><?= te('Switch to {bay}', ['bay' => t(PARKING_BAY_TYPES[$destination])]) ?></button>
+                </form>
               <?php endif; ?>
             </div>
             <?php if ($end !== null && $needsApproval): ?>
-              <p class="active-parking__deadline"><?= te('Approval is required to book OKU parking.') ?>
+              <p class="active-parking__deadline active-parking__approval"><?= te('Approval is required to book OKU parking.') ?>
                 <a href="pages/account/oku-verification.php"><?= te('OKU Parking Verification') ?></a>
               </p>
             <?php elseif ($end !== null && parking_requires_new_booking($session, $destination)): ?>

@@ -165,9 +165,10 @@ function require_customer_wallet(): void {
     }
 }
 const PARKING_CANCELLATION_SECONDS = 180;
-const PARKING_CANCELLATION_POLICY = 'You can cancel within the first 3 minutes of parking.';
-const PARKING_SCHEDULED_CANCELLATION_POLICY = 'You can cancel before parking or within the first 3 minutes.';
-const PARKING_CANCELLATION_CLOSED = 'The 3-minute cancellation window has closed.';
+const PARKING_CANCELLATION_POLICY = 'Cancel within the first 3 minutes for a refund.';
+const PARKING_SCHEDULED_CANCELLATION_POLICY = 'Cancel before parking starts or within the first 3 minutes for a refund.';
+const PARKING_NO_REFUND_POLICY = 'Cancelling now will not issue a refund.';
+const PARKING_REFUND_REVIEW_EXPIRED = 'The refund window has closed. Review the cancellation again to confirm without a refund.';
 
 function booking_cancellation_deadline(array $booking): ?int {
     if (isset($booking['starts_at'])) {
@@ -199,7 +200,7 @@ function complete_expired_bookings(): void {
     unset($booking);
     if ($changed) MyParkData::$records['ops_revision'] = (MyParkData::$records['ops_revision'] ?? 0) + 1;
 }
-function cancel_booking(int $id, int $userId, string $reason = '', string $otherReason = ''): void {
+function cancel_booking(int $id, int $userId, string $reason = '', string $otherReason = '', bool $confirmWithoutRefund = false): void {
     $reason = $reason === '' ? 'Customer cancellation' : $reason;
     if ($reason !== 'Customer cancellation' && !in_array($reason, PARKING_CANCEL_REASONS, true)) {
         throw new RuntimeException('Choose a valid cancellation reason.', 422);
@@ -220,7 +221,8 @@ function cancel_booking(int $id, int $userId, string $reason = '', string $other
         }
         $deadline = booking_cancellation_deadline($booking);
         $now = time();
-        if ($deadline === null || $now >= $deadline) throw new RuntimeException(PARKING_CANCELLATION_CLOSED, 409);
+        $refundOpen = $deadline !== null && $now < $deadline;
+        if (!$refundOpen && !$confirmWithoutRefund) throw new RuntimeException(PARKING_REFUND_REVIEW_EXPIRED, 409);
 
         parking_add_notice($userId, [
             'type' => 'cancelled', 'location' => $booking['lot'], 'plate' => $booking['plate'],
@@ -228,10 +230,10 @@ function cancel_booking(int $id, int $userId, string $reason = '', string $other
         $booking['status'] = 'cancelled';
         $booking['cancelled_at'] = $now;
         $booking['cancel_reason'] = $reason;
-        if (parking_credit_refund($booking, $reason, $now)) {
+        if ($refundOpen && !$confirmWithoutRefund && parking_credit_refund($booking, $reason, $now)) {
             flash(['message' => 'Parking payment returned to your MyPark wallet.', 'type' => 'success']);
         }
-        if (isset($booking['incentive'])) {
+        if ($refundOpen && !$confirmWithoutRefund && isset($booking['incentive'])) {
             $booking['incentive']['cost']=$booking['incentive']['discount'];
             $booking['incentive']['campaign_cost']=$booking['incentive']['discount'];
         }

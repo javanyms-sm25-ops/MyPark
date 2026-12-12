@@ -74,6 +74,9 @@ function staff_leave_submit(array $staff, array $input, ?array $evidenceFile = n
     if (!staff_leave_date_is_valid($start) || !staff_leave_date_is_valid($end) || $end < $start) {
         throw new RuntimeException('Enter valid leave dates. The end date must be on or after the start date.', 422);
     }
+    if ($start < date('Y-m-d')) {
+        throw new RuntimeException('Choose leave dates from today onward (Malaysia time).', 422);
+    }
 
     $reason = preg_replace('/\A[\x09-\x0D\p{Z}\x{FEFF}]+|[\x09-\x0D\p{Z}\x{FEFF}]+\z/u', '', $input['reason'] ?? '');
     if ($reason === '') {
