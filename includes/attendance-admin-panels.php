@@ -374,7 +374,7 @@
         ['count' => count($report['rows'])]) ?></span>
     </div>
     <?php ajax_table_begin($view); ?>
-      <?php $showScrollHint = ($tab === 'records' || $showExceptions) && $view['rows']; ?>
+      <?php $showScrollHint = $tab === 'records' && $view['rows']; ?>
       <?php if ($showScrollHint): ?>
         <p id="attendance-records-scroll" class="attendance-records-scroll muted"><?= te('Scroll the table to see all columns.') ?></p>
       <?php endif; ?>
@@ -393,13 +393,13 @@
                     <span><strong><?= e($employee['name'] ?? '—') ?></strong><small><?= e(attendance_staff_id($entry['staff_id'])) ?></small></span>
                   </div>
               </th>
-              <td><?= e($entry['lot_name']) ?></td>
-              <td>
+              <td data-label="<?= te($shiftColumns['lot_name']) ?>"><?= e($entry['lot_name']) ?></td>
+              <td data-label="<?= te($shiftColumns['starts_at']) ?>">
                 <time datetime="<?= e($entry['shift_date']) ?>"><?= e(date('j M Y', strtotime($entry['shift_date']))) ?></time><br>
                 <small class="attendance-shift-hours"><?= e(date('H:i', $entry['starts_at'])) ?> – <?= e(date('H:i', $entry['ends_at'])) ?></small><?= date('Y-m-d', $entry['ends_at']) !== $entry['shift_date'] ? ' <small>· ' . te('Next day') . '</small>' : '' ?>
               </td>
-              <?php foreach ([$entry['in'], $entry['out']] as $clock): ?>
-                <td>
+              <?php foreach (['in' => $entry['in'], 'out' => $entry['out']] as $clockKey => $clock): ?>
+                <td data-label="<?= te($shiftColumns[$clockKey]) ?>">
                   <?php if ($clock === null): ?>—
                   <?php elseif ($showExceptions): ?>
                     <time class="attendance-exception-time" datetime="<?= e(date(DATE_ATOM, $clock)) ?>">
@@ -413,8 +413,8 @@
                   <?php endif; ?>
                 </td>
               <?php endforeach; ?>
-              <td><div class="attendance-record-indicators"><?= attendance_badge($entry['state']) ?><?php if ($entry['checkout_missing']): ?><?= attendance_badge('missing_checkout') ?><?php endif; ?></div></td>
-              <td>
+              <td data-label="<?= te($shiftColumns['state']) ?>"><div class="attendance-record-indicators"><?= attendance_badge($entry['state']) ?><?php if ($entry['checkout_missing']): ?><?= attendance_badge('missing_checkout') ?><?php endif; ?></div></td>
+              <td data-label="<?= te($shiftColumns['gps']) ?>">
                 <?php if ($entry['in_zone'] === null && $entry['out_zone'] === null): ?>—
                 <?php else: ?>
                   <div class="attendance-record-indicators attendance-record-gps">
@@ -425,14 +425,14 @@
                 <?php endif; ?>
               </td>
               <?php if ($showExceptions): ?>
-                <td>
+                <td data-label="<?= te($shiftColumns['exception']) ?>">
                   <?php if ($entry['exceptions']): ?>
                     <ul class="attendance-exception-list" role="list">
                       <?php foreach ($entry['exceptions'] as $flag): ?><li><?= te(ATTENDANCE_EXCEPTION_LABELS[$flag]) ?></li><?php endforeach; ?>
                     </ul>
                   <?php else: ?>—<?php endif; ?>
                 </td>
-                <td><?= e(attendance_review_label($entry)) ?></td>
+                <td data-label="<?= te($shiftColumns['review']) ?>"><?= e(attendance_review_label($entry)) ?></td>
               <?php endif; ?>
               <td><a class="btn btn-secondary" href="<?= e(ajax_table_url($view, $reportQuery + ['shift' => $entry['id'], $view['prefix'] . 'page' => $view['page']])) ?>#record"><?= te('View details') ?></a></td>
             </tr>
