@@ -1,7 +1,14 @@
 (() => {
   'use strict';
 
+  const mounted = new WeakSet();
+  const searchText = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const compact = value => value.replace(/[^\p{L}\p{N}]/gu, '');
+
   function mountPicker(picker) {
+    if (mounted.has(picker)) return;
+    mounted.add(picker);
+    const financial = picker.hasAttribute('data-financial-location-picker');
     const native = picker.querySelector('select');
     const input = picker.querySelector('[data-monthly-search]');
     const toggle = picker.querySelector('.monthly-employee-toggle');
@@ -18,6 +25,10 @@
       name.textContent = native ? option.text : option.dataset.name;
       item.dataset.search = [name.textContent, option.dataset.staffId, option.dataset.city, option.dataset.state, native ? '' : option.value]
         .join(' ').toLowerCase();
+      if (financial) {
+        item.dataset.search = searchText(item.dataset.search);
+        item.dataset.compactName = compact(searchText(name.textContent));
+      }
       item.append(name);
       if (option.dataset.staffId) {
         const staffId = document.createElement('small');
@@ -58,8 +69,10 @@
 
     function show(query = '') {
       highlight(-1);
-      const search = query.trim().toLowerCase().split(/\s+/);
-      visible = options.filter(option => search.every(term => option.dataset.search.includes(term)));
+      const terms = (financial ? searchText(query) : query.toLowerCase()).trim().split(/\s+/).filter(Boolean);
+      const compactTerms = financial ? terms.map(compact) : [];
+      visible = options.filter(option => terms.every((term, index) => option.dataset.search.includes(term)
+        || (compactTerms[index] && option.dataset.compactName.includes(compactTerms[index]))));
       list.replaceChildren(...visible);
       list.hidden = visible.length === 0;
       empty.hidden = visible.length > 0;
@@ -90,7 +103,10 @@
     toggle.hidden = false;
     setOpen(false);
 
-    input.addEventListener('focus', () => show());
+    input.addEventListener('focus', () => {
+      if (financial) input.select();
+      else show();
+    });
     input.addEventListener('click', () => {
       if (native && input.value === native.selectedOptions[0]?.text) input.select();
       if (popup.hidden) show();
@@ -142,9 +158,10 @@
   }
 
   function mount(root) {
-    root.querySelectorAll('[data-monthly-employee-picker], [data-roster-location-picker]').forEach(mountPicker);
+    root.querySelectorAll('[data-monthly-employee-picker], [data-roster-location-picker], [data-financial-location-picker]').forEach(mountPicker);
   }
 
   mount(document);
   document.addEventListener('mypark:attendance-updated', event => mount(event.detail.root));
+  document.addEventListener('mypark:page-updated', event => mount(event.detail.root));
 })();

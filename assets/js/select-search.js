@@ -5,6 +5,7 @@
   const translate = window.MyParkLocale?.text ?? (message => message);
   const mounted = new WeakMap();
   const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().trim();
+  const compact = text => text.replace(/[^\p{L}\p{N}]/gu, '');
   let nextId = 0;
 
   function enhance(select) {
@@ -54,12 +55,15 @@
     function update() {
       search.disabled = select.disabled;
       const terms = normalize(search.value).split(/\s+/).filter(Boolean);
+      const compactTerms = locationField ? terms.map(compact) : [];
       let matches = 0;
       for (const option of select.options) {
         if (!originalVisibility.has(option)) originalVisibility.set(option, option.hidden);
         const group = option.parentElement.tagName === 'OPTGROUP' ? option.parentElement.label : '';
         const text = normalize([option.text, group, option.dataset.city ?? '', option.dataset.area ?? ''].join(' '));
-        const match = terms.every(term => text.includes(term));
+        const compactName = compactTerms.length ? compact(normalize(option.text)) : '';
+        const match = terms.every((term, index) => text.includes(term)
+          || (compactTerms[index] && compactName.includes(compactTerms[index])));
         const hidden = originalVisibility.get(option) || (terms.length > 0 && !match);
         if (option.hidden !== hidden) option.hidden = hidden;
         if (!hidden && !option.disabled && option.value !== '') matches++;

@@ -325,7 +325,29 @@ if ($pageFragment) {
 <section class="business-surface business-filter-card">
 <h2 id="business-filter-title"<?= $tab === 'reports' ? ' class="validation-sr-only"' : '' ?>><span class="business-icon"><?= $priceIcon('filter') ?></span><?= te('Filters') ?></h2>
 <form method="get" class="business-fields business-filter" aria-labelledby="business-filter-title" <?= $tab === 'reports' ? 'data-page-auto-submit' : '' ?>><input type="hidden" name="tab" value="<?= e($tab) ?>">
-<?php if ($tab!=='access'): ?><label><?= te('Parking location') ?><select name="scope"<?= $tab === 'reports' ? ' id="financial-scope"' : '' ?>><?php foreach (($global?[0=>'All locations']:[])+array_column($locations,'name','id') as $k=>$label): ?><option value="<?= e($k) ?>" <?= $scope===$k?'selected':'' ?>><?= te($label) ?></option><?php endforeach; ?></select></label><?php endif; ?>
+<?php if ($tab === 'reports'): ?>
+    <div class="business-report-location monthly-employee-picker" data-financial-location-picker>
+        <label for="financial-scope"><?= te('Parking location') ?></label>
+        <select id="financial-scope" name="scope" data-select-search="off">
+            <?php if ($global): ?><option value="0" <?= $scope === 0 ? 'selected' : '' ?>><?= te('All locations') ?></option><?php endif; ?>
+            <?php foreach ($locations as $lot): ?>
+                <option value="<?= e($lot['id']) ?>" data-city="<?= e($lot['city'] ?? '') ?>" data-state="<?= e($lot['state'] ?? '') ?>"
+                    <?= $scope === (int)$lot['id'] ? 'selected' : '' ?>><?= te($lot['name']) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <div class="monthly-employee-field table-search-field" hidden>
+            <input type="search" id="financial-scope-search" data-monthly-search autocomplete="off"
+                placeholder="<?= te('Search name, city or state') ?>">
+            <button type="button" class="monthly-employee-toggle" aria-label="<?= te('Show parking locations') ?>" tabindex="-1" hidden></button>
+        </div>
+        <div class="monthly-employee-popup" hidden>
+            <ul id="financial-scope-options" role="listbox" aria-label="<?= te('Parking location') ?>"></ul>
+            <p class="monthly-employee-empty" role="status" hidden><?= te('No matching parking locations.') ?></p>
+        </div>
+    </div>
+<?php elseif ($tab !== 'access'): ?>
+    <label><?= te('Parking location') ?><select name="scope"><?php foreach (($global?[0=>'All locations']:[])+array_column($locations,'name','id') as $k=>$label): ?><option value="<?= e($k) ?>" <?= $scope===$k?'selected':'' ?>><?= te($label) ?></option><?php endforeach; ?></select></label>
+<?php endif; ?>
 <?php if ($subjects!==['default'=>'']): ?><label><?= te(match($tab){'access'=>'Administrator','pricing'=>'Parking zone',default=>'Campaign'}) ?><select name="subject"><?php foreach ($subjects as $k=>$label): ?><option value="<?= e($k) ?>" <?= (string)$k===$subject || ($k==='new' && !isset($subjects[$subject]))?'selected':'' ?>><?= te($label) ?></option><?php endforeach; ?></select></label><?php endif; ?>
 <?php if ($tab === 'reports'): ?>
     <label><?= te('Reporting period') ?>
@@ -402,5 +424,6 @@ if ($pageFragment) {
 </div>
 <?php if ($pageFragment) exit; ?>
 <script src="assets/js/parking-prices.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/parking-prices.js') ?>" defer></script>
+<script src="assets/js/monthly-employee-picker.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/monthly-employee-picker.js') ?>" defer></script>
 <script src="assets/js/page-navigation.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/page-navigation.js') ?>" defer></script>
 <?php foot(); ?>
