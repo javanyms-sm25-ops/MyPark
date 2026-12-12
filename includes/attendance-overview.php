@@ -3,6 +3,10 @@ $leaveAction = attendance_report_links($tabFilters, $page, ['tab' => 'overview']
 $filterValues = $filters;
 if (!$overviewDateSelected) $filterValues['from'] = $filterValues['to'] = '';
 $icons = [
+    'leave_requests' => 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M10 3h4a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 11h6m-6 4h6',
+    'search' => 'M16 16l4 4M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0z',
+    'location' => 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+    'reset' => 'M4 11a8 8 0 1 1 2 6M4 5v6h6',
     'checked_in' => 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm4-4a4 4 0 0 1 0 8',
     'late' => 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2',
     'leave' => 'M5 19c0-8 5-12 15-15 0 9-3 14-10 14M4 21l9-9',
@@ -50,36 +54,47 @@ if ($run) $runs[] = $run;
     <form action="<?= e($page) ?>#attendance-report" method="get" class="attendance-controls attendance-dashboard-filters" data-date-range data-date-range-require-both data-table-search-navigation>
       <input type="hidden" name="tab" value="overview">
       <div class="attendance-filter-toolbar">
-        <div class="attendance-period-switch" role="group" aria-label="<?= te('Quick date ranges') ?>">
-          <?php foreach ($periods as $label => [$periodFrom, $periodTo]): ?>
-            <a class="btn btn-secondary" <?= [$filterValues['from'], $filterValues['to']] === [$periodFrom, $periodTo] ? 'aria-current="true"' : '' ?>
-               href="<?= e(attendance_report_links($tabFilters, $page, ['tab' => 'overview', 'from' => $periodFrom, 'to' => $periodTo])) ?>#attendance-report"><?= te($label) ?></a>
-          <?php endforeach; ?>
-        </div>
-        <div class="attendance-custom-period">
-          <label for="attendance-report-from"><span><?= te('Start Date') ?></span><input id="attendance-report-from" type="date" name="from" value="<?= e($filterValues['from']) ?>" data-date-range-start></label>
-          <label for="attendance-report-to"><span><?= te('End Date') ?></span><input id="attendance-report-to" type="date" name="to" value="<?= e($filterValues['to']) ?>" data-date-range-end></label>
-        </div>
-        <label>
-          <span class="validation-sr-only"><?= te('Parking location') ?></span>
-          <select name="location" data-select-search="off">
-            <option value=""><?= te('All permitted locations') ?></option>
-            <?php foreach ($locations as $site): ?>
-              <option value="<?= e($site['id']) ?>" <?= (string)$site['id'] === $filterValues['location'] ? 'selected' : '' ?>><?= e($site['name']) ?></option>
+        <div class="attendance-overview-date-row">
+          <div class="attendance-period-switch" role="group" aria-label="<?= te('Quick date ranges') ?>">
+            <?php foreach ($periods as $label => [$periodFrom, $periodTo]): ?>
+              <a class="btn btn-secondary" <?= [$filterValues['from'], $filterValues['to']] === [$periodFrom, $periodTo] ? 'aria-current="true"' : '' ?>
+                 href="<?= e(attendance_report_links($tabFilters, $page, ['tab' => 'overview', 'from' => $periodFrom, 'to' => $periodTo])) ?>#attendance-report"><?= te($label) ?></a>
             <?php endforeach; ?>
-          </select>
-        </label>
-        <button type="submit" class="btn" data-date-range-submit="visible"><?= te('Apply filters') ?></button>
+          </div>
+          <div class="attendance-custom-period">
+            <label for="attendance-report-from"><?= te('Start Date') ?><input id="attendance-report-from" type="date" name="from" value="<?= e($filterValues['from']) ?>" data-date-range-start></label>
+            <label for="attendance-report-to"><?= te('End Date') ?><input id="attendance-report-to" type="date" name="to" value="<?= e($filterValues['to']) ?>" data-date-range-end></label>
+          </div>
+        </div>
+        <div class="attendance-overview-location">
+          <label><?= te('Parking location') ?>
+            <span class="attendance-overview-location-field">
+              <?php $icon('location'); ?>
+              <select name="location" data-select-search="off">
+                <option value=""><?= te('All permitted locations') ?></option>
+                <?php foreach ($locations as $site): ?>
+                  <option value="<?= e($site['id']) ?>" <?= (string)$site['id'] === $filterValues['location'] ? 'selected' : '' ?>><?= e($site['name']) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </span>
+          </label>
+          <button type="submit" class="btn" data-date-range-submit="visible"><?= te('Apply filters') ?></button>
+        </div>
       </div>
       <details class="attendance-overview-more" <?= array_intersect_key(array_filter($filterValues), array_flip(['search', 'employee', 'status'])) ? 'open' : '' ?>>
         <summary><?= te('More filters') ?></summary>
-        <div class="attendance-fields">
-          <label><?= te('Search by name or staff ID') ?><input type="search" name="search" maxlength="80" value="<?= e($filterValues['search']) ?>"></label>
+        <div class="attendance-fields" data-compact-selects>
+          <label><?= te('Search by name or staff ID') ?>
+            <span class="table-search-field">
+              <?php $icon('search'); ?>
+              <input type="search" name="search" maxlength="80" placeholder="<?= te('Search by name or staff ID') ?>…" value="<?= e($filterValues['search']) ?>">
+            </span>
+          </label>
           <?php attendance_select('employee', 'Employee', attendance_staff_options($staff), $filterValues['employee'], 'All permitted employees');
           $statusLabels = array_map('t', array_intersect_key(ATTENDANCE_LABELS, array_fill_keys(ATTENDANCE_REPORT_STATUSES, true)));
           attendance_select('status', 'Attendance status', $statusLabels, $filterValues['status'], 'All statuses'); ?>
         </div>
-        <a href="<?= e($page) ?>?tab=overview#attendance-report"><?= te('Clear filters') ?></a>
+        <a class="attendance-overview-clear" href="<?= e($page) ?>?tab=overview#attendance-report"><?php $icon('reset'); ?><?= te('Clear filters') ?></a>
       </details>
     </form>
     <?php if ($report): ?>
@@ -172,7 +187,9 @@ if ($run) $runs[] = $run;
   <section class="ops-panel attendance-panel attendance-leave-preview" id="attendance-leave-preview" aria-labelledby="leave-preview-heading" data-leave-review-panel>
     <div class="attendance-heading">
       <div class="attendance-section-title"><h2 id="leave-preview-heading"><?= te('Pending leave requests') ?></h2><span class="attendance-badge attendance-pending"><?= te('{count} pending', ['count' => count($pendingLeave)]) ?></span></div>
-      <a class="btn btn-secondary" href="admin/attendance.php"><?= te('View all leave requests') ?></a>
+      <a class="btn btn-secondary attendance-leave-all-link" href="admin/attendance.php">
+        <?php $icon('leave_requests'); ?><?= te('View all leave requests') ?>
+      </a>
     </div>
     <?php if (!$pendingLeave): ?><p class="muted"><?= te('No pending leave requests') ?></p>
     <?php else: ?>

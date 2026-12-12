@@ -8,7 +8,7 @@
   const compact = text => text.replace(/[^\p{L}\p{N}]/gu, '');
   let nextId = 0;
 
-  function compactReportSelect(select) {
+  function compactSelect(select) {
     const field = document.createElement('div');
     field.className = 'report-select';
     const search = document.createElement('input');
@@ -103,8 +103,12 @@
         || select.closest('[data-recipient-picker], [data-monthly-employee-picker]')) return;
 
     const locationField = /(?:location|lot|city|site|scope)/i.test(select.name + ' ' + select.id);
+    if (select.closest('[data-compact-selects]')) {
+      compactSelect(select);
+      return;
+    }
     if (!locationField && select.options.length < 8 && !select.hasAttribute('data-select-search-inline')) return;
-    if (select.closest('[data-report-builder]')) { compactReportSelect(select); return; }
+    if (select.closest('[data-report-builder]')) { compactSelect(select); return; }
 
     const field = document.createElement('div');
     field.className = 'select-search-field';
