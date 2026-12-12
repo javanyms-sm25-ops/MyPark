@@ -7,16 +7,44 @@ function attendance_staff_options(array $staff): array {
     return array_map(static fn($account) => $account['name'] . ' · ' . attendance_staff_id($account['id']), $staff);
 }
 
-function attendance_select(string $name, string $label, array $options, string $selected, ?string $empty = null): void {
+function attendance_select(string $name, string $label, array $options, string $selected, ?string $empty = null, bool $searchable = true): void {
     ?>
     <label><?= te($label) ?>
-      <select name="<?= e($name) ?>">
+      <select name="<?= e($name) ?>"<?= $searchable ? '' : ' data-select-search="off"' ?>>
         <?php if ($empty !== null): ?><option value=""><?= te($empty) ?></option><?php endif; ?>
         <?php foreach ($options as $value => $text): ?>
           <option value="<?= e($value) ?>" <?= (string)$value === $selected ? 'selected' : '' ?>><?= e($text) ?></option>
         <?php endforeach; ?>
       </select>
     </label>
+    <?php
+}
+
+function attendance_report_picker(string $name, string $label, array $options, string $selected): void {
+    $employee = $name === 'employee';
+    $id = 'report-' . $name;
+    ?>
+    <div class="monthly-employee-picker" <?= $employee ? 'data-monthly-employee-picker' : 'data-business-location-picker' ?>>
+      <label for="<?= e($id) ?>"><?= te($label) ?></label>
+      <select id="<?= e($id) ?>" name="<?= e($name) ?>" data-select-search="off">
+        <option value=""><?= te($employee ? 'All permitted employees' : 'All permitted locations') ?></option>
+        <?php foreach ($options as $option): ?>
+          <option value="<?= e($option['id']) ?>" <?= (string)$option['id'] === $selected ? 'selected' : '' ?>
+            <?= $employee ? 'data-staff-id="' . e(attendance_staff_id($option['id'])) . '"'
+                : 'data-city="' . e($option['city'] ?? '') . '" data-state="' . e($option['state'] ?? '') . '"' ?>><?= e($option['name']) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <div class="monthly-employee-field table-search-field" hidden>
+        <input type="search" id="<?= e($id) ?>-search" data-monthly-search autocomplete="off"
+          placeholder="<?= te($employee ? 'Search by name or staff ID' : 'Search name, city or state') ?>">
+        <button type="button" class="monthly-employee-toggle" tabindex="-1" hidden
+          aria-label="<?= te($employee ? 'Show employees' : 'Show parking locations') ?>"></button>
+      </div>
+      <div class="monthly-employee-popup" hidden>
+        <ul id="<?= e($id) ?>-options" role="listbox" aria-label="<?= te($label) ?>"></ul>
+        <p class="monthly-employee-empty" role="status" hidden><?= te($employee ? 'No employees match your search.' : 'No matching parking locations.') ?></p>
+      </div>
+    </div>
     <?php
 }
 

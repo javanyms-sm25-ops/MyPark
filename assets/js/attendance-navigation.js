@@ -71,8 +71,92 @@
     (notice ?? section ?? root).scrollIntoView();
   }
 
-  async function load(url, { data = null, historyMode = 'push', focusName = '', rosterShift = false } = {}) {
+  let reportTimer;
+
+  function reportFeedback(form, message, retry = false) {
+    const status = form.querySelector('[data-report-status]');
+    status.textContent = message;
+    status.classList.toggle('attendance-report-error', retry);
+    const preview = form.querySelector('[value="preview"]');
+    preview.hidden = !retry;
+    preview.textContent = translate('Retry');
+    form.querySelector('.attendance-report-jump').hidden = true;
+    form.querySelector('[value="download"]').disabled = true;
+    root.querySelector('#report-results').hidden = true;
+  }
+
+  function refreshReport(form, delay = 0) {
     if (current?.writing) return;
+    clearTimeout(reportTimer);
+    current?.controller.abort();
+    current = null;
+    setBusy(false);
+    error.hidden = true;
+    root.querySelector('#attendance-form-error')?.remove();
+    root.querySelector('#record')?.remove();
+    const { report_type: type, employee, from, to } = form.elements;
+    if (type.value === 'individual' && !employee.value) {
+      reportFeedback(form, translate('Choose an employee to view this report.'));
+      return;
+    }
+    if (!to.disabled && (Boolean(from.value) !== Boolean(to.value) || from.value > to.value)) {
+      reportFeedback(form, translate('Choose a valid start date and end date.'));
+      return;
+    }
+    reportFeedback(form, translate('Refreshing records…'));
+    reportTimer = setTimeout(() => {
+      if (!form.isConnected) return;
+      const url = new URL(form.action);
+      url.hash = '';
+      url.search = new URLSearchParams(new FormData(form)).toString();
+      load(url, { reportForm: form, historyMode: delay ? 'replace' : 'push' });
+    }, delay);
+  }
+
+  function renderReport(form, next) {
+    const results = next.querySelector('#report-results');
+    const notice = next.querySelector('#attendance-form-error');
+    if (notice || !results?.querySelector('#report-preview')) {
+      reportFeedback(form, notice?.textContent || translate('Could not update Attendance. Please try again.'), true);
+      return false;
+    }
+    // Keep the active picker, input focus and original date anchor while replacing every result.
+    root.querySelector('#report-results').replaceWith(results);
+    const header = next.querySelector('.attendance-workspace-header');
+    if (header) root.querySelector('.attendance-workspace-header').replaceWith(header);
+    const status = form.querySelector('[data-report-status]');
+    status.textContent = next.querySelector('[data-report-status]').textContent;
+    form.querySelector('.attendance-report-jump').hidden = false;
+    form.querySelector('[value="download"]').disabled = next.querySelector('[data-report-builder] [value="download"]').disabled;
+    document.dispatchEvent(new CustomEvent('mypark:attendance-updated', { detail: { root: results } }));
+    return true;
+  }
+
+  function mountReport() {
+    const form = root.querySelector('[data-report-builder]');
+    if (!form) return;
+    const preview = form.querySelector('[value="preview"]');
+    const jump = form.querySelector('.attendance-report-jump');
+    const hasResults = Boolean(root.querySelector('#report-preview'));
+    if (!hasResults) form.querySelector('[value="download"]').disabled = true;
+    preview.hidden = hasResults;
+    jump.hidden = !hasResults;
+    jump.addEventListener('click', () => focusResult(new URL(form.action)));
+    form.addEventListener('change', event => {
+      if (event.target.matches('select:not([name="format"]), input[type="date"]')) refreshReport(form);
+    });
+    form.elements.search.addEventListener('input', () => refreshReport(form, 350));
+    form.addEventListener('submit', event => {
+      if (event.submitter?.value === 'download') return;
+      event.preventDefault();
+      refreshReport(form);
+    });
+  }
+  mountReport();
+
+  async function load(url, { data = null, historyMode = 'push', focusName = '', rosterShift = false, reportForm = null } = {}) {
+    if (current?.writing) return;
+    clearTimeout(reportTimer);
     current?.controller.abort();
     const task = { controller: new AbortController(), writing: data !== null };
     current = task;
@@ -116,12 +200,23 @@
         if (!shiftDialog.open) shiftDialog.showModal();
         return;
       }
+      if (reportForm) {
+        if (renderReport(reportForm, next)) {
+          renderedQuery = url.search;
+          if (url.href !== location.href) {
+            if (historyMode === 'replace') history.replaceState(history.state, '', url);
+            else history.pushState(history.state, '', url);
+          }
+        }
+        return;
+      }
       const periods = root.querySelector('[data-record-periods]');
       const previousIndex = periods ? [...periods.children].findIndex(link => link.hasAttribute('aria-current')) : -1;
       root.replaceWith(next);
       const previousRoster = root.querySelector('#weekly-roster');
       root = next;
       mountRecordPeriods(previousIndex);
+      mountReport();
       const updatedRoster = root.querySelector('#weekly-roster');
       if (updatedRoster && (!previousRoster
         || previousRoster.querySelector('.roster-week-range')?.textContent !== updatedRoster.querySelector('.roster-week-range')?.textContent
@@ -145,6 +240,10 @@
       else focusResult(url);
     } catch (_) {
       if (current !== task) return;
+      if (reportForm) {
+        reportFeedback(reportForm, translate('Could not update Attendance. Please try again.'), true);
+        return;
+      }
       if (historyMode === 'pop') {
         location.reload();
         return;
@@ -192,7 +291,12 @@
       load(url, { rosterShift: true });
       return;
     }
-    if (url.search === location.search && url.hash && url.hash !== location.hash) return;
+    if (link.matches('.attendance-report-count')) {
+      event.preventDefault();
+      focusResult(url);
+      return;
+    }
+    if (url.search === location.search && url.hash && url.hash !== location.hash && !link.closest('[data-report-builder]')) return;
     event.preventDefault();
     load(url);
   });
@@ -280,7 +384,7 @@
       location.reload();
       return;
     }
-    if (location.search === renderedQuery) {
+    if (location.search === renderedQuery && !root.querySelector('[data-report-builder]')) {
       current?.controller.abort();
       current = null;
       setBusy(false);

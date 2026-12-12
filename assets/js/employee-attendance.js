@@ -6,14 +6,32 @@
     const employee = builder.elements.employee;
     const exception = builder.elements.exception;
     const end = builder.elements.to;
-    const update = () => {
-      employee.required = type.value === 'individual';
+    const employeeSearch = builder.querySelector('#report-employee-search');
+    const hints = builder.querySelectorAll('[data-report-hint]');
+    const moreFilters = exception.closest('details');
+
+    function updateEmployee() {
+      const required = type.value === 'individual';
+      const enhanced = employee.hidden;
+      employee.required = required && !enhanced;
+      employeeSearch.setAttribute('aria-required', String(required));
+      employeeSearch.setCustomValidity(required && enhanced && !employee.value ? builder.dataset.employeeRequired : '');
+    }
+
+    function update() {
+      updateEmployee();
       exception.disabled = type.value !== 'exceptions';
       exception.closest('label').hidden = exception.disabled;
       end.disabled = ['daily', 'weekly', 'monthly'].includes(type.value);
       end.closest('label').hidden = end.disabled;
-    };
-    type.addEventListener('change', update);
+      hints.forEach(hint => { hint.hidden = hint.dataset.reportHint !== type.value; });
+    }
+
+    type.addEventListener('change', () => {
+      update();
+      if (!exception.disabled) moreFilters.open = true;
+    });
+    employee.addEventListener('change', updateEmployee);
     update();
   }
   mountReportBuilder(document);
