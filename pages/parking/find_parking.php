@@ -27,11 +27,11 @@ $compactSearch = static fn(string $text): string => preg_replace('/[\s\p{P}\p{Z}
 $compactTerm = $compactSearch($searchTerm);
 
 $lots = bookable_parking_locations();
-$occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
+$liveBookingsByLot = parking_live_bookings_by_lot(MyParkData::$records['bookings']);
 $locations = [];
 $visibleCount = 0;
 foreach ($lots as $lot) {
-    $bays = parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []);
+    $bays = parking_live_bay_counts($lot, $liveBookingsByLot[$lot['id']] ?? []);
     $searchText = implode(' ', [$lot['name'], $lot['address'] ?? '', $lot['city'] ?? '', $lot['state'] ?? '']);
     $normalizedText = mb_convert_kana($searchText, 'as', 'UTF-8');
     $matchesSearch = $searchTerm === '' || mb_stripos($normalizedText, $searchTerm, 0, 'UTF-8') !== false

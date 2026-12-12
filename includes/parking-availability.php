@@ -88,12 +88,12 @@ function parking_availability_catalog_version(array $lots): string {
 
 /** Build a whitelist of lot metadata and aggregate bay counts, with no booking details. */
 function parking_availability_catalog(array $lots, array $bookings, bool $includePhotos = false): array {
-    $occupiedByLot = parking_occupancy_by_lot($bookings);
+    $liveBookings = parking_live_bookings_by_lot($bookings);
     $locations = [];
     foreach ($lots as $lot) {
         $id = (int)$lot['id'];
-        $capacity = parking_lot_capacity($lot);
-        $bays = parking_bay_counts($lot, $occupiedByLot[$id] ?? []);
+        $bays = parking_live_bay_counts($lot, $liveBookings[$id] ?? []);
+        $capacity = $bays['oku']['capacity'] === null ? null : array_sum(array_column($bays, 'capacity'));
         $occupied = array_sum(array_column($bays, 'occupied'));
         $mapPosition = parking_map_position($lot);
         $location = [

@@ -14,7 +14,7 @@ $lots = bookable_parking_locations();
 $locationCount = count($lots);
 $previewLots = array_slice($lots, 0, 3);
 $bannerSlides = parking_banner_slides(popular_parking_locations($lots, MyParkData::$records['bookings']));
-$occupiedByLot = parking_occupancy_by_lot(MyParkData::$records['bookings']);
+$liveBookingsByLot = parking_live_bookings_by_lot(MyParkData::$records['bookings']);
 $rates = [
     PARKING_BAY_TYPES['regular'] => parking_rate_label('regular'),
     PARKING_BAY_TYPES['zone_b'] => parking_rate_label('zone_b'),
@@ -54,7 +54,7 @@ head('Home', 'public-home', publicView: $viewWebsite);
     <?php if ($previewLots): ?>
       <ul class="home-parking__locations">
         <?php foreach ($previewLots as $lot):
-            $available = parking_paid_bays_available(parking_bay_counts($lot, $occupiedByLot[$lot['id']] ?? []));
+            $available = parking_paid_bays_available(parking_live_bay_counts($lot, $liveBookingsByLot[$lot['id']] ?? []));
             $availability = match ($available) {
                 null => t('Capacity unavailable'),
                 0 => t('No paid bays available'),

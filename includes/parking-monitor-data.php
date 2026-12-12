@@ -49,7 +49,7 @@ function parking_monitor_locations(PDO $db, string $workspace, array $actor, arr
 }
 
 function parking_monitor_summary(array $lot, array $bookings, ?array $layout): array {
-    $capacity = parking_lot_capacity($lot);
+    $capacity = $layout === null ? parking_lot_capacity($lot) : count($layout['bays']);
     $bays = $layout === null ? [] : array_count_values(array_column($layout['bays'], 'status'));
     $occupied = $layout === null ? count($bookings) : ($bays['occupied'] ?? 0);
     $reserved = $bays['reserved'] ?? 0;

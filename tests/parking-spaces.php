@@ -156,6 +156,24 @@ $tarLots[0]['parking_layout'] = parking_spaces_set_unavailable($tarLots[0], [], 
 parking_install_tar_umt_layout($tarLots, []);
 expect_space_result(parking_spaces_find($tarLots[0], 'B05')['unavailable'], 'Repeat requests preserve live maintenance changes.');
 
+// Older location totals can disagree with the numbered bays visible to drivers.
+require_once __DIR__ . '/../includes/parking-availability.php';
+$staleLot = array_replace($tarLots[0], ['capacity' => 1, 'oku_capacity' => 0]);
+$liveStay = array_replace($session, ['lot_id' => $staleLot['id'], 'space_id' => 'A01']);
+$staleLot['parking_holds']['C01'] = ['member_id' => 8, 'expires_at' => time() + 600];
+$catalogLot = parking_availability_catalog([$staleLot], [$liveStay])[0];
+$liveMap = parking_spaces_view($staleLot, [$liveStay]);
+$summary = parking_monitor_summary($staleLot, [$liveStay], $liveMap);
+expect_space_result($catalogLot['bays']['regular'] === ['capacity' => 28, 'occupied' => 1, 'available' => 26]
+    && $catalogLot['bays']['oku'] === ['capacity' => 2, 'occupied' => 0, 'available' => 1],
+    'Counts use the published bays, excluding an occupied, closed and held bay.');
+expect_space_result($catalogLot['available'] === 27 && $catalogLot['available'] === $summary['available']
+    && $summary['capacity'] === 30 && $catalogLot['capacity'] === $summary['capacity'],
+    'The location card and live map agree even with stale location totals.');
+unset($staleLot['parking_layout'], $staleLot['parking_holds']);
+expect_space_result(parking_live_bay_counts($staleLot, [$liveStay])['regular']['available'] === 0,
+    'Locations without a numbered layout still use configured capacity and live bookings.');
+
 $existing = parking_spaces_layout($tarLots[0]);
 parking_editor_validate_geometry($existing['bays'], true);
 $signedOffCsv = parking_monitor_layout_csv($existing);
