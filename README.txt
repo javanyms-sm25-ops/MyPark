@@ -146,8 +146,8 @@ depend on its original source path.
 Step 3 - Import a fresh database
 
 Open http://localhost/phpmyadmin/. From the server-level Import tab, select sql/database.sql from
-this project and click Import/Go. The script creates and selects mypark_sabah using
-utf8mb4_unicode_ci. Wait for completion, then select mypark_sabah and confirm its tables are
+this project and click Import/Go. The script creates and selects MyPark using
+utf8mb4_unicode_ci. Wait for completion, then select MyPark and confirm its tables are
 visible. No additional seed command is needed for a fresh installation. The import account needs
 permission to create the database/tables, triggers and stored procedures; the default local XAMPP
 root account normally has these permissions.
@@ -156,7 +156,7 @@ A fresh default import includes the parking catalogue, dedicated account/booking
 attendance and messaging tables, and fictional shared demonstration records. The current catalogue
 contains 102 supplied locations; existing databases may contain additional custom locations.
 
-    SELECT COUNT(*) FROM mypark_sabah.parking_locations
+    SELECT COUNT(*) FROM MyPark.parking_locations
     WHERE workspace_id = 'shared' AND deleted_at IS NULL;
 
 Step 4 - Check the database connection
@@ -169,7 +169,7 @@ PHP environment variable          Local default / use
 -------------------------------   ------------------------------------------------------------------
 MYPARK_DB_HOST / MYPARK_DB_PORT   127.0.0.1 / 3306
 
-MYPARK_DB_NAME                    mypark_sabah
+MYPARK_DB_NAME                    MyPark
 
 MYPARK_DB_USER                    root (default local XAMPP account only)
 
@@ -501,7 +501,7 @@ MariaDB will not start            Inspect the XAMPP MySQL log and port 3306 conf
                                   Use Apache or the supplied PHP router; do not open files directly.
                                   Check the PHP Apache module if PHP is served as text.
 
-Database connection failed        Start MariaDB; check host, port, mypark_sabah and the PHP
+Database connection failed        Start MariaDB; check host, port, MyPark and the PHP
                                   environment credentials. Restart Apache after changing its
                                   environment. CLI settings may differ from Apache.
 

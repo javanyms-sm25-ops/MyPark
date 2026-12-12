@@ -40,7 +40,7 @@
   const prefix = form.dataset.passwordValidation;
   const registration = prefix === 'register';
   const matchOnly = form.hasAttribute('data-password-match-only');
-  const keys = registration ? ['name', 'email', 'password', 'confirm'] : ['password', 'confirm'];
+  const keys = registration ? ['name', 'email', 'phone', 'birth_date', 'password', 'confirm'] : ['password', 'confirm'];
   const fields = Object.fromEntries(keys.map(key => [key, form.elements.namedItem(key)]));
   const match = document.getElementById(prefix + '-password-match');
   const passwordRules = Array.from(form.querySelectorAll('[data-password-rule]'), row => ({
@@ -60,6 +60,13 @@
     if (key === 'email') {
       if (!value.trim() || fields.email.validity.typeMismatch || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) return translate('Enter an email address like name@example.com.');
       if (takenEmail === value.trim().toLowerCase()) return translate('Email already registered.');
+    }
+    if (key === 'phone' && new TextEncoder().encode(value.trim()).length > 50) {
+      return translate('Enter a phone number of up to 50 characters.');
+    }
+    if (key === 'birth_date' && (fields.birth_date.validity.badInput
+      || (value && (value < fields.birth_date.min || value > fields.birth_date.max)))) {
+      return translate('Enter a valid date of birth.');
     }
     if (key === 'password') {
       if (new TextEncoder().encode(value).length > 72) return translate('Password must be no more than 72 bytes (some characters use more than one byte).');

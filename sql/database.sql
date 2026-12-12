@@ -1,8 +1,8 @@
 -- Import this file in XAMPP's phpMyAdmin or with the mysql client.
 -- A fresh default import installs the parking catalog and the shared fictional presentation records.
 -- For an existing MyPark database, run scripts/migrate-records.php before reimporting.
-CREATE DATABASE IF NOT EXISTS mypark_sabah CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE mypark_sabah;
+CREATE DATABASE IF NOT EXISTS MyPark CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE MyPark;
 
 -- Upgrade existing installations to the users vehicle table names.
 SET @mypark_vehicle_rename = (
@@ -6917,7 +6917,7 @@ load_records: BEGIN
         RESIGNAL;
     END;
 
-    IF COALESCE(@mypark_import_team_records, DATABASE() IN ('mypark_sabah', 'mypark_team_presentation')) = 0 THEN
+    IF COALESCE(@mypark_import_team_records, DATABASE() IN ('MyPark', 'mypark_team_presentation')) = 0 THEN
         LEAVE load_records;
     END IF;
 

@@ -57,7 +57,7 @@ function account_email_message(
     $brandPadding = 29;
     $headingPadding = 18;
     if ($logo !== null) {
-        $logoId = 'mypark-logo-' . bin2hex(random_bytes(12)) . '@mypark-sabah.local';
+        $logoId = 'mypark-logo-' . bin2hex(random_bytes(12)) . '@mypark.local';
         $brand = '<img src="cid:' . $logoId . '" alt="' . $brandName . '" width="220" style="display:block;width:220px;max-width:100%;height:auto;margin:0 auto;border:0">';
         $brandPadding = 8;
         $headingPadding = 6;

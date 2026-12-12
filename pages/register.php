@@ -84,17 +84,33 @@ if ($confirmScreen || ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'con
 
     if (registration_email_exists($email)) $errors['email'] = 'Email already registered.';
 
+    [$profileFields, $profileErrors] = registration_profile_fields($_POST);
+    $errors += $profileErrors;
+    $profileImage = null;
+    try {
+        $profileImage = registration_profile_upload($_FILES['photo'] ?? null);
+    } catch (RuntimeException $error) {
+        $errors['photo'] = $error->getMessage();
+    }
+
     if (!$errors) {
+        $account = [];
         try {
             $account = [
                 'name' => $name,
                 'email' => $email,
                 'password' => password_hash($password, PASSWORD_DEFAULT),
-            ];
+            ] + $profileFields;
+            if ($profileImage !== null) $account['registration_photo'] = registration_stage_profile_photo($profileImage);
+            $previousAccount = $_SESSION['registration_pending']['account'] ?? [];
             registration_issue_link($account, 'send_registration_link');
+            if (($previousAccount['registration_photo'] ?? null) !== ($account['registration_photo'] ?? null)) {
+                registration_cleanup_photo_after_commit($previousAccount);
+            }
             header('Location: register.php?step=verify', true, 303);
             exit;
         } catch (RuntimeException $error) {
+            registration_discard_profile_photo($account);
             http_response_code($error->getCode());
             $formError = $error->getMessage();
         }
@@ -222,7 +238,7 @@ head($title, 'register-page' . ($splitRegistration ? ' register-page--split' : '
   </aside>
   <section class="registration-split__form-panel" aria-labelledby="registration-form-title">
     <span id="registration-form-title" class="validation-sr-only"><?= te('Create member account') ?></span>
-<form method="post" action="pages/register.php" class="card narrow registration-form" id="registration-form" data-password-validation="register" novalidate>
+<form method="post" action="pages/register.php" enctype="multipart/form-data" class="card narrow registration-form" id="registration-form" data-password-validation="register" novalidate>
   <h2><?= te('Create member account') ?></h2>
   <?php if ($formError !== ''): ?><p class="registration-summary" role="alert"><?= te($formError) ?></p><?php endif; ?>
   <input type="hidden" name="csrf" value="<?= csrf() ?>">
@@ -235,6 +251,31 @@ head($title, 'register-page' . ($splitRegistration ? ' register-page--split' : '
     <label for="register-email"><?= te('Email') ?></label>
     <input id="register-email" name="email" type="email" placeholder="<?= te('Enter your email address') ?>" autocomplete="email" value="<?= e($_POST['email'] ?? '') ?>" aria-describedby="register-email-error" aria-invalid="<?= isset($errors['email']) ? 'true' : 'false' ?>" data-email-taken="<?= ($errors['email'] ?? '') === 'Email already registered.' ? 'true' : 'false' ?>" required>
     <p class="field-feedback" id="register-email-error" <?= !isset($errors['email']) ? 'hidden' : '' ?>><span data-error-text><?= te($errors['email'] ?? '') ?></span></p>
+  </div>
+  <div class="registration-optional-fields">
+    <div class="registration-field">
+      <label for="register-phone"><?= te('Phone number') ?> <?= te('(optional)') ?></label>
+      <input id="register-phone" name="phone" type="tel" autocomplete="tel" maxlength="50" value="<?= e(is_string($_POST['phone'] ?? '') ? $_POST['phone'] ?? '' : '') ?>" aria-describedby="register-phone-error" aria-invalid="<?= isset($errors['phone']) ? 'true' : 'false' ?>">
+      <p class="field-feedback" id="register-phone-error" <?= !isset($errors['phone']) ? 'hidden' : '' ?>><span data-error-text><?= te($errors['phone'] ?? '') ?></span></p>
+    </div>
+    <div class="registration-field">
+      <label for="register-birth-date"><?= te('Date of birth') ?> <?= te('(optional)') ?></label>
+      <input id="register-birth-date" name="birth_date" type="date" autocomplete="bday" min="1900-01-01" max="<?= date('Y-m-d') ?>" value="<?= e(is_string($_POST['birth_date'] ?? '') ? $_POST['birth_date'] ?? '' : '') ?>" aria-describedby="register-birth_date-error" aria-invalid="<?= isset($errors['birth_date']) ? 'true' : 'false' ?>">
+      <p class="field-feedback" id="register-birth_date-error" <?= !isset($errors['birth_date']) ? 'hidden' : '' ?>><span data-error-text><?= te($errors['birth_date'] ?? '') ?></span></p>
+    </div>
+  </div>
+  <div class="registration-field registration-photo" data-registration-photo>
+    <label for="register-photo"><?= te('Profile picture') ?> <?= te('(optional)') ?></label>
+    <div class="registration-photo__control">
+      <span class="registration-photo__avatar" data-register-photo-initial aria-hidden="true">P</span>
+      <img class="registration-photo__avatar" data-register-photo-preview alt="<?= te('Profile photo') ?>" width="64" height="64" hidden>
+      <div class="registration-photo__selection">
+        <input id="register-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="register-photo-hint register-photo-error" aria-invalid="<?= isset($errors['photo']) ? 'true' : 'false' ?>" data-size-error="<?= te('Photo must be under 2 MB.') ?>" data-type-error="<?= te('Use a valid JPG, PNG or WebP image.') ?>">
+        <button class="btn btn-secondary registration-photo__remove" type="button" data-register-photo-remove hidden><?= te('Remove') ?></button>
+        <p class="hint" id="register-photo-hint"><?= te('JPG, PNG or WebP, up to 2 MB.') ?></p>
+      </div>
+    </div>
+    <p class="field-feedback" id="register-photo-error" <?= !isset($errors['photo']) ? 'hidden' : '' ?>><span data-error-text><?= te($errors['photo'] ?? '') ?></span></p>
   </div>
   <div class="password-field">
     <label for="register-password"><?= te('Create password') ?></label>
@@ -258,6 +299,9 @@ head($title, 'register-page' . ($splitRegistration ? ' register-page--split' : '
   </section>
 </div>
 
+<?php endif; ?>
+<?php if ($splitRegistration): ?>
+<script src="assets/js/registration-profile.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/registration-profile.js') ?>" defer></script>
 <?php endif; ?>
 <script src="assets/js/account-form-validation.js?v=<?= filemtime(dirname(__DIR__) . '/assets/js/account-form-validation.js') ?>" defer></script>
 <?php foot(showChatbot: false); ?>

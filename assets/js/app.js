@@ -1,4 +1,4 @@
-/* MyPark Sabah - browser interactions */
+/* MyPark - browser interactions */
 // Password controls are independent and never store or change the entered value.
 (function () {
   'use strict';

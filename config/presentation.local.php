@@ -1,4 +1,6 @@
 <?php
 
-// Use the populated presentation database on the usual local PHP preview port.
-return 8000;
+// The retired isolated presentation used localhost:8000.
+// Normal local development uses the configured MyPark database.
+// Keep the old port documented without selecting a separate demo database.
+return null;

@@ -2962,5 +2962,10 @@
   "Back to dashboard": {"zh-Hans":"返回后台","ms":"Kembali ke papan pemuka"},
   "Sent": {"zh-Hans":"已发送","ms":"Dihantar"},
   "Seen": {"zh-Hans":"已读","ms":"Dibaca"},
-  "Type your reply here...": {"zh-Hans":"在这里输入回复…","ms":"Taip balasan anda di sini..."}
+  "Type your reply here...": {"zh-Hans":"在这里输入回复…","ms":"Taip balasan anda di sini..."},
+  "Phone number": {"zh-Hans":"电话号码","ms":"Nombor telefon"},
+  "Date of birth": {"zh-Hans":"出生日期","ms":"Tarikh lahir"},
+  "Enter a valid date of birth.": {"zh-Hans":"请输入有效的出生日期。","ms":"Masukkan tarikh lahir yang sah."},
+  "Invalid profile photo.": {"zh-Hans":"头像无效。","ms":"Gambar profil tidak sah."},
+  "Choose your profile photo again by restarting registration.": {"zh-Hans":"请重新开始注册并再次选择头像。","ms":"Mulakan semula pendaftaran dan pilih gambar profil anda sekali lagi."}
 }

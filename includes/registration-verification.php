@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/email-delivery.php';
+require_once __DIR__ . '/registration-profile.php';
 
 const REGISTRATION_LINK_LIFETIME = 600;
 const REGISTRATION_LINK_INVALID = 'This verification link is invalid or has expired. Request a new one.';
@@ -35,6 +36,9 @@ function registration_issue_link(array $account, callable $deliver): void {
     ];
     $requests[$tokenHash] = $pending;
     $_SESSION['registration_pending'] = $pending + ['stored' => true];
+    if (isset($account['registration_photo'])) {
+        @touch(registration_profile_photo_path($account['registration_photo']));
+    }
 }
 
 function registration_confirmation_request(string $tokenHash): array {
@@ -71,6 +75,7 @@ function registration_complete(string $tokenHash, string $password): void {
             throw new RuntimeException('Enter the password you chose when you registered.', 422);
         }
     }
+    $photo = registration_pending_profile_photo($account);
     MyParkData::$records['users'][] = [
         'id' => max(array_column(MyParkData::$records['users'], 'id') ?: [0]) + 1,
         'name' => $account['name'],
@@ -80,7 +85,17 @@ function registration_complete(string $tokenHash, string $password): void {
         'blocked' => false,
         'email_verified_at' => date(DATE_ATOM),
         'onboarding' => ['version' => 1, 'new_customer' => true, 'status' => 'pending', 'step' => 1],
-    ];
+    ] + array_intersect_key($account, ['phone' => true, 'birth_date' => true]);
+    if ($photo !== null) {
+        $accountKey = array_key_last(MyParkData::$records['users']);
+        try {
+            MyParkData::setProfilePhoto((string)$accountKey, $photo['mime'], $photo['bytes']);
+        } catch (RuntimeException $error) {
+            unset(MyParkData::$records['users'][$accountKey]);
+            throw new RuntimeException($error->getMessage(), 503, $error);
+        }
+        registration_cleanup_photo_after_commit($account);
+    }
     unset(MyParkData::$records['pending_registrations'][$tokenHash], $_SESSION['registration_confirmation']);
     if ($local) unset($_SESSION['registration_pending']);
 }

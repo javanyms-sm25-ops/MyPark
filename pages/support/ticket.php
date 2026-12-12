@@ -82,7 +82,7 @@ head('Parking e-ticket');
       </div>
       <p class="ticket-location"><?= $ticketIcon('location') ?><span><span class="validation-sr-only"><?= te('Location') ?>: </span><?= e(implode(', ', array_filter([$booking['lot'], $booking['city'] ?? '']))) ?></span></p>
       <div class="ticket-qr-area">
-        <div id="qr" data-text="<?= e('MyPark-SABAH|' . $booking['id'] . '|' . $booking['plate'] . '|' . $booking['lot']) ?>"></div>
+        <div id="qr" data-text="<?= e('MyPark|' . $booking['id'] . '|' . $booking['plate'] . '|' . $booking['lot']) ?>"></div>
         <p class="ticket-scan-hint"><?= te('Scan at entrance/exit reader') ?></p>
       </div>
     </div>

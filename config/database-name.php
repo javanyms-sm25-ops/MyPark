@@ -16,7 +16,7 @@ function mypark_database_name(): string {
             return $name = 'mypark_team_presentation';
         }
     }
-    return $name = 'mypark_sabah';
+    return $name = 'MyPark';
 }
 
 function mypark_loopback_preview_port(): ?int {
