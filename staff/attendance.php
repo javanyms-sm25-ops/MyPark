@@ -245,12 +245,26 @@ head('My Attendance');
       <?php if ($row['review_status'] !== 'pending' && $now >= $row['starts_at'] - 1800 && !attendance_leave($row) && ($shiftStatus !== 'holiday')): ?>
         <details class="attendance-details">
           <summary><?= te('Request Attendance Correction') ?></summary>
-          <p><?= te('Enter the time you want reviewed, using Malaysia time. Leave the other field blank if it is correct.') ?></p>
+          <p id="attendance-correction-time-help"><?= te('Enter the time you want reviewed, using Malaysia time. Leave the other field blank if it is correct.') ?></p>
           <form method="post" class="attendance-controls">
             <?= attendance_fields('correction', $row['id']) ?>
-            <div class="attendance-fields">
-              <label><?= te('Proposed check-in') ?><input type="datetime-local" name="proposed_in"></label>
-              <label><?= te('Proposed check-out') ?><input type="datetime-local" name="proposed_out"></label>
+            <div class="attendance-fields attendance-correction-times">
+              <?php foreach (['proposed_in' => 'Proposed check-in', 'proposed_out' => 'Proposed check-out'] as $name => $label):
+                  $inputId = 'correction-' . $name;
+              ?>
+                <div class="attendance-correction-field">
+                  <label for="<?= e($inputId) ?>"><?= te($label) ?></label>
+                  <div class="attendance-correction-control">
+                    <input type="datetime-local" name="<?= e($name) ?>" id="<?= e($inputId) ?>" aria-describedby="attendance-correction-time-help">
+                    <button class="attendance-correction-picker" type="button" hidden data-correction-picker
+                            aria-controls="<?= e($inputId) ?>" aria-label="<?= e(t('Select date and time') . ' · ' . t($label)) ?>">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                        <rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              <?php endforeach; ?>
             </div>
             <label><?= te('Reason') ?><textarea name="reason" maxlength="500" required></textarea></label>
             <button class="staff-button"><?= te('Send correction request') ?></button>

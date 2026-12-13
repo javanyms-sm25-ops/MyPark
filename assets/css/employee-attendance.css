@@ -453,6 +453,50 @@ details#attendance-locations .attendance-location-note { margin-block: .6rem; }
   color: var(--text);
 }
 .attendance-controls textarea { min-height: 5rem; resize: vertical; }
+.attendance-correction-times { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.attendance-correction-field { display: grid; gap: .3rem; min-width: 0; }
+.attendance-correction-times label { font-size: .9rem; font-weight: 600; }
+.attendance-correction-control { position: relative; min-width: 0; }
+.attendance-correction-control input[type="datetime-local"] {
+  box-sizing: border-box;
+  min-height: 48px;
+  margin: 0;
+  padding: .55rem .8rem;
+  border-color: var(--glass-field-border);
+  border-radius: .6rem;
+  font: inherit;
+  font-weight: 400;
+}
+.attendance-correction-control:focus-within input[type="datetime-local"] {
+  border-color: var(--glass-focus);
+  outline: 2px solid color-mix(in srgb, var(--glass-focus) 55%, transparent);
+  outline-offset: 1px;
+}
+.attendance-correction-control:has(.attendance-correction-picker:not([hidden])) input::-webkit-calendar-picker-indicator { display: none; }
+.attendance-correction-control:has(.attendance-correction-picker:not([hidden])) input { padding-inline-end: 2.7rem; }
+.attendance-correction-field:first-child .attendance-correction-control:has(.attendance-correction-picker:not([hidden])) input { padding-inline: 2.7rem .8rem; }
+.employee-attendance .attendance-correction-picker {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: .35rem;
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: .45rem;
+  background: transparent;
+  color: var(--navy);
+  transform: translateY(-50%);
+}
+.attendance-correction-field:first-child .attendance-correction-picker {
+  inset-inline-start: .35rem;
+  inset-inline-end: auto;
+}
+.employee-attendance .attendance-correction-picker:hover { background: var(--glass-control-hover); transform: translateY(-50%); }
 .employee-attendance :is(button, .btn) { min-height: 44px; }
 .employee-attendance button:disabled { opacity: .65; cursor: wait; }
 .employee-attendance .attendance-secondary {

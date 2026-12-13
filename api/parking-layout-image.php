@@ -37,8 +37,9 @@ try {
     }
 
     $path = parking_layout_image_path($key);
-    $bytes = @file_get_contents($path, false, null, 0, PARKING_LOCATION_PHOTO_LIMIT + 1);
-    if ($bytes === false || strlen($bytes) > PARKING_LOCATION_PHOTO_LIMIT) {
+    $limit = $mime === 'image/png' ? PARKING_LAYOUT_PNG_LIMIT : PARKING_LOCATION_PHOTO_LIMIT;
+    $bytes = @file_get_contents($path, false, null, 0, $limit + 1);
+    if ($bytes === false || strlen($bytes) > $limit) {
         throw new RuntimeException('Parking layout photo unavailable.', 404);
     }
     header('Content-Type: ' . $mime);

@@ -1,6 +1,7 @@
 <?php
 
 const PARKING_LOCATION_PHOTO_LIMIT = 2_000_000;
+const PARKING_LOCATION_PHOTO_MAX_PIXELS = 32_000_000;
 const PARKING_LOCATION_PHOTO_DIR = 'assets/images/parkingmaps/';
 const PARKING_LOCATION_BANNER_PHOTOS = [
     'Kota Kinabalu Waterfront' => 'kota-kinabalu-waterfront.webp',
@@ -9,22 +10,26 @@ const PARKING_LOCATION_BANNER_PHOTOS = [
     'TAR UMT Sabah' => 'tar-umt-sabah.webp',
 ];
 
-function parking_location_photo_upload(?array $file): ?string {
+function parking_location_photo_upload(?array $file, int $pngLimit = PARKING_LOCATION_PHOTO_LIMIT): ?string {
     if ($file === null || ($file['error'] ?? null) === UPLOAD_ERR_NO_FILE) return null;
 
+    $sizeError = $pngLimit > PARKING_LOCATION_PHOTO_LIMIT
+        ? 'Use a PNG up to 8 MB or a JPG or WebP up to 2 MB.'
+        : 'Photo must be under 2 MB.';
     $error = $file['error'] ?? null;
+    if ($error === UPLOAD_ERR_INI_SIZE && $pngLimit > PARKING_LOCATION_PHOTO_LIMIT) {
+        throw new RuntimeException('The photo exceeds the server upload limit. Choose a smaller image.', 422);
+    }
     if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
-        throw new RuntimeException('Photo must be under 2 MB.', 422);
+        throw new RuntimeException($sizeError, 422);
     }
     $path = $file['tmp_name'] ?? null;
     if ($error !== UPLOAD_ERR_OK || !is_string($path) || !is_uploaded_file($path)) {
         throw new RuntimeException('Photo upload failed. Please choose the file again.', 422);
     }
-    $bytes = @file_get_contents($path, false, null, 0, PARKING_LOCATION_PHOTO_LIMIT + 1);
+    $bytes = @file_get_contents($path, false, null, 0, $pngLimit + 1);
     if ($bytes === false) throw new RuntimeException('Photo upload failed. Please choose the file again.', 422);
-    if (strlen($bytes) > PARKING_LOCATION_PHOTO_LIMIT) {
-        throw new RuntimeException('Photo must be under 2 MB.', 422);
-    }
+    if (strlen($bytes) > $pngLimit) throw new RuntimeException($sizeError, 422);
 
     $image = @getimagesizefromstring($bytes);
     $mime = match ($image[2] ?? null) {
@@ -33,7 +38,10 @@ function parking_location_photo_upload(?array $file): ?string {
         IMAGETYPE_WEBP => 'image/webp',
         default => null,
     };
-    if ($mime === null || $image[0] < 1 || $image[1] < 1 || $image[0] * $image[1] > 32_000_000
+    if ($mime !== 'image/png' && strlen($bytes) > PARKING_LOCATION_PHOTO_LIMIT) {
+        throw new RuntimeException($sizeError, 422);
+    }
+    if ($mime === null || $image[0] < 1 || $image[1] < 1 || $image[0] * $image[1] > PARKING_LOCATION_PHOTO_MAX_PIXELS
         || (new finfo(FILEINFO_MIME_TYPE))->buffer($bytes) !== $mime) {
         throw new RuntimeException('Use a valid JPG, PNG or WebP image.', 422);
     }

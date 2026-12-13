@@ -82,6 +82,7 @@
     });
     field.addEventListener('focusout', event => { if (!field.contains(event.relatedTarget)) close(); });
     select.addEventListener('change', update);
+    select.addEventListener('mypark:select-refresh', update);
     select.addEventListener('invalid', event => { event.preventDefault(); search.setAttribute('aria-invalid', 'true'); search.focus(); });
     select.form?.addEventListener('reset', () => queueMicrotask(() => { search.value = ''; update(); close(); }));
     field.append(search, menu);
@@ -107,7 +108,7 @@
       compactSelect(select);
       return;
     }
-    if (!locationField && select.options.length < 8 && !select.hasAttribute('data-select-search-inline')) return;
+    if (!locationField && select.options.length < 8 && !select.matches('[data-select-search="on"], [data-select-search-inline]')) return;
     if (select.closest('[data-report-builder]')) { compactSelect(select); return; }
 
     const field = document.createElement('div');

@@ -1,4 +1,15 @@
 (() => {
+  document.querySelectorAll('[data-correction-picker]').forEach(button => {
+    const input = document.getElementById(button.getAttribute('aria-controls'));
+    if (typeof input?.showPicker !== 'function') return;
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      input.focus({ preventScroll: true });
+      try { input.showPicker(); }
+      catch { button.hidden = true; }
+    });
+  });
+
   function mountReportBuilder(root) {
     const builder = root.querySelector('[data-report-builder]');
     if (!builder) return;

@@ -3,6 +3,8 @@
 require_once __DIR__ . '/parking-location-photo.php';
 require_once __DIR__ . '/tar-umt-layout.php';
 
+const PARKING_LAYOUT_PNG_LIMIT = 8_000_000;
+
 function parking_layout_public_background(array $lot, bool $draft = false): ?array {
     $background = $lot[$draft ? 'parking_layout_draft' : 'parking_layout']['background'] ?? null;
     $frame = isset($background['frame']) ? ['frame' => $background['frame']] : [];
@@ -22,7 +24,7 @@ function parking_layout_image_path(string $key): string {
 
 /** Validate a raster upload using the same checks as other parking photos. */
 function parking_layout_read_image(?array $file): ?array {
-    $photo = parking_location_photo_upload($file);
+    $photo = parking_location_photo_upload($file, PARKING_LAYOUT_PNG_LIMIT);
     if ($photo === null) return null;
     $bytes = base64_decode(substr($photo, strpos($photo, ',') + 1), true);
     $dimensions = getimagesizefromstring($bytes);

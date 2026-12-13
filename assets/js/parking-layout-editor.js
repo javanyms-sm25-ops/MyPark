@@ -1,6 +1,14 @@
 (() => {
   'use strict';
 
+  async function photoType(file) {
+    const header = String.fromCharCode(...new Uint8Array(await file.slice(0, 12).arrayBuffer()));
+    if (header.startsWith('\x89PNG\r\n\x1a\n')) return 'image/png';
+    if (header.startsWith('\xff\xd8\xff')) return 'image/jpeg';
+    if (header.startsWith('RIFF') && header.slice(8) === 'WEBP') return 'image/webp';
+    return null;
+  }
+
   function mount(root) {
     if (!root?.querySelector('[data-layout-editor]')) return;
     const lifecycle = new AbortController();
@@ -19,6 +27,7 @@
     const overlay = find('[data-layout-overlay]');
     const validation = find('[data-layout-validation]');
     const message = find('[data-layout-message]');
+    const photoError = find('[data-layout-photo-error]');
     const picker = find('[data-layout-select]');
     const properties = find('[data-layout-properties]');
     const fields = [...root.querySelectorAll('[data-bay-field]')];
@@ -62,6 +71,10 @@
     };
     const command = name => find('[data-layout-command="' + name + '"]');
     const tell = (label = '', values) => { message.textContent = text(label, values); };
+    const showPhotoError = (label = '') => {
+      photoError.textContent = text(label);
+      photoError.hidden = !label;
+    };
     const frame = { x: 0, y: 0, scale: 100, opacity: 75 };
 
     function parseCsv(input, points) {
@@ -97,16 +110,18 @@
       return parsed;
     }
 
-    function background(source, data) {
-      return data ? { ...frame, ...data.frame, url: data.url, width: data.width, height: data.height, source } : null;
+    function background(source, layout) {
+      const data = layout?.background;
+      return data ? { ...frame, ...data.frame, url: data.url, width: data.width, height: data.height, source,
+        uploaded: layout.uploadedBackground } : null;
     }
 
     const published = {
       bays: parseCsv(config.published.csv, config.published.points),
-      photo: background('published', config.published.background),
+      photo: background('published', config.published),
       revision: config.revision,
     };
-    const draftPhoto = background('draft', config.draft?.background);
+    const draftPhoto = background('draft', config.draft);
     let state = published;
     const initial = config.retry ?? config.draft;
     if (initial) {
@@ -292,6 +307,7 @@
     function updateSidebar() {
       const selected = single();
       picker.value = selected ? String(selected.key) : '';
+      picker.dispatchEvent(new Event('mypark:select-refresh'));
       properties.hidden = !selected;
       for (const input of fields) {
         if (document.activeElement !== input) input.value = selected?.[input.dataset.bayField] ?? '';
@@ -684,37 +700,49 @@
       });
     }
 
-    upload.addEventListener('change', () => {
+    upload.addEventListener('change', async () => {
       const file = upload.files[0];
       upload.value = '';
       if (!file) return;
-      if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > config.photoLimit) {
-        tell('Optional. Use a JPG, PNG or WebP image under 2 MB.');
-        return;
-      }
       const request = ++fileRequest;
       photoPending = true;
-      const url = URL.createObjectURL(file);
-      const image = new Image();
-      image.onload = () => {
-        if (request !== fileRequest || image.naturalWidth * image.naturalHeight > 32000000) {
-          URL.revokeObjectURL(url);
-          if (request === fileRequest) { photoPending = false; tell('Use a valid JPG, PNG or WebP image.'); }
+      showPhotoError();
+      tell();
+      let url;
+      try {
+        const type = await photoType(file);
+        if (request !== fileRequest) return;
+        if (!type) {
+          showPhotoError('Use a valid JPG, PNG or WebP image.');
           return;
         }
-        photoPending = false;
+        if (file.size > (type === 'image/png' ? config.pngLimit : config.photoLimit)) {
+          showPhotoError('Use a PNG up to 8 MB or a JPG or WebP up to 2 MB.');
+          return;
+        }
+        const photoFile = type === file.type ? file : new File([file], file.name, { type, lastModified: file.lastModified });
+        url = URL.createObjectURL(photoFile);
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        if (request !== fileRequest) return;
+        if (image.naturalWidth * image.naturalHeight > config.photoMaxPixels) {
+          showPhotoError('Photo resolution must be 32 megapixels or less.');
+          return;
+        }
         replacementRequired = false;
-        photoFiles.set(url, file);
+        photoFiles.set(url, photoFile);
+        showPhoto.checked = true;
         lockPhoto.checked = true;
         replace({ ...state, photo: { ...frame, source: 'upload', url, width: image.naturalWidth, height: image.naturalHeight } });
         find('[data-layout-photo-settings]').open = true;
-        tell('Photo added. Turn on Show photo guide to trace the bays.');
-      };
-      image.onerror = () => {
-        URL.revokeObjectURL(url);
-        if (request === fileRequest) { photoPending = false; tell('Use a valid JPG, PNG or WebP image.'); }
-      };
-      image.src = url;
+        tell('Photo added to the layout.');
+      } catch {
+        if (request === fileRequest) showPhotoError('Use a valid JPG, PNG or WebP image.');
+      } finally {
+        if (url && !photoFiles.has(url)) URL.revokeObjectURL(url);
+        if (request === fileRequest) photoPending = false;
+      }
     });
 
     function toggleFullscreen() {
@@ -884,6 +912,7 @@
     }, { once: true });
 
     editor.hidden = find('[data-layout-footer]').hidden = false;
+    showPhoto.checked = Boolean(state.photo?.uploaded);
     if (state.revision !== config.revision) tell('The published layout changed. Reset from the published layout before saving.');
     refresh();
   }

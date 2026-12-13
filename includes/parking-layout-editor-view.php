@@ -9,12 +9,16 @@ $editorData = [
     'types' => array_map('t', PARKING_BAY_TYPES),
     'limit' => PARKING_MAX_SPACES,
     'photoLimit' => PARKING_LOCATION_PHOTO_LIMIT,
+    'pngLimit' => PARKING_LAYOUT_PNG_LIMIT,
+    'photoMaxPixels' => PARKING_LOCATION_PHOTO_MAX_PIXELS,
     'revision' => $layoutRevision,
     'published' => ['csv' => parking_monitor_layout_csv($layout), 'points' => $publishedPoints,
-        'background' => parking_layout_public_background($lot)],
+        'background' => parking_layout_public_background($lot),
+        'uploadedBackground' => isset($lot['parking_layout']['background']['key'])],
     'draft' => $draftLayout === null ? null : [
         'csv' => $draftLayout['csv'], 'points' => json_decode($draftLayout['points']),
         'background' => parking_layout_public_background($lot, true),
+        'uploadedBackground' => isset($draftLayout['background']['key']),
         'revision' => $draftLayout['base_revision'],
     ],
     'retry' => $retry ? ['csv' => $csv, 'points' => $points === null ? $publishedPoints : json_decode($points),
@@ -29,7 +33,14 @@ $icons = [
     'delete' => 'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
     'undo' => 'M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12',
     'redo' => 'm16 4 5 5-5 5m5-5H10a6 6 0 0 0 0 12',
+    'reset' => 'M5 11a7 7 0 1 1 1.5 5M5 5v6h6',
+    'save' => 'M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 3v6h9V3M7 21v-8h10v8',
+    'preview' => 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
 ];
+$layoutIcon = static function (string $key, int $size = 19) use ($icons): void { ?>
+  <svg width="<?= $size ?>" height="<?= $size ?>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<?= e($icons[$key]) ?>"/></svg>
+<?php };
 ?>
   <?php if ($error !== '' && $formSection === 'manage-layout'): ?><p class="error" role="alert"><?= te($error) ?></p><?php endif; ?>
   <noscript><p class="hint"><?= te('Enable JavaScript to manage these records.') ?></p></noscript>
@@ -38,11 +49,11 @@ $icons = [
     <input type="hidden" name="lot_id" value="<?= e($lotId) ?>">
     <input type="hidden" name="revision" value="<?= e($layoutRevision) ?>">
     <input type="hidden" name="draft_version" value="<?= e($retry ? ($_POST['draft_version'] ?? '') : ($draftLayout['version'] ?? '')) ?>">
-    <input type="hidden" name="MAX_FILE_SIZE" value="<?= PARKING_LOCATION_PHOTO_LIMIT ?>">
+    <input type="hidden" name="MAX_FILE_SIZE" value="<?= PARKING_LAYOUT_PNG_LIMIT ?>">
     <input type="hidden" name="layout_csv">
     <input type="hidden" name="layout_points">
     <input type="hidden" name="layout_background" disabled>
-    <input type="file" name="layout_photo" accept="image/jpeg,image/png,image/webp" hidden>
+    <input type="file" name="layout_photo" accept="image/jpeg,image/png,image/webp,.png" hidden>
     <div class="bay-editor" data-layout-editor hidden>
       <script type="application/json" data-layout-data><?= json_encode($editorData, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
       <header class="bay-editor-heading">
@@ -55,12 +66,12 @@ $icons = [
         <?php foreach (['add' => 'Add bay', 'generate' => 'Auto generate', 'upload' => 'Upload photo',
             'duplicate' => 'Duplicate', 'delete' => 'Delete', 'undo' => 'Undo', 'redo' => 'Redo'] as $tool => $label): ?>
           <button type="button" class="btn btn-secondary" data-layout-command="<?= $tool ?>">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<?= e($icons[$tool]) ?>"/></svg>
+            <?php $layoutIcon($tool); ?>
             <?= te($label) ?>
           </button>
         <?php endforeach; ?>
       </div>
+      <p class="error" data-layout-photo-error role="alert" hidden></p>
       <div class="bay-editor-workspace">
         <section class="bay-editor-board" aria-labelledby="bay-canvas-title" data-layout-board>
           <h4 id="bay-canvas-title" class="validation-sr-only"><?= te('Parking layout canvas') ?></h4>
@@ -103,7 +114,10 @@ $icons = [
         </section>
         <aside class="bay-editor-settings" aria-label="<?= te('Bay settings') ?>">
           <h4><?= te('Bay settings') ?></h4>
-          <label><?= te('Parking bay') ?><select data-layout-select></select></label>
+          <div class="bay-editor-bay-picker" data-compact-selects>
+            <label for="layout-bay-picker" class="validation-sr-only"><?= te('Parking bay') ?></label>
+            <select id="layout-bay-picker" data-layout-select></select>
+          </div>
           <fieldset data-layout-properties hidden>
             <label><?= te('Bay number') ?><input data-bay-field="id" maxlength="16"></label>
             <label><?= te('Row name') ?><input data-bay-field="row" maxlength="24"></label>
@@ -111,9 +125,15 @@ $icons = [
               <?php foreach (PARKING_BAY_TYPES as $type => $label): ?><option value="<?= e($type) ?>"><?= te($label) ?></option><?php endforeach; ?>
             </select></label>
             <div class="bay-editor-paired">
-              <?php foreach (['width' => 'Width', 'depth' => 'Height', 'x' => 'Position X', 'y' => 'Position Y', 'rotation' => 'Rotation (°)'] as $field => $label): ?>
+              <?php foreach (['width' => 'Width', 'depth' => 'Height', 'x' => 'Position X', 'y' => 'Position Y'] as $field => $label): ?>
                 <label><?= te($label) ?><input type="number" step="1" data-bay-field="<?= $field ?>"></label>
               <?php endforeach; ?>
+              <label><?= te('Rotation (°)') ?>
+                <span class="bay-editor-rotation-input">
+                  <input type="number" step="1" data-bay-field="rotation">
+                  <span aria-hidden="true">°</span>
+                </span>
+              </label>
             </div>
             <div class="bay-editor-settings-actions">
               <button type="button" class="btn btn-secondary" data-layout-command="trace"><?= te('Trace bay corners') ?></button>
@@ -146,9 +166,15 @@ $icons = [
     </div>
     <div class="bay-editor-footer" data-layout-footer hidden>
       <div class="bay-editor-footer-tools">
-        <button type="button" class="btn btn-secondary" data-layout-command="reset"><?= te('Reset changes') ?></button>
-        <button type="submit" name="action" value="save_layout_draft" class="btn btn-secondary"><?= te('Save draft') ?></button>
-        <button type="button" class="btn btn-secondary" data-layout-command="preview"><?= te('Preview as driver') ?></button>
+        <button type="button" class="btn btn-secondary" data-layout-command="reset">
+          <?php $layoutIcon('reset', 16); ?><?= te('Reset changes') ?>
+        </button>
+        <button type="submit" name="action" value="save_layout_draft" class="btn btn-secondary">
+          <?php $layoutIcon('save', 16); ?><?= te('Save draft') ?>
+        </button>
+        <button type="button" class="btn btn-secondary" data-layout-command="preview">
+          <?php $layoutIcon('preview', 16); ?><?= te('Preview as driver') ?>
+        </button>
       </div>
       <button type="submit" name="action" value="publish_layout" class="btn"><?= te('Publish layout') ?></button>
     </div>

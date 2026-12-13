@@ -32,7 +32,7 @@
   border-radius: .65rem;
   background: var(--card);
 }
-.bay-editor-toolbar button {
+.bay-editor-toolbar .btn.btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -40,9 +40,24 @@
   flex: 1 0 auto;
   min-height: 44px;
   padding: .4rem .65rem;
-  background: transparent;
-  border-color: transparent;
+  border-color: var(--bay-command-color, var(--glass-field-border));
+  border-radius: .55rem;
+  background: var(--bay-command-color, var(--glass-control));
+  color: var(--bay-command-text, var(--navy));
   font-size: .86rem;
+}
+.bay-editor-toolbar [data-layout-command="add"] { --bay-command-color: #087d58; }
+.bay-editor-toolbar [data-layout-command="generate"] { --bay-command-color: #5b50d6; }
+.bay-editor-toolbar [data-layout-command="upload"] { --bay-command-color: #a75a00; }
+.bay-editor-toolbar [data-layout-command="duplicate"] { --bay-command-color: #225ecf; }
+.bay-editor-toolbar [data-layout-command="delete"] { --bay-command-color: #ce303b; }
+.bay-editor-toolbar :is([data-layout-command="add"], [data-layout-command="generate"], [data-layout-command="upload"],
+    [data-layout-command="duplicate"], [data-layout-command="delete"]) {
+  --bay-command-text: #fff;
+  --bay-command-hover: color-mix(in srgb, var(--bay-command-color) 88%, black);
+}
+.bay-editor-toolbar .btn.btn-secondary:enabled:hover {
+  background: var(--bay-command-hover, var(--glass-control-hover));
 }
 #manage-layout button:disabled { opacity: .5; cursor: default; transform: none; }
 .bay-editor-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 25%); gap: .75rem; }
@@ -148,10 +163,85 @@
 .bay-editor-settings label, .bay-editor-dialog label { margin-block: .45rem; font-size: .85rem; font-weight: 550; }
 .bay-editor-settings :is(input, select), .bay-editor-dialog :is(input, select) { min-width: 0; }
 .bay-editor-settings :is(input:not([type="checkbox"], [type="range"]), select) { min-height: 38px; padding: .37rem .5rem; }
+.bay-editor-bay-picker { min-width: 0; margin-block: .65rem; }
+.bay-editor-bay-picker :is(input[type="search"], select) {
+  width: 100%;
+  min-height: 38px;
+  margin: 0;
+  padding: .45rem .65rem;
+  border-radius: .45rem;
+  font-size: .85rem;
+  font-weight: 550;
+}
+.bay-editor-bay-picker .report-select { position: relative; }
+.bay-editor-bay-picker .report-select input {
+  padding-inline: 2rem 1.9rem;
+  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2378899b' stroke-width='2'%3E%3Ccircle cx='10' cy='10' r='6'/%3E%3Cpath d='m15 15 5 5'/%3E%3C/svg%3E") .65rem center / 16px no-repeat;
+}
+.bay-editor-bay-picker input::placeholder { color: var(--text); opacity: 1; }
+.bay-editor-bay-picker .report-select::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset-inline-end: .85rem;
+  top: 50%;
+  width: .38rem;
+  height: .38rem;
+  border: solid var(--muted-text);
+  border-width: 0 1px 1px 0;
+  transform: translateY(-65%) rotate(45deg);
+}
+.bay-editor-bay-picker .report-select-menu {
+  position: absolute;
+  z-index: 20;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  max-height: 14rem;
+  overflow: auto;
+  padding: .25rem;
+  border: 1px solid var(--glass-rim);
+  border-radius: .45rem;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.bay-editor-bay-picker .report-select-menu button {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  padding: .42rem .55rem;
+  border: 0;
+  border-radius: .3rem;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  font-size: .85rem;
+}
+.bay-editor-bay-picker .report-select-menu button:is(:hover, :focus-visible, [aria-selected="true"]) { background: var(--glass-control-hover); }
+.bay-editor-bay-picker .report-select-menu p { margin: 0; padding: .55rem; color: var(--muted-text); font-size: .85rem; }
 .bay-editor-settings input[type="range"] { min-height: 0; padding: 0; }
 .bay-editor-paired { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .65rem; }
+.bay-editor-rotation-input { position: relative; display: block; margin-block-start: 4px; }
+.bay-editor-settings .bay-editor-rotation-input input { margin: 0; padding-inline-end: 1.6rem; }
+.bay-editor-rotation-input > span {
+  position: absolute;
+  inset-inline-end: .65rem;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  color: var(--muted-text);
+  pointer-events: none;
+}
 .bay-editor-settings-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
 .bay-editor-settings-actions button { padding-inline: .55rem; font-size: .85rem; }
+.bay-editor-settings-actions .btn[data-layout-command="trace"] {
+  width: 100%;
+  min-height: 38px;
+  border-color: var(--glass-rim);
+  border-radius: .45rem;
+  background: var(--glass-control);
+  color: var(--text);
+  font-weight: 600;
+}
+.bay-editor-settings-actions .btn[data-layout-command="trace"]:hover { background: var(--glass-control-hover); }
 .bay-editor-summary, .bay-editor-settings > details { margin-top: .75rem; padding-top: .65rem; border-top: 1px solid var(--glass-rim); }
 .bay-editor-summary dl { margin: .4rem 0 0; }
 .bay-editor-summary dl div { display: flex; justify-content: space-between; gap: .5rem; padding-block: .15rem; }
@@ -160,7 +250,21 @@
 .bay-editor-validation { padding: .75rem .95rem; border: 1px solid var(--red); border-radius: .65rem; background: var(--glass-error-bg); }
 .bay-editor-validation ul { margin: .35rem 0 0; padding-inline-start: 1.25rem; }
 .bay-editor-footer { justify-content: flex-end; margin-block: .85rem; }
-.bay-editor-footer-tools { margin-inline-end: auto; }
+.bay-editor-footer-tools { justify-content: flex-start; margin-inline-end: auto; }
+.bay-editor-footer-tools .btn.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .4rem .7rem;
+  border-color: var(--glass-rim);
+  border-radius: .55rem;
+  background: color-mix(in srgb, var(--glass-control) 44%, var(--card));
+  color: var(--text);
+  font-size: .85rem;
+  font-weight: 600;
+}
+.bay-editor-footer-tools .btn.btn-secondary:hover { background: var(--glass-control-hover); }
+.bay-editor-footer-tools svg { flex: none; }
 .bay-editor-remove { padding-block: .7rem; border-block-start: 1px solid var(--glass-rim); }
 .bay-editor-dialog {
   width: min(34rem, calc(100% - 1.5rem));
