@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="assets/css/business.css">
+<link rel="stylesheet" href="assets/css/business.css?v=<?= filemtime(dirname(__DIR__) . '/assets/css/business.css') ?>">
 <section class="card business-panel" id="rewards" aria-labelledby="wallet-rewards-title">
 <h2 id="wallet-rewards-title"><?= te('MyPark Rewards Centre') ?></h2>
 <dl class="business-results rewards-balances"><div><dt><?= te('Available points') ?></dt><dd><?= e($reward['available']) ?></dd></div>
@@ -55,17 +55,53 @@ if (!business_available()) $rules['enabled']=0; ?>
 </article>
 <?php endforeach; ?>
 </div>
-<details><summary><?= te('Points history') ?> (<?= count($reward['history']) ?>)</summary>
-<?php if (!$reward['history']): ?><p class="muted"><?= te('No points activity yet.') ?></p><?php else: ?>
-<ul class="reward-history">
-<?php foreach ($reward['history'] as $row): ?>
-  <li><div><strong><?= in_array($row['type'], ['reward', 'redeem'], true) ? e(business_money($row['amount_cents']) . ' · ' . reward_claim_label($row)) : te(business_event_label($row['type'])) ?></strong><small><?= e($row['created_at']) ?> MYT</small></div>
-    <strong><?= te('{count} points', ['count' => sprintf('%+d', $row['change'])]) ?></strong></li>
-<?php endforeach; ?>
-</ul>
-<?php endif; ?></details>
-<?php $campaigns=business_campaigns(time()); if ($campaigns): ?><h3><?= te('Active promotions') ?></h3><?php foreach ($campaigns as $r): $c=$r['new_value']; ?><p><strong><?= e($c['name']) ?></strong> · <?= e($c['description']) ?> · <?= e($c['from_time'].'–'.$c['until_time']) ?> MYT</p><?php endforeach; endif; ?>
+<details class="reward-points-history">
+  <summary><?= te('Points history') ?> <span class="reward-count">(<?= count($reward['history']) ?>)</span></summary>
+  <?php if (!$reward['history']): ?>
+    <p class="muted"><?= te('No points activity yet.') ?></p>
+  <?php else: ?>
+    <ul class="reward-history">
+      <?php foreach ($reward['history'] as $row): ?>
+        <li>
+          <div>
+            <strong><?= in_array($row['type'], ['reward', 'redeem'], true)
+                ? e(business_money($row['amount_cents']) . ' · ' . reward_claim_label($row))
+                : te(business_event_label($row['type'])) ?></strong>
+            <small><?= e($row['created_at']) ?> MYT</small>
+          </div>
+          <strong class="reward-points-change<?= $row['change'] > 0 ? ' reward-points-change--positive' : '' ?>"><?= te('{count} points', ['count' => sprintf('%+d', $row['change'])]) ?></strong>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  <?php endif; ?>
+</details>
+<?php $campaigns = business_campaigns(time()); ?>
+<?php if ($campaigns): ?>
+  <?php $locationNames = array_column(bookable_parking_locations(), 'name', 'id'); ?>
+  <section class="reward-promotions" aria-labelledby="active-reward-promotions">
+    <h3 id="active-reward-promotions"><?= te('Active promotions') ?></h3>
+    <ul class="reward-promotions__list">
+      <?php foreach ($campaigns as $revision):
+          $campaign = $revision['new_value'];
+          $locations = $campaign['locations'] ?? [];
+          $locationName = count($locations) === 1 ? ($locationNames[reset($locations)] ?? '') : '';
+      ?>
+        <li class="reward-promotion">
+          <div class="reward-promotion__title">
+            <strong><?= e($campaign['name']) ?></strong>
+            <?php if ($locationName !== ''): ?><span class="reward-promotion__location"><?= e($locationName) ?></span><?php endif; ?>
+          </div>
+          <p>
+            <?php if ($campaign['description'] !== ''): ?><?= e($campaign['description']) ?> · <?php endif; ?>
+            <?= e($campaign['from_time'] . '–' . $campaign['until_time']) ?> MYT
+          </p>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  </section>
+<?php endif; ?>
 <?php $rewardPlan=parking_pass_plan();$offer=parking_pass_offer($rewardPlan,$userId,time());
 if ($rewardPlan['on_sale'] && $rewardPlan['days']===30 && business_recommendation($userId,$rewardPlan,time())>$offer['price_cents']): ?><p><?= te('A pass could cost less based on your last 30 days.') ?></p><?php endif; ?>
-<a href="pages/parking/parking-pass.php#pass-estimator"><?= te('Compare monthly pass savings') ?></a></section>
+<a class="btn btn-secondary reward-pass-link" href="pages/parking/parking-pass.php#pass-estimator"><?= te('Compare monthly pass savings') ?></a>
+</section>
 <?php $claims = $reward['claims']; require __DIR__ . '/reward-claims-view.php'; ?>

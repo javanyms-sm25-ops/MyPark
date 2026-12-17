@@ -96,6 +96,47 @@
   border-block-end: 1px solid var(--border);
 }
 .reward-history small { display: block; }
+
+.reward-points-history summary { border-block-end: 1px solid transparent; }
+.reward-points-history[open] summary { border-block-end-color: var(--border); }
+.reward-count,
+.reward-promotion__location {
+  padding: .15em .55em;
+  border-radius: 999px;
+  background: var(--glass-control);
+  color: var(--muted-text);
+  font-size: .82em;
+  font-weight: 600;
+}
+.reward-count { margin-inline-start: .3rem; }
+.wallet-page .reward-history li { align-items: start; overflow-wrap: anywhere; }
+.reward-points-change { margin-inline-start: auto; text-align: end; font-variant-numeric: tabular-nums; }
+.reward-points-change--positive { color: var(--green); }
+.reward-promotions { margin-block-start: 1.15rem; }
+.reward-promotions h3 { margin: 0 0 .65rem; font-size: 1.05rem; }
+.reward-promotions__list { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.reward-promotion,
+.wallet-page #claimed-rewards .reward-history li {
+  padding: .8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: var(--glass-panel);
+  overflow-wrap: anywhere;
+}
+.reward-promotion__title { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: center; }
+.reward-promotion p { margin: .2rem 0 0; color: var(--muted-text); font-size: .9rem; }
+.wallet-page .reward-pass-link {
+  margin-block-start: .85rem;
+  padding-inline: .9rem;
+  background: var(--card);
+  color: var(--navy);
+  font-size: .9rem;
+  font-weight: 600;
+}
+.wallet-page .reward-pass-link:hover { background: var(--glass-control-hover); }
+.wallet-page #claimed-rewards .reward-history { display: grid; gap: .65rem; margin-block-start: .75rem; }
+.wallet-page #claimed-rewards .reward-history li > div:last-child { margin-inline-start: auto; text-align: end; }
+
 .pass-estimate-feedback {
   padding: .75rem 1rem;
   border-radius: .75rem;
