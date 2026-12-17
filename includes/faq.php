@@ -25,7 +25,7 @@ $commonSearches = [
     'oku' => 'OKU parking',
 ];
 
-head('FAQ');
+head('FAQ', !me() || me()['role'] === 'driver' ? 'faq-motion' : '');
 ?>
 <section class="faq-page" aria-labelledby="faq-title">
   <div class="faq-hero">

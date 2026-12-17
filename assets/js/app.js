@@ -1,4 +1,88 @@
 /* MyPark - browser interactions */
+// Only the guest and driver homepages opt in, excluding management previews.
+(function () {
+  'use strict';
+
+  if (!document.body.classList.contains('home-motion')) return;
+  const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+  if (!motion.matches || !('IntersectionObserver' in window)) return;
+
+  const targets = document.querySelectorAll(`
+    .home-hero__content,
+    .home-parking__panel,
+    .home-section > .section-heading,
+    .feature-card,
+    .step-card,
+    .promo-panel,
+    .dashboard-hero__content,
+    .member-overview > .active-parking,
+    .member-overview > .dashboard-wallet,
+    .parking-upcoming,
+    .selected-vehicle,
+    .dashboard-rewards,
+    .getting-started,
+    .smart-rebook,
+    .dashboard-location-heading,
+    .dashboard-location-filters,
+    #popular-location-grid > .lot-card,
+    #popular-location-grid + .section-link
+  `);
+  if (!targets.length) return;
+
+  const threshold = 0.15;
+  const observer = new IntersectionObserver(entries => {
+    // Stagger visible siblings by row, even after filtering or a change in column count.
+    const rows = new Map();
+    for (const { target, isIntersecting, intersectionRatio, boundingClientRect, rootBounds } of entries) {
+      // Re-arm only after a full exit, so scrolling either way can reveal the section again.
+      if (!isIntersecting) {
+        finish(target);
+        if (!target.matches(':focus-within, :target')) target.classList.add('reveal-pending');
+        continue;
+      }
+      if (!target.classList.contains('reveal-pending')) continue;
+      if (target.matches(':focus-within, :target')) {
+        finish(target);
+        continue;
+      }
+      // At high browser zoom a card can be too tall to reach the normal threshold.
+      if (intersectionRatio < threshold && boundingClientRect.height * threshold <= (rootBounds?.height ?? innerHeight)) continue;
+      const group = target.parentElement;
+      const row = rows.get(group);
+      const top = boundingClientRect.top;
+      const index = row?.top === top ? row.index + 1 : 0;
+      rows.set(group, { top, index });
+      if (index) target.style.setProperty('--reveal-delay', index * 70 + 'ms');
+      target.classList.replace('reveal-pending', 'reveal-enter');
+    }
+  }, { threshold: [0, threshold] });
+
+  function finish(target) {
+    target.classList.remove('reveal-pending', 'reveal-enter');
+    target.style.removeProperty('--reveal-delay');
+  }
+
+  // Alternate in document order even when several rows enter in a single scroll.
+  for (const [index, target] of targets.entries()) {
+    if (index % 2 === 0) target.classList.add('reveal-from-right');
+    if (!target.matches(':focus-within, :target')) target.classList.add('reveal-pending');
+    observer.observe(target);
+    target.addEventListener('focusin', () => finish(target));
+  }
+
+  function finishAnimation(event) {
+    if (event.animationName === 'mypark-home-reveal') finish(event.target);
+  }
+  document.addEventListener('animationend', finishAnimation);
+  motion.addEventListener('change', () => {
+    observer.disconnect();
+    targets.forEach(target => {
+      finish(target);
+      target.classList.remove('reveal-from-right');
+    });
+  }, { once: true });
+}());
+
 // Password controls are independent and never store or change the entered value.
 (function () {
   'use strict';

@@ -17,19 +17,64 @@
   }));
   let activeCategory = 'all';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const driverFaq = document.body.classList.contains('faq-motion');
   const accordions = new Map();
+
+  function revealOnScroll() {
+    if (!driverFaq || reducedMotion.matches || !('IntersectionObserver' in window)) return;
+    const page = search.closest('.faq-page');
+    const targets = page.querySelectorAll('#faq-title, .faq-help-title, .faq-search, .faq-categories, .faq-list, .faq-item');
+    const observer = new IntersectionObserver(entries => {
+      // Stagger only the questions entering together, regardless of their position in the catalog.
+      let delay = 0;
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || !target.classList.contains('faq-pending')) continue;
+        observer.unobserve(target);
+        if (target.classList.contains('faq-item')) {
+          target.style.setProperty('--faq-delay', delay + 'ms');
+          delay += 60;
+        }
+        target.classList.replace('faq-pending', 'faq-revealing');
+      }
+    });
+
+    function finish(target) {
+      observer.unobserve(target);
+      target.classList.remove('faq-pending', 'faq-revealing');
+      target.style.removeProperty('--faq-delay');
+    }
+
+    for (const target of targets) {
+      if (target.matches(':focus-within')) continue;
+      target.classList.add('faq-pending');
+      observer.observe(target);
+    }
+    function finishReveal(event) {
+      if (event.animationName === 'faq-reveal') finish(event.target);
+    }
+    page.addEventListener('animationend', finishReveal);
+    page.addEventListener('animationcancel', finishReveal);
+    page.addEventListener('focusin', () => {
+      for (const target of page.querySelectorAll('.faq-pending:focus-within, .faq-revealing:focus-within')) finish(target);
+    });
+    reducedMotion.addEventListener('change', () => targets.forEach(finish), { once: true });
+  }
 
   for (const { item } of questions) {
     const summary = item.querySelector('summary');
     const answer = item.querySelector('.faq-answer');
     let slide = null;
+    let fade = null;
     let opening = false;
 
     function setOpen(nextOpen) {
       if (nextOpen === (slide ? opening : item.open)) return;
       const start = item.getBoundingClientRect().height;
+      const opacity = item.open ? getComputedStyle(answer).opacity : 0;
       opening = nextOpen;
       slide?.cancel();
+      fade?.cancel();
+      fade = null;
 
       if (!item.animate || reducedMotion.matches || item.hidden) {
         slide = null;
@@ -43,15 +88,19 @@
       const end = opening ? expanded : expanded - answer.getBoundingClientRect().height;
       item.classList.add('is-sliding');
       item.classList.toggle('is-closing', !opening);
+      const timing = { duration: driverFaq ? 300 : 240, easing: 'ease-in-out', fill: 'forwards' };
       const animation = item.animate(
         [{ height: `${start}px` }, { height: `${end}px` }],
-        { duration: 240, easing: 'ease-in-out', fill: 'forwards' }
+        timing
       );
+      if (driverFaq) fade = answer.animate([{ opacity }, { opacity: opening ? 1 : 0 }], timing);
       slide = animation;
       animation.onfinish = () => {
         if (slide !== animation) return;
         item.open = opening;
         animation.cancel();
+        fade?.cancel();
+        fade = null;
         item.classList.remove('is-sliding', 'is-closing');
         slide = null;
       };
@@ -112,4 +161,5 @@
   });
   search.hidden = false;
   filter();
+  revealOnScroll();
 })();

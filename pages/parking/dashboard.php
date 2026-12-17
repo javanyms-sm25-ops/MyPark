@@ -131,7 +131,7 @@ if ($focusSession !== false && $focusSession > 0) {
 }
 
 $quickRebook = smart_rebook($completedBookings, $lots, $vehicleState['vehicles'], me());
-head('MyPark', 'member-home');
+head('MyPark', me()['role'] === 'driver' ? 'member-home home-motion' : 'member-home');
 ?>
 <link rel="stylesheet" href="assets/css/smart-parking.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/smart-parking.css') ?>">
 <link rel="stylesheet" href="assets/css/parking-banner.css?v=<?= filemtime(dirname(__DIR__, 2) . '/assets/css/parking-banner.css') ?>">

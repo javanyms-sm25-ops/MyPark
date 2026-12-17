@@ -159,26 +159,6 @@ head('Login', 'login-page');
       <span><?= te('Continue with Google') ?></span>
     </button>
   <?php endif; ?>
-  <details class="login-test-accounts">
-    <summary><?= te('Test accounts') ?></summary>
-    <dl class="login-test-account-list">
-      <?php foreach ([
-          MYPARK_ROLE_LABELS['superadmin'] => ['superadmin@park.com', 'super123'],
-          MYPARK_ROLE_LABELS['admin'] => ['admin@park.com', 'admin123'],
-          'Staff' => ['staff@park.com', 'staff123'],
-          'Member' => ['user@park.com', 'user123'],
-      ] as $testRole => [$testEmail, $testPassword]): ?>
-        <div class="login-test-account">
-          <dt><?= te($testRole) ?></dt>
-          <dd>
-            <span class="login-test-account__email"><?= e($testEmail) ?></span>
-            <span class="login-test-account__password"><span><?= te('Password') ?>:</span><code><?= e($testPassword) ?></code></span>
-          </dd>
-        </div>
-      <?php endforeach; ?>
-    </dl>
-  </details>
-
 </form>
 <?php if ($googleConfig !== null): ?>
   <form id="google-login-form" method="post" action="pages/login.php">

@@ -22,7 +22,7 @@ $rates = [
 ];
 
 header('Cache-Control: private, no-store');
-head('Home', 'public-home', publicView: $viewWebsite);
+head('Home', $viewWebsite ? 'public-home' : 'public-home home-motion', publicView: $viewWebsite);
 ?>
 
 <link rel="stylesheet" href="assets/css/home.css?v=<?= filemtime(__DIR__ . '/assets/css/home.css') ?>">
