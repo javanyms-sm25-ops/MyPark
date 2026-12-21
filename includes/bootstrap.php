@@ -304,7 +304,7 @@ function head(string $title, string $bodyClass = '', bool $publicView = false): 
     } else {
         $links = $user
             ? ['pages/parking/dashboard.php' => 'Parking', 'pages/payments/receipts.php' => 'Receipts', 'pages/payments/compound.php' => 'Compounds']
-            : ['pages/login.php' => 'Login', 'pages/register.php' => 'Register'];
+            : [];
         if ($publicView && in_array(me()['role'] ?? '', ['admin', 'superadmin'], true)) {
             $links = [mypark_portal_home(me()['role']) => 'Back to dashboard'] + $links;
         }
@@ -357,7 +357,7 @@ function head(string $title, string $bodyClass = '', bool $publicView = false): 
           <nav class="site-nav" id="site-navigation" aria-label="<?= te('Main menu') ?>">
             <?php if ($isManagement): ?>
               <?php require __DIR__ . '/management-navigation.php'; ?>
-            <?php else: ?>
+            <?php elseif ($links): ?>
               <div class="nav-pages">
                 <?php foreach ($links as $href => $label): ?><a href="<?= e($href) ?>"><?= te($label) ?></a><?php endforeach; ?>
               </div>
@@ -369,8 +369,16 @@ function head(string $title, string $bodyClass = '', bool $publicView = false): 
                 </div>
               <?php endif; ?>
               <div class="nav-preferences">
-                <?php language_switcher(); ?>
-                <?php require __DIR__ . '/theme-toggle.php'; ?>
+                <?php if ($user): ?>
+                  <?php language_switcher(); ?>
+                  <?php require __DIR__ . '/theme-toggle.php'; ?>
+                <?php else: ?>
+                  <div class="nav-theme-sign-in">
+                    <?php require __DIR__ . '/theme-toggle.php'; ?>
+                    <?php language_switcher(); ?>
+                    <a href="pages/login.php"><?= te('Sign In') ?></a>
+                  </div>
+                <?php endif; ?>
               </div>
             <?php if ($isManagement): ?></div><?php endif; ?>
           </nav>

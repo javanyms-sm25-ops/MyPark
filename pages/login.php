@@ -149,7 +149,7 @@ head('Login', 'login-page');
     </div>
     <p class="login-blocked__support"><a href="mailto:<?= e(mypark_support_email()) ?>"><?= te('Contact support') ?></a> <?= te('for help restoring access.') ?></p>
   </div>
-  <button class="login-submit" type="submit"><span class="login-spinner" aria-hidden="true" hidden></span><span data-submit-label><?= te('Sign in') ?></span></button>
+  <button class="login-submit" type="submit"><span class="login-spinner" aria-hidden="true" hidden></span><span data-submit-label><?= te('Continue') ?></span></button>
   <span class="validation-sr-only" id="login-status" role="status" aria-live="polite"></span>
   <p class="login-signup"><?= te('Don’t have an account?') ?> <a href="pages/register.php"><?= te('Sign up') ?></a></p>
   <?php if ($googleConfig !== null): ?>

@@ -14,6 +14,8 @@
   const announced = new Set();
   const announcementPrefix = 'mypark:notice:' + menu.dataset.user + ':';
   let queue = Promise.resolve(false);
+  let sessionExpired = false;
+  let stopLocationAlerts;
 
   function renderList(target, html) {
     if (!target || rendered.get(target) === html) return;
@@ -57,14 +59,45 @@
     });
   }
 
+  function expireSession() {
+    sessionExpired = true;
+    window.clearInterval(refreshTimer);
+    stopLocationAlerts?.();
+    badge.hidden = true;
+    badge.textContent = '';
+    trigger.setAttribute('aria-label', translate('Parking notifications'));
+
+    const signIn = menu.querySelector('.notification-more');
+    signIn.href = 'pages/login.php';
+    signIn.textContent = translate('Sign in again');
+
+    for (const list of [preview, inbox]) {
+      if (!list) continue;
+      const message = document.createElement('p');
+      message.className = 'notification-empty';
+      message.textContent = translate('Your session has expired.');
+      if (list === inbox) {
+        const link = signIn.cloneNode(true);
+        link.classList.remove('notification-more');
+        message.append(' ', link);
+      }
+      list.replaceChildren(message);
+    }
+  }
+
   function load(fields) {
     queue = queue.then(async () => {
+      if (sessionExpired) return false;
       const options = { cache: 'no-store', signal: AbortSignal.timeout?.(8000) };
       if (fields) {
         options.method = 'POST';
         options.body = new URLSearchParams({ ...fields, csrf: menu.dataset.csrf });
       }
       const response = await fetch(endpoint, options);
+      if (response.status === 401) {
+        expireSession();
+        return false;
+      }
       if (!response.ok) return false;
       const state = await response.json();
 
@@ -91,7 +124,7 @@
   }
 
   function refresh() {
-    if (!document.hidden) load().then(ok => { if (ok) markVisible(); });
+    if (!sessionExpired && !document.hidden) load().then(ok => { if (ok) markVisible(); });
   }
 
   menu.addEventListener('toggle', () => {
@@ -109,8 +142,8 @@
     menu.open = false;
     trigger.focus();
   });
+  const refreshTimer = window.setInterval(refresh, 15000);
   refresh();
-  window.setInterval(refresh, 15000);
   window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
   document.addEventListener('visibilitychange', refresh);
 
@@ -147,10 +180,10 @@
   function updateLocationControl(message = '') {
     if (toggle) {
       toggle.textContent = translate(locationEnabled ? 'Disable location alerts' : 'Enable location alerts');
-      toggle.disabled = enteringZone;
+      toggle.disabled = enteringZone || sessionExpired;
     }
     if (!status) return;
-    const translated = message ? translate(message) : '';
+    const translated = sessionExpired ? translate('Your session has expired.') : (message ? translate(message) : '');
     if (status.textContent !== translated) status.textContent = translated;
     status.hidden = !message;
   }
@@ -221,6 +254,7 @@
     updateLocationControl('Checking whether parking payment is needed…');
     load({ action: 'zone', lot_id: zone.id }).then(result => {
       enteringZone = false;
+      if (sessionExpired) return;
       if (locationEnabled) {
         const arrivalStatus = result?.arrival_status;
         const message = {
@@ -334,7 +368,7 @@
   }
 
   function syncPositionWatch() {
-    if (!realGpsAvailable || !locationEnabled || document.hidden) {
+    if (sessionExpired || !realGpsAvailable || !locationEnabled || document.hidden) {
       stopPositionWatch();
       return;
     }
@@ -366,6 +400,10 @@
     applyLocationPreference(enabled, message);
   }
 
+  stopLocationAlerts = () => {
+    stopPositionWatch();
+    updateLocationControl();
+  };
   if (!realGpsAvailable) {
     updateLocationControl(!zones.length ? 'No paid parking locations are mapped yet.' : 'Location alerts require HTTPS or localhost and a browser with location access.');
     return;

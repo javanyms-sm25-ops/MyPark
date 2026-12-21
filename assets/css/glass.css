@@ -133,6 +133,16 @@ body:is(.login-page, .register-page):not(.register-page--split) > .site-header {
   box-shadow: inset 0 -2px var(--navy);
 }
 
+.site-header .site-nav .nav-theme-sign-in > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--glass-field-border);
+  border-radius: 999px;
+}
+
 .theme-toggle,
 [data-theme="dark"] .theme-toggle,
 .site-header .nav-toggle,
@@ -160,6 +170,11 @@ body:is(.login-page, .register-page):not(.register-page--split) > .site-header {
 
 [data-theme="dark"] :is(.language-switcher__trigger, .theme-toggle) {
   --glass-control-text: #fff;
+}
+
+:root:not([data-theme="dark"]) .site-header .nav-theme-sign-in > a,
+:root:not([data-theme="dark"]) .site-header .nav-theme-sign-in :is(.theme-toggle__light, .theme-toggle__dark, .language-switcher__value) {
+  color: #000;
 }
 
 @media (1120px < width <= 1280px) {

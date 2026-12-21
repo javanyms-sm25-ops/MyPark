@@ -1864,6 +1864,13 @@ button.ghost {
   gap: 8px;
 }
 
+.nav-theme-sign-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: inherit;
+}
+
 .theme-toggle {
   display: inline-flex;
   flex: 0 0 auto;

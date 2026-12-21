@@ -13,6 +13,7 @@
   const submitButton = form.querySelector('.login-submit');
   const rememberMe = form.elements.namedItem('remember_me');
   const submitLabel = form.querySelector('[data-submit-label]');
+  const idleSubmitLabel = submitLabel.textContent;
   const spinner = form.querySelector('.login-spinner');
   const requestError = document.getElementById('login-request-error');
   const blockedAlert = document.getElementById('login-blocked');
@@ -47,7 +48,7 @@
           if (window.grecaptcha && typeof window.grecaptcha.ready === 'function') {
             onLoad();
           } else if (script) {
-            // The async Google script can finish after the member selects Sign in.
+            // The async Google script can finish after the member submits the form.
             script.addEventListener('load', onLoad, { once: true });
             script.addEventListener('error', onError, { once: true });
           } else {
@@ -70,7 +71,7 @@
     submitButton.disabled = value;
     rememberMe.disabled = value;
     spinner.hidden = !value;
-    submitLabel.textContent = value ? translate('Signing in…') : translate('Sign in');
+    submitLabel.textContent = value ? translate('Signing in…') : idleSubmitLabel;
     status.textContent = value ? translate('Signing in…') : '';
     form.setAttribute('aria-busy', String(value));
     fields.forEach(function (field) { field.readOnly = value; });
